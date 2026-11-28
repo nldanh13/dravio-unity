@@ -9,7 +9,7 @@ namespace Dravio
     /// <summary>
     /// U6.6 — build mode, Clash-of-Clans style: "Xây" opens it, the buildable cells of the island show as a grid,
     /// drag a building to move it (green footprint = can stand there, red = cannot), drag elsewhere to look around,
-    /// "Xong" closes it. Positions snap to the 1 m grid (<see cref="IslandLayout"/>) and are saved on this device by
+    /// "Xong" closes it. Positions snap to the 1 m diagonal grid (<see cref="IslandLayout"/>) and are saved on this device by
     /// <see cref="IslandScenery.Commit"/>. While it is open a transparent overlay takes every tap, so dragons are not
     /// selected or fed and bubbles/plates are hidden. Presentation only: no command, no game-save change.
     /// </summary>
@@ -170,28 +170,24 @@ namespace Dravio
         {
             var v=new List<Vector3>();var c=new List<Color>();var t=new List<int>();
             var tint=new Color(1f,1f,.92f,.16f);
-            int x0=(int)Math.Floor(IslandShape.Cx-IslandShape.Hx),x1=(int)Math.Ceiling(IslandShape.Cx+IslandShape.Hx);
-            int z0=(int)Math.Floor(IslandShape.Cz-IslandShape.Hz),z1=(int)Math.Ceiling(IslandShape.Cz+IslandShape.Hz);
-            for(int i=x0;i<x1;i++)
-                for(int j=z0;j<z1;j++)
+            for(int i=-IslandShape.GridHalf;i<IslandShape.GridHalf;i++)
+                for(int j=-IslandShape.GridHalf;j<IslandShape.GridHalf;j++)
                 {
-                    float x=(i+.5f)*IslandLayout.Cell,z=(j+.5f)*IslandLayout.Cell;
+                    IslandLayout.CellCentre(i,j,out float x,out float z);
                     if(IslandLayout.Buildable(x,z,scenery.Blocked))Quad(v,c,t,x,z,.07f,.03f,tint);
                 }
             return Mesh(v,c,t,"Build grid");
         }
 
+        /// <summary>One grid cell as a diamond (the grid runs diagonally, see <see cref="IslandShape"/>); the grid is flat at y = 0.</summary>
         static void Quad(List<Vector3> v,List<Color> c,List<int> t,float x,float z,float inset,float lift,Color col)
         {
-            float h=IslandLayout.Cell*.5f-inset,y=GroundY(x,z)+lift;
+            float h=(IslandLayout.Cell*.5f-inset)*1.41421356f;
             int s=v.Count;
-            v.Add(new Vector3(x-h,y,z-h));v.Add(new Vector3(x-h,y,z+h));v.Add(new Vector3(x+h,y,z+h));v.Add(new Vector3(x+h,y,z-h));
+            v.Add(new Vector3(x,lift,z-h));v.Add(new Vector3(x-h,lift,z));v.Add(new Vector3(x,lift,z+h));v.Add(new Vector3(x+h,lift,z));
             for(int i=0;i<4;i++)c.Add(col);
             t.Add(s);t.Add(s+1);t.Add(s+2);t.Add(s);t.Add(s+2);t.Add(s+3);
         }
-
-        static float GroundY(float x,float z)=>
-            Physics.Raycast(new Vector3(x,40f,z),Vector3.down,out var hit,80f) && Mathf.Abs(hit.point.y)<.6f?hit.point.y:0f;
 
         static Mesh Mesh(List<Vector3> v,List<Color> c,List<int> t,string name)
         {

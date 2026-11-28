@@ -6,11 +6,12 @@ namespace Dravio
 {
     /// <summary>
     /// U6.5 — turns the Origin sanctuary into an island in the sea and puts the system buildings on it.
+    /// U6.7 — the island is an open diamond build map (Clash-of-Clans style) with the habitats in its back corner.
     /// Presentation only, added at runtime by <see cref="IslandHud"/>; the scene file is not changed.
     /// While the Origin world is in view it:
     ///  * shows Resources/IslandScenery/SM_ISLAND_Origin (rounded ground, cliff, shore rocks, rim bushes; built by
     ///    scripts/art/environment/build_island_base.py on the same kit materials) and a vertex-coloured sea;
-    ///  * hides the old ground sheet and edge cover renderers, every environment prop outside the island and the
+    ///  * hides the old ground sheet and edge cover renderers, every environment prop outside the habitat corner and the
     ///    props a building replaces (renderers only: colliders, navigation and gameplay data are untouched);
     ///  * places <see cref="IslandBuildings.Items"/> (Resources/IslandBuildings) at their spots.
     /// Leaving the Origin world restores every hidden renderer. Sky and fog stay with EnvironmentTimeOfDay.
@@ -28,7 +29,7 @@ namespace Dravio
         readonly Dictionary<string,GameObject> buildings=new Dictionary<string,GameObject>();
         GameObject root;
         SanctuaryLocationData builtFor;
-        const string LayoutKey="dravio.island.layout.v1";
+        const string LayoutKey="dravio.island.layout.v2"; // v2: cells on the U6.7 diagonal grid
         const int PickLayer=2; // Ignore Raycast: the sanctuary's own ground/dragon raycasts never hit buildings
 
         /// <summary>U6.6: where each building stands (saved on this device).</summary>
@@ -143,8 +144,9 @@ namespace Dravio
                 else if(prop.StartsWith("SM_ENV_Cover_"))hide=false; // habitat ground cover stays
                 else
                 {
+                    // U6.7: the build map is open grass; only the habitat corner keeps its old props.
                     var c=r.bounds.center;
-                    hide=!IslandShape.Inside(c.x,c.z,.3f);
+                    hide=!IslandShape.InHabitatCorner(c.x,c.z,.3f);
                 }
                 if(hide){r.enabled=false;hidden.Add(r);}
             }
@@ -179,8 +181,9 @@ namespace Dravio
             foreach(var b in IslandBuildings.Items)
             {
                 IslandLayout.Centre(b,Layout.Of(b),out float x,out float z);
+                IslandShape.ToGrid(p.x,p.z,out float pu,out float pv);IslandShape.ToGrid(x,z,out float u,out float v);
                 float half=Mathf.Max(b.W,b.D)*IslandLayout.Cell*.5f+.4f;
-                if(Mathf.Abs(p.x-x)<half && Mathf.Abs(p.z-z)<half)return true;
+                if(Mathf.Abs(pu-u)<half && Mathf.Abs(pv-v)<half)return true;
             }
             return false;
         }
@@ -228,11 +231,8 @@ namespace Dravio
             }
         }
 
-        static float Ground(float x,float z)
-        {
-            // Inside the flat rect the ground is y = 0 (kit rule); the raycast only refines it.
-            return Physics.Raycast(new Vector3(x,40f,z),Vector3.down,out var hit,80f) && Mathf.Abs(hit.point.y)<.6f?hit.point.y:0f;
-        }
+        // U6.7: the whole build grid is flat grass at y = 0 (and so is the flat rect under the habitats).
+        static float Ground(float x,float z)=>0f;
 
         /// <summary>Storehouse placeholder until a model exists: timber walls, plank door, red roof (vertex colours).</summary>
         static GameObject Placeholder(Transform parent)

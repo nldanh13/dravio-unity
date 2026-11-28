@@ -15,18 +15,16 @@ namespace Dravio.Tests
         // Fitted overview: free area = left 60% (drawer on the right), a little top/bottom margin.
         const float X0=.03f,X1=.6f,Y0=.05f,Y1=.94f,HalfW=6f*16f/9f,HalfH=6f;
 
-        [Test] public void ZoomedViewNeverLeavesTheFittedFreeArea()
+        [Test] public void ZoomedViewStaysOverTheBuildMap()
         {
-            for(float z=IslandViewMath.MinZoom;z<=1f;z+=.05f)
+            for(float z=IslandViewMath.MinZoom;z<=IslandViewMath.MaxZoom;z+=.05f)
             {
                 float ox=1000,oy=-1000;
                 IslandViewMath.Clamp(ref ox,ref oy,z,X0,X1,Y0,Y1,HalfW,HalfH);
                 // free area of the zoomed view, in camera-plane units of the fitted view
-                Assert.That(ox+(2*X1-1)*HalfW*z,Is.LessThanOrEqualTo((2*X1-1)*HalfW+1e-3f));
-                Assert.That(oy+(2*Y0-1)*HalfH*z,Is.GreaterThanOrEqualTo((2*Y0-1)*HalfH-1e-3f));
+                Assert.That(ox+(2*X1-1)*HalfW*z,Is.LessThanOrEqualTo((2*X1-1)*HalfW+IslandViewMath.ExtraX+1e-3f));
+                Assert.That(oy+(2*Y0-1)*HalfH*z,Is.GreaterThanOrEqualTo((2*Y0-1)*HalfH-IslandViewMath.ExtraDown-1e-3f));
             }
-            float cx=5,cy=5;IslandViewMath.Clamp(ref cx,ref cy,1f,X0,X1,Y0,Y1,HalfW,HalfH);
-            Assert.That((cx,cy),Is.EqualTo((0f,0f)),"zoom 1 = exactly the fitted overview");
             IslandViewMath.Centre(IslandViewMath.DefaultZoom,X0,X1,Y0,Y1,HalfW,HalfH,out var dx,out var dy);
             float kx=dx,ky=dy;IslandViewMath.Clamp(ref kx,ref ky,IslandViewMath.DefaultZoom,X0,X1,Y0,Y1,HalfW,HalfH);
             Assert.That((kx,ky),Is.EqualTo((dx,dy)),"default pose is inside the bounds");
@@ -134,13 +132,19 @@ namespace Dravio.Tests
         [Test] public void IslandOutlineHoldsTheWholeGameplayArea()
         {
             foreach(var (x,z) in new[]{(FX0,FZ0),(FX1,FZ0),(FX0,FZ1),(FX1,FZ1)})
-                Assert.That(IslandShape.Inside(x,z,.3f),Is.True,$"flat rect corner {x},{z} is on the island");
+            {
+                Assert.That(IslandShape.OnGrid(x,z),Is.True,$"flat rect corner {x},{z} is on the build grid");
+                Assert.That(IslandShape.InHabitatCorner(x,z,.01f),Is.True);
+            }
             for(int i=0;i<64;i++)
             {
                 IslandShape.Edge(i*System.Math.PI/32,out float ex,out float ez);
-                Assert.That(IslandShape.Level(ex,ez),Is.EqualTo(1f).Within(1e-3f));
+                Assert.That(IslandShape.Level(ex,ez),Is.InRange(.8f,1.25f),"shore = outline with a small wobble");
+                Assert.That(IslandShape.OnGrid(ex,ez),Is.False,"the grid ends before the shore");
             }
-            Assert.That(IslandShape.Inside(0f,-12f),Is.False,"the sea starts in front of the island");
+            Assert.That(IslandShape.Inside(0f,-50f),Is.False,"the sea starts in front of the island");
+            IslandShape.ToGrid(3f,-4f,out float u,out float v);IslandShape.ToWorld(u,v,out float bx,out float bz);
+            Assert.That((bx,bz),Is.EqualTo((3f,-4f)).Within(1e-4f));
         }
 
         [Test] public void BuildingsStandApartInsideTheFlatRectAndOpenTheirPages()
@@ -157,20 +161,25 @@ namespace Dravio.Tests
             }
         }
 
-        [Test] public void ZoomingOutPastTheOverviewStaysCentred()
+        [Test] public void TheWholeBuildMapCanBeReached()
         {
             Assert.That(IslandViewMath.ClampZoom(5f),Is.EqualTo(IslandViewMath.MaxZoom));
             Assert.That(IslandViewMath.WheelNotches(120f),Is.EqualTo(1f),"Windows-style delta");
             Assert.That(IslandViewMath.WheelNotches(-1f),Is.EqualTo(-1f),"uniform delta (Unity 6 default)");
-            IslandViewMath.Centre(1f,X0,X1,Y0,Y1,HalfW,HalfH,out var cx,out var cy);
-            float ox=100,oy=-100;
-            IslandViewMath.Clamp(ref ox,ref oy,IslandViewMath.MaxZoom,X0,X1,Y0,Y1,HalfW,HalfH);
-            float ox2=-100,oy2=100;
-            IslandViewMath.Clamp(ref ox2,ref oy2,IslandViewMath.MaxZoom,X0,X1,Y0,Y1,HalfW,HalfH);
-            Assert.That((ox,oy),Is.EqualTo((ox2,oy2)),"no panning once the whole island is in view");
-            Assert.That((cx,cy),Is.EqualTo((0f,0f)));
+            // Fitted overview looks at about z = 3.8 (anchor 15.27 m up, 32 degrees down); camera-plane y = dz * sin 32.
+            const float Look=3.8f,Sin=.53f;
+            float front=IslandShape.Cz-IslandShape.GridHalf*1.4142f,back=IslandShape.Cz+IslandShape.GridHalf*1.4142f;
+            float side=IslandShape.GridHalf*1.4142f;
+            foreach(float z in new[]{IslandViewMath.DefaultZoom,1f,IslandViewMath.MaxZoom})
+            {
+                float ox=-1000,oy=-1000;IslandViewMath.Clamp(ref ox,ref oy,z,X0,X1,Y0,Y1,HalfW,HalfH);
+                Assert.That(oy+(2*Y0-1)*HalfH*z,Is.LessThanOrEqualTo((front-Look)*Sin),"front corner of the grid");
+                Assert.That(ox+(2*X0-1)*HalfW*z,Is.LessThanOrEqualTo(-side),"left corner of the grid");
+                ox=1000;oy=1000;IslandViewMath.Clamp(ref ox,ref oy,z,X0,X1,Y0,Y1,HalfW,HalfH);
+                Assert.That(oy+(2*Y1-1)*HalfH*z,Is.GreaterThanOrEqualTo((back-Look)*Sin),"back corner of the grid");
+            }
         }
-    
+
         [Test] public void DefaultLayoutIsValidAndSnapsNearTheDesignSpots()
         {
             var l=IslandLayout.Default();
@@ -178,8 +187,8 @@ namespace Dravio.Tests
             {
                 Assert.That(l.CanPlace(b,l.Of(b),null),Is.True,b.Id);
                 IslandLayout.Centre(b,l.Of(b),out float x,out float z);
-                Assert.That(System.Math.Abs(x-b.X),Is.LessThanOrEqualTo(.5f+1e-4f),b.Id);
-                Assert.That(System.Math.Abs(z-b.Z),Is.LessThanOrEqualTo(.5f+1e-4f),b.Id);
+                Assert.That(System.Math.Sqrt((x-b.X)*(x-b.X)+(z-b.Z)*(z-b.Z)),Is.LessThanOrEqualTo(.71f),b.Id);
+                Assert.That(b.Yaw,Is.EqualTo(45f),"buildings face along the diagonal grid");
             }
         }
 
@@ -189,8 +198,9 @@ namespace Dravio.Tests
             var a=IslandBuildings.Items[0];var b=IslandBuildings.Items[1];
             Assert.That(l.CanPlace(b,l.Of(a),null),Is.False,"on top of another building");
             Assert.That(l.CanPlace(b,(30,0),null),Is.False,"in the sea");
-            Assert.That(l.CanPlace(b,(0,-9),null),Is.False,"on the shore rim");
-            System.Func<float,float,bool> habitat=(x,z)=>x>-2 && x<2 && z>-2 && z<2;
+            Assert.That(l.CanPlace(b,(IslandShape.GridHalf-1,0),null),Is.False,"past the grid edge (forest)");
+            Assert.That(l.CanPlace(b,(IslandShape.GridHalf-2,-IslandShape.GridHalf),null),Is.True,"last cells of the grid");
+            System.Func<float,float,bool> habitat=(x,z)=>System.Math.Abs(x-IslandShape.Cx)<2 && System.Math.Abs(z-IslandShape.Cz)<2;
             Assert.That(l.CanPlace(b,(-1,-1),habitat),Is.False,"inside a habitat");
             Assert.That(l.CanPlace(b,(-1,-1),null),Is.True,"same cells without the habitat");
             l.Set(b,(-1,-1));
@@ -209,7 +219,8 @@ namespace Dravio.Tests
             var junk=IslandLayout.Parse("nope;codex:1;store:a,b;ghost:1,2;"+b.Id+":7,1");
             Assert.That(junk.Of(b),Is.EqualTo((7,1)));
             Assert.That(junk.Serialize(),Is.EqualTo(IslandLayout.Parse(b.Id+":7,1").Serialize()));
-            Assert.That(IslandLayout.Snap(b,.5f,.5f),Is.EqualTo((0,0)),"1x1 footprint centred on its cell");
+            IslandLayout.CellCentre(0,0,out float cx,out float cz);
+            Assert.That(IslandLayout.Snap(b,cx,cz),Is.EqualTo((0,0)),"1x1 footprint centred on its cell");
         }
     }
 }
