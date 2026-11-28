@@ -19,7 +19,7 @@ namespace Dravio
     /// - <see cref="IslandCamera"/>: closer default view, drag to look around, pinch/wheel to zoom.
     /// Read-only: sends no command. Installs itself after the first scene load like <see cref="JourneyBanner"/>.
     /// </summary>
-    public sealed class IslandHud : MonoBehaviour
+    public sealed partial class IslandHud : MonoBehaviour
     {
         static readonly Color Ink=new Color(.075f,.13f,.12f,.90f);
         static readonly Color Ivory=new Color(.96f,.91f,.79f);
@@ -138,6 +138,8 @@ namespace Dravio
             if(ui.Vietnamese!=lastVi){lastVi=ui.Vietnamese;bubbleState=null;foreach(var b in buttons)b.label.text=b.item.Label(lastVi);}
             RefreshDock();
             if(zoomPad!=null)zoomPad.gameObject.SetActive(ui.Collapsed && islandCamera!=null && islandCamera.Active);
+            if(buildButton!=null)buildButton.SetActive(scenery!=null && scenery.Ready);
+            UpdateBuildMode();
         }
 
         void LateUpdate()
@@ -147,7 +149,7 @@ namespace Dravio
             // Not gated on Hidden: in the Editor, focusing another window hides the session and would blank the
             // bubbles and chips while the island is still on screen. The sim is paused then; the overlay just stays.
             bool ready=s!=null && subscribed.Status==SessionStatus.Ready;
-            layer.gameObject.SetActive(ready);
+            layer.gameObject.SetActive(ready && !BuildModeOn);
             if(!ready)return;
             if(living!=null)living.ResidentAnchors(anchors);else anchors.Clear();
             if(anchors.Count==0)LegacyAnchor(s);
@@ -447,6 +449,7 @@ namespace Dravio
             col.spacing=10;col.childControlWidth=col.childControlHeight=true;col.childForceExpandWidth=col.childForceExpandHeight=false;
             var fit=zoomPad.gameObject.AddComponent<ContentSizeFitter>();
             fit.horizontalFit=fit.verticalFit=ContentSizeFitter.FitMode.PreferredSize;
+            buildButton=MakeBuildButton(zoomPad);
             foreach(var (text,factor) in new[]{("+",1f/1.25f),("-",1.25f)})
             {
                 var node=Node(factor<1f?"Zoom in":"Zoom out",zoomPad);

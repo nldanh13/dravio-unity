@@ -127,11 +127,24 @@ namespace Dravio.EnvironmentArt
         /// </summary>
         public void SetView(float zoom, Vector2 offset)
         {
-            zoom = Mathf.Clamp(zoom, 0.1f, 2f); // U6.5: > 1 zooms out past the overview (island in the sea)
+            zoom = Mathf.Clamp(zoom, 0.1f, 3f); // U6.5/U6.7: > 1 zooms out past the overview (the whole build map)
             if (Mathf.Approximately(zoom, ViewZoom) && offset == ViewOffset) return;
             ViewZoom = zoom;
             ViewOffset = offset;
             _dirty = true;
+        }
+
+        /// <summary>
+        /// U6.7: world shift of the camera for a view offset. The vertical part slides the camera over the ground
+        /// (same picture as moving it along its up axis, since the view is orthographic) so its height stays put
+        /// while panning across the big build map; zooming out past the overview also backs it off a little so
+        /// tall props at the bottom edge are not cut by the near plane.
+        /// </summary>
+        public static Vector3 ViewShift(Quaternion rotation, Vector2 offset, float zoom)
+        {
+            Vector3 up = rotation * Vector3.up, flat = new Vector3(up.x, 0f, up.z);
+            Vector3 vertical = flat.sqrMagnitude > 0.04f ? flat / flat.sqrMagnitude * offset.y : up * offset.y;
+            return rotation * Vector3.right * offset.x + vertical - rotation * Vector3.forward * (4f * Mathf.Max(0f, zoom - 1f));
         }
 
         public void ClearFantasyUi()
@@ -255,9 +268,7 @@ namespace Dravio.EnvironmentArt
             _camera.orthographic = true;
             FittedSize = r.orthographicSize;
             _camera.orthographicSize = r.orthographicSize * ViewZoom;
-            transform.SetPositionAndRotation(
-                r.position + r.rotation * Vector3.right * ViewOffset.x + r.rotation * Vector3.up * ViewOffset.y,
-                r.rotation);
+            transform.SetPositionAndRotation(r.position + ViewShift(r.rotation, ViewOffset, ViewZoom), r.rotation);
             ActiveInsets = ins;
             if (r.freeViewport != FreeViewport)
             {

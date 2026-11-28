@@ -16,26 +16,29 @@ namespace Dravio
     /// </summary>
     public static class IslandViewMath
     {
-        // U6.5: above 1 the view zooms out past the fitted overview (whole island in the sea); it stays centred.
-        public const float MinZoom=.45f,DefaultZoom=.8f,MaxZoom=1.6f;
+        // U6.5: above 1 the view zooms out past the fitted overview. U6.7: the open build map is far bigger than the
+        // fitted overview (which frames the habitats), so the view may also travel Extra* world units past it.
+        public const float MinZoom=.45f,DefaultZoom=.8f,MaxZoom=2.6f;
+        public const float ExtraX=19f,ExtraDown=17f,ExtraUp=6f;
         public static float ClampZoom(float z)=>z<MinZoom?MinZoom:(z>MaxZoom?MaxZoom:z);
 
         /// <summary>Mouse wheel delta in notches: the Input System reports ±120 per notch on some setups and ±1
         /// (uniform scroll delta, Unity 6 default) on others.</summary>
         public static float WheelNotches(float scrollY)=>Math.Abs(scrollY)>=10f?scrollY/120f:scrollY;
 
-        /// <summary>Allowed offset range for one axis. lo/hi = free viewport edges (0..1), half = fitted half extent.</summary>
-        public static void Range(float zoom,float lo,float hi,float half,out float min,out float max)
+        /// <summary>Allowed offset range for one axis. lo/hi = free viewport edges (0..1), half = fitted half extent,
+        /// extraLo/extraHi = how far past the fitted free area (world units) the view may go.</summary>
+        public static void Range(float zoom,float lo,float hi,float half,float extraLo,float extraHi,out float min,out float max)
         {
-            float k=1f-ClampZoom(zoom);
-            min=(2f*lo-1f)*half*k;max=(2f*hi-1f)*half*k;
+            float z=ClampZoom(zoom);
+            min=(2f*lo-1f)*half*(1f-z)-extraLo;max=(2f*hi-1f)*half*(1f-z)+extraHi;
             if(max<min){float m=(min+max)*.5f;min=max=m;}
         }
 
         public static void Clamp(ref float ox,ref float oy,float zoom,float x0,float x1,float y0,float y1,float halfW,float halfH)
         {
-            Range(zoom,x0,x1,halfW,out float a,out float b);ox=ox<a?a:(ox>b?b:ox);
-            Range(zoom,y0,y1,halfH,out a,out b);oy=oy<a?a:(oy>b?b:oy);
+            Range(zoom,x0,x1,halfW,ExtraX,ExtraX,out float a,out float b);ox=ox<a?a:(ox>b?b:ox);
+            Range(zoom,y0,y1,halfH,ExtraDown,ExtraUp,out a,out b);oy=oy<a?a:(oy>b?b:oy);
         }
 
         /// <summary>Offset that keeps the free area centred where the overview centred it.</summary>
@@ -299,21 +302,48 @@ namespace Dravio
     }
 
     /// <summary>
-    /// U6.5 island in the sea: the Origin island outline (superellipse in Unity x/z), mirrored from
-    /// scripts/art/environment/build_island_base.py (OUTLINE, SEA_Y). Contains the whole gameplay flat rect.
+    /// U6.7 island outline and build grid (mirrors scripts/art/environment/build_island_base.py; keep in sync).
+    /// The grid axes run diagonally to the camera (u along +x+z, v along -x+z, origin at (Cx, Cz)), so the open
+    /// build area reads as a diamond. The island is a rounded diamond (superellipse in u/v) of half size Half;
+    /// the build grid is the square |u|, |v| &lt; GridHalf; the habitats sit in its back corner (FLAT_RECT). Past the outline
+    /// the island drops on rocky cliffs (about 1.35 m further out at sea level) into the sea at SeaY.
     /// </summary>
     public static class IslandShape
     {
-        public const float Cx=0f,Cz=.6f,Hx=10.3f,Hz=9.3f,P=5f,SeaY=-.95f;
-        /// <summary>Below 1 inside, 1 on the outline. margin shrinks the outline by that many metres.</summary>
-        public static float Level(float x,float z,float margin=0f)=>
-            (float)(Math.Pow(Math.Abs(x-Cx)/Math.Max(.1f,Hx-margin),P)+Math.Pow(Math.Abs(z-Cz)/Math.Max(.1f,Hz-margin),P));
+        public const float Cx=0f,Cz=-10f,Half=26f,P=6f,SeaY=-2.3f;
+        public const int GridHalf=19;
+        static readonly float S2=(float)Math.Sqrt(.5);
+
+        public static void ToGrid(float x,float z,out float u,out float v){float dz=z-Cz;u=(x+dz)*S2;v=(-x+dz)*S2;}
+        public static void ToWorld(float u,float v,out float x,out float z){x=(u-v)*S2;z=Cz+(u+v)*S2;}
+
+        /// <summary>Below 1 inside, 1 on the outline (without its small wobble). margin shrinks it by that many metres.</summary>
+        public static float Level(float x,float z,float margin=0f)
+        {
+            ToGrid(x,z,out float u,out float v);float h=Math.Max(.1f,Half-margin);
+            return (float)(Math.Pow(Math.Abs(u)/h,P)+Math.Pow(Math.Abs(v)/h,P));
+        }
         public static bool Inside(float x,float z,float margin=0f)=>Level(x,z,margin)<1f;
+
+        /// <summary>Cliff-top point at angle t (in the grid frame), wobble included like the mesh.</summary>
         public static void Edge(double t,out float x,out float z)
         {
             double c=Math.Cos(t),s=Math.Sin(t),r=Math.Pow(Math.Pow(Math.Abs(c),P)+Math.Pow(Math.Abs(s),P),-1.0/P);
-            x=(float)(Cx+Hx*r*c);z=(float)(Cz+Hz*r*s);
+            double w=1.0+.045*Math.Sin(5*t+.4)+.03*Math.Sin(9*t+1.3)+.018*Math.Sin(17*t);
+            ToWorld((float)(Half*w*r*c),(float)(Half*w*r*s),out x,out z);
         }
+
+        /// <summary>On the open build grid (flat grass, y = 0).</summary>
+        public static bool OnGrid(float x,float z)
+        {
+            ToGrid(x,z,out float u,out float v);
+            return Math.Abs(u)<GridHalf && Math.Abs(v)<GridHalf;
+        }
+
+        /// <summary>Origin gameplay rect (layout.FLAT_RECT): habitats, gate and ruins; old props here are kept.</summary>
+        public const float HabX0=-8.6f,HabZ0=-7f,HabX1=8.6f,HabZ1=7.4f;
+        public static bool InHabitatCorner(float x,float z,float margin=0f)=>
+            x>HabX0-margin && x<HabX1+margin && z>HabZ0-margin && z<HabZ1+margin;
     }
 
     /// <summary>
@@ -324,6 +354,8 @@ namespace Dravio
     public sealed class IslandBuilding
     {
         public string Id,Vi,En,Model;public HudPage Page;public float X,Z,Yaw;
+        /// <summary>U6.6 footprint on the build grid, in cells (x, z).</summary>
+        public int W=2,D=2;
         public string Label(bool vi)=>vi?Vi:En;
     }
     public static class IslandBuildings
@@ -332,10 +364,95 @@ namespace Dravio
         public const float ClearRadius=1.15f;
         public static readonly IslandBuilding[] Items=
         {
-            new IslandBuilding{Id="hatchery",Vi="Tổ ấp",En="Hatchery",Model="BLD_Hatchery",Page=HudPage.Eggs,X=-6.3f,Z=6.25f},
-            new IslandBuilding{Id="research",Vi="Nghiên cứu",En="Research",Model="BLD_Research",Page=HudPage.Research,X=-3.5f,Z=6.3f},
-            new IslandBuilding{Id="codex",Vi="Bách khoa",En="Codex",Model="BLD_Codex",Page=HudPage.Biology,X=3.7f,Z=6.3f},
-            new IslandBuilding{Id="store",Vi="Kho",En="Storehouse",Model="",Page=HudPage.Manage,X=7.45f,Z=6.2f},
+            new IslandBuilding{Id="hatchery",Vi="Tổ ấp",En="Hatchery",Model="BLD_Hatchery",Page=HudPage.Eggs,X=-6.3f,Z=6.25f,Yaw=45f},
+            new IslandBuilding{Id="research",Vi="Nghiên cứu",En="Research",Model="BLD_Research",Page=HudPage.Research,X=-3.5f,Z=6.3f,Yaw=45f},
+            new IslandBuilding{Id="codex",Vi="Bách khoa",En="Codex",Model="BLD_Codex",Page=HudPage.Biology,X=3.7f,Z=6.3f,Yaw=45f,W=1,D=1},
+            new IslandBuilding{Id="store",Vi="Kho",En="Storehouse",Model="",Page=HudPage.Manage,X=7.45f,Z=6.2f,Yaw=45f},
         };
+    }
+
+    /// <summary>
+    /// U6.6 build mode (Clash-of-Clans style): buildings sit on the 1 m build grid. U6.7: the grid is the diagonal
+    /// one of <see cref="IslandShape"/> (cells in u/v), so it reads as a diamond. A placement is the cell of the
+    /// footprint's minimum corner; it is valid when every footprint cell is on the grid, not in a habitat (the
+    /// caller's <c>blocked</c> test) and free of other buildings. Stored on this device only (presentation; the
+    /// game save does not know about building positions yet).
+    /// </summary>
+    public sealed class IslandLayout
+    {
+        public const float Cell=1f;
+        readonly Dictionary<string,(int x,int z)> at=new Dictionary<string,(int,int)>();
+
+        public static IslandLayout Default()
+        {
+            var l=new IslandLayout();
+            foreach(var b in IslandBuildings.Items)l.at[b.Id]=Snap(b,b.X,b.Z);
+            return l;
+        }
+
+        /// <summary>Minimum-corner cell (u, v) whose footprint centre is nearest to world (x, z).</summary>
+        public static (int x,int z) Snap(IslandBuilding b,float x,float z)
+        {
+            IslandShape.ToGrid(x,z,out float u,out float v);
+            return ((int)Math.Round(u/Cell-b.W*.5f),(int)Math.Round(v/Cell-b.D*.5f));
+        }
+        /// <summary>World centre of b's footprint at cell c.</summary>
+        public static void Centre(IslandBuilding b,(int x,int z) c,out float x,out float z)=>
+            IslandShape.ToWorld((c.x+b.W*.5f)*Cell,(c.z+b.D*.5f)*Cell,out x,out z);
+        /// <summary>World centre of grid cell (i, j).</summary>
+        public static void CellCentre(int i,int j,out float x,out float z)=>
+            IslandShape.ToWorld((i+.5f)*Cell,(j+.5f)*Cell,out x,out z);
+        public static IslandBuilding Item(string id)=>Array.Find(IslandBuildings.Items,b=>b.Id==id);
+
+        public (int x,int z) Of(IslandBuilding b)=>at.TryGetValue(b.Id,out var c)?c:Snap(b,b.X,b.Z);
+        public void Set(IslandBuilding b,(int x,int z) c)=>at[b.Id]=c;
+
+        /// <summary>World centre of every footprint cell of b placed at c.</summary>
+        public static IEnumerable<(float x,float z)> Cells(IslandBuilding b,(int x,int z) c)
+        {
+            for(int i=0;i<b.W;i++)for(int j=0;j<b.D;j++)
+            {
+                CellCentre(c.x+i,c.z+j,out float x,out float z);
+                yield return (x,z);
+            }
+        }
+
+        public static bool Buildable(float x,float z,Func<float,float,bool> blocked)=>
+            IslandShape.OnGrid(x,z) && (blocked==null || !blocked(x,z));
+
+        public bool CanPlace(IslandBuilding b,(int x,int z) c,Func<float,float,bool> blocked)
+        {
+            foreach(var (x,z) in Cells(b,c))if(!Buildable(x,z,blocked))return false;
+            foreach(var o in IslandBuildings.Items)
+            {
+                if(o.Id==b.Id)continue;
+                var oc=Of(o);
+                if(c.x<oc.x+o.W && oc.x<c.x+b.W && c.z<oc.z+o.D && oc.z<c.z+b.D)return false;
+            }
+            return true;
+        }
+
+        public string Serialize()
+        {
+            var parts=new List<string>();
+            foreach(var b in IslandBuildings.Items)
+                if(at.TryGetValue(b.Id,out var c))parts.Add(b.Id+":"+c.x+","+c.z);
+            return string.Join(";",parts);
+        }
+
+        /// <summary>Saved layout over the defaults; unknown ids and malformed entries are ignored.</summary>
+        public static IslandLayout Parse(string text)
+        {
+            var l=Default();
+            if(string.IsNullOrEmpty(text))return l;
+            foreach(var part in text.Split(';'))
+            {
+                var kv=part.Split(':');if(kv.Length!=2)continue;
+                var b=Item(kv[0]);var xy=kv[1].Split(',');
+                if(b==null || xy.Length!=2 || !int.TryParse(xy[0],out int x) || !int.TryParse(xy[1],out int z))continue;
+                l.at[b.Id]=(x,z);
+            }
+            return l;
+        }
     }
 }
