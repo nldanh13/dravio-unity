@@ -1,0 +1,109 @@
+{
+  "version": 1,
+  "camera": {
+    "aspect": 1.7777777777777777,
+    "margin": 0.05,
+    "choices": [
+      {
+        "distance": 164,
+        "fov": 30,
+        "target": {
+          "x": 15.709482505722912,
+          "y": -1.7089156514114832,
+          "z": 11.164142119380545
+        },
+        "fitsSpecifiedMaxDistance": false,
+        "inside": 25
+      },
+      {
+        "distance": 146.5,
+        "fov": 34,
+        "target": {
+          "x": 16.38749049994106,
+          "y": -1.987648610503144,
+          "z": 11.441555991574392
+        },
+        "fitsSpecifiedMaxDistance": false,
+        "inside": 25
+      },
+      {
+        "distance": 114.25,
+        "fov": 45,
+        "target": {
+          "x": 18.334270851615194,
+          "y": -2.787981132761049,
+          "z": 12.238100988498223
+        },
+        "fitsSpecifiedMaxDistance": false,
+        "inside": 25
+      },
+      {
+        "distance": 88.5,
+        "fov": 60,
+        "target": {
+          "x": 21.261841845215045,
+          "y": -3.9915222900271767,
+          "z": 13.435946459912572
+        },
+        "fitsSpecifiedMaxDistance": false,
+        "inside": 25
+      }
+    ]
+  },
+  "terrain": {
+    "meshCount": 21,
+    "triangles": 3360,
+    "closedOrientedEdgeManifold": 21,
+    "overlapWarnings": [
+      {
+        "plot": "PLOT_M02",
+        "landmark": "LM_GreenhouseTower"
+      },
+      {
+        "plot": "PLOT_M04",
+        "landmark": "LM_SanctuaryCottage"
+      },
+      {
+        "plot": "PLOT_M04",
+        "landmark": "LM_LotusPond"
+      },
+      {
+        "plot": "PLOT_A01",
+        "landmark": "LM_MangroveDock"
+      },
+      {
+        "plot": "PLOT_A02",
+        "landmark": "LM_CoralSanctuary"
+      },
+      {
+        "plot": "PLOT_A04",
+        "landmark": "LM_CrystalShrine"
+      },
+      {
+        "plot": "PLOT_S01",
+        "landmark": "LM_WindmillOutpost"
+      },
+      {
+        "plot": "PLOT_S02",
+        "landmark": "LM_WindmillOutpost"
+      },
+      {
+        "plot": "PLOT_S02",
+        "landmark": "LM_TwinSkyIslands"
+      },
+      {
+        "plot": "PLOT_S03",
+        "landmark": "LM_TwinSkyIslands"
+      },
+      {
+        "plot": "PLOT_S04",
+        "landmark": "LM_TwinSkyIslands"
+      },
+      {
+        "plot": "PLOT_S04",
+        "landmark": "LM_AstralPortal"
+      }
+    ]
+  },
+  "limitations": "Landmark/plot base-centre proxies only for camera. Support mesh per-component topology; assemblies may intersect. Overlap warnings are conservative rotated-plot AABBs, not resolved. Unity/URP compile/render/test not run."
+}
