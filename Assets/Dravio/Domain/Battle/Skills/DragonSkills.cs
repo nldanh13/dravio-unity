@@ -87,9 +87,9 @@ namespace Dravio.Domain.Battle
     }
 
     /// <summary>
-    /// Catalog kỹ năng theo HỆ (U7.2). Spec gốc mô tả 4 "dòng rồng"; game có 4 hệ và 16 loài nên mỗi dòng gắn với một hệ:
-    /// Lửa = Emberling_Red, Thiên nhiên = Azure_Baby (hỗ trợ), Nước = Water_Abyss, Trời = Sky_Astral.
-    /// Ô 1, Ô 3, Ô 4 theo hệ chính; Ô 2 theo hệ thứ hai (rồng hai hệ) hoặc kỹ năng thừa kế khi lai.
+    /// Catalog kỹ năng theo HỆ CHIẾN ĐẤU (U7.2). Spec mô tả 4 "dòng rồng", mỗi dòng gắn với một hệ:
+    /// Lửa = Emberling_Red, Trời (Gió) = Azure_Baby, Nước = Water_Abyss, Tinh Tú = Sky_Astral; Thiên nhiên có bộ riêng (chờ duyệt).
+    /// Ô 1, Ô 3, Ô 4 theo hệ đầu; Ô 2 theo hệ cuối (rồng hai hệ) hoặc kỹ năng thừa kế khi lai. Loài thiên thể (Tinh Tú) mang trọn bộ Tinh Tú.
     /// </summary>
     public static class DragonSkillCatalog
     {
@@ -127,7 +127,7 @@ namespace Dravio.Domain.Battle
 
         private static DragonSkillDefinition D(string id, ElementType e, DragonSkillSlot s, SkillTargetMode t, int cd, int power = 0) => new DragonSkillDefinition(id, e, s, t, cd, power);
 
-        private static readonly ElementType Fire = ElementType.Fire, Water = ElementType.Water, Nature = ElementType.Nature, Sky = ElementType.Sky;
+        private static readonly ElementType Fire = ElementType.Fire, Water = ElementType.Water, Nature = ElementType.Nature, Sky = ElementType.Sky, Astral = ElementType.Astral;
         private const DragonSkillSlot B = DragonSkillSlot.Basic, E = DragonSkillSlot.Elemental, S = DragonSkillSlot.Signature, P = DragonSkillSlot.SanctuaryPassive;
 
         private static readonly DragonSkillDefinition[] Skills =
@@ -137,21 +137,26 @@ namespace Dravio.Domain.Battle
             new DragonSkillDefinition("ember_breath", Fire, E, SkillTargetMode.SingleEnemy, 2, 150) { EnemyStatus = StatusEffectType.WarmBurn },
             new DragonSkillDefinition("flame_dance", Fire, S, SkillTargetMode.AllEnemies, 4, 135) { SelfStatus = StatusEffectType.EmberFocus },
             new DragonSkillDefinition("nest_warmth", Fire, P, SkillTargetMode.Self, 0) { PassiveBonusPercent = 15, PassiveElderBonusPercent = 25, PassiveTarget = "nest-steps" },
-            // Thiên nhiên — Azure_Baby: hỗ trợ tốc độ & thám hiểm.
-            D("wing_flap", Nature, B, SkillTargetMode.SingleEnemy, 0, 95),
-            new DragonSkillDefinition("gentle_breeze", Nature, E, SkillTargetMode.SingleAlly, 2) { TargetCleanse = true, TargetHealPercent = 30 },
-            new DragonSkillDefinition("petal_storm", Nature, S, SkillTargetMode.AllEnemies, 4, 110) { AllAlliesStatus = StatusEffectType.Tailwind },
-            new DragonSkillDefinition("wind_friend", Nature, P, SkillTargetMode.Self, 0) { PassiveBonusPercent = 15, PassiveElderBonusPercent = 25, PassiveTarget = "expedition-time" },
+            // Trời (Gió) — Azure_Baby: hỗ trợ tốc độ & thám hiểm.
+            D("wing_flap", Sky, B, SkillTargetMode.SingleEnemy, 0, 95),
+            new DragonSkillDefinition("gentle_breeze", Sky, E, SkillTargetMode.SingleAlly, 2) { TargetCleanse = true, TargetHealPercent = 30 },
+            new DragonSkillDefinition("petal_storm", Sky, S, SkillTargetMode.AllEnemies, 4, 110) { AllAlliesStatus = StatusEffectType.Tailwind },
+            new DragonSkillDefinition("wind_friend", Sky, P, SkillTargetMode.Self, 0) { PassiveBonusPercent = 15, PassiveElderBonusPercent = 25, PassiveTarget = "expedition-time" },
             // Nước — Water_Abyss: phòng thủ, kiểm soát & sản lượng.
             D("jade_wave", Water, B, SkillTargetMode.SingleEnemy, 0, 100),
             new DragonSkillDefinition("crystal_shield", Water, E, SkillTargetMode.SingleAlly, 3) { TargetShieldPercent = 35 },
             new DragonSkillDefinition("glow_tide", Water, S, SkillTargetMode.AllEnemies, 4, 125) { EnemyStatus = StatusEffectType.Undertow, AllAlliesHealPercent = 15 },
             new DragonSkillDefinition("abundant_spring", Water, P, SkillTargetMode.Self, 0) { PassiveBonusPercent = 15, PassiveElderBonusPercent = 25, PassiveTarget = "harvest" },
-            // Trời — Sky_Astral: sát thương bùng nổ & lai tạo hiếm.
-            new DragonSkillDefinition("meteor_ray", Sky, B, SkillTargetMode.SingleEnemy, 0, 105) { DefenseIgnorePercent = 15 },
-            new DragonSkillDefinition("astral_vortex", Sky, E, SkillTargetMode.SingleEnemy, 3, 165) { FasterBonusPercent = 20 },
-            new DragonSkillDefinition("star_rain", Sky, S, SkillTargetMode.AllEnemies, 4, 160) { AlliesCooldownReduce = 1 },
-            new DragonSkillDefinition("astral_blessing", Sky, P, SkillTargetMode.Self, 0) { PassiveBonusPercent = 10, PassiveElderBonusPercent = 18, PassiveTarget = "breeding-rare" },
+            // Tinh Tú — Sky_Astral: sát thương bùng nổ & lai tạo hiếm.
+            new DragonSkillDefinition("meteor_ray", Astral, B, SkillTargetMode.SingleEnemy, 0, 105) { DefenseIgnorePercent = 15 },
+            new DragonSkillDefinition("astral_vortex", Astral, E, SkillTargetMode.SingleEnemy, 3, 165) { FasterBonusPercent = 20 },
+            new DragonSkillDefinition("star_rain", Astral, S, SkillTargetMode.AllEnemies, 4, 160) { AlliesCooldownReduce = 1 },
+            new DragonSkillDefinition("astral_blessing", Astral, P, SkillTargetMode.Self, 0) { PassiveBonusPercent = 10, PassiveElderBonusPercent = 18, PassiveTarget = "breeding-rare" },
+            // Thiên nhiên — Đồng Cỏ (spec chưa có dòng này; thiết kế U7.2, chờ duyệt): trói chậm, hồi đội & thức ăn.
+            D("vine_lash", Nature, B, SkillTargetMode.SingleEnemy, 0, 100),
+            new DragonSkillDefinition("thorn_bind", Nature, E, SkillTargetMode.SingleEnemy, 2, 140) { EnemyStatus = StatusEffectType.Undertow },
+            new DragonSkillDefinition("verdant_bloom", Nature, S, SkillTargetMode.AllEnemies, 4, 110) { AllAlliesHealPercent = 20 },
+            new DragonSkillDefinition("fertile_meadow", Nature, P, SkillTargetMode.Self, 0) { PassiveBonusPercent = 15, PassiveElderBonusPercent = 25, PassiveTarget = "food-spawn" },
         };
 
         public static IReadOnlyList<DragonSkillDefinition> All { get; } = Array.AsReadOnly(Skills);
@@ -176,7 +181,10 @@ namespace Dravio.Domain.Battle
         /// <summary>Kỹ năng gốc của loài ở một ô (chưa tính thừa kế). Ô 2 theo hệ cuối (rồng một hệ: hệ chính).</summary>
         public static DragonSkillDefinition NativeSkill(DragonSpecies species, DragonSkillSlot slot)
         {
-            ElementType e = slot == DragonSkillSlot.Elemental ? species.Elements[species.Elements.Count - 1] : species.Elements[0];
+            IReadOnlyList<ElementType> els = BattleElements.Of(species);
+            // Loài thiên thể mang trọn bộ Tinh Tú (dòng Sky_Astral của spec).
+            foreach (ElementType x in els) if (x == ElementType.Astral) return Of(ElementType.Astral, slot);
+            ElementType e = slot == DragonSkillSlot.Elemental ? els[els.Count - 1] : els[0];
             return Of(e, slot);
         }
 

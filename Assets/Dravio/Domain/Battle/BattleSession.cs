@@ -25,7 +25,7 @@ namespace Dravio.Domain.Battle
         public BattleUnitSpec(string speciesId, string uid, BattleStats stats, int level, DragonSkillState skills = null)
         {
             DragonSpecies sp = SpeciesCatalog.Get(speciesId);
-            SpeciesId = speciesId; Uid = uid; Stats = stats; Elements = sp.Elements; Level = level;
+            SpeciesId = speciesId; Uid = uid; Stats = stats; Elements = BattleElements.Of(sp); Level = level;
             var active = new List<DragonSkillInstance>();
             foreach (DragonSkillInstance? s in DragonSkillCatalog.Loadout(sp, level, skills))
                 if (s.HasValue && s.Value.Definition.IsActive) active.Add(s.Value);

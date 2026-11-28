@@ -71,13 +71,13 @@ namespace Dravio.Domain.Battle
             new BattleStageDef("ocean_2", "ocean", 6, BattleAiLevel.Adept, 200, new[] { A("steamdrake", 95), A("frostfin", 95, Personality.Playful), A("droplet", 100, Personality.Shy) }),
             new BattleStageDef("ocean_3", "ocean", 7, BattleAiLevel.Adept, 250, new[] { A("mossback", 90, Personality.Shy), A("frostfin", 90), A("steamdrake", 90, Personality.Curious) }),
             new BattleStageDef("ocean_4", "ocean", 8, BattleAiLevel.Master, 320, new[] { A("leviathan", 85), A("mossback", 95), A("frostfin", 95, Personality.Playful) }),
-            new BattleStageDef("ocean_5", "ocean", 9, BattleAiLevel.Master, 500, new[] { A("gaia", 95), A("leviathan", 100, Personality.Curious), A("steamdrake", 105) }, boss: true),
+            new BattleStageDef("ocean_5", "ocean", 9, BattleAiLevel.Master, 500, new[] { A("gaia", 85), A("leviathan", 90, Personality.Curious), A("steamdrake", 95) }, boss: true),
             // Bầu trời — rồng có cánh, nhanh.
-            new BattleStageDef("sky_1", "sky", 10, BattleAiLevel.Adept, 350, new[] { A("zephyr", 110, Personality.Playful), A("sparkwing", 105), A("blossom", 105) }),
+            new BattleStageDef("sky_1", "sky", 10, BattleAiLevel.Adept, 350, new[] { A("zephyr", 120, Personality.Playful), A("sparkwing", 115), A("blossom", 115) }),
             new BattleStageDef("sky_2", "sky", 11, BattleAiLevel.Master, 420, new[] { A("blossom", 110, Personality.Shy), A("sparkwing", 110, Personality.Curious), A("frostfin", 110) }),
             new BattleStageDef("sky_3", "sky", 12, BattleAiLevel.Master, 500, new[] { A("solaris", 105), A("zephyr", 115, Personality.Playful), A("blossom", 110) }),
-            new BattleStageDef("sky_4", "sky", 13, BattleAiLevel.Master, 650, new[] { A("aurorawing", 105), A("solaris", 110, Personality.Curious), A("sparkwing", 115) }),
-            new BattleStageDef("sky_5", "sky", 14, BattleAiLevel.Master, 1000, new[] { A("celestia", 104), A("aurorawing", 108), A("solaris", 108, Personality.Playful) }, boss: true),
+            new BattleStageDef("sky_4", "sky", 13, BattleAiLevel.Master, 650, new[] { A("aurorawing", 106), A("solaris", 110, Personality.Curious), A("sparkwing", 115) }),
+            new BattleStageDef("sky_5", "sky", 14, BattleAiLevel.Master, 1000, new[] { A("celestia", 98), A("aurorawing", 102), A("solaris", 102, Personality.Playful) }, boss: true),
         };
 
         public static IReadOnlyList<BattleStageDef> All => Stages;

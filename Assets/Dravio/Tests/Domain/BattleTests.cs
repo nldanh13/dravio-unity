@@ -66,21 +66,23 @@ namespace Dravio.Domain.Tests
         // ---------------- Khắc hệ ----------------
 
         [Test]
-        public void Element_cycle_is_water_fire_nature_sky_with_120_and_85_percent()
+        public void Element_cycle_is_fire_nature_over_sky_over_water_over_fire_nature_with_astral_at_110()
         {
-            Assert.That(ElementChart.Beats(ElementType.Water), Is.EqualTo(ElementType.Fire));
-            Assert.That(ElementChart.Beats(ElementType.Fire), Is.EqualTo(ElementType.Nature));
-            Assert.That(ElementChart.Beats(ElementType.Nature), Is.EqualTo(ElementType.Sky));
-            Assert.That(ElementChart.Beats(ElementType.Sky), Is.EqualTo(ElementType.Water));
-            var all = (ElementType[])Enum.GetValues(typeof(ElementType));
-            Assert.That(all.Select(ElementChart.Beats).Distinct().Count(), Is.EqualTo(4));
-            Assert.That(ElementChart.PercentVs(ElementType.Water, ElementType.Fire), Is.EqualTo(120));
-            Assert.That(ElementChart.PercentVs(ElementType.Fire, ElementType.Water), Is.EqualTo(85));
-            Assert.That(ElementChart.PercentVs(ElementType.Fire, ElementType.Sky), Is.EqualTo(100), "hệ đối diện trung tính");
-            Assert.That(ElementChart.PercentVs(ElementType.Fire, ElementType.Fire), Is.EqualTo(100));
+            ElementType Fi = ElementType.Fire, Na = ElementType.Nature, Sk = ElementType.Sky, Wa = ElementType.Water, As = ElementType.Astral;
+            Assert.That(new[] { ElementChart.PercentVs(Fi, Sk), ElementChart.PercentVs(Na, Sk), ElementChart.PercentVs(Sk, Wa), ElementChart.PercentVs(Wa, Fi), ElementChart.PercentVs(Wa, Na) },
+                Is.EqualTo(new[] { 120, 120, 120, 120, 120 }));
+            Assert.That(new[] { ElementChart.PercentVs(Sk, Fi), ElementChart.PercentVs(Wa, Sk), ElementChart.PercentVs(Fi, Wa) }, Is.EqualTo(new[] { 85, 85, 85 }));
+            Assert.That(new[] { ElementChart.PercentVs(Fi, Na), ElementChart.PercentVs(Fi, Fi), ElementChart.PercentVs(Sk, Sk) }, Is.EqualTo(new[] { 100, 100, 100 }), "cùng nhóm Đồng Cỏ/Lửa trung tính");
+            // Tinh Tú: gây 110 % lên mọi hệ, nhận 110 % từ mọi hệ.
+            foreach (ElementType d in new[] { Fi, Na, Sk, Wa }) Assert.That(ElementChart.Apply(1000, As, new[] { d }), Is.EqualTo(1100), "Astral → " + d);
+            Assert.That(ElementChart.Apply(1000, Wa, new[] { Fi, Sk, As }), Is.EqualTo(1000 * 120 / 100 * 85 / 100 * 110 / 100), "Celestia Lửa/Trời/Tinh Tú bị đòn Nước");
+            Assert.That(ElementChart.Apply(1000, As, new[] { As }), Is.EqualTo(1210));
             // Hai hệ: nhân lần lượt, chia nguyên mỗi lần: 1000 × 120 / 100 × 85 / 100 = 1020.
-            Assert.That(ElementChart.Apply(1000, ElementType.Water, new[] { ElementType.Fire, ElementType.Sky }), Is.EqualTo(1020));
-            Assert.That(ElementChart.Effectiveness(ElementType.Water, new[] { ElementType.Fire, ElementType.Sky }), Is.EqualTo(1));
+            Assert.That(ElementChart.Apply(1000, Wa, new[] { Fi, Sk }), Is.EqualTo(1020));
+            Assert.That(ElementChart.Effectiveness(Wa, new[] { Fi, Sk }), Is.EqualTo(1));
+            Assert.That(BattleElements.Of(SpeciesCatalog.Get("celestia")), Is.EqualTo(new[] { Fi, Sk, As }));
+            Assert.That(SpeciesCatalog.Get("celestia").Elements, Is.EqualTo(new[] { Fi, Sk }), "hệ gốc (luật lai) không đổi");
+            Assert.That(SpeciesCatalog.All.All(sp => !sp.Elements.Contains(As)), Is.True);
         }
 
         // ---------------- Chỉ số ----------------
@@ -135,10 +137,10 @@ namespace Dravio.Domain.Tests
         [Test]
         public void SkillRankAndAffinity_IntegerDamageIsExact()
         {
-            // Raw = 157 × 150 / 100 × 148 / 100 = 235 × 148 / 100 = 347; hệ Lửa vs Thiên nhiên 120 % → 416; Thủ 63 → 416 × 100 / 163 = 255.
+            // Raw = 157 × 150 / 100 × 148 / 100 = 235 × 148 / 100 = 347; hệ Lửa vs Trời 120 % → 416; Thủ 63 → 416 × 100 / 163 = 255.
             var rank5 = new DragonSkillState { Ranks = new[] { 1, 5, 1, 1 } };
             BattleUnitSpec me = Raw("emberling", 500, 157, 50, 200, skills: rank5);
-            BattleUnitSpec foe = Raw("sprout", 5000, 1, 63, 1, level: 1);
+            BattleUnitSpec foe = Raw("zephyr", 5000, 1, 63, 1, level: 1);
             Assert.That(me.Skills[1].RankMultPercent, Is.EqualTo(148));
             var s = new BattleSession(new[] { me }, new[] { foe }, 1, BattleAiLevel.Rookie);
             Assert.That(BattleSession.ExpectedDamage(s.PlayerTeam[0], me.Skills[1], s.EnemyTeam[0]), Is.EqualTo(255));
@@ -183,7 +185,7 @@ namespace Dravio.Domain.Tests
         {
             DragonSkillDefinition water = DragonSkillCatalog.Of(ElementType.Water, DragonSkillSlot.SanctuaryPassive);
             DragonSkillDefinition fire = DragonSkillCatalog.Of(ElementType.Fire, DragonSkillSlot.SanctuaryPassive);
-            DragonSkillDefinition sky = DragonSkillCatalog.Of(ElementType.Sky, DragonSkillSlot.SanctuaryPassive);
+            DragonSkillDefinition sky = DragonSkillCatalog.Of(ElementType.Astral, DragonSkillSlot.SanctuaryPassive);
             Assert.That((water.PassiveTarget, DragonSkillCatalog.PassiveBonusAt(water, 14), DragonSkillCatalog.PassiveBonusAt(water, 15), DragonSkillCatalog.PassiveBonusAt(water, 20)),
                 Is.EqualTo(("harvest", 0, 15, 25)));
             Assert.That((fire.PassiveTarget, DragonSkillCatalog.PassiveBonusAt(fire, 15), DragonSkillCatalog.PassiveBonusAt(fire, 20)), Is.EqualTo(("nest-steps", 15, 25)));
@@ -199,9 +201,12 @@ namespace Dravio.Domain.Tests
             foreach (ElementType e in Enum.GetValues(typeof(ElementType)))
                 foreach (DragonSkillSlot slot in Enum.GetValues(typeof(DragonSkillSlot)))
                     Assert.That(DragonSkillCatalog.All.Count(d => d.Element == e && d.Slot == slot), Is.EqualTo(1), e + "/" + slot);
-            Assert.That(DragonSkillCatalog.All.Select(d => d.SkillId).Distinct().Count(), Is.EqualTo(16));
+            Assert.That(DragonSkillCatalog.All.Select(d => d.SkillId).Distinct().Count(), Is.EqualTo(20));
+            Assert.That(DragonSkillCatalog.Loadout(SpeciesCatalog.Get("celestia"), 15, null).Select(x => x.Value.SkillId),
+                Is.EqualTo(new[] { "meteor_ray", "astral_vortex", "star_rain", "astral_blessing" }), "loài thiên thể mang trọn bộ Tinh Tú");
+            Assert.That(Spec("zephyr").Skills.Select(k => k.SkillId), Is.EqualTo(new[] { "wing_flap", "gentle_breeze", "petal_storm" }), "Trời (Gió) = Azure_Baby");
             Assert.That(Spec("steamdrake").Skills.Select(k => k.SkillId), Is.EqualTo(new[] { "ember_spark", "crystal_shield", "flame_dance" }), "Lửa/Nước");
-            Assert.That(Spec("blossom").Skills.Select(k => k.SkillId), Is.EqualTo(new[] { "wing_flap", "astral_vortex", "petal_storm" }), "Thiên nhiên/Trời");
+            Assert.That(Spec("blossom").Skills.Select(k => k.SkillId), Is.EqualTo(new[] { "vine_lash", "gentle_breeze", "verdant_bloom" }), "Thiên nhiên/Trời");
             BattleUnitSpec inh = Spec("emberling", skills: new DragonSkillState { InheritedElemental = "crystal_shield" });
             Assert.That(inh.Skills[1].SkillId, Is.EqualTo("crystal_shield"));
             Assert.That(inh.Skills[1].IsInherited, Is.True);
@@ -283,7 +288,7 @@ namespace Dravio.Domain.Tests
         [Test]
         public void Tailwind_ember_focus_and_undertow_change_speed_defense_and_attack()
         {
-            var s = new BattleSession(new[] { Raw("sprout", 1000, 100, 100, 100) }, new[] { Raw("droplet", 5000, 1, 0, 1, level: 1) }, 1, BattleAiLevel.Rookie);
+            var s = new BattleSession(new[] { Raw("zephyr", 1000, 100, 100, 100) }, new[] { Raw("droplet", 5000, 1, 0, 1, level: 1) }, 1, BattleAiLevel.Rookie);
             s.Submit(new BattleChoice("petal_storm"));
             BattleUnit me = s.PlayerTeam[0];
             Assert.That((me.Speed, me.Defense), Is.EqualTo((125, 115)));
@@ -302,7 +307,7 @@ namespace Dravio.Domain.Tests
         [Test]
         public void Gentle_breeze_cleanses_the_latest_debuff_before_healing()
         {
-            var s = new BattleSession(new[] { Raw("sprout", 1000, 10, 100, 100) }, new[] { Raw("emberling", 5000, 300, 0, 200), Raw("droplet", 5000, 300, 0, 150) }, 4, BattleAiLevel.Adept);
+            var s = new BattleSession(new[] { Raw("zephyr", 1000, 10, 100, 100) }, new[] { Raw("emberling", 5000, 300, 0, 200), Raw("droplet", 5000, 300, 0, 150) }, 4, BattleAiLevel.Adept);
             BattleUnit me = s.PlayerTeam[0];
             Assume.That(me.Has(StatusEffectType.WarmBurn) || me.Has(StatusEffectType.Undertow) || me.Stamina < me.MaxStamina, "địch đã đánh trúng");
             int before = me.Stamina;
@@ -316,12 +321,12 @@ namespace Dravio.Domain.Tests
         [Test]
         public void Astral_vortex_hits_harder_when_faster_and_star_rain_reduces_ally_cooldowns()
         {
-            var fast = new BattleSession(new[] { Raw("zephyr", 1000, 100, 0, 200) }, new[] { Raw("zephyr", 9999, 1, 0, 100, level: 1) }, 1, BattleAiLevel.Rookie);
-            var slow = new BattleSession(new[] { Raw("zephyr", 1000, 100, 0, 50) }, new[] { Raw("zephyr", 9999, 1, 0, 100, level: 1) }, 1, BattleAiLevel.Rookie);
+            var fast = new BattleSession(new[] { Raw("celestia", 1000, 100, 0, 200) }, new[] { Raw("zephyr", 9999, 1, 0, 100, level: 1) }, 1, BattleAiLevel.Rookie);
+            var slow = new BattleSession(new[] { Raw("celestia", 1000, 100, 0, 50) }, new[] { Raw("zephyr", 9999, 1, 0, 100, level: 1) }, 1, BattleAiLevel.Rookie);
             int f = BattleSession.ExpectedDamage(fast.PlayerTeam[0], fast.PlayerTeam[0].Spec.Skills[1], fast.EnemyTeam[0]);
             int sl = BattleSession.ExpectedDamage(slow.PlayerTeam[0], slow.PlayerTeam[0].Spec.Skills[1], slow.EnemyTeam[0]);
-            Assert.That((f, sl), Is.EqualTo((198, 165)), "165 % × 120 %");
-            var s = new BattleSession(new[] { Raw("emberling", 1000, 100, 0, 200), Raw("zephyr", 1000, 100, 0, 150) }, new[] { Raw("droplet", 9999, 1, 0, 1, level: 1) }, 1, BattleAiLevel.Rookie);
+            Assert.That((f, sl), Is.EqualTo((217, 181)), "165 % × 120 % (nhanh hơn) × 110 % (Tinh Tú)");
+            var s = new BattleSession(new[] { Raw("emberling", 1000, 100, 0, 200), Raw("celestia", 1000, 100, 0, 150) }, new[] { Raw("droplet", 9999, 1, 0, 1, level: 1) }, 1, BattleAiLevel.Rookie);
             s.Submit(new BattleChoice("ember_breath", 0));
             Assert.That(s.PlayerTeam[0].CooldownOf("ember_breath"), Is.EqualTo(2));
             s.Submit(new BattleChoice("star_rain"));

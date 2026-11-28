@@ -30,34 +30,42 @@ namespace Dravio.Domain.Battle
     }
 
     /// <summary>
-    /// Bảng khắc hệ vòng 4: Nước &gt; Lửa &gt; Thiên nhiên &gt; Trời &gt; Nước. Hệ đối diện trong vòng là trung tính.
-    /// Hệ số theo DRAVIO_DRAGON_SKILLS_SPEC §2.1: khắc 120 %, bị khắc 85 %.
+    /// Khắc hệ theo DRAVIO_DRAGON_SKILLS_SPEC §2.1 (U7.2): vòng 3 nhóm Lửa/Thiên nhiên (Đồng Cỏ) → Trời (Gió) → Nước → Lửa/Thiên nhiên.
+    /// Khắc 120 %, bị khắc 85 %, còn lại 100 %. Tinh Tú (Astral) gây 110 % lên mọi hệ và nhận 110 % từ mọi hệ.
     /// </summary>
     public static class ElementChart
     {
         public const int StrongPercent = 120;
         public const int WeakPercent = 85;
+        public const int AstralPercent = 110;
 
-        /// <summary>Hệ mà <paramref name="attacker"/> khắc (mỗi hệ khắc đúng một hệ và bị đúng một hệ khắc).</summary>
-        public static ElementType Beats(ElementType attacker)
+        private static int Group(ElementType e) => e == ElementType.Fire || e == ElementType.Nature ? 0 : e == ElementType.Sky ? 1 : 2;
+
+        /// <summary>Hệ (không phải Tinh Tú) <paramref name="attack"/> khắc <paramref name="defender"/>.</summary>
+        public static bool IsStrong(ElementType attack, ElementType defender) =>
+            attack != ElementType.Astral && defender != ElementType.Astral && (Group(attack) + 1) % 3 == Group(defender);
+
+        /// <summary>% của một hệ phòng thủ, không tính Tinh Tú.</summary>
+        public static int PercentVs(ElementType attack, ElementType defender)
         {
-            switch (attacker)
-            {
-                case ElementType.Water: return ElementType.Fire;
-                case ElementType.Fire: return ElementType.Nature;
-                case ElementType.Nature: return ElementType.Sky;
-                default: return ElementType.Water;
-            }
+            if (attack == ElementType.Astral || defender == ElementType.Astral) return 100;
+            return IsStrong(attack, defender) ? StrongPercent : IsStrong(defender, attack) ? WeakPercent : 100;
         }
 
-        /// <summary>% của một hệ phòng thủ.</summary>
-        public static int PercentVs(ElementType attack, ElementType defender) =>
-            Beats(attack) == defender ? StrongPercent : Beats(defender) == attack ? WeakPercent : 100;
-
-        /// <summary>Áp hệ số lên sát thương: rồng hai hệ nhân lần lượt từng hệ, mỗi lần chia nguyên cho 100.</summary>
+        /// <summary>
+        /// Áp hệ số lên sát thương, chia nguyên sau mỗi lần nhân: đòn Tinh Tú ×110 % một lần (thay cho vòng khắc); đòn hệ khác nhân lần lượt
+        /// từng hệ thường của mục tiêu; mục tiêu mang Tinh Tú nhận thêm ×110 % một lần.
+        /// </summary>
         public static long Apply(long damage, ElementType attack, IReadOnlyList<ElementType> defender)
         {
-            foreach (ElementType d in defender) damage = damage * PercentVs(attack, d) / 100;
+            bool astralDefender = false;
+            if (attack == ElementType.Astral) damage = damage * AstralPercent / 100;
+            foreach (ElementType d in defender)
+            {
+                if (d == ElementType.Astral) { astralDefender = true; continue; }
+                damage = damage * PercentVs(attack, d) / 100;
+            }
+            if (astralDefender) damage = damage * AstralPercent / 100;
             return damage;
         }
 
@@ -66,6 +74,25 @@ namespace Dravio.Domain.Battle
         {
             long v = Apply(10_000, attack, defender);
             return v > 10_000 ? 1 : v < 10_000 ? -1 : 0;
+        }
+    }
+
+    /// <summary>
+    /// Hệ chiến đấu của loài = hệ gốc trong catalog + Tinh Tú với 3 loài thiên thể (U7.2). Hệ gốc không đổi để luật lai và parity TS giữ nguyên.
+    /// </summary>
+    public static class BattleElements
+    {
+        public static readonly IReadOnlyList<string> AstralSpecies = Array.AsReadOnly(new[] { "solaris", "celestia", "aurorawing" });
+
+        public static IReadOnlyList<ElementType> Of(DragonSpecies sp)
+        {
+            foreach (string id in AstralSpecies)
+                if (id == sp.Id)
+                {
+                    var l = new List<ElementType>(sp.Elements) { ElementType.Astral };
+                    return l.AsReadOnly();
+                }
+            return sp.Elements;
         }
     }
 
