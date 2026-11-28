@@ -13,6 +13,9 @@ namespace Dravio
     /// following the walkable habitat polygon from SanctuaryLocationData and a light tint inside. Locked habitats
     /// get a grey border and no tint. <see cref="IslandHud"/> puts a name chip on each plot from <see cref="Plots"/>.
     /// Presentation only (no collider, no shadow, no raycast target); rebuilt when the world or an unlock changes.
+    /// Diorama 3D mode (<see cref="DioramaPresentationConfig"/>): each habitat is drawn on its mapped diorama plot
+    /// slot instead (antique-gold rim, parchment-warmed element tint), the 2D-only extras are skipped because the
+    /// diorama models them, and <see cref="Plot.Anchor"/> names the camera anchor that frames the plot.
     /// </summary>
     public sealed class HabitatPlots : MonoBehaviour
     {
@@ -24,6 +27,9 @@ namespace Dravio
             public bool Unlocked;
             public Vector3 LabelPoint,BuildPoint;
             public string Decoration;
+            /// <summary>Diorama plot slot id (Diorama 3D only, else null) and the camera anchor framing this plot.</summary>
+            public string DioramaSlot;
+            public DioramaAnchor Anchor;
             public string Name(bool vi)=>vi?NameVi:NameEn;
         }
 
@@ -35,6 +41,8 @@ namespace Dravio
         Material material;
         SanctuaryLocationData builtFor;
         string unlockKey;
+        WorldPresentationMode builtMode;
+        public WorldPresentationMode Mode=>builtMode;
 
         public static Color ElementColor(ElementType e)=>e switch
         {
@@ -49,9 +57,11 @@ namespace Dravio
             var data=living!=null && living.ViewActive?living.Locations:null;
             var s=host!=null && host.Session!=null?host.Session.State:null;
             string key=data==null||s==null?null:UnlockKey(data,s);
-            if(data==builtFor && key==unlockKey)return;
-            builtFor=data;unlockKey=key;
-            Rebuild(data,s);
+            var mode=IslandCamera.ModeFor(Camera.main);
+            if(data==builtFor && key==unlockKey && mode==builtMode)return;
+            builtFor=data;unlockKey=key;builtMode=mode;
+            if(mode==WorldPresentationMode.Diorama3D)RebuildDiorama(data,s);
+            else Rebuild(data,s);
         }
 
         static string UnlockKey(SanctuaryLocationData data,GameState s)
@@ -139,9 +149,61 @@ namespace Dravio
                 var buildPoint=new Vector3(cx,y+.03f,cz);
                 if(open && decoration!=null && s.FindZone(data.zoneId).ActiveDecorationIds.Contains(decoration))
                     DrawDecoration(decoration,buildPoint);
-                plots.Add(new Plot{BuildPoint=buildPoint,Decoration=decoration,Id=h.id,NameVi=h.displayNameVi,NameEn=h.displayNameEn,Element=element,Unlocked=open,
+                plots.Add(new Plot{Anchor=DioramaPresentationConfig.AnchorForZone(data.zoneId),BuildPoint=buildPoint,Decoration=decoration,Id=h.id,NameVi=h.displayNameVi,NameEn=h.displayNameEn,Element=element,Unlocked=open,
                     LabelPoint=new Vector3(cx,y,Mathf.Lerp(cz,maxZ,.7f))});
             }
+        }
+
+        /// <summary>Diorama 3D: one plot per mapped habitat, on its Phase1Layout slot, in the parchment/wood/gold palette.</summary>
+        void RebuildDiorama(SanctuaryLocationData data,GameState s)
+        {
+            ClearMeshes();
+            plots.Clear();
+            if(data==null || s==null)return;
+            if(!EnsureMaterial())return;
+            root=new GameObject("Habitat plots (Diorama 3D)");
+            var anchor=DioramaPresentationConfig.AnchorForZone(data.zoneId);
+            foreach(var h in data.habitats)
+            {
+                if(!DioramaPresentationConfig.TryGetHabitatSlot(h.id,out var slot))continue;
+                HabitatCatalog.TryGet(h.id,out var profile);
+                var overview=Ecosystem.Habitat(s,h.id);
+                bool open=overview==null || overview.Unlocked;
+                var element=HabitatLook.ElementOf(profile);
+                DioramaPresentationConfig.PlotColours(element.ToString(),open,out var rim,out var tint,out float rimAlpha,out float fillAlpha);
+                float y=slot.Centre.Y+Lift;
+                var outline=DioramaPresentationConfig.Outline(slot);
+                var go=new GameObject(h.id,typeof(MeshFilter),typeof(MeshRenderer));
+                go.transform.SetParent(root.transform,false);
+                // Border ribbon in antique gold, fill in the element tint (two meshes so rim and fill keep their own hue).
+                go.GetComponent<MeshFilter>().sharedMesh=BuildMesh(outline,y,Rgb(rim),rimAlpha,0f,.32f);
+                var r=go.GetComponent<MeshRenderer>();
+                r.sharedMaterial=material;
+                r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;r.receiveShadows=false;
+                if(fillAlpha>0f)
+                {
+                    var fill=new GameObject(h.id+" fill",typeof(MeshFilter),typeof(MeshRenderer));
+                    fill.transform.SetParent(go.transform,false);
+                    fill.GetComponent<MeshFilter>().sharedMesh=BuildMesh(DioramaPresentationConfig.Outline(slot,.32f),y-.004f,Rgb(tint),0f,fillAlpha,.01f);
+                    var fr=fill.GetComponent<MeshRenderer>();
+                    fr.sharedMaterial=material;
+                    fr.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;fr.receiveShadows=false;
+                }
+                var centre=new Vector3(slot.Centre.X,y+.03f,slot.Centre.Z);
+                plots.Add(new Plot{Id=h.id,NameVi=h.displayNameVi,NameEn=h.displayNameEn,Element=element,Unlocked=open,
+                    BuildPoint=centre,LabelPoint=centre+new Vector3(0f,0f,slot.Size*.35f),Decoration=null,DioramaSlot=slot.Id,Anchor=anchor});
+            }
+        }
+
+        static Color Rgb(DravioPalette.Rgb c)=>new Color(c.R/255f,c.G/255f,c.B/255f);
+
+        bool EnsureMaterial()
+        {
+            if(material!=null)return true;
+            var shader=Shader.Find("Sprites/Default");
+            if(shader==null){Debug.LogWarning("Dravio U6.4: Sprites/Default shader missing; habitat plots off.");enabled=false;return false;}
+            material=new Material(shader){renderQueue=3000};
+            return true;
         }
 
         void DrawDecoration(string id,Vector3 at)

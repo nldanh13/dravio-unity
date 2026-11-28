@@ -11,17 +11,19 @@ namespace Dravio
     {
         [SerializeField] string style = "primary";
         RectTransform icon, label;
-        static readonly Color32 Gold = new Color32(220,169,89,255);
-        static readonly Color32 LightGold = new Color32(255,229,168,255);
-        static readonly Color32 DarkGold = new Color32(102,70,38,255);
-        static readonly Color32 Outline = new Color32(26,30,24,255);
-        static readonly Color32 Ivory = new Color32(246,232,198,255);
-        static readonly Color32 Green = new Color32(87,151,91,255);
-        static readonly Color32 Blue = new Color32(80,154,184,255);
-        static readonly Color32 Red = new Color32(194,86,68,255);
-        static readonly Color32 Purple = new Color32(153,111,193,255);
-        static readonly Color32 Wood = new Color32(151,100,62,255);
-        static readonly Color32 Grey = new Color32(116,139,145,255);
+        // Warm parchment / wood / antique-gold palette, shared with the 3D diorama (DravioPalette).
+        static Color32 P(DravioPalette.Rgb c)=>new Color32(c.R,c.G,c.B,255);
+        static readonly Color32 Gold = P(DravioPalette.Gold);
+        static readonly Color32 LightGold = P(DravioPalette.GoldLight);
+        static readonly Color32 DarkGold = P(DravioPalette.GoldDark);
+        static readonly Color32 Outline = P(DravioPalette.WoodDeep);
+        static readonly Color32 Ivory = P(DravioPalette.ParchmentLight);
+        static readonly Color32 Green = P(DravioPalette.Moss);
+        static readonly Color32 Blue = P(DravioPalette.Teal);
+        static readonly Color32 Red = P(DravioPalette.Ember);
+        static readonly Color32 Purple = P(DravioPalette.Amethyst);
+        static readonly Color32 Wood = P(DravioPalette.WoodLight);
+        static readonly Color32 Grey = P(DravioPalette.Slate);
         VertexHelper mesh;
         Rect rect;
         float feather;
@@ -209,7 +211,7 @@ namespace Dravio
             {
                 float radius=m*.5f;var center=r.center;
                 Disk(center,radius,radius,DarkGold,LightGold);
-                Disk(center,radius-b*2,radius-b*2,C(31,40,34),C(66,84,62),false);
+                Disk(center,radius-b*2,radius-b*2,P(DravioPalette.WoodDeep),P(DravioPalette.WoodDark),false);
                 return;
             }
             if(kind=="progress_fill")
@@ -218,11 +220,8 @@ namespace Dravio
             }
             if(panel){b=Mathf.Min(3f,m*.09f);k=Mathf.Min(13f,m*.18f);}
             Color32 rim=kind=="slot_rare"?Blue:kind=="slot_epic"?Purple:Gold;
-            Color32 low=C(24,79,84),high=C(55,137,133);
-            if(kind=="reward"){low=C(169,117,53);high=C(246,217,142);}
-            else if(kind=="secondary"){low=C(44,71,80);high=C(76,112,116);}
-            else if(kind=="danger"){low=C(91,33,31);high=C(155,66,48);}
-            else if(panel || slot || kind=="progress_frame"){low=C(20,46,54);high=C(38,80,83);}
+            DravioPalette.FrameFill(kind,out var fillLow,out var fillHigh);
+            Color32 low=P(fillLow),high=P(fillHigh);
             Box(r,k,Outline,DarkGold,true);
             Box(Inset(r,b*.55f),Mathf.Max(0,k-b*.55f),DarkGold,LightGold);
             Box(Inset(r,b*1.45f),Mathf.Max(0,k-b*1.45f),rim,rim);

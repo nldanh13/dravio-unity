@@ -2,6 +2,11 @@ using UnityEngine;
 
 namespace Dravio
 {
+    /// <summary>
+    /// Legacy 2D presentation: painted horizon band and landmark sprites behind the orthographic island.
+    /// In Diorama 3D mode (<see cref="DioramaPresentationConfig.ShowRealmVista"/> false) the 3D diorama owns
+    /// the horizon and landmarks, so this releases its sprites and draws nothing; switching back rebuilds them.
+    /// </summary>
     [DefaultExecutionOrder(500)]
     public sealed class RealmVista : MonoBehaviour
     {
@@ -14,9 +19,10 @@ namespace Dravio
 
         void LateUpdate()
         {
-            string next=living!=null && living.ViewActive?living.Locations?.zoneId:null;
-            if(zone!=next){zone=next;Rebuild();}
             var cam=Camera.main;
+            bool legacy=DioramaPresentationConfig.ShowRealmVista(IslandCamera.ModeFor(cam));
+            string next=legacy && living!=null && living.ViewActive?living.Locations?.zoneId:null;
+            if(zone!=next){zone=next;Rebuild();}
             if(horizon==null || cam==null || !cam.orthographic)return;
             float distance=cam.farClipPlane*.94f;
             horizon.transform.SetPositionAndRotation(cam.transform.position+cam.transform.forward*distance,cam.transform.rotation);

@@ -64,9 +64,15 @@
     <Compile Include="../../UI/Runtime/VietnameseGlyphs.cs" />
     <Compile Include="../../UI/Runtime/DravioUiRole.cs" />
     <Compile Include="UiFoundationTests.cs" />
+    <Compile Include="../../Scripts/DravioPalette.cs" />
+    <Compile Include="../../Scripts/DioramaCameraMath.cs" />
+    <Compile Include="../../Scripts/DioramaPresentationConfig.cs" />
+    <Compile Include="../../Scripts/DioramaVfxPresets.cs" />
+    <Compile Include="DioramaIntegrationTests.cs" />
     <None Include="../../Environment/Data/OriginSanctuaryLocations.json" Link="LabMaps/OriginSanctuaryLocations.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Environment/Zones/Ocean/Data/OceanLocations.json" Link="LabMaps/OceanLocations.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Environment/Zones/Sky/Data/SkyLocations.json" Link="LabMaps/SkyLocations.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../Environment/WorldDiorama/Phase1Layout.json" Link="LabMaps/Phase1Layout.json" CopyToOutputDirectory="PreserveNewest" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
     <PackageReference Include="NUnit" Version="3.14.0" />
     <PackageReference Include="NUnit3TestAdapter" Version="4.6.0" />

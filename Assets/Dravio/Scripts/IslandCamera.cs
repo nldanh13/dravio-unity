@@ -14,6 +14,10 @@ namespace Dravio
     /// It only feeds <see cref="SanctuaryCameraFit.SetView"/>; the fitted framing, the drawer inset and the
     /// dragon follow camera (which disables the fit while it runs) are unchanged. Presentation only.
     /// Added next to the journey banner by <see cref="IslandHud"/>.
+    /// Diorama 3D (perspective main camera, see <see cref="DioramaPresentationConfig"/>): instead drives a
+    /// <see cref="DioramaCameraRig"/> that travels smoothly between the five anchors (Overview, Meadow, AquaticAbyss,
+    /// SkyAstral, RuinedPlateau) at a fixed 28° FOV; drag pans the look-at target inside the diorama pan bounds and
+    /// pinch / wheel / zoom buttons scale the anchor distance. Keys 1-5 focus the anchors in the Editor and on desktop.
     /// </summary>
     public sealed class IslandCamera : MonoBehaviour
     {
@@ -27,13 +31,34 @@ namespace Dravio
         bool pressed,onWorld,dragging;
         Vector2 pressAt,lastPoint;
         float pinchDistance;
+        DioramaCameraRig rig;
+        Camera rigCamera;
 
         /// <summary>True while a drag is panning the island (taps on dragons are not drags).</summary>
         public bool Dragging=>dragging;
 
+        /// <summary>Current presentation mode for the main camera (orthographic gameplay stays Legacy2D).</summary>
+        public static WorldPresentationMode ModeFor(Camera cam)=>DioramaPresentationConfig.Resolve(cam!=null && !cam.orthographic);
+
+        /// <summary>Diorama anchor the camera is at or travelling to (Overview when not in diorama mode).</summary>
+        public DioramaAnchor Anchor=>rig!=null?rig.Anchor:DioramaAnchor.Overview;
+        public bool Travelling=>rig!=null && rig.Travelling;
+
+        /// <summary>Smoothly travel to a diorama anchor. No effect in the orthographic 2D presentation.</summary>
+        public void FocusAnchor(DioramaAnchor anchor)
+        {
+            if(rig==null)rig=new DioramaCameraRig(DioramaAnchor.Overview);
+            rig.Focus(anchor);
+        }
+
+        /// <summary>Focus the anchor that frames a sanctuary zone ("origin", "ocean", "sky", "ruins").</summary>
+        public void FocusZone(string zoneId)=>FocusAnchor(DioramaPresentationConfig.AnchorForZone(zoneId));
+
         void Update()
         {
             var cam=Camera.main;
+            if(cam!=null && DioramaPresentationConfig.UseAnchorCamera(ModeFor(cam))){UpdateDiorama(cam);return;}
+            if(rigCamera!=null){rigCamera=null;pressed=dragging=false;pinchDistance=0f;}
             var f=cam!=null?cam.GetComponent<SanctuaryCameraFit>():null;
             if(f!=fit){fit=f;view=cam;pressed=dragging=false;pinchDistance=0f;if(fit!=null){zoom=fit.ViewZoom;offset=fit.ViewOffset;}}
             if(fit==null || !fit.enabled || view==null || !view.orthographic){pressed=dragging=false;pinchDistance=0f;return;}
@@ -104,6 +129,7 @@ namespace Dravio
         /// <summary>U6.5: on-screen zoom buttons; factor &gt; 1 zooms out. Zooms about the centre of the free area.</summary>
         public void ZoomStep(float factor)
         {
+            if(rigCamera!=null){rig.ZoomBy(factor);return;}
             if(fit==null || !fit.enabled || view==null || fit.FittedSize<=0f)return;
             var free=fit.FreeViewport;
             float halfH=fit.FittedSize,halfW=fit.FittedSize*Mathf.Max(.1f,view.aspect);
@@ -118,6 +144,7 @@ namespace Dravio
         /// <summary>U6.6 build mode: pan by a screen delta (the build overlay takes the pointer, not this component).</summary>
         public void PanPixels(Vector2 delta)
         {
+            if(rigCamera!=null){rig.Pan(delta.x,delta.y,Screen.height);return;}
             if(fit==null || !fit.enabled || view==null || fit.FittedSize<=0f)return;
             var free=fit.FreeViewport;
             float halfH=fit.FittedSize,halfW=fit.FittedSize*Mathf.Max(.1f,view.aspect);
@@ -128,7 +155,76 @@ namespace Dravio
             fit.SetView(zoom,offset);
         }
 
-        public bool Active=>fit!=null && fit.enabled && view!=null && view.orthographic;
+        public bool Active=>(fit!=null && fit.enabled && view!=null && view.orthographic) || rigCamera!=null;
+
+        void UpdateDiorama(Camera cam)
+        {
+            if(rigCamera!=cam)
+            {
+                rigCamera=cam;view=cam;fit=null;pressed=dragging=false;pinchDistance=0f;
+                if(rig==null)rig=new DioramaCameraRig(DioramaAnchor.Overview);
+                cam.nearClipPlane=DioramaCameraMath.NearClip;cam.farClipPlane=DioramaCameraMath.FarClip;
+            }
+            ReadDioramaInput();
+            Apply(cam,rig.Step(Time.unscaledDeltaTime));
+        }
+
+        static void Apply(Camera cam,DioramaCameraPose pose)
+        {
+            var p=pose.Position;
+            cam.fieldOfView=pose.Fov;
+            cam.transform.SetPositionAndRotation(new Vector3(p.X,p.Y,p.Z),Quaternion.Euler(pose.Pitch,pose.Yaw,0f));
+        }
+
+        void ReadDioramaInput()
+        {
+            var keys=Keyboard.current;
+            if(keys!=null)
+            {
+                if(keys.digit1Key.wasPressedThisFrame)rig.Focus(DioramaAnchor.Overview);
+                else if(keys.digit2Key.wasPressedThisFrame)rig.Focus(DioramaAnchor.Meadow);
+                else if(keys.digit3Key.wasPressedThisFrame)rig.Focus(DioramaAnchor.AquaticAbyss);
+                else if(keys.digit4Key.wasPressedThisFrame)rig.Focus(DioramaAnchor.SkyAstral);
+                else if(keys.digit5Key.wasPressedThisFrame)rig.Focus(DioramaAnchor.RuinedPlateau);
+            }
+            var whole=new Rect(0f,0f,1f,1f);
+            var touch=Touchscreen.current;
+            int fingers=0;Vector2 p=default,q=default;
+            if(touch!=null)
+                foreach(var finger in touch.touches)
+                {
+                    if(!finger.press.isPressed)continue;
+                    if(fingers==0)p=finger.position.ReadValue();else if(fingers==1)q=finger.position.ReadValue();
+                    fingers++;
+                }
+            if(fingers>=2)
+            {
+                pressed=dragging=false;
+                float d=Vector2.Distance(p,q);
+                if(d>8f && pinchDistance>8f && OnWorld((p+q)*.5f,whole))rig.ZoomBy(Mathf.Clamp(pinchDistance/d,.8f,1.25f));
+                pinchDistance=d;
+                return;
+            }
+            pinchDistance=0f;
+            bool down;Vector2 point;
+            if(fingers==1){down=true;point=p;}
+            else
+            {
+                var mouse=Mouse.current;
+                if(mouse==null){pressed=dragging=false;return;}
+                point=mouse.position.ReadValue();
+                down=mouse.leftButton.isPressed;
+                float scroll=mouse.scroll.ReadValue().y;
+                if(!Mathf.Approximately(scroll,0f) && OnWorld(point,whole))
+                    rig.ZoomBy(Mathf.Exp(-Mathf.Clamp(IslandViewMath.WheelNotches(scroll),-3f,3f)*.2f));
+            }
+            if(!down){pressed=dragging=false;return;}
+            if(!pressed){pressed=true;onWorld=OnWorld(point,whole);pressAt=lastPoint=point;dragging=false;return;}
+            if(!onWorld)return;
+            if(!dragging && (point-pressAt).sqrMagnitude>=DragThresholdPx*DragThresholdPx)dragging=true;
+            if(dragging){var delta=point-lastPoint;rig.Pan(delta.x,delta.y,Screen.height);}
+            lastPoint=point;
+        }
 
         void ZoomAt(float z2,Vector2 screen,Rect free,float halfW,float halfH)
         {
