@@ -1,0 +1,50 @@
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+
+namespace Dravio
+{
+    /// <summary>
+    /// Switches between the three URP assets (URP_Dravio_Low / Medium / High, made by Dravio &gt; Quality &gt; Create URP
+    /// Quality Tiers) and applies the tier's Bloom and VFX/cloud density. The choice is a device setting kept in
+    /// PlayerPrefs, never in the save. Default Medium. The settings menu calls <see cref="SetTier"/>.
+    /// </summary>
+    [DisallowMultipleComponent]
+    public sealed class DravioQualityController : MonoBehaviour
+    {
+        public UniversalRenderPipelineAsset low,medium,high;
+        [Tooltip("Global Volume whose Bloom follows the tier (found automatically when empty).")]
+        public Volume volume;
+        float bloomScatter=-1f;
+
+        void Start()
+        {
+            int saved=PlayerPrefs.GetInt(DravioQualityTiers.PrefKey,(int)DravioQualityTier.Medium);
+            if(saved<0 || saved>2)saved=(int)DravioQualityTier.Medium;
+            SetTier((DravioQualityTier)saved,false);
+        }
+
+        public void SetTier(DravioQualityTier tier)=>SetTier(tier,true);
+
+        void SetTier(DravioQualityTier tier,bool remember)
+        {
+            var asset=tier==DravioQualityTier.Low?low:tier==DravioQualityTier.High?high:medium;
+            if(asset!=null)QualitySettings.renderPipeline=asset;
+            else Debug.LogWarning($"Dravio quality: no URP asset for {tier}; run Dravio > Quality > Create URP Quality Tiers.");
+            ApplyBloom(DravioQualityTiers.Of(tier));
+            DravioQualityRuntime.Current=tier;
+            if(remember){PlayerPrefs.SetInt(DravioQualityTiers.PrefKey,(int)tier);PlayerPrefs.Save();}
+        }
+
+        void ApplyBloom(DravioQualityProfile p)
+        {
+            if(volume==null)
+                foreach(var v in FindObjectsByType<Volume>(FindObjectsSortMode.None))if(v.isGlobal && v.sharedProfile!=null){volume=v;break;}
+            if(volume==null || volume.profile==null || !volume.profile.TryGet<Bloom>(out var bloom))return;
+            // volume.profile is a runtime copy, so the asset on disk is never changed.
+            if(bloomScatter<0f)bloomScatter=bloom.scatter.value;
+            bloom.highQualityFiltering.Override(p.BloomHighQuality);
+            bloom.scatter.Override(Mathf.Min(bloomScatter,p.BloomScatterCap));
+        }
+    }
+}

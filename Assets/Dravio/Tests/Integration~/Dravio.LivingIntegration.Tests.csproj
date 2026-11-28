@@ -69,6 +69,9 @@
     <Compile Include="../../Scripts/DioramaPresentationConfig.cs" />
     <Compile Include="../../Scripts/DioramaVfxPresets.cs" />
     <Compile Include="DioramaIntegrationTests.cs" />
+    <Compile Include="../../Scripts/DioramaAssetManifest.cs" />
+    <Compile Include="../../Scripts/DravioQualityTiers.cs" />
+    <Compile Include="DioramaImportQualityTests.cs" />
     <None Include="../../Environment/Data/OriginSanctuaryLocations.json" Link="LabMaps/OriginSanctuaryLocations.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Environment/Zones/Ocean/Data/OceanLocations.json" Link="LabMaps/OceanLocations.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Environment/Zones/Sky/Data/SkyLocations.json" Link="LabMaps/SkyLocations.json" CopyToOutputDirectory="PreserveNewest" />

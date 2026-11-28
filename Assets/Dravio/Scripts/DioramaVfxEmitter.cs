@@ -38,7 +38,13 @@ namespace Dravio
             if(system==null)system=gameObject.AddComponent<ParticleSystem>();
             Configure();
             system.Play();
+            DravioQualityRuntime.Changed+=OnQuality;
         }
+
+        void OnDestroy(){DravioQualityRuntime.Changed-=OnQuality;}
+
+        // Quality tier changed (Low 50% / Medium 75% / High 100% particles): rebuild at the new density.
+        void OnQuality(DravioQualityTier _){if(system!=null && preset!=null){Configure();system.Play();}}
 
         void Configure()
         {
@@ -49,7 +55,9 @@ namespace Dravio
             var main=system.main;
             main.loop=true;main.playOnAwake=true;main.prewarm=p.Motion!=DioramaVfxMotion.Figure8;
             main.duration=5f;
-            main.maxParticles=p.MaxParticles;
+            float density=DravioQualityRuntime.Density;
+            int cap=DravioQualityTiers.Keep(p.MaxParticles,density);
+            main.maxParticles=cap;
             main.startLifetime=new ParticleSystem.MinMaxCurve(p.LifeMin,p.LifeMax);
             main.startSize=new ParticleSystem.MinMaxCurve(p.SizeMin*k,p.SizeMax*k);
             main.startSpeed=new ParticleSystem.MinMaxCurve(p.SpeedMin*k,p.SpeedMax*k);
@@ -61,11 +69,11 @@ namespace Dravio
 
             var emission=system.emission;
             emission.enabled=true;
-            emission.rateOverTime=p.Rate;
+            emission.rateOverTime=p.Rate*density;
             if(p.Motion==DioramaVfxMotion.Figure8)
             {
                 emission.rateOverTime=0f;
-                emission.SetBursts(new[]{new ParticleSystem.Burst(0f,(short)p.MaxParticles)});
+                emission.SetBursts(new[]{new ParticleSystem.Burst(0f,(short)cap)});
                 main.loop=false;main.startRotation=0f;
             }
 
@@ -142,7 +150,7 @@ namespace Dravio
                     renderer.velocityScale=.9f;renderer.lengthScale=3f;
                     main.startRotation=0f;main.startSpeed=0f;main.prewarm=false;
                     main.simulationSpace=ParticleSystemSimulationSpace.World;
-                    buffer=new ParticleSystem.Particle[p.MaxParticles];
+                    buffer=new ParticleSystem.Particle[cap];
                     break;
                 case DioramaVfxMotion.Spray: // foam bursts up and out at the waterfall foot
                     shape.rotation=new Vector3(-70f,0f,0f);
@@ -154,8 +162,8 @@ namespace Dravio
                     main.startSize3D=true;
                     main.startSizeX=main.startSizeY=main.startSizeZ=new ParticleSystem.MinMaxCurve(p.SizeMin*k,p.SizeMax*k);
                     colour.enabled=false;
-                    buffer=new ParticleSystem.Particle[p.MaxParticles];
-                    phases=new float[p.MaxParticles];
+                    buffer=new ParticleSystem.Particle[cap];
+                    phases=new float[cap];
                     for(int i=0;i<phases.Length;i++)phases[i]=i*Mathf.PI*2f/phases.Length;
                     break;
             }
@@ -177,14 +185,14 @@ namespace Dravio
             if(mist==null)mist=child.gameObject.AddComponent<ParticleSystem>();
             mist.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
             var main=mist.main;
-            main.loop=true;main.prewarm=true;main.duration=5f;main.maxParticles=p.MistParticles;
+            main.loop=true;main.prewarm=true;main.duration=5f;main.maxParticles=DravioQualityTiers.Keep(p.MistParticles,DravioQualityRuntime.Density);
             main.startLifetime=new ParticleSystem.MinMaxCurve(5f,7f);
             main.startSize=new ParticleSystem.MinMaxCurve(p.MistSizeMin*k,p.MistSizeMax*k);
             main.startSpeed=0f;main.gravityModifier=0f;
             main.simulationSpace=ParticleSystemSimulationSpace.Local;
             main.startRotation=new ParticleSystem.MinMaxCurve(0f,Mathf.PI*2f);
             main.startColor=new ParticleSystem.MinMaxGradient(Col(p.ColourA,1f),Col(p.ColourB,1f));
-            var emission=mist.emission;emission.rateOverTime=p.MistParticles/6f;
+            var emission=mist.emission;emission.rateOverTime=main.maxParticles/6f;
             var shape=mist.shape;
             shape.shapeType=ParticleSystemShapeType.Circle;shape.radius=p.ShapeX*.8f*k;shape.radiusThickness=1f;shape.rotation=new Vector3(90f,0f,0f);
             var velocity=mist.velocityOverLifetime;

@@ -38,12 +38,24 @@ namespace Dravio.EnvironmentArt
         public static float Required(float cameraToIslandCentre,float minimum,float extra)
             =>Mathf.Clamp(Mathf.Max(minimum,cameraToIslandCentre+extra),0f,MaximumDistance);
 
+        /// <summary>
+        /// Tier-aware range: the tier's own shadow distance is the floor, and the margin past the island centre shrinks
+        /// on lower tiers (Low 25 m, Medium 45 m, High the full margin) so Low keeps its cheaper shadows.
+        /// </summary>
+        public static float RequiredForTier(float cameraToIslandCentre,Dravio.DravioQualityTier tier,float minimum,float extra)
+        {
+            var p=Dravio.DravioQualityTiers.Of(tier);
+            float tierExtra=tier==Dravio.DravioQualityTier.Low?Mathf.Min(extra,25f):tier==Dravio.DravioQualityTier.Medium?Mathf.Min(extra,45f):extra;
+            float floor=tier==Dravio.DravioQualityTier.High?Mathf.Max(minimum,p.ShadowDistance):p.ShadowDistance;
+            return Required(cameraToIslandCentre,floor,tierExtra);
+        }
+
         void Begin(ScriptableRenderContext context,System.Collections.Generic.List<Camera> cameras)
         {
             if(active!=null || cam==null || !cam.isActiveAndEnabled || !cameras.Contains(cam)) return;
             var pipeline=GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
             if(pipeline==null) return;
-            float needed=Required(cam.transform.position.magnitude,minimumDistance,margin);
+            float needed=RequiredForTier(cam.transform.position.magnitude,Dravio.DravioQualityRuntime.Current,minimumDistance,margin);
             if(pipeline.shadowDistance>=needed) return;
             active=pipeline;
             previous=active.shadowDistance;
