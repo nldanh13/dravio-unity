@@ -40,6 +40,8 @@ GRID_HALF = 19       # build grid: cells -GRID_HALF..GRID_HALF-1 on both diagona
 ISLAND_HALF = 26.0   # cliff-top outline half size on the diagonal axes (grid + forest belt)
 P = 6.0              # superellipse exponent of the outline (rounded diamond)
 SEA_Y = -0.6
+CORNER_MIN = -4.5    # U6.7d fixed corner (habitats + hatchery): grid cells with u, v > CORNER_MIN; mirrored in C#
+FLAT = (-8.6, -7.0, 8.6, 7.4)  # layout.FLAT_RECT: habitats, gate, ruins stay at y = 0
 SEGMENTS = 200
 
 
@@ -77,6 +79,30 @@ def forest_h(u, v):
     return min(1.0, (d - 0.5) / 2.5) * (0.25 + 0.25 * noise.noise(Vector((x * 0.15, z * 0.15, 5.3))))
 
 
+def smooth(e0, e1, x):
+    t = min(1.0, max(0.0, (x - e0) / (e1 - e0)))
+    return t * t * (3 - 2 * t)
+
+
+def rect_dist(x, z, m=0.0):
+    x0, z0, x1, z1 = FLAT
+    dx = max(x0 - m - x, 0.0, x - x1 - m)
+    dz = max(z0 - m - z, 0.0, z - z1 - m)
+    return math.hypot(dx, dz)
+
+
+def hill_h(x, z):
+    """U6.7d: hills in the fixed corner around the habitats (flat on the habitats and at the grid edge)."""
+    u, v = to_uv(x, z)
+    corner = smooth(0.0, 3.0, min(u, v) - CORNER_MIN)
+    if corner <= 0:
+        return 0.0
+    edge = smooth(0.0, 2.0, GRID_HALF - max(abs(u), abs(v)))
+    rise = smooth(0.0, 4.0, rect_dist(x, z, 1.2))
+    n = noise.noise(Vector((x * 0.18, z * 0.18, 3.3)))
+    return corner * edge * rise * (1.4 + 0.9 * n)
+
+
 def build(k):
     rng = k.rng
     # Create the painted-light layer up front: adding a layer later invalidates the vertex refs kept in rings.
@@ -91,7 +117,7 @@ def build(k):
             vs = []
             for du, dv in ((0, 0), (1, 0), (1, 1), (0, 1)):
                 x, z = to_xz(i + du, j + dv)
-                vs.append(V(k, x, 0.0, z))
+                vs.append(V(k, x, hill_h(x, z), z))
             f = k.bm.faces.new(vs)
             k.cells.append((f, (i + j) % 2))
     k._finish(k._new_faces(n0), "GROUND", False)
@@ -156,6 +182,49 @@ def build(k):
         K.set_vis_ao(k, f, lambda co, z0=SEA_Y: 0.55 + 0.45 * min(1.0, max(0.0, (co.z - z0) / 0.7)))
         t += rng.uniform(0.25, 0.6)
 
+    # --- fixed corner: rocky crags behind the habitats, boulders on the hills, a stone border in front ----------
+    rocks = []
+    def rock(x, z, rad, tall, zone=None, rough=0.3):
+        y = hill_h(x, z)
+        f = k.blob((-x, -z, y + rad[2] * tall * 0.35), (rad[0], rad[1], rad[2] * tall), zone or rng.choice(("stone_cool", "stone_warm")),
+                   subdiv=2 if max(rad) > 1.0 else 1, rough=rough, freq=1.7 if rough > 0.35 else 1.1, flat_bottom=-0.55,
+                   rot_z=rng.uniform(0, 6.28))
+        top = y + rad[2] * tall * 1.35
+        K.set_vis_ao(k, f, lambda co, y0=y, t=top: 0.5 + 0.5 * min(1.0, max(0.0, (co.z - y0) / max(0.3, t - y0))))
+        rocks.append((x, z, max(rad[0], rad[1])))
+    # crags: a ridge of tall rocks along the back of the corner
+    for x, z, r in ((-3.5, 11.5, 1.8), (0.5, 13.2, 2.3), (4.2, 11.0, 1.7), (-8.0, 9.6, 1.4), (8.6, 9.2, 1.5), (2.0, 15.6, 1.6)):
+        x += rng.uniform(-0.6, 0.6); z += rng.uniform(-0.6, 0.6)
+        zone = rng.choice(("stone_cool", "stone_warm"))
+        rock(x, z, (r * 0.8, r * 0.7, r * 0.8), rng.uniform(1.5, 1.9), zone, rough=0.45)      # peak
+        for _ in range(5):                                                               # shoulders
+            a2 = rng.uniform(0, 6.28); d2 = rng.uniform(0.6, 1.2) * r
+            rr = r * rng.uniform(0.45, 0.7)
+            rock(x + math.cos(a2) * d2, z + math.sin(a2) * d2, (rr, rr * 0.85, rr * 0.8), rng.uniform(0.9, 1.4), zone, rough=0.45)
+    # boulders on the side hills
+    tries = 0
+    while tries < 600 and len(rocks) < 70:
+        tries += 1
+        u, v = rng.uniform(CORNER_MIN, GRID_HALF), rng.uniform(CORNER_MIN, GRID_HALF)
+        x, z = to_xz(u, v)
+        if rect_dist(x, z, 1.4) <= 0 or hill_h(x, z) < 0.5:
+            continue
+        r = rng.uniform(0.4, 1.0)
+        if any(math.hypot(x - a, z - b) < r + r2 for a, b, r2 in rocks):
+            continue
+        rock(x, z, (r, r * 0.85, r * 0.75), rng.uniform(0.8, 1.2))
+    # low stone border along the corner's front edges (outside the habitats)
+    for edge in (0, 1):
+        w = CORNER_MIN + 0.4
+        q = CORNER_MIN + 0.4
+        while q < GRID_HALF - 0.8:
+            u, v = (w, q) if edge == 0 else (q, w)
+            x, z = to_xz(u, v)
+            if rect_dist(x, z, 0.8) > 0:
+                r = rng.uniform(0.28, 0.45)
+                rock(x, z, (r, r * 0.9, r * 0.7), 1.0)
+            q += rng.uniform(0.9, 1.4)
+
     # --- trees: a few loose clumps on the meadow ring (U6.7c: open map, not a forest wall); front stays open --
     placed = []
     clumps = []
@@ -175,17 +244,24 @@ def build(k):
     for cx, cz in clumps:
         for _ in range(rng.randint(3, 6) * 6):
             candidates.append((cx + rng.uniform(-3, 3), cz + rng.uniform(-3, 3)))
-    for x, z in candidates:
+    hill_spots = []
+    for _ in range(200):
+        u, v = rng.uniform(CORNER_MIN + 2, GRID_HALF - 1), rng.uniform(CORNER_MIN + 2, GRID_HALF - 1)
+        x, z = to_xz(u, v)
+        if rect_dist(x, z, 2.0) > 0 and hill_h(x, z) > 0.8:
+            hill_spots.append((x, z))
+    for x, z in candidates + hill_spots[:40]:
         u, v = to_uv(x, z)
-        if max(abs(u), abs(v)) < GRID_HALF + 0.9 or level(u, v, ISLAND_HALF - 1.4) > 1.0:
+        on_hill = (x, z) in hill_spots
+        if not on_hill and (max(abs(u), abs(v)) < GRID_HALF + 0.9 or level(u, v, ISLAND_HALF - 1.4) > 1.0):
             continue
         rad = rng.uniform(0.9, 1.6)
-        if any(math.hypot(x - a, z - b) < (rad + r2) * 0.75 for a, b, r2 in placed):
+        if any(math.hypot(x - a, z - b) < (rad + r2) * 0.75 for a, b, r2 in placed + rocks):
             continue
         if sum(1 for a, b, _ in placed if math.hypot(x - a, z - b) < 4) >= 6:
             continue
         placed.append((x, z, rad))
-        y = forest_h(u, v)
+        y = max(forest_h(u, v), hill_h(x, z))
         h = rng.uniform(0.8, 1.3) * rad
         shade = rng.uniform(0.78, 1.08)
         k.cone((-x, -z, y - 0.1), rad * 0.18, rad * 0.12, h * 0.8, "bark", seg=6)
