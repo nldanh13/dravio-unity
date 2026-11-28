@@ -37,6 +37,13 @@ namespace Dravio.EnvironmentArt.EditorTools
             Object.DestroyImmediate(o.GetComponent<Collider>());
             o.GetComponent<Renderer>().sharedMaterial=material;
         }
+        static Vector3 DioramaVertex(TerrainMesh mesh,int index)
+        {
+            var v=mesh.vertices[index];
+            if(mesh.name=="Main_Plateau") v.y*=1.5f;
+            if(mesh.name=="Ruined_Plateau") v=Vector3.Scale(v,new Vector3(1.8f,1.4f,1.6f));
+            return v;
+        }
         static void Landform(Transform parent, TerrainMesh src, System.Collections.Generic.Dictionary<string, Material> mats)
         {
             // Duplicate each triangle's corners: flat rock facets and a separate grass cap.
@@ -45,7 +52,7 @@ namespace Dravio.EnvironmentArt.EditorTools
             var rock = new System.Collections.Generic.List<int>();
             void Add(int[] indices, System.Collections.Generic.List<int> dst)
             {
-                foreach (int i in indices) { if (i < 0 || i >= src.vertices.Length) throw new InvalidDataException("Terrain index"); dst.Add(vertices.Count); vertices.Add(src.vertices[i]); }
+                foreach (int i in indices) { if (i < 0 || i >= src.vertices.Length) throw new InvalidDataException("Terrain index"); dst.Add(vertices.Count); vertices.Add(DioramaVertex(src,i)); }
             }
             Add(src.topIndices, top); Add(src.rockIndices, rock);
             var mesh = new Mesh { name = src.name };
@@ -192,7 +199,7 @@ namespace Dravio.EnvironmentArt.EditorTools
                         if (!replacements.TryGetValue(old,out var next))
                         {
                             var target = old.name == "Greybox_Cherry" ? foliage :
-                                         old.name == "Greybox_WaterOpaque" ? water :
+                                         (old.name == "Greybox_WaterOpaque" || old.name == "Greybox_Falls") ? water :
                                          old.name == "Greybox_Crystal" ? crystal : surface;
                             string suffix = target == crystal ? "_P2Crystal" : "_P2";
                             string dst = candidate + "/" + old.name + suffix + ".mat";
@@ -239,7 +246,7 @@ namespace Dravio.EnvironmentArt.EditorTools
                             foreach(var k in source)
                             {
                                 if(!map.TryGetValue(k,out int j))
-                                { j=vertices.Count; vertices.Add(src.vertices[k]); map.Add(k,j); }
+                                { j=vertices.Count; vertices.Add(DioramaVertex(src,k)); map.Add(k,j); }
                                 indices.Add(j);
                             }
                         }
@@ -394,11 +401,6 @@ namespace Dravio.EnvironmentArt.EditorTools
                 zones[3].position = ruinsOffset;
                 foreach(var m in terrain.meshes)
                 {
-                    if(m.name=="Main_Plateau" || m.name=="Ruined_Plateau")
-                    {
-                        var scale = m.zone==4 ? new Vector3(1.8f,1.4f,1.6f) : new Vector3(1,1.5f,1);
-                        for(int i=0;i<m.vertices.Length;i++) m.vertices[i]=Vector3.Scale(m.vertices[i],scale);
-                    }
                     Landform(zones[m.zone-1],m,mats);
                 }
                 mats.Add("Wood",wood); mats.Add("Cherry",cherry); mats.Add("Ivory",ivory); mats.Add("Coral",coral); mats.Add("Crystal",cyan);
@@ -497,6 +499,12 @@ namespace Dravio.EnvironmentArt.EditorTools
                 var fit=View(cameraRoot,"Overview_Diorama",new Vector3(11.16f,3.74f,14.46f),95.55f,45.16f,layout);
                 View(cameraRoot,"Overview_DIAGNOSTIC_177_5m",overview.target,177.5f,30f,layout).gameObject.SetActive(false);
                 fit.gameObject.tag="MainCamera";
+                var skyShader=Shader.Find("Dravio/Diorama/Dual Sky");
+                if(skyShader==null) throw new InvalidDataException("Missing diorama sky shader");
+                var vistaSky=new Material(skyShader){ name="OverviewSky" };
+                AssetDatabase.CreateAsset(vistaSky,Folder+"/OverviewSky.mat");
+                fit.gameObject.AddComponent<Skybox>().material=vistaSky;
+                fit.clearFlags=CameraClearFlags.Skybox;
                 // Only the diagnostic view is active; exact-spec and zone views can be enabled manually.
                 if(!EditorSceneManager.SaveScene(scene,ScenePath)) throw new IOException("Preview save failed");
                 AssetDatabase.SaveAssets();
