@@ -1,9 +1,9 @@
 name: Alpha QA tools
 on:
   push:
-    paths: ['scripts/qa/**', 'Assets/Dravio/Scripts/**', 'Assets/Dravio/Editor/**', '.github/workflows/alpha-qa-tools.yml']
+    paths: ['scripts/qa/**', 'Assets/Dravio/Scripts/**', 'Assets/Dravio/Editor/**', 'Assets/Dravio/Environment/Editor/**', 'Assets/Dravio/Environment/WorldDiorama/**', '.github/workflows/alpha-qa-tools.yml']
   pull_request:
-    paths: ['scripts/qa/**', 'Assets/Dravio/Scripts/**', 'Assets/Dravio/Editor/**', '.github/workflows/alpha-qa-tools.yml']
+    paths: ['scripts/qa/**', 'Assets/Dravio/Scripts/**', 'Assets/Dravio/Editor/**', 'Assets/Dravio/Environment/Editor/**', 'Assets/Dravio/Environment/WorldDiorama/**', '.github/workflows/alpha-qa-tools.yml']
   workflow_dispatch:
 permissions:
   contents: read
