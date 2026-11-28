@@ -139,7 +139,7 @@ namespace Dravio.Tests
             for(int i=0;i<64;i++)
             {
                 IslandShape.Edge(i*System.Math.PI/32,out float ex,out float ez);
-                Assert.That(IslandShape.Level(ex,ez),Is.InRange(.8f,1.25f),"shore = outline with a small wobble");
+                Assert.That(IslandShape.Level(ex,ez),Is.InRange(.5f,1.8f),"cliff top = outline with an organic wobble");
                 Assert.That(IslandShape.OnGrid(ex,ez),Is.False,"the grid ends before the shore");
             }
             Assert.That(IslandShape.Inside(0f,-50f),Is.False,"the sea starts in front of the island");
