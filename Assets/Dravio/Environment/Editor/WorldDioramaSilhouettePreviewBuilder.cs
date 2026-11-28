@@ -15,7 +15,7 @@ namespace Dravio.EnvironmentArt.EditorTools
     public static class WorldDioramaSilhouettePreviewBuilder
     {
         const string DataPath = "Assets/Dravio/Environment/WorldDiorama/Phase1Layout.json";
-        const string Folder = "Assets/Dravio/Environment/Previews/WorldDiorama_Phase1c";
+        const string Folder = "Assets/Dravio/Environment/Previews/WorldDiorama_Phase1c_Reframed";
         const string ScenePath = Folder + "/WorldDiorama_SilhouettePreview.unity";
         [Serializable] sealed class Entry { public string id; public int zone; public Vector3 position, size; public float yaw; }
         [Serializable] sealed class Anchor { public string id; public Vector3 target; public float distance, fov; }
@@ -257,7 +257,7 @@ namespace Dravio.EnvironmentArt.EditorTools
             var vista = Array.Find(scene.GetRootGameObjects(),o=>o.name=="07_Zone5_CloudSea_And_Vista");
             var rig = Array.Find(scene.GetRootGameObjects(),o=>o.name=="02_Camera_Rig");
             if(vista==null||rig==null)throw new InvalidDataException("Preview roots missing");
-            var overview = rig.transform.Find("Overview_DIAGNOSTIC_147m");
+            var overview = rig.transform.Find("Overview_Diorama");
             if(overview==null)throw new InvalidDataException("Preview overview camera missing");
             var cloudMat = Phase2VistaMaterial(candidate,"Diorama_Cloud",cloud);
             var skyMat = Phase2VistaMaterial(candidate,"Diorama_DualSky",sky);
@@ -316,6 +316,18 @@ namespace Dravio.EnvironmentArt.EditorTools
             return m;
         }
 
+        [MenuItem("Dravio/Worlds/Capture Reframed Game View")]
+        public static void CaptureGameView()
+        {
+            if (!EditorApplication.isPlaying || SceneManager.GetActiveScene().path != ScenePath)
+            {
+                Debug.LogWarning("Open the reframed preview and enter Play Mode before capturing.");
+                return;
+            }
+            var path = EditorUtility.SaveFilePanel("Save Game View", "", "Dravio-Diorama", "png");
+            if (!string.IsNullOrEmpty(path)) ScreenCapture.CaptureScreenshot(path);
+        }
+
         [MenuItem("Dravio/Worlds/Create Diorama Phase 1c Silhouette Preview")]
         public static void CreateOrOpen()
         {
@@ -364,6 +376,7 @@ namespace Dravio.EnvironmentArt.EditorTools
                 var grass = Mat(shader, "Greybox_Grass", "#88C449");
                 var warmRock = Mat(shader, "Greybox_CliffWarm", "#8F7E70");
                 var water = Mat(shader, "Greybox_WaterOpaque", "#2FD9E8");
+                var falls = Mat(shader,"Greybox_Falls","#1286B5");
                 var deep = Mat(shader, "Greybox_Abyss", "#0F2342");
                 var sky = Mat(shader, "Greybox_SkyGrass", "#92B852");
                 var slate = Mat(shader, "Greybox_Slate", "#47545C");
@@ -377,24 +390,65 @@ namespace Dravio.EnvironmentArt.EditorTools
                 var mats=new System.Collections.Generic.Dictionary<string, Material> {
                     {"Grass",grass},{"WarmRock",warmRock},{"Water",water},{"Abyss",deep},{"SkyGrass",sky},{"Slate",slate},{"Sand",sand}
                 };
-                foreach(var m in terrain.meshes) Landform(zones[m.zone-1],m,mats);
+                var ruinsOffset = new Vector3(20,0,4);
+                zones[3].position = ruinsOffset;
+                foreach(var m in terrain.meshes)
+                {
+                    if(m.name=="Main_Plateau" || m.name=="Ruined_Plateau")
+                    {
+                        var scale = m.zone==4 ? new Vector3(1.8f,1.4f,1.6f) : new Vector3(1,1.5f,1);
+                        for(int i=0;i<m.vertices.Length;i++) m.vertices[i]=Vector3.Scale(m.vertices[i],scale);
+                    }
+                    Landform(zones[m.zone-1],m,mats);
+                }
                 mats.Add("Wood",wood); mats.Add("Cherry",cherry); mats.Add("Ivory",ivory); mats.Add("Coral",coral); mats.Add("Crystal",cyan);
                 mats.Add("Gold",Mat(shader,"Proxy_Gold","#FFD966"));
                 mats.Add("Canvas",Mat(shader,"Proxy_Canvas","#EAD4A6"));
                 mats.Add("Roof",Mat(shader,"Proxy_Roof","#497A7E"));
                 mats.Add("GlassProxy",Mat(shader,"Proxy_GlassOpaque","#A5D5D0"));
                 // Thin opaque waterfall placeholders; flow/foam deferred to shader phase.
-                Box(zones[0],"Lotus_Waterfall_PROXY",new Vector3(9.5f,-4,-12.9f),new Vector3(3.2f,7.2f,.32f),water);
-                Box(zones[1],"Cascade_01_PROXY",new Vector3(-29,-5.85f,-10),new Vector3(3.6f,5.3f,.32f),water);
-                Box(zones[1],"Cascade_02_PROXY",new Vector3(-31,-12.5f,-19),new Vector3(3.6f,8,.32f),water);
-                Box(zones[1],"Cascade_03_PROXY",new Vector3(-28,-17.8f,-28),new Vector3(2.8f,2.6f,.32f),water);
+                Box(zones[0],"Lotus_Waterfall_PROXY",new Vector3(9.5f,-4,-12.9f),new Vector3(3.2f,7.2f,.32f),falls);
+                Box(zones[1],"Cascade_01_PROXY",new Vector3(-29,-5.85f,-10),new Vector3(3.6f,5.3f,.32f),falls);
+                Box(zones[1],"Cascade_02_PROXY",new Vector3(-31,-12.5f,-19),new Vector3(3.6f,8,.32f),falls);
+                Box(zones[1],"Cascade_03_PROXY",new Vector3(-28,-17.8f,-28),new Vector3(2.8f,2.6f,.32f),falls);
                 Box(zones[2],"Twin_Bridge_PROXY",new Vector3(32,16.3f,28),new Vector3(4.5f,.6f,2.6f),ivory);
-                Box(zones[2],"Twin_Waterfall_PROXY",new Vector3(32,9.6f,26.6f),new Vector3(1.8f,13.4f,.32f),water);
-                Box(zones[4], "CloudSea_LayerLow_OPAQUE_PROXY", new Vector3(0,-14,8), new Vector3(145,.3f,100), cloud);
-                // Keep cloud proxy from obscuring lower terrain until transparent cloud shader exists.
-                zones[4].Find("CloudSea_LayerLow_OPAQUE_PROXY").gameObject.SetActive(false);
-                for(int i=0;i<4;i++)
-                    Box(zones[4], "DistantMountains_Proxy_"+i, new Vector3(-55+i*23,0,85+i*12), new Vector3(24,22+i*4,28), slate);
+                Box(zones[2],"Twin_Waterfall_PROXY",new Vector3(32,9.6f,26.6f),new Vector3(1.8f,13.4f,.32f),falls);
+                void Ellipsoid(Transform parent,string name,Vector3 position,Vector3 size,Material mat)
+                {
+                    Shape(parent,new ProxyPart { name=name,shape="sphere",position=position,size=size },mat);
+                }
+                // Overlapping bedrock shoulders descend below the three water surfaces.
+                var ridge = new[]{new Vector3(-17,-7,-2), new Vector3(-24,-9,-5),
+                    new Vector3(-28,-12,-10),new Vector3(-30,-15,-15),new Vector3(-29,-20,-21)};
+                foreach(var p in ridge) Ellipsoid(zones[1],"TerraceBedrock",p,new Vector3(17,10,17),warmRock);
+                var canopy=Mat(shader,"Meadow_Canopy","#548548");
+                var trees=new[]{new Vector2(-12,12),new Vector2(-8,15),new Vector2(-2,16),
+                    new Vector2(9,14),new Vector2(16,10),new Vector2(-12,-7),new Vector2(4,-10)};
+                foreach(var p in trees)
+                {
+                    var trunk=new Vector3(p.x,0,p.y);
+                    Shape(zones[0],new ProxyPart{name="RimTrunk",shape="cylinder",position=trunk+Vector3.up,size=new Vector3(.7f,2.5f,.7f)},wood);
+                    Ellipsoid(zones[0],"Canopy",trunk+new Vector3(0,3,0),new Vector3(4,3.1f,3.4f),canopy);
+                    Ellipsoid(zones[0],"Canopy",trunk+new Vector3(1.5f,2.5f,.3f),new Vector3(3,2.3f,2.8f),grass);
+                }
+                var banks=new[]{new Vector3(-18,-9,7),new Vector3(-36,-10,-6),new Vector3(-36,-10,-20),
+                    new Vector3(-8,-10,-14),new Vector3(10,-9,-15),new Vector3(21,-9,6),new Vector3(32,-9,27)};
+                foreach(var p in banks)
+                    for(int i=-1;i<=1;i++)
+                        Ellipsoid(zones[4],"CloudBank",p+new Vector3(i*3.7f,.5f*Mathf.Cos(i*2),i*i),new Vector3(9,3.6f,6),cloud);
+                for(int layer=0;layer<3;layer++)
+                {
+                    var haze=Mat(shader,"Vista_Haze_"+layer,new[]{"#8096AA","#A1B8CB","#BFD4E3"}[layer]);
+                    for(int i=0;i<4;i++)
+                    {
+                        var centre=new Vector3(-45-i*6-layer*9, -2,34-i*4+layer*10);
+                        var mesh=new TerrainMesh{name="VistaPeak_"+layer+"_"+i,position=centre,topMaterial="Slate",rockMaterial="Haze"+layer,
+                            vertices=new[]{new Vector3(-10,0,-8),new Vector3(11,0,-7),new Vector3(8,0,9),new Vector3(-9,0,8),new Vector3(i-2,14+layer*4+(i%3)*3,0)},
+                            topIndices=Array.Empty<int>(),rockIndices=new[]{0,4,1,1,4,2,2,4,3,3,4,0}};
+                        mats[mesh.rockMaterial]=haze;
+                        Landform(zones[4],mesh,mats);
+                    }
+                }
                 var lmRoots = new Transform[4]; var plotRoots = new Transform[3];
                 for (int i=0;i<4;i++) lmRoots[i]=Child(zones[i],"Landmarks",Vector3.zero);
                 for (int i=0;i<3;i++) plotRoots[i]=Child(zones[i],"HabitatPlots_PREVIEW_ONLY",Vector3.zero);
@@ -434,12 +488,13 @@ namespace Dravio.EnvironmentArt.EditorTools
                 var anchors=Child(cameraRoot,"CameraAnchors",Vector3.zero);
                 foreach(var a in layout.anchors)
                 {
-                    var c=View(anchors,a.id,a.target,a.distance,a.fov,layout);
+                    var c=View(anchors,a.id,a.target + (a.id=="RuinedPlateau" ? ruinsOffset : Vector3.zero),a.distance,a.fov,layout);
                     c.gameObject.SetActive(false);
                 }
                 var overview=layout.anchors[0];
                 View(cameraRoot,"Overview_SPEC_64m",overview.target,overview.distance,overview.fov,layout).gameObject.SetActive(false);
-                var fit=View(cameraRoot,"Overview_DIAGNOSTIC_147m",new Vector3(16.387490f,-1.987649f,11.441556f),147f,34f,layout);
+                layout.pitch=30f;
+                var fit=View(cameraRoot,"Overview_Diorama",new Vector3(11.16f,3.74f,14.46f),95.55f,45.16f,layout);
                 View(cameraRoot,"Overview_DIAGNOSTIC_177_5m",overview.target,177.5f,30f,layout).gameObject.SetActive(false);
                 fit.gameObject.tag="MainCamera";
                 // Only the diagnostic view is active; exact-spec and zone views can be enabled manually.
