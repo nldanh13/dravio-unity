@@ -135,6 +135,187 @@ namespace Dravio.EnvironmentArt.EditorTools
             if (e == null || string.IsNullOrEmpty(e.id) || !ids.Add(e.id) || e.zone < 1 || e.zone > 4 ||
                 e.size.x <= 0 || e.size.y <= 0 || e.size.z <= 0) throw new InvalidDataException("Invalid layout entry");
         }
+
+        // Apply only to the already generated, isolated preview. Original URP Lit
+        // materials and flat meshes are preserved; new assets live in a subfolder.
+        [MenuItem("Dravio/Worlds/Apply Phase 2 Materials to Diorama Preview")]
+        public static void ApplyPhase2()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isCompiling) return;
+            var scene = SceneManager.GetActiveScene();
+            if (scene.path != ScenePath || SceneManager.sceneCount != 1)
+            { Debug.LogError("Open the isolated WorldDiorama_SilhouettePreview scene first."); return; }
+            var surface = Shader.Find("Dravio/Diorama/Stylized Surface");
+            var foliage = Shader.Find("Dravio/Diorama/Stylized Foliage");
+            var water = Shader.Find("Dravio/Diorama/Stylized Water");
+            var crystal = Shader.Find("Dravio/Diorama/Stylized Crystal");
+            var cloud = Shader.Find("Dravio/Diorama/Stylized Cloud");
+            var sky = Shader.Find("Dravio/Diorama/Dual Sky");
+            foreach (var shader in new[]{surface,foliage,water,crystal,cloud,sky})
+            if (shader == null || ShaderUtil.ShaderHasError(shader))
+            { Debug.LogError("Phase 2 shader missing or has import errors; no assignments made."); return; }
+            var terrainAsset = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Dravio/Environment/WorldDiorama/Phase1bTerrain.json");
+            if (terrainAsset == null) throw new InvalidDataException("Missing terrain data");
+            var terrain = JsonUtility.FromJson<TerrainData>(terrainAsset.text);
+            if (terrain == null || terrain.meshes == null || terrain.meshes.Length != 21)
+                throw new InvalidDataException("Unexpected terrain data");
+            const string candidate = Folder + "/Phase2";
+            if (!AssetDatabase.IsValidFolder(candidate)) AssetDatabase.CreateFolder(Folder, "Phase2");
+            var replacements = new System.Collections.Generic.Dictionary<Material,Material>();
+            var materialChanges = new System.Collections.Generic.List<(MeshRenderer renderer,Material[] materials)>();
+            var meshChanges = new System.Collections.Generic.List<(MeshFilter filter,Mesh mesh)>();
+            var sourceMeshes = new System.Collections.Generic.Dictionary<string,TerrainMesh>();
+            foreach (var m in terrain.meshes) sourceMeshes.Add(m.name,m);
+            foreach (var root in scene.GetRootGameObjects())
+            {
+                foreach (var renderer in root.GetComponentsInChildren<MeshRenderer>(true))
+                {
+                    var materials = renderer.sharedMaterials;
+                    bool changed = false;
+                    for (int i = 0; i < materials.Length; ++i)
+                    {
+                        var old = materials[i];
+                        if (old == null) continue;
+                        string path = AssetDatabase.GetAssetPath(old);
+                        // Upgrade the previous crystal pilot even if Phase 2 was already applied.
+                        if (path == candidate + "/Greybox_Crystal_P2.mat")
+                        {
+                            old = AssetDatabase.LoadAssetAtPath<Material>(Folder + "/Greybox_Crystal.mat");
+                            if (old == null) throw new InvalidDataException("Original crystal material missing");
+                            path = AssetDatabase.GetAssetPath(old);
+                        }
+                        if (old.name == "Greybox_CloudOpaque") continue; // giant opaque plane stays disabled
+                        if (!path.StartsWith(Folder + "/",StringComparison.Ordinal) ||
+                            path.StartsWith(candidate + "/",StringComparison.Ordinal) ||
+                            Path.GetDirectoryName(path).Replace('\\','/') != Folder ||
+                            (!old.name.StartsWith("Greybox_") && !old.name.StartsWith("Proxy_"))) continue;
+                        if (!replacements.TryGetValue(old,out var next))
+                        {
+                            var target = old.name == "Greybox_Cherry" ? foliage :
+                                         old.name == "Greybox_WaterOpaque" ? water :
+                                         old.name == "Greybox_Crystal" ? crystal : surface;
+                            string suffix = target == crystal ? "_P2Crystal" : "_P2";
+                            string dst = candidate + "/" + old.name + suffix + ".mat";
+                            next = AssetDatabase.LoadAssetAtPath<Material>(dst);
+                            if (next == null)
+                            {
+                                next = new Material(target) { name = old.name + suffix };
+                                next.SetColor("_BaseColor",old.GetColor("_BaseColor"));
+                                next.SetColor("_AmbientFloor",Hex("#A7B5C9"));
+                                next.SetColor("_ShadowTint",Hex("#A9B8D7"));
+                                next.SetFloat("_AmbientStrength",.72f);
+                                next.SetFloat("_RampSoftness",.48f);
+                                next.SetFloat("_VertexAO",0);
+                                next.SetFloat("_GroundDetail",old.name.Contains("Grass") ? .18f : .10f);
+                                next.SetFloat("_RimStrength",.035f);
+                                next.SetFloat("_WindStrength",0); // existing primitives have no authored wind weights
+                                if (target == crystal) { next.SetFloat("_CrystalGlow",.65f); next.SetFloat("_CrystalEdge",.28f); }
+                                AssetDatabase.CreateAsset(next,dst);
+                            }
+                            if (next.shader != target) throw new InvalidDataException("Existing candidate shader mismatch: "+dst);
+                            replacements.Add(old,next);
+                        }
+                        materials[i]=next; changed=true;
+                    }
+                    if (changed) materialChanges.Add((renderer,materials));
+                }
+                foreach(var filter in root.GetComponentsInChildren<MeshFilter>(true))
+                {
+                    var old=filter.sharedMesh;
+                    if(old==null || !sourceMeshes.TryGetValue(old.name,out var src)) continue;
+                    if(AssetDatabase.GetAssetPath(old)!=Folder+"/"+src.name+".asset") continue;
+                    string dst=candidate+"/"+src.name+"_Smooth.asset";
+                    var next=AssetDatabase.LoadAssetAtPath<Mesh>(dst);
+                    if(next==null)
+                    {
+                        // Separate cap from cliff normals. Keep all original positions,
+                        // indices and material boundaries; smooth cliff facets only.
+                        var vertices=new System.Collections.Generic.List<Vector3>();
+                        var caps=new System.Collections.Generic.List<int>();
+                        var cliffs=new System.Collections.Generic.List<int>();
+                        void Append(int[] source,System.Collections.Generic.List<int> indices)
+                        {
+                            var map=new System.Collections.Generic.Dictionary<int,int>();
+                            foreach(var k in source)
+                            {
+                                if(!map.TryGetValue(k,out int j))
+                                { j=vertices.Count; vertices.Add(src.vertices[k]); map.Add(k,j); }
+                                indices.Add(j);
+                            }
+                        }
+                        Append(src.topIndices,caps); Append(src.rockIndices,cliffs);
+                        next=new Mesh { name=src.name+"_Smooth" };
+                        next.SetVertices(vertices);next.subMeshCount=2;
+                        next.SetTriangles(caps,0);next.SetTriangles(cliffs,1);
+                        next.RecalculateNormals();next.RecalculateBounds();
+                        AssetDatabase.CreateAsset(next,dst);
+                    }
+                    meshChanges.Add((filter,next));
+                }
+            }
+            // Preflight generated vista assets and the exact preview hierarchy.
+            var vista = Array.Find(scene.GetRootGameObjects(),o=>o.name=="07_Zone5_CloudSea_And_Vista");
+            var rig = Array.Find(scene.GetRootGameObjects(),o=>o.name=="02_Camera_Rig");
+            if(vista==null||rig==null)throw new InvalidDataException("Preview roots missing");
+            var overview = rig.transform.Find("Overview_DIAGNOSTIC_147m");
+            if(overview==null)throw new InvalidDataException("Preview overview camera missing");
+            var cloudMat = Phase2VistaMaterial(candidate,"Diorama_Cloud",cloud);
+            var skyMat = Phase2VistaMaterial(candidate,"Diorama_DualSky",sky);
+            Undo.IncrementCurrentGroup();
+            int group=Undo.GetCurrentGroup();
+            Undo.SetCurrentGroupName("Apply Diorama Phase 2");
+            foreach(var item in materialChanges)
+            { Undo.RecordObject(item.renderer,"Phase 2 material"); item.renderer.sharedMaterials=item.materials; }
+            foreach(var item in meshChanges)
+            { Undo.RecordObject(item.filter,"Phase 2 smooth mesh"); item.filter.sharedMesh=item.mesh; }
+            foreach(var cam in rig.GetComponentsInChildren<Camera>(true))
+            {
+                var skybox = cam.GetComponent<Skybox>();
+                if(skybox==null) skybox=Undo.AddComponent<Skybox>(cam.gameObject);
+                Undo.RecordObject(skybox,"Diorama skybox"); skybox.material=skyMat;
+                Undo.RecordObject(cam,"Diorama sky clear"); cam.clearFlags=CameraClearFlags.Skybox;
+            }
+            // Three static distant cloud cards, deliberately behind the overview
+            // terrain. No cloud plane across the playable or abyss regions.
+            if(vista.transform.Find("Phase2_CloudVista")==null)
+            {
+                var bank=new GameObject("Phase2_CloudVista");
+                Undo.RegisterCreatedObjectUndo(bank,"Diorama cloud bank");
+                Undo.SetTransformParent(bank.transform,vista.transform,"Diorama cloud bank parent");
+                var q=overview.rotation;
+                var centre=overview.position+overview.forward*222f;
+                var offsets=new[]{new Vector3(-55,-24,0),new Vector3(0,-39,0),new Vector3(55,-27,0)};
+                var widths=new[]{48f,62f,48f};
+                for(int i=0;i<offsets.Length;i++)
+                {
+                    var card=GameObject.CreatePrimitive(PrimitiveType.Quad);
+                    card.name="CloudBank_"+i;
+                    Object.DestroyImmediate(card.GetComponent<Collider>());
+                    Undo.RegisterCreatedObjectUndo(card,"Diorama cloud card");
+                    Undo.SetTransformParent(card.transform,bank.transform,"Diorama cloud card parent");
+                    card.transform.SetPositionAndRotation(centre+q*offsets[i],q);
+                    card.transform.localScale=new Vector3(widths[i],24f,1f);
+                    var renderer=card.GetComponent<MeshRenderer>();
+                    renderer.sharedMaterial=cloudMat;
+                    renderer.shadowCastingMode=ShadowCastingMode.Off;
+                    renderer.receiveShadows=false;
+                }
+            }
+            Undo.CollapseUndoOperations(group);
+            EditorSceneManager.MarkSceneDirty(scene);
+            AssetDatabase.SaveAssets();
+            Debug.Log($"Phase 2 applied: {materialChanges.Count} renderers, {meshChanges.Count} terrain meshes. Review Game View before saving the scene. Undo restores original references.");
+        }
+
+        static Material Phase2VistaMaterial(string folder,string name,Shader shader)
+        {
+            string path=folder+"/"+name+".mat";
+            var m=AssetDatabase.LoadAssetAtPath<Material>(path);
+            if(m==null){m=new Material(shader){name=name};AssetDatabase.CreateAsset(m,path);}
+            if(m.shader!=shader)throw new InvalidDataException("Vista material shader mismatch: "+path);
+            return m;
+        }
+
         [MenuItem("Dravio/Worlds/Create Diorama Phase 1c Silhouette Preview")]
         public static void CreateOrOpen()
         {
