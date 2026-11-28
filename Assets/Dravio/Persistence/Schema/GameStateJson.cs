@@ -29,6 +29,8 @@ namespace Dravio.Persistence.Schema
             "packDaily", "sanctuaryProjectsBuilt", "research",
             // v10 (U2.11), chỉ có ở bản Unity
             "completedSideQuests", "expeditionsClaimed", "relations", "festivalStamps",
+            // U7.1: khối tùy chọn, chỉ ghi khi có tiến trình thi đấu (không nâng Schema)
+            "battle",
         });
 
         /// <summary>Khóa rồng được phép đi qua import (DRAGON_KEYS). registryRef (Verified) không thuộc danh sách.</summary>
@@ -114,6 +116,7 @@ namespace Dravio.Persistence.Schema
             HealthToJson(s, o);
             if (s.SchemaVersion >= 9) U210ToJson(s, o);
             if (s.SchemaVersion >= 10) U211ToJson(s, o);
+            BattleToJson(s, o);
             o.Set("processedRequestIds", Arr(s.ProcessedRequestIds));
             o.Set("pityCount", N(p.PityCount));
             GameStats st = p.Stats;
@@ -571,7 +574,38 @@ namespace Dravio.Persistence.Schema
             HealthFromJson(o, s, errors);
             if (s.SchemaVersion >= 9) U210FromJson(o, s, errors);
             if (s.SchemaVersion >= 10) U211FromJson(o, s, errors);
+            BattleFromJson(o, s, errors);
             return s;
+        }
+
+        // ---------------- U7.1: thi đấu PvE (khối tùy chọn "battle") ----------------
+
+        private static void BattleToJson(GameState s, JsonObject o)
+        {
+            Dravio.Domain.Battle.BattleProgress p = s.BattleProgress;
+            if (p == null || p.IsEmpty) return;
+            var stars = new JsonObject();
+            foreach (var kv in p.Stars) stars.Set(kv.Key, N(kv.Value));
+            o.Set("battle", new JsonObject().Set("stars", stars).Set("wins", N(p.Wins))
+                .Set("replayDay", p.ReplayDay == null ? JsonValue.Null : S(p.ReplayDay)).Set("replayRewards", N(p.ReplayRewards)));
+        }
+
+        /// <summary>Thiếu khối = chưa thi đấu. Khối hỏng làm save bị từ chối (khối này điều khiển thưởng vàng).</summary>
+        private static void BattleFromJson(JsonObject o, GameState s, List<string> errors)
+        {
+            s.BattleProgress = new Dravio.Domain.Battle.BattleProgress();
+            JsonValue raw = o.Get("battle");
+            if (raw == null) return;
+            if (!(raw is JsonObject bo) || !(bo.Get("stars") is JsonObject so)) { errors.Add("battle: invalid"); return; }
+            foreach (var kv in so)
+                if (Reader.AsSafeLong(kv.Value, out long n) && n >= 1 && n <= 3) s.BattleProgress.Stars[kv.Key] = (int)n;
+                else { errors.Add("battle.stars: invalid"); return; }
+            var rr = new Reader(errors);
+            s.BattleProgress.Wins = rr.IntOr(bo, "wins", "battle.wins: invalid", 0);
+            s.BattleProgress.ReplayRewards = rr.IntOr(bo, "replayRewards", "battle.replayRewards: invalid", 0);
+            JsonValue day = bo.Get("replayDay");
+            if (day is JsonString ds) s.BattleProgress.ReplayDay = ds.Value;
+            else if (!(day is JsonNull)) errors.Add("battle.replayDay: invalid");
         }
 
         // ---------------- v10 (U2.11): nhiệm vụ phụ, bộ đếm thám hiểm, quan hệ ----------------

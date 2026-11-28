@@ -19,6 +19,7 @@ Code nằm trong assembly `Dravio.Domain` (`Dravio.Domain.asmdef`). Assembly nà
 | `Behavior/` | `Dravio.Domain.Behavior` | `PersonalityProfiles`, `BehaviorCatalog`, `BehaviorEngine`, `HabitatEcology`, `EcologyComfort` (tắt), `Research` (tắt): U2.9, **implementation mới**, chỉ đọc | — (ADR 0203) |
 | `Sanctuary/` | `Dravio.Domain.Sanctuary` | `SanctuaryRules`: bán, bán nhanh, khóa, nâng cấp, trang trí (U2.7, **implementation mới**) | GDD tr. 15, Phụ lục C.3, E, F |
 | `Progression/` | `Dravio.Domain.Progression` | `StarterPack`, `Achievements`, `Tutorial` (U2.4) | `engine/inventory/packs.ts` (phần gói hướng dẫn), `engine/progression/achievements.ts`, `engine/progression/tutorial.ts` |
+| `Battle/` | `Dravio.Domain.Battle` | `BattleStatRules`, `ElementChart`, `BattleSkills`, `BattleSession`, `BattleAi`, `BattleCampaign`, `BattleRules`: thi đấu giao hữu theo lượt PvE (U7.1, **implementation mới**, xem `Docs/U7.1_TURN_BASED_BATTLE.md`) | — |
 | `Text/` | `Dravio.Domain.Text` | `NicknameRules`, `GraphemeCounter` | `engine/inventory/nickname.ts` |
 | `Core/` | `Dravio.Domain.Core` | `IRng`/`Mulberry32`/`Rng.HashSeed`, `IClock`/`TimeRules`, `GameCommand` và các lệnh, `CommandDispatcher`, `DomainEvent`, `DomainError`, `GameStateValidator`, `InitialStateFactory`, `JsCompat` | `engine/core/*.ts` |
 

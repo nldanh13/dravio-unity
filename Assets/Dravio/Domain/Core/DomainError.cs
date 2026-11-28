@@ -109,6 +109,12 @@ namespace Dravio.Domain.Core
         [WireName("quest-locked")] QuestLocked,
         [WireName("quest-not-ready")] QuestNotReady,
         [WireName("quest-completed")] QuestAlreadyCompleted,
+        // ---- U7.1: thi đấu giao hữu theo lượt (PvE) ----
+        [WireName("unknown-battle-stage")] UnknownBattleStage,
+        [WireName("battle-stage-locked")] BattleStageLocked,
+        [WireName("battle-team-invalid")] BattleTeamInvalid,
+        [WireName("battle-replay-invalid")] BattleReplayInvalid,
+        [WireName("battle-not-won")] BattleNotWon,
     }
 
     /// <summary>Lỗi nghiệp vụ trả về từ dispatch. Không phải exception: lệnh bị từ chối là luồng bình thường.</summary>

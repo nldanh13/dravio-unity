@@ -162,6 +162,13 @@ namespace Dravio.Domain.Core
                     // Kiểm sau khi quyết toán: ca có thể vừa đủ thời lượng tại now. Lệnh bị từ chối vẫn không đổi state (dispatcher bỏ bản sao).
                     return SettleThen(s, nowMs, events, () => s.FindCase(c.CaseId) == null ? DomainErrorCode.UnknownCase : (DomainErrorCode?)null, () => CareCenter.ApplyReview(s, c.CaseId, events));
                 case DischargeDragonCommand c: return SettleThen(s, nowMs, events, () => s.FindCase(c.CaseId) == null ? DomainErrorCode.UnknownCase : (DomainErrorCode?)null, () => CareCenter.ApplyDischarge(s, c.CaseId, c.Target, events));
+                // ---- U7.1: thi đấu PvE — kiểm, quyết toán online (rồng có thể vừa lớn), phát lại trận trong domain rồi ghi thưởng ----
+                case ClaimBattleCommand c:
+                {
+                    if (!Battle.BattleCampaign.IsStageId(c.StageId)) return new DomainError(DomainErrorCode.UnknownBattleStage);
+                    SettleTime(s, nowMs, AdvanceMode.Online, events);
+                    return Battle.BattleRules.Apply(s, c, nowMs, events);
+                }
                 default:
                     // Không có kiểu lệnh tự khai báo hoàn thành/khám phá (recordDiscovery, completeTutorial, grantHabitatUnlock…).
                     return new DomainError(DomainErrorCode.InvalidCommand, "unsupported command type " + cmd.Type);
