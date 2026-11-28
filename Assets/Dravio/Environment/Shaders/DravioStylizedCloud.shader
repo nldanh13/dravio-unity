@@ -32,14 +32,14 @@ Shader "Dravio/Diorama/Stylized Cloud"
                 half _Drift;
             CBUFFER_END
             struct Attributes { float4 positionOS:POSITION; float2 uv:TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
-            struct Varyings { float4 positionCS:SV_POSITION; float2 uv:TEXCOORD0; UNITY_VERTEX_OUTPUT_STEREO };
+            struct Varyings { float4 positionCS:SV_POSITION; float2 uv:TEXCOORD0; float2 worldXZ:TEXCOORD1; UNITY_VERTEX_OUTPUT_STEREO };
             Varyings vert(Attributes i)
             {
                 Varyings o=(Varyings)0;
                 UNITY_SETUP_INSTANCE_ID(i);
                 UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
                 o.positionCS=TransformObjectToHClip(i.positionOS.xyz);
-                o.uv=i.uv; return o;
+                o.worldXZ=TransformObjectToWorld(i.positionOS.xyz).xz; o.uv=i.uv; return o;
             }
             float puff(float2 p,float2 c,float2 size)
             {
@@ -63,7 +63,8 @@ Shader "Dravio/Diorama/Stylized Cloud"
                 half3 col=lerp(_ShadowColor.rgb,_BaseColor.rgb,bright);
                 float sceneZ=LinearEyeDepth(SampleSceneDepth(GetNormalizedScreenSpaceUV(i.positionCS)),_ZBufferParams);
                 float fade=saturate((sceneZ-LinearEyeDepth(i.positionCS.z,_ZBufferParams))/2.4);
-                return half4(col,alpha*fade);
+                float clearance=smoothstep(0,5,max(i.worldXZ.x+14,i.worldXZ.y));
+                return half4(col,alpha*fade*clearance);
             }
             ENDHLSL
         }
