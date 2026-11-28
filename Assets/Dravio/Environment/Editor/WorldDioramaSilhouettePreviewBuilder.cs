@@ -152,13 +152,14 @@ namespace Dravio.EnvironmentArt.EditorTools
             var scene = SceneManager.GetActiveScene();
             if (scene.path != ScenePath || SceneManager.sceneCount != 1)
             { Debug.LogError("Open the isolated WorldDiorama_SilhouettePreview scene first."); return; }
-            var surface = Shader.Find("Dravio/Diorama/Stylized Surface");
+            var surface = Shader.Find("Dravio/Diorama/SG_Dravio_StylizedSurface");
             var foliage = Shader.Find("Dravio/Diorama/Stylized Foliage");
-            var water = Shader.Find("Dravio/Diorama/Stylized Water");
+            var water = Shader.Find("Dravio/Diorama/SG_Dravio_StylizedWater");
             var crystal = Shader.Find("Dravio/Diorama/Stylized Crystal");
             var cloud = Shader.Find("Dravio/Diorama/Stylized Cloud");
-            var sky = Shader.Find("Dravio/Diorama/Dual Sky");
-            foreach (var shader in new[]{surface,foliage,water,crystal,cloud,sky})
+            var sky = Shader.Find("Dravio/Diorama/SG_Dravio_CloudAndDualSky");
+            var flow=Shader.Find("Dravio/Diorama/SG_Dravio_WaterfallAndWind");
+            foreach (var shader in new[]{surface,foliage,water,crystal,cloud,sky,flow})
             if (shader == null || ShaderUtil.ShaderHasError(shader))
             { Debug.LogError("Phase 2 shader missing or has import errors; no assignments made."); return; }
             var terrainAsset = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Dravio/Environment/WorldDiorama/Phase1bTerrain.json");
@@ -166,8 +167,8 @@ namespace Dravio.EnvironmentArt.EditorTools
             var terrain = JsonUtility.FromJson<TerrainData>(terrainAsset.text);
             if (terrain == null || terrain.meshes == null || terrain.meshes.Length != 21)
                 throw new InvalidDataException("Unexpected terrain data");
-            const string candidate = Folder + "/Phase2";
-            if (!AssetDatabase.IsValidFolder(candidate)) AssetDatabase.CreateFolder(Folder, "Phase2");
+            const string candidate = Folder + "/Phase2Atmosphere";
+            if (!AssetDatabase.IsValidFolder(candidate)) AssetDatabase.CreateFolder(Folder, "Phase2Atmosphere");
             var replacements = new System.Collections.Generic.Dictionary<Material,Material>();
             var materialChanges = new System.Collections.Generic.List<(MeshRenderer renderer,Material[] materials)>();
             var meshChanges = new System.Collections.Generic.List<(MeshFilter filter,Mesh mesh)>();
@@ -191,6 +192,12 @@ namespace Dravio.EnvironmentArt.EditorTools
                             if (old == null) throw new InvalidDataException("Original crystal material missing");
                             path = AssetDatabase.GetAssetPath(old);
                         }
+                        if(path.StartsWith(Folder+"/Phase2/",StringComparison.Ordinal))
+                        {
+                            var original=old.name.Split(new[]{"_P2"},StringSplitOptions.None)[0];
+                            var source=AssetDatabase.LoadAssetAtPath<Material>(Folder+"/"+original+".mat");
+                            if(source!=null){old=source; path=AssetDatabase.GetAssetPath(source);}
+                        }
                         if (old.name == "Greybox_CloudOpaque") continue; // giant opaque plane stays disabled
                         if (!path.StartsWith(Folder + "/",StringComparison.Ordinal) ||
                             path.StartsWith(candidate + "/",StringComparison.Ordinal) ||
@@ -199,7 +206,7 @@ namespace Dravio.EnvironmentArt.EditorTools
                         if (!replacements.TryGetValue(old,out var next))
                         {
                             var target = old.name == "Greybox_Cherry" ? foliage :
-                                         (old.name == "Greybox_WaterOpaque" || old.name == "Greybox_Falls") ? water :
+                                         old.name == "Greybox_Falls" ? flow : old.name == "Greybox_WaterOpaque" ? water :
                                          old.name == "Greybox_Crystal" ? crystal : surface;
                             string suffix = target == crystal ? "_P2Crystal" : "_P2";
                             string dst = candidate + "/" + old.name + suffix + ".mat";
@@ -208,15 +215,19 @@ namespace Dravio.EnvironmentArt.EditorTools
                             {
                                 next = new Material(target) { name = old.name + suffix };
                                 next.SetColor("_BaseColor",old.GetColor("_BaseColor"));
-                                next.SetColor("_AmbientFloor",Hex("#A7B5C9"));
-                                next.SetColor("_ShadowTint",Hex("#A9B8D7"));
-                                next.SetFloat("_AmbientStrength",.72f);
-                                next.SetFloat("_RampSoftness",.48f);
-                                next.SetFloat("_VertexAO",0);
-                                next.SetFloat("_GroundDetail",old.name.Contains("Grass") ? .18f : .10f);
-                                next.SetFloat("_RimStrength",.035f);
-                                next.SetFloat("_WindStrength",0); // existing primitives have no authored wind weights
-                                if (target == crystal) { next.SetFloat("_CrystalGlow",.65f); next.SetFloat("_CrystalEdge",.28f); }
+                                if(target==surface) next.SetFloat("_MossCoverage",old.name=="Greybox_CliffWarm" || old.name=="Greybox_Slate" ? .78f : 0);
+                                if(target!=flow)
+                                {
+                                    next.SetColor("_AmbientFloor",Hex("#A7B5C9"));
+                                    next.SetColor("_ShadowTint",Hex("#5B6894"));
+                                    next.SetFloat("_AmbientStrength",.72f);
+                                    next.SetFloat("_RampSoftness",.48f);
+                                    next.SetFloat("_VertexAO",0);
+                                    next.SetFloat("_GroundDetail",old.name.Contains("Grass") ? .18f : .10f);
+                                    next.SetFloat("_RimStrength",.035f);
+                                    next.SetFloat("_WindStrength",0); // existing primitives have no authored wind weights
+                                }
+                                if (target == crystal) { next.SetFloat("_CrystalGlow",1.85f); next.SetFloat("_CrystalEdge",.28f); }
                                 AssetDatabase.CreateAsset(next,dst);
                             }
                             if (next.shader != target) throw new InvalidDataException("Existing candidate shader mismatch: "+dst);
@@ -277,36 +288,90 @@ namespace Dravio.EnvironmentArt.EditorTools
             { Undo.RecordObject(item.filter,"Phase 2 smooth mesh"); item.filter.sharedMesh=item.mesh; }
             foreach(var cam in rig.GetComponentsInChildren<Camera>(true))
             {
+                var cameraData=cam.GetUniversalAdditionalCameraData();
+                Undo.RecordObject(cameraData,"Phase 2 depth and bloom");
+                cameraData.requiresDepthTexture=true;
+                cameraData.renderPostProcessing=true;
+                cam.allowHDR=true;
                 var skybox = cam.GetComponent<Skybox>();
                 if(skybox==null) skybox=Undo.AddComponent<Skybox>(cam.gameObject);
                 Undo.RecordObject(skybox,"Diorama skybox"); skybox.material=skyMat;
                 Undo.RecordObject(cam,"Diorama sky clear"); cam.clearFlags=CameraClearFlags.Skybox;
             }
-            // Three static distant cloud cards, deliberately behind the overview
-            // terrain. No cloud plane across the playable or abyss regions.
-            if(vista.transform.Find("Phase2_CloudVista")==null)
+            // All positions are absolute so applying twice preserves the approved layout.
+            var ruins=Array.Find(scene.GetRootGameObjects(),o=>o.name=="06_Zone4_RuinedPlateau");
+            Undo.RecordObject(ruins.transform,"Frame ruined arches");
+            ruins.transform.position=new Vector3(16,6,14);
+            var anchor=rig.transform.Find("CameraAnchors/RuinedPlateau");
+            if(anchor!=null)
             {
-                var bank=new GameObject("Phase2_CloudVista");
-                Undo.RegisterCreatedObjectUndo(bank,"Diorama cloud bank");
-                Undo.SetTransformParent(bank.transform,vista.transform,"Diorama cloud bank parent");
-                var q=overview.rotation;
-                var centre=overview.position+overview.forward*222f;
-                var offsets=new[]{new Vector3(-55,-24,0),new Vector3(0,-39,0),new Vector3(55,-27,0)};
-                var widths=new[]{48f,62f,48f};
-                for(int i=0;i<offsets.Length;i++)
+                Undo.RecordObject(anchor,"Ruins inspection camera");
+                anchor.position=ruins.transform.position+new Vector3(28,-8,-20)-anchor.forward*38;
+            }
+            foreach(Transform child in vista.transform)
+            {
+                if(child.name.StartsWith("VistaPeak_"))
+                {
+                    var indices=child.name.Split('_');
+                    int layer=int.Parse(indices[1]), peak=int.Parse(indices[2]);
+                    Undo.RecordObject(child,"Extend mountain range");
+                    child.position=new Vector3(-44-peak*10-layer*10,-12,35-peak*5+layer*10);
+                    child.localScale=new Vector3(1.8f,1.4f,1.5f);
+                }
+                if(child.name=="CloudBank" || child.name=="Phase2_CloudVista")
+                {
+                    Undo.RecordObject(child.gameObject,"Replace old cloud banks");
+                    child.gameObject.SetActive(false);
+                }
+            }
+            if(vista.transform.Find("Phase2_CloudSea")==null)
+            {
+                var bank=Child(vista.transform,"Phase2_CloudSea",Vector3.zero);
+                Undo.RegisterCreatedObjectUndo(bank.gameObject,"Build cloud sea");
+                for(int row=0;row<5;row++)
+                for(int col=0;col<6;col++)
                 {
                     var card=GameObject.CreatePrimitive(PrimitiveType.Quad);
-                    card.name="CloudBank_"+i;
+                    card.name="SoftBank";
                     Object.DestroyImmediate(card.GetComponent<Collider>());
-                    Undo.RegisterCreatedObjectUndo(card,"Diorama cloud card");
-                    Undo.SetTransformParent(card.transform,bank.transform,"Diorama cloud card parent");
-                    card.transform.SetPositionAndRotation(centre+q*offsets[i],q);
-                    card.transform.localScale=new Vector3(widths[i],24f,1f);
+                    card.transform.SetParent(bank,false);
+                    card.transform.localPosition=new Vector3(-63+col*23+(row%2)*7,-12+(col+row*2)%4*2,-32+row*20);
+                    card.transform.localRotation=Quaternion.Euler(90,((col+2*row)%3-1)*13,0);
+                    card.transform.localScale=new Vector3(63,47,1);
                     var renderer=card.GetComponent<MeshRenderer>();
                     renderer.sharedMaterial=cloudMat;
                     renderer.shadowCastingMode=ShadowCastingMode.Off;
-                    renderer.receiveShadows=false;
                 }
+                var ribbon=Child(bank,"Sun arch rising wind",Vector3.zero).gameObject.AddComponent<LineRenderer>();
+                ribbon.useWorldSpace=true; ribbon.positionCount=24;
+                ribbon.startWidth=.65f; ribbon.endWidth=.22f;
+                ribbon.textureMode=LineTextureMode.Stretch;
+                var wind=Phase2VistaMaterial(candidate,"WindRibbon",flow);
+                wind.SetColor("_BaseColor",new Color(.7f,.95f,1,.48f));
+                wind.SetFloat("_Speed",-.55f); wind.SetFloat("_Ribbon",1); EditorUtility.SetDirty(wind);
+                ribbon.sharedMaterial=wind;
+                for(int i=0;i<24;i++)
+                {
+                    float t=i/23f;
+                    var p=Vector3.Lerp(new Vector3(4,5,11),new Vector3(19,13,20),t);
+                    p+=new Vector3(Mathf.Sin(t*Mathf.PI*2)*2,Mathf.Sin(t*Mathf.PI)*3,0);
+                    ribbon.SetPosition(i,p);
+                }
+            }
+            foreach(var root in scene.GetRootGameObjects())
+            foreach(var renderer in root.GetComponentsInChildren<MeshRenderer>())
+            {
+                bool window=renderer.name.StartsWith("Window_") && renderer.transform.parent.name=="LM_SanctuaryCottage";
+                bool portal=renderer.name=="PortalCore";
+                if(!window && !portal) continue;
+                var glow=Phase2VistaMaterial(candidate,window?"AmberWindow":"AstralCore",surface);
+                var tint=Hex(window?"#FFB45A":"#70BDFF");
+                glow.SetColor("_BaseColor",tint);
+                glow.SetTexture("_EmissionMap",Texture2D.whiteTexture);
+                glow.SetColor("_EmissionColor",tint*3.4f);
+                EditorUtility.SetDirty(glow);
+                Undo.RecordObject(renderer,"Bloom source");
+                renderer.sharedMaterial=glow;
             }
             Undo.CollapseUndoOperations(group);
             EditorSceneManager.MarkSceneDirty(scene);
@@ -499,7 +564,7 @@ namespace Dravio.EnvironmentArt.EditorTools
                 var fit=View(cameraRoot,"Overview_Diorama",new Vector3(11.16f,3.74f,14.46f),95.55f,45.16f,layout);
                 View(cameraRoot,"Overview_DIAGNOSTIC_177_5m",overview.target,177.5f,30f,layout).gameObject.SetActive(false);
                 fit.gameObject.tag="MainCamera";
-                var skyShader=Shader.Find("Dravio/Diorama/Dual Sky");
+                var skyShader=Shader.Find("Dravio/Diorama/SG_Dravio_CloudAndDualSky");
                 if(skyShader==null) throw new InvalidDataException("Missing diorama sky shader");
                 var vistaSky=new Material(skyShader){ name="OverviewSky" };
                 AssetDatabase.CreateAsset(vistaSky,Folder+"/OverviewSky.mat");

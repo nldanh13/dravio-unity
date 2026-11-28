@@ -11,7 +11,7 @@
 //     U1-ENV.2 look is unchanged when no Living Environment is in the scene):
 //       _DravioWind   x = extra wind strength, y = gust 0..1, zw = gust direction (xz)
 //       _DravioLiving x = night glow 0..1 (emission boost), y = ambient floor cut 0..1
-Shader "Dravio/Diorama/Stylized Water"
+Shader "Dravio/Diorama/SG_Dravio_StylizedWater"
 {
     Properties
     {
@@ -47,7 +47,7 @@ Shader "Dravio/Diorama/Stylized Water"
 
     SubShader
     {
-        Tags { "RenderType"="Opaque" "RenderPipeline"="UniversalPipeline" "Queue"="Geometry" }
+        Tags { "RenderType"="Transparent" "RenderPipeline"="UniversalPipeline" "Queue"="Transparent-10" }
         LOD 200
 
         HLSLINCLUDE
@@ -109,7 +109,8 @@ Shader "Dravio/Diorama/Stylized Water"
             Name "ForwardLit"
             Tags { "LightMode"="UniversalForward" }
             Cull [_Cull]
-            ZWrite On
+            ZWrite Off
+            Blend SrcAlpha OneMinusSrcAlpha
 
             HLSLPROGRAM
             #pragma vertex vert
@@ -122,6 +123,7 @@ Shader "Dravio/Diorama/Stylized Water"
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "DravioToonLighting.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
 
             struct Attributes
             {
@@ -187,9 +189,13 @@ Shader "Dravio/Diorama/Stylized Water"
                 half3 water = lerp(baseWater,half3(.83,.97,1),foam*.42h);
                 Light light = GetMainLight(TransformWorldToShadowCoord(p));
                 half3 lighting = DravioCozyLight(n,light,_AmbientFloor.rgb,_ShadowTint.rgb,_RampThreshold,_RampSoftness,_AmbientStrength,.22h);
+                float sceneZ=LinearEyeDepth(SampleSceneDepth(GetNormalizedScreenSpaceUV(input.positionCS)),_ZBufferParams);
+                float depth=max(0,sceneZ+TransformWorldToView(p).z);
+                water=lerp(water,half3(.012,.19,.38),saturate(depth/5)*.8);
+                half shore=1-smoothstep(.05,.55+.12*waveA,depth);
                 half3 color = water * max(lighting,half3(.52,.55,.58));
                 color = MixFog(color, input.fogFactor);
-                return half4(color, 1);
+                return half4(lerp(color,half3(1,1,1),shore),lerp(.68,1,saturate(depth/2)));
             }
             ENDHLSL
         }

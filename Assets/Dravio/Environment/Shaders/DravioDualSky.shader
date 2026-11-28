@@ -1,5 +1,5 @@
 // Skybox material per preview camera. Directional day-to-astral blend, no sky textures.
-Shader "Dravio/Diorama/Dual Sky"
+Shader "Dravio/Diorama/SG_Dravio_CloudAndDualSky"
 {
     Properties
     {
@@ -51,7 +51,10 @@ Shader "Dravio/Diorama/Dual Sky"
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
                 float3 d=normalize(i.ray);
                 float axis=dot(d,SafeNormalize(_AstralAxis.xyz));
-                half night=smoothstep(.08,.44,axis);
+                // Derive viewport coordinates from the view ray (independent of target Y flip).
+                float3 v=mul((float3x3)UNITY_MATRIX_V,d);
+                float2 ndc=v.xy*float2(abs(UNITY_MATRIX_P._m00),abs(UNITY_MATRIX_P._m11))/max(-v.z,.001);
+                half night=smoothstep(.02,.45,ndc.x)*smoothstep(.01,.32,ndc.y)*smoothstep(.04,.38,axis);
                 // Diorama looks downward; bias gradient to keep a visible sky
                 // beyond the floating islands even below the physical horizon.
                 half altitude=smoothstep(-.80,.12,d.y);

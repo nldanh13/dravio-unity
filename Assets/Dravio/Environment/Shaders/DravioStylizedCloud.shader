@@ -1,4 +1,4 @@
-// Isolated preview cloud cards. Analytic opacity; no depth texture or volumetric raymarch.
+// Soft cloud banks intersect the opaque scene using the URP camera depth texture.
 Shader "Dravio/Diorama/Stylized Cloud"
 {
     Properties
@@ -24,6 +24,7 @@ Shader "Dravio/Diorama/Stylized Cloud"
             #pragma fragment frag
             #pragma multi_compile_instancing
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
             CBUFFER_START(UnityPerMaterial)
                 half4 _BaseColor;
                 half4 _ShadowColor;
@@ -60,7 +61,9 @@ Shader "Dravio/Diorama/Stylized Cloud"
                 half alpha=saturate(body*(.93+.07*variation)*edge)*_Opacity;
                 half bright=smoothstep(-.48,.55,p.y+.13*variation);
                 half3 col=lerp(_ShadowColor.rgb,_BaseColor.rgb,bright);
-                return half4(col,alpha);
+                float sceneZ=LinearEyeDepth(SampleSceneDepth(GetNormalizedScreenSpaceUV(i.positionCS)),_ZBufferParams);
+                float fade=saturate((sceneZ-LinearEyeDepth(i.positionCS.z,_ZBufferParams))/2.4);
+                return half4(col,alpha*fade);
             }
             ENDHLSL
         }
