@@ -306,11 +306,11 @@ namespace Dravio
     /// The grid axes run diagonally to the camera (u along +x+z, v along -x+z, origin at (Cx, Cz)), so the open
     /// build area reads as a diamond. The island is a rounded diamond (superellipse in u/v) of half size Half;
     /// the build grid is the square |u|, |v| &lt; GridHalf; the habitats sit in its back corner (FLAT_RECT). Past the outline
-    /// the island drops on rocky cliffs (about 1.35 m further out at sea level) into the sea at SeaY.
+    /// (the grass edge) a sandy beach slopes down into the sea at SeaY, about 3.8 m further out.
     /// </summary>
     public static class IslandShape
     {
-        public const float Cx=0f,Cz=-10f,Half=26f,P=6f,SeaY=-2.3f;
+        public const float Cx=0f,Cz=-10f,Half=26f,P=6f,SeaY=-.6f;
         public const int GridHalf=19;
         static readonly float S2=(float)Math.Sqrt(.5);
 
@@ -325,7 +325,7 @@ namespace Dravio
         }
         public static bool Inside(float x,float z,float margin=0f)=>Level(x,z,margin)<1f;
 
-        /// <summary>Cliff-top point at angle t (in the grid frame), wobble included like the mesh.</summary>
+        /// <summary>Grass-edge point at angle t (in the grid frame), wobble included like the mesh.</summary>
         public static void Edge(double t,out float x,out float z)
         {
             double c=Math.Cos(t),s=Math.Sin(t),r=Math.Pow(Math.Pow(Math.Abs(c),P)+Math.Pow(Math.Abs(s),P),-1.0/P);

@@ -9,7 +9,7 @@ namespace Dravio
     /// U6.7 — the island is an open diamond build map (Clash-of-Clans style) with the habitats in its back corner.
     /// Presentation only, added at runtime by <see cref="IslandHud"/>; the scene file is not changed.
     /// While the Origin world is in view it:
-    ///  * shows Resources/IslandScenery/SM_ISLAND_Origin (open grass diamond, forest, rocky cliffs; built by
+    ///  * shows Resources/IslandScenery/SM_ISLAND_Origin (open grass diamond, a few tree clumps, sandy beach; built by
     ///    scripts/art/environment/build_island_base.py on the same kit materials) and a vertex-coloured sea;
     ///  * hides the old ground sheet and edge cover renderers, every environment prop outside the habitat corner and the
     ///    props a building replaces (renderers only: colliders, navigation and gameplay data are untouched);
@@ -299,8 +299,8 @@ namespace Dravio
         static Mesh SeaMesh()
         {
             const int Seg=120;
-            // U6.7b: offsets from the cliff top; the cliff meets the water about 1.35 m out, so foam starts under it.
-            float[] d={1f,1.7f,2.4f,3.6f,6f,10f,22f,45f,90f};
+            // U6.7c: offsets from the grass edge; the beach meets the water about 3.8 m out, so foam starts under it.
+            float[] d={3f,3.9f,4.7f,6f,8.5f,12f,22f,45f,90f};
             var v=new List<Vector3>();var c=new List<Color>();var t=new List<int>();
             for(int r=0;r<d.Length;r++)
                 for(int i=0;i<Seg;i++)
@@ -309,7 +309,7 @@ namespace Dravio
                     IslandShape.Edge(a,out float ex,out float ez);
                     float nx=ex-IslandShape.Cx,nz=ez-IslandShape.Cz,len=Mathf.Sqrt(nx*nx+nz*nz);
                     v.Add(new Vector3(ex+nx/len*d[r],IslandShape.SeaY,ez+nz/len*d[r]));
-                    Color col=d[r]<=1.7f?Foam:d[r]<=2.4f?Color.Lerp(Foam,Shallow,.7f):d[r]<=3.6f?Shallow:d[r]<=6f?Color.Lerp(Shallow,Mid,.6f):d[r]<=10f?Mid:Deep;
+                    Color col=d[r]<=3.9f?Foam:d[r]<=4.7f?Color.Lerp(Foam,Shallow,.7f):d[r]<=6f?Shallow:d[r]<=8.5f?Color.Lerp(Shallow,Mid,.6f):d[r]<=12f?Mid:Deep;
                     col.a=0f;c.Add(col);
                 }
             for(int r=0;r<d.Length-1;r++)

@@ -10,9 +10,9 @@ U6.7 layout (owner, 2026-11-28: "the map faces like this and is empty so people 
   * the three habitats, gate and ruins stay as they are in the diamond's back corner (FLAT_RECT, y = 0);
   * a dense belt of round trees around the diamond (a few big cloud-crowned ones, mushrooms and flowers),
     with the front-left edge left open;
-  * U6.7b (owner reference: a dragon island floating in the sea): no beach; the grass ends on a lip of moss and
-    the island drops on rocky cliffs into the sea (drawn at runtime by IslandScenery at SEA_Y), with rocks at the
-    foot. The outline is a rounded diamond with an organic wobble.
+  * U6.7c (owner: "more open, not so many trees around, outside the sea shore comes up"): only a few loose tree
+    clumps on the meadow ring (none in front), and the grass meets a sandy beach that slopes gently up out of the
+    sea (drawn at runtime by IslandScenery at SEA_Y). The outline is a rounded diamond with an organic wobble.
 
   python scripts/art/environment/build_island_base.py -- --out art-exports/island \
       [--unity Assets/Dravio/Resources/IslandScenery]      (bpy 5.3 module, or blender --background --python)
@@ -39,7 +39,7 @@ GRID_CZ = -10.0      # Unity z of the diamond centre (the habitats sit in its ba
 GRID_HALF = 19       # build grid: cells -GRID_HALF..GRID_HALF-1 on both diagonal axes (38 x 38 m)
 ISLAND_HALF = 26.0   # cliff-top outline half size on the diagonal axes (grid + forest belt)
 P = 6.0              # superellipse exponent of the outline (rounded diamond)
-SEA_Y = -2.3
+SEA_Y = -0.6
 SEGMENTS = 200
 
 
@@ -122,55 +122,67 @@ def build(k):
             k.bm.faces.new((a[i], a[j], b[j], b[i]))
         k._finish(k._new_faces(n0), "GROUND", True)
 
-    # --- cliffs: a mossy lip, rocky bands down into the sea, then the seabed ----------------------------
-    # (outward offset from the cliff-top outline, height, zone, rock jitter)
-    bands = [(0.25, 0.03, "moss", 0.0), (0.5, -0.4, "stone_warm", 0.18), (0.62, -0.95, "stone_cool", 0.3),
-             (0.8, -1.5, "stone_warm", 0.3), (1.0, -2.0, "stone_cool", 0.25), (1.35, SEA_Y - 0.45, "stone_cool", 0.15),
-             (3.2, SEA_Y - 2.2, "earth", 0.0)]
+    # --- shore: the grass meets a sandy beach that slopes gently up out of the sea (U6.7c) ---------------
+    # (outward offset from the grass outline, height, zone, edge jitter)
+    bands = [(0.45, -0.03, "stone_warm", 0.15), (1.7, -0.22, "stone_warm", 0.3), (3.0, -0.48, "stone_warm", 0.3),
+             (3.9, SEA_Y - 0.18, "earth", 0.2), (6.5, SEA_Y - 1.3, "earth", 0.0)]
     prev = rings[-1]
     for li, (d, y, zone, jit) in enumerate(bands):
         ring = []
         for t in ts:
             u, v = edge_uv(t, ISLAND_HALF + d)
             x, z = to_xz(u, v)
-            n = noise.noise(Vector((x * 0.55, z * 0.55, 1.7 * li)))
+            n = noise.noise(Vector((x * 0.35, z * 0.35, 1.7 * li)))
             u, v = edge_uv(t, ISLAND_HALF + d + jit * n)
             x, z = to_xz(u, v)
-            ring.append(V(k, x, y + 0.12 * jit * noise.noise(Vector((x * 0.9, z * 0.9, 9.1 + li))), z))
+            ring.append(V(k, x, y, z))
         n0 = len(k.bm.faces)
         for i in range(SEGMENTS):
             j = (i + 1) % SEGMENTS
             k.bm.faces.new((prev[i], prev[j], ring[j], ring[i]))
-        faces = k._finish(k._new_faces(n0), zone, False)
-        if zone != "moss":
-            K.set_vis_ao(k, faces, lambda co: 0.42 + 0.58 * min(1.0, max(0.0, (co.z - SEA_Y) / -SEA_Y)))
+        faces = k._finish(k._new_faces(n0), zone, True)
+        # dry sand bright, wet sand darker towards the waterline
+        K.set_vis_ao(k, faces, lambda co: 0.62 + 0.38 * min(1.0, max(0.0, (co.z - SEA_Y) / -SEA_Y)) ** 0.6)
         prev = ring
 
-    # --- rocks at the foot of the cliffs ------------------------------------------------------------------
+    # --- a few rocks on the beach and in the shallows ------------------------------------------------------
     t = 0.0
     while t < 2 * math.pi:
-        u, v = edge_uv(t, ISLAND_HALF + rng.uniform(1.1, 2.0))
+        u, v = edge_uv(t, ISLAND_HALF + rng.uniform(1.5, 4.5))
         x, z = to_xz(u, v)
-        rad = rng.uniform(0.45, 1.0)
-        f = k.blob((-x, -z, SEA_Y + rad * 0.25), (rad, rad * 0.85, rad * 0.8), rng.choice(("stone_cool", "stone_warm")),
+        rad = rng.uniform(0.35, 0.8)
+        f = k.blob((-x, -z, SEA_Y + 0.1 + rad * 0.2), (rad, rad * 0.85, rad * 0.7), rng.choice(("stone_cool", "stone_warm")),
                    subdiv=1, rough=0.28, flat_bottom=-0.6, rot_z=rng.uniform(0, 6.28))
-        K.set_vis_ao(k, f, lambda co, z0=SEA_Y: 0.5 + 0.5 * min(1.0, max(0.0, (co.z - z0) / 0.8)))
-        t += rng.uniform(0.08, 0.22)
+        K.set_vis_ao(k, f, lambda co, z0=SEA_Y: 0.55 + 0.45 * min(1.0, max(0.0, (co.z - z0) / 0.7)))
+        t += rng.uniform(0.25, 0.6)
 
-    # --- forest: dense round trees (some big cloud crowns, varied shade); the front-left edge stays open ------
+    # --- trees: a few loose clumps on the meadow ring (U6.7c: open map, not a forest wall); front stays open --
     placed = []
-    tries = 0
-    while len(placed) < 170 and tries < 20000:
-        tries += 1
+    clumps = []
+    for _ in range(400):
+        if len(clumps) >= 9:
+            break
         u, v = rng.uniform(-ISLAND_HALF, ISLAND_HALF), rng.uniform(-ISLAND_HALF, ISLAND_HALF)
-        d = max(abs(u), abs(v))
-        if d < GRID_HALF + 0.9 or level(u, v, ISLAND_HALF - 1.4) > 1.0:
+        if max(abs(u), abs(v)) < GRID_HALF + 1.8 or level(u, v, ISLAND_HALF - 2.0) > 1.0:
             continue
-        if u < -GRID_HALF and abs(v) < GRID_HALF - 3:  # open cliff edge on the front-left side
+        if u + v < -6:  # front half (towards the camera) stays open to the sea
+            continue
+        cx, cz = to_xz(u, v)
+        if any(math.hypot(cx - a, cz - b) < 9 for a, b in clumps):
+            continue
+        clumps.append((cx, cz))
+    candidates = []
+    for cx, cz in clumps:
+        for _ in range(rng.randint(3, 6) * 6):
+            candidates.append((cx + rng.uniform(-3, 3), cz + rng.uniform(-3, 3)))
+    for x, z in candidates:
+        u, v = to_uv(x, z)
+        if max(abs(u), abs(v)) < GRID_HALF + 0.9 or level(u, v, ISLAND_HALF - 1.4) > 1.0:
             continue
         rad = rng.uniform(0.9, 1.6)
-        x, z = to_xz(u, v)
-        if any(math.hypot(x - a, z - b) < (rad + r2) * 0.72 for a, b, r2 in placed):
+        if any(math.hypot(x - a, z - b) < (rad + r2) * 0.75 for a, b, r2 in placed):
+            continue
+        if sum(1 for a, b, _ in placed if math.hypot(x - a, z - b) < 4) >= 6:
             continue
         placed.append((x, z, rad))
         y = forest_h(u, v)
@@ -197,7 +209,7 @@ def build(k):
         return all(math.hypot(x - a, z - b) > r + r2 * 0.8 for a, b, r2 in placed)
     shrooms = 0
     for _ in range(400):
-        if shrooms >= 14:
+        if shrooms >= 8:
             break
         u, v = rng.uniform(-ISLAND_HALF, ISLAND_HALF), rng.uniform(-ISLAND_HALF, ISLAND_HALF)
         if max(abs(u), abs(v)) < GRID_HALF + 0.6 or level(u, v, ISLAND_HALF - 0.8) > 1.0:
@@ -213,7 +225,7 @@ def build(k):
         placed.append((x, z, cr))
         shrooms += 1
     flowers = ("F_flower_pink", "F_flower_blue", "F_flower_gold", "F_flower_lilac", "F_fern", "F_grass_a")
-    for _ in range(260):
+    for _ in range(140):
         u, v = rng.uniform(-ISLAND_HALF, ISLAND_HALF), rng.uniform(-ISLAND_HALF, ISLAND_HALF)
         if max(abs(u), abs(v)) < GRID_HALF + 0.3 or level(u, v, ISLAND_HALF - 0.5) > 1.0:
             continue
