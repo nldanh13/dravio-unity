@@ -1,0 +1,127 @@
+{
+  "landmarkAnchors": 13,
+  "nonemptyLandmarks": 12,
+  "proxyParts": 131,
+  "held": [],
+  "offsets": [
+    {
+      "id": "LM_GreenhouseTower",
+      "x": 1,
+      "z": 0
+    },
+    {
+      "id": "LM_SanctuaryCottage",
+      "x": 0,
+      "z": 1
+    },
+    {
+      "id": "LM_MangroveDock",
+      "x": -1,
+      "z": 0
+    },
+    {
+      "id": "LM_AstralPortal",
+      "x": 3,
+      "z": 2
+    }
+  ],
+  "warnings": [
+    {
+      "id": "LM_CoralSanctuary",
+      "omitted": [
+        {
+          "part": "CoralCluster_1",
+          "inside": true,
+          "plots": [
+            "PLOT_A02"
+          ]
+        },
+        {
+          "part": "CoralCluster_2",
+          "inside": true,
+          "plots": [
+            "PLOT_A02"
+          ]
+        },
+        {
+          "part": "CoralCluster_4",
+          "inside": true,
+          "plots": [
+            "PLOT_A03"
+          ]
+        },
+        {
+          "part": "CoralCluster_5",
+          "inside": true,
+          "plots": [
+            "PLOT_A03"
+          ]
+        }
+      ]
+    }
+  ],
+  "plotSupport": [
+    {
+      "id": "PLOT_M01",
+      "allFourCornersOnLedge": true,
+      "heightDelta": 0
+    },
+    {
+      "id": "PLOT_M02",
+      "allFourCornersOnLedge": true,
+      "heightDelta": 0
+    },
+    {
+      "id": "PLOT_M03",
+      "allFourCornersOnLedge": true,
+      "heightDelta": 0
+    },
+    {
+      "id": "PLOT_M04",
+      "allFourCornersOnLedge": true,
+      "heightDelta": 0
+    },
+    {
+      "id": "PLOT_A01",
+      "allFourCornersOnLedge": true,
+      "heightDelta": 0
+    },
+    {
+      "id": "PLOT_A02",
+      "allFourCornersOnLedge": true,
+      "heightDelta": 0
+    },
+    {
+      "id": "PLOT_A03",
+      "allFourCornersOnLedge": true,
+      "heightDelta": 0
+    },
+    {
+      "id": "PLOT_A04",
+      "allFourCornersOnLedge": true,
+      "heightDelta": 0
+    },
+    {
+      "id": "PLOT_S01",
+      "allFourCornersOnLedge": true,
+      "heightDelta": 0
+    },
+    {
+      "id": "PLOT_S02",
+      "allFourCornersOnLedge": true,
+      "heightDelta": 0
+    },
+    {
+      "id": "PLOT_S03",
+      "allFourCornersOnLedge": true,
+      "heightDelta": 0
+    },
+    {
+      "id": "PLOT_S04",
+      "allFourCornersOnLedge": true,
+      "heightDelta": 0
+    }
+  ],
+  "remainingComponentPlotOverlaps": [],
+  "scope": "landmark proxy components only; conservative rotated bounding boxes and plot OBB; .15m side pad and 2m above plot; bridge, terrain, waterfall, plot-plot, support under landmarks and depth occlusion not audited"
+}
