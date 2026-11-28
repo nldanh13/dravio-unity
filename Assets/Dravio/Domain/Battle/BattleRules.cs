@@ -107,7 +107,7 @@ namespace Dravio.Domain.Battle
         public static IReadOnlyList<BattleUnitSpec> TeamSpecs(GameState s, IReadOnlyList<string> uids)
         {
             var o = new BattleUnitSpec[uids.Count];
-            for (int i = 0; i < o.Length; i++) o[i] = BattleUnitSpec.FromDragon(s.FindDragon(uids[i]));
+            for (int i = 0; i < o.Length; i++) o[i] = BattleUnitSpec.FromDragon(s, s.FindDragon(uids[i]));
             return o;
         }
 

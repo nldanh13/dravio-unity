@@ -29,11 +29,14 @@ namespace Dravio.Domain.Battle
         public override string ToString() => "HP" + Stamina + "/ATK" + Attack + "/DEF" + Defense + "/SPD" + Speed;
     }
 
-    /// <summary>Bảng khắc hệ vòng 4: Nước &gt; Lửa &gt; Thiên nhiên &gt; Trời &gt; Nước. Hệ đối diện trong vòng là trung tính.</summary>
+    /// <summary>
+    /// Bảng khắc hệ vòng 4: Nước &gt; Lửa &gt; Thiên nhiên &gt; Trời &gt; Nước. Hệ đối diện trong vòng là trung tính.
+    /// Hệ số theo DRAVIO_DRAGON_SKILLS_SPEC §2.1: khắc 120 %, bị khắc 85 %.
+    /// </summary>
     public static class ElementChart
     {
-        public const int StrongNum = 3, StrongDen = 2;
-        public const int WeakNum = 3, WeakDen = 4;
+        public const int StrongPercent = 120;
+        public const int WeakPercent = 85;
 
         /// <summary>Hệ mà <paramref name="attacker"/> khắc (mỗi hệ khắc đúng một hệ và bị đúng một hệ khắc).</summary>
         public static ElementType Beats(ElementType attacker)
@@ -47,23 +50,22 @@ namespace Dravio.Domain.Battle
             }
         }
 
-        /// <summary>Hệ số (tử, mẫu) khi đòn hệ <paramref name="attack"/> trúng rồng mang các hệ <paramref name="defender"/>; nhân dồn từng hệ.</summary>
-        public static (int num, int den) Multiplier(ElementType attack, IReadOnlyList<ElementType> defender)
+        /// <summary>% của một hệ phòng thủ.</summary>
+        public static int PercentVs(ElementType attack, ElementType defender) =>
+            Beats(attack) == defender ? StrongPercent : Beats(defender) == attack ? WeakPercent : 100;
+
+        /// <summary>Áp hệ số lên sát thương: rồng hai hệ nhân lần lượt từng hệ, mỗi lần chia nguyên cho 100.</summary>
+        public static long Apply(long damage, ElementType attack, IReadOnlyList<ElementType> defender)
         {
-            int num = 1, den = 1;
-            foreach (ElementType d in defender)
-            {
-                if (Beats(attack) == d) { num *= StrongNum; den *= StrongDen; }
-                else if (Beats(d) == attack) { num *= WeakNum; den *= WeakDen; }
-            }
-            return (num, den);
+            foreach (ElementType d in defender) damage = damage * PercentVs(attack, d) / 100;
+            return damage;
         }
 
         /// <summary>-1 bị khắc, 0 trung tính, +1 khắc (theo hệ số gộp).</summary>
         public static int Effectiveness(ElementType attack, IReadOnlyList<ElementType> defender)
         {
-            (int n, int d) = Multiplier(attack, defender);
-            return n > d ? 1 : n < d ? -1 : 0;
+            long v = Apply(10_000, attack, defender);
+            return v > 10_000 ? 1 : v < 10_000 ? -1 : 0;
         }
     }
 

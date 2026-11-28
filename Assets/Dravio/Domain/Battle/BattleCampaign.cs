@@ -18,7 +18,8 @@ namespace Dravio.Domain.Battle
         public Personality Personality { get; }
 
         public BattleUnitSpec ToSpec() =>
-            new BattleUnitSpec(SpeciesId, null, BattleStatRules.Compute(SpeciesCatalog.Get(SpeciesId), Stage, MutationType.Normal, 0, Personality, PowerPercent));
+            new BattleUnitSpec(SpeciesId, null, BattleStatRules.Compute(SpeciesCatalog.Get(SpeciesId), Stage, MutationType.Normal, 0, Personality, PowerPercent),
+                BattleLevels.FromStage(Stage));
     }
 
     /// <summary>Một màn PvE. ID ổn định (lưu trong save).</summary>
@@ -76,7 +77,7 @@ namespace Dravio.Domain.Battle
             new BattleStageDef("sky_2", "sky", 11, BattleAiLevel.Master, 420, new[] { A("blossom", 110, Personality.Shy), A("sparkwing", 110, Personality.Curious), A("frostfin", 110) }),
             new BattleStageDef("sky_3", "sky", 12, BattleAiLevel.Master, 500, new[] { A("solaris", 105), A("zephyr", 115, Personality.Playful), A("blossom", 110) }),
             new BattleStageDef("sky_4", "sky", 13, BattleAiLevel.Master, 650, new[] { A("aurorawing", 105), A("solaris", 110, Personality.Curious), A("sparkwing", 115) }),
-            new BattleStageDef("sky_5", "sky", 14, BattleAiLevel.Master, 1000, new[] { A("celestia", 100), A("aurorawing", 105), A("solaris", 105, Personality.Playful) }, boss: true),
+            new BattleStageDef("sky_5", "sky", 14, BattleAiLevel.Master, 1000, new[] { A("celestia", 104), A("aurorawing", 108), A("solaris", 108, Personality.Playful) }, boss: true),
         };
 
         public static IReadOnlyList<BattleStageDef> All => Stages;

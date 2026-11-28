@@ -412,6 +412,7 @@ namespace Dravio.Domain.Core
             if (s.SchemaVersion >= 9) ValidateU210(s, errors);
             if (s.SchemaVersion >= 10) ValidateU211(s, errors);
             ValidateBattle(s, errors);
+            Battle.DragonSkillProgress.Validate(s, errors);
 
             List<string> unlocked = s.UnlockedAchievements;
             if (!UniqueStrings(unlocked, ProgressCatalog.IsAchievementId)) errors.Add("unlockedAchievements: invalid");
