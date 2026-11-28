@@ -270,6 +270,8 @@ namespace Dravio.Domain
         public SortedDictionary<string, int> ExpeditionsClaimed { get; set; } = new SortedDictionary<string, int>(System.StringComparer.Ordinal);
         /// <summary>(relations) U2.11: thời gian sống chung theo cặp rồng (độ quen, chỉ trình diễn). Schema v10.</summary>
         public Behavior.RelationLog Relations { get; set; } = new Behavior.RelationLog();
+        /// <summary>(battle) U7.1: tiến trình thi đấu PvE. Khối tùy chọn (không nâng Schema), như festivalStamps.</summary>
+        public Battle.BattleProgress BattleProgress { get; set; } = new Battle.BattleProgress();
 
         /// <summary>Bản sao sâu. Dispatch làm việc trên bản sao để lệnh bị từ chối không đổi state gốc.</summary>
         public GameState DeepClone()
@@ -302,6 +304,7 @@ namespace Dravio.Domain
             c.FestivalStamps = new List<string>(FestivalStamps);
             c.ExpeditionsClaimed = ExpeditionsClaimed == null ? null : new SortedDictionary<string, int>(ExpeditionsClaimed, System.StringComparer.Ordinal);
             c.Relations = Relations?.Clone();
+            c.BattleProgress = BattleProgress?.Clone();
             return c;
         }
 

@@ -411,6 +411,7 @@ namespace Dravio.Domain.Core
             if (s.SchemaVersion >= 8) ValidateHealth(s, errors);
             if (s.SchemaVersion >= 9) ValidateU210(s, errors);
             if (s.SchemaVersion >= 10) ValidateU211(s, errors);
+            ValidateBattle(s, errors);
 
             List<string> unlocked = s.UnlockedAchievements;
             if (!UniqueStrings(unlocked, ProgressCatalog.IsAchievementId)) errors.Add("unlockedAchievements: invalid");
@@ -434,6 +435,20 @@ namespace Dravio.Domain.Core
             else foreach (var kv in s.ExpeditionsClaimed)
                     if (!ExpeditionCatalog.TryGet(kv.Key, out _) || kv.Value < 0) { errors.Add("expeditionsClaimed: invalid"); break; }
             if (s.Relations == null) errors.Add("relations: not an object");
+        }
+
+        /// <summary>U7.1: tiến trình thi đấu PvE (khối tùy chọn): màn canonical, sao 1–3, bộ đếm đánh lại theo ngày UTC.</summary>
+        private static void ValidateBattle(GameState s, List<string> errors)
+        {
+            Battle.BattleProgress p = s.BattleProgress;
+            if (p == null) { errors.Add("battle: not an object"); return; }
+            if (p.Stars == null) { errors.Add("battle.stars: invalid"); return; }
+            foreach (var kv in p.Stars)
+                if (!Battle.BattleCampaign.IsStageId(kv.Key) || kv.Value < 1 || kv.Value > 3) { errors.Add("battle.stars: invalid"); break; }
+            if (p.Wins < p.Stars.Count) errors.Add("battle.wins: invalid");
+            if (p.ReplayDay != null && !JsCompat.IsUtcDayPattern(p.ReplayDay)) errors.Add("battle.replayDay: invalid");
+            if (p.ReplayRewards < 0 || p.ReplayRewards > Battle.BattleRewardRules.ReplayRewardsPerDay || (p.ReplayDay == null && p.ReplayRewards != 0))
+                errors.Add("battle.replayRewards: invalid");
         }
 
         /// <summary>U2.10 (Schema v9): bộ đếm Starter, dự án Sanctuary, sổ nghiên cứu (ResearchSchemaDraft.Validate).</summary>

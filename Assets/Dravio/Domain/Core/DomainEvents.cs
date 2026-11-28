@@ -362,4 +362,20 @@ namespace Dravio.Domain.Core
         public string RewardId { get; }
         public string PackId { get; }
     }
+
+    /// <summary>U7.1: thắng một màn PvE. GoldMicro = 0 khi đã hết lượt đánh lại có thưởng hôm nay. Bond: gắn bó thực nhận theo rồng ra sân.</summary>
+    public sealed class BattleWon : DomainEvent
+    {
+        public BattleWon(string stageId, int stars, bool firstClear, long goldMicro, int rounds, IReadOnlyList<KeyValuePair<string, int>> bond)
+        {
+            StageId = stageId; Stars = stars; FirstClear = firstClear; GoldMicro = goldMicro; Rounds = rounds; Bond = bond;
+        }
+        public override string Type => "battleWon";
+        public string StageId { get; }
+        public int Stars { get; }
+        public bool FirstClear { get; }
+        public long GoldMicro { get; }
+        public int Rounds { get; }
+        public IReadOnlyList<KeyValuePair<string, int>> Bond { get; }
+    }
 }
