@@ -20,10 +20,10 @@ namespace Dravio
     /// </summary>
     public sealed class JourneyBanner : MonoBehaviour
     {
-        static readonly Color Ink=new Color(.075f,.13f,.12f,.94f);
+        static readonly Color Ink=new Color(.075f,.20f,.23f,.94f);
         static readonly Color Ivory=new Color(.96f,.91f,.79f);
         static readonly Color Muted=new Color(.72f,.70f,.62f);
-        static readonly Color Gold=new Color(.83f,.68f,.40f);
+        static readonly Color Gold=new Color(.99f,.80f,.46f);
         static readonly Color Reward=new Color(.95f,.62f,.30f);
         static readonly Color ButtonInk=new Color(.10f,.18f,.16f);
         const float Width=430,ToastSeconds=4.5f;
@@ -51,6 +51,7 @@ namespace Dravio
         readonly List<Text> cellNames=new List<Text>(),cellStates=new List<Text>();
         readonly List<Image> cellImages=new List<Image>();
         List<CollectionEntry> entries;
+        readonly List<Image> portraits=new List<Image>();
         int selectedCell=-1;
 
         /// <summary>The prompt on the card now (U6.3 dock badge and bubble highlight). Null before the first state.</summary>
@@ -222,6 +223,8 @@ namespace Dravio
                 cellImages[i].gameObject.SetActive(has);
                 if(!has)continue;
                 var e=entries[i];
+                portraits[i].sprite=e.Discovered?SanctuaryIllustration.Art(e.SpeciesId):null;
+                portraits[i].enabled=portraits[i].sprite!=null;
                 cellNames[i].text=e.Discovered?e.Name:"???";
                 cellStates[i].text=SanctuaryCollection.RarityName(e.Rarity,vi)+(e.Owned>0?" · ×"+e.Owned:"");
                 cellImages[i].color=e.Discovered?RarityColor(e.Rarity):new Color(.12f,.15f,.14f,1f);
@@ -333,7 +336,12 @@ namespace Dravio
                 var cell=Node("Cell",bookGrid);
                 var img=cell.gameObject.AddComponent<Image>();
                 var b=cell.gameObject.AddComponent<Button>();b.targetGraphic=img;b.onClick.AddListener(()=>SelectCell(index));
-                Column(cell,new RectOffset(8,8,6,6),0).childAlignment=TextAnchor.MiddleCenter;
+                var portrait=Node("Species portrait",cell);
+                portrait.gameObject.AddComponent<LayoutElement>().ignoreLayout=true;
+                portrait.anchorMin=portrait.anchorMax=portrait.pivot=new Vector2(0,.5f);
+                portrait.anchoredPosition=new Vector2(2,0);portrait.sizeDelta=new Vector2(46,46);
+                var art=portrait.gameObject.AddComponent<Image>();art.preserveAspect=true;art.raycastTarget=false;portraits.Add(art);
+                Column(cell,new RectOffset(47,3,4,4),0).childAlignment=TextAnchor.MiddleCenter;
                 var name=Label(cell,15,ButtonInk,FontStyle.Bold);name.alignment=TextAnchor.MiddleCenter;
                 var state=Label(cell,12,ButtonInk,FontStyle.Normal);state.alignment=TextAnchor.MiddleCenter;
                 cellImages.Add(img);cellNames.Add(name);cellStates.Add(state);

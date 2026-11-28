@@ -24,12 +24,12 @@ namespace Dravio
     /// </summary>
     public sealed partial class IslandHud : MonoBehaviour
     {
-        static readonly Color Ink=new Color(.075f,.13f,.12f,.90f);
+        static readonly Color Ink=new Color(.075f,.20f,.23f,.90f);
         static readonly Color Ivory=new Color(.96f,.91f,.79f);
-        static readonly Color Gold=new Color(.83f,.68f,.40f);
+        static readonly Color Gold=new Color(.99f,.80f,.46f);
         static readonly Color Alert=new Color(.92f,.36f,.26f);
         static readonly Color Coin=new Color(1f,.86f,.35f);
-        static readonly Color DockIdle=new Color(.16f,.27f,.23f,.96f);
+        static readonly Color DockIdle=new Color(.10f,.35f,.37f,.96f);
         static readonly Color ButtonInk=new Color(.10f,.18f,.16f);
         const int MaxBubbles=16,MaxPopups=12;
         const float DockSize=60,DockGap=6,PopupSeconds=1.4f,PopupRise=46;
@@ -101,6 +101,7 @@ namespace Dravio
             plots.living=living;plots.host=host;
             scenery=gameObject.AddComponent<IslandScenery>();
             scenery.living=living;
+            gameObject.AddComponent<RealmVista>().living=living;
             BuildLayer();
             BuildDock();
             BuildZoomPad();
@@ -149,7 +150,7 @@ namespace Dravio
                     if(nav!=null)nav.gameObject.SetActive(false);
                 }
                 ui.SetCollapsed(true);
-                OpenAtlas();
+                // Enter the live sanctuary. The map remains available on the zoom pad.
             }
             if(ui.Vietnamese!=lastVi){lastVi=ui.Vietnamese;AtlasLanguage();bubbleState=null;foreach(var b in buttons)b.label.text=b.item.Label(lastVi);}
             RefreshDock();

@@ -63,6 +63,7 @@ namespace Dravio
         public void ConfigureResearch(Button button)=>researchObserve=button;
         sealed class Resident
         {
+            public SanctuaryIllustration art;
             public string uid,habitat,species,variant;
             public NavigationMedium medium;
             public MediumReviewEnvelope envelope;
@@ -253,6 +254,7 @@ namespace Dravio
             if(!active)return;
             tapPending=false;viewSuspended=true;StopSocial("world-switch");StopFollow();
             foreach(var r in residents.Values)ReleasePoint(r);
+            foreach(var resident in residents.Values)if(resident.art!=null)resident.art.Release();
             residents.Clear();unavailable.Clear();spatialFaults.Clear();sync.Clear();frames.Clear();
             ClearFood();interactions=null;cameraView=null;cameraFit=null;manager.viewCamera=null;
             lastState=null;
@@ -500,7 +502,7 @@ namespace Dravio
         void RemoveResident(string uid)
         {
             if(Social!=null && Social.Contains(uid))StopSocial("resident-removed");
-            if(residents.TryGetValue(uid,out var r))ReleasePoint(r);
+            if(residents.TryGetValue(uid,out var r)){ReleasePoint(r);if(r.art!=null)r.art.Release();}
             residents.Remove(uid);
         }
         void ReleasePoint(Resident r)
@@ -565,7 +567,7 @@ namespace Dravio
             (float x,float y,float width,float height)? occupied)
         {
             if(string.IsNullOrEmpty(uid) || (LabelCovered!=null && LabelCovered(uid)) || !manager.TryGet(uid,out var instance))return null;
-            var bounds=instance.WorldBounds();
+            var bounds=DisplayBounds(instance);
             var point=cameraView.WorldToScreenPoint(bounds.center+Vector3.up*bounds.extents.y);
             if(point.z<=0 || !cameraView.pixelRect.Contains(new Vector2(point.x,point.y)))return null;
             var size=GUI.skin.box.CalcSize(new GUIContent(label));
@@ -985,7 +987,16 @@ namespace Dravio
 #if UNITY_EDITOR
             long traceSyncStart=tracing?System.Diagnostics.Stopwatch.GetTimestamp():0L;
 #endif
+            // Release old art before the pool lends its renderer to another resident.
+            foreach(var old in residents.Values)
+                if(old.art!=null && !manager.IsLive(old.uid)){old.art.Release();old.art=null;}
             var report=sync.Sync(frames,dt);substitutions=report.substituted;
+            foreach(var resident in residents.Values)
+            {
+                if(!manager.TryGet(resident.uid,out var live))continue;
+                if(resident.art==null)resident.art=SanctuaryIllustration.Place(transform,resident.species,resident.position,2);
+                if(resident.art!=null)resident.art.Track(live,resident.species,resident.stage,resident.variant,State?.Player?.Settings?.ReducedMotion==true);
+            }
             removals.Clear();
             foreach(var frame in frames)
             {
@@ -1077,7 +1088,7 @@ namespace Dravio
             {
                 string hit=null;float nearest=float.PositiveInfinity;
                 foreach(var r in residents.Values)
-                    if(manager.TryGet(r.uid,out var instance) && instance.WorldBounds().IntersectRay(ray,out float distance) && distance<nearest)
+                    if(manager.TryGet(r.uid,out var instance) && DisplayBounds(instance).IntersectRay(ray,out float distance) && distance<nearest)
                     {nearest=distance;hit=r.uid;}
                 if(hit!=null && Physics.Raycast(ray,out var obstruction,nearest) && obstruction.collider!=null &&
                     obstruction.collider.GetComponentInParent<DragonVisualInstance>()==null)return;
@@ -1338,6 +1349,13 @@ namespace Dravio
             if(Send(id=>new MoveDragonCommand(id,who,MoveTarget.Storage)))Message("Moved to storage.","Đã chuyển vào kho.");
         }
         /// <summary>U6.3 island HUD: each drawn resident with a point just above its visual.</summary>
+        Bounds DisplayBounds(DragonVisualInstance instance)
+        {
+            if(residents.TryGetValue(instance.Uid,out var r) && r.art!=null && (r.variant=="normal"||string.IsNullOrEmpty(r.variant)))
+                return r.art.Bounds;
+            return instance.WorldBounds();
+        }
+
         public void ResidentAnchors(List<KeyValuePair<string,Vector3>> into)
         {
             into.Clear();
@@ -1346,7 +1364,7 @@ namespace Dravio
             foreach(var r in residents.Values)
             {
                 if(!manager.TryGet(r.uid,out var visual))continue;
-                var b=visual.WorldBounds();
+                var b=DisplayBounds(visual);
                 var top=new Vector3(b.center.x,b.max.y+.12f,b.center.z);
                 if(float.IsNaN(top.x+top.y+top.z) || float.IsInfinity(top.x+top.y+top.z))continue;
                 into.Add(new KeyValuePair<string,Vector3>(r.uid,top));
@@ -1396,7 +1414,7 @@ namespace Dravio
             var subject=r.position+Vector3.up*.45f;
             if(manager.TryGet(selected,out var visual))
             {
-                var bounds=visual.WorldBounds();
+                var bounds=DisplayBounds(visual);
                 var e=bounds.extents;
                 float width=ProjectedExtent(e,t.right),height=ProjectedExtent(e,t.up);
                 if(width>0f && height>0f && !float.IsInfinity(width+height))

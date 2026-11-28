@@ -11,8 +11,8 @@ namespace Dravio
     {
         [SerializeField] string style = "primary";
         RectTransform icon, label;
-        static readonly Color32 Gold = new Color32(198,160,91,255);
-        static readonly Color32 LightGold = new Color32(243,218,155,255);
+        static readonly Color32 Gold = new Color32(220,169,89,255);
+        static readonly Color32 LightGold = new Color32(255,229,168,255);
         static readonly Color32 DarkGold = new Color32(102,70,38,255);
         static readonly Color32 Outline = new Color32(26,30,24,255);
         static readonly Color32 Ivory = new Color32(246,232,198,255);
@@ -218,11 +218,11 @@ namespace Dravio
             }
             if(panel){b=Mathf.Min(3f,m*.09f);k=Mathf.Min(13f,m*.18f);}
             Color32 rim=kind=="slot_rare"?Blue:kind=="slot_epic"?Purple:Gold;
-            Color32 low=C(29,66,48),high=C(66,119,77);
+            Color32 low=C(24,79,84),high=C(55,137,133);
             if(kind=="reward"){low=C(169,117,53);high=C(246,217,142);}
-            else if(kind=="secondary"){low=C(51,40,30);high=C(99,77,50);}
+            else if(kind=="secondary"){low=C(44,71,80);high=C(76,112,116);}
             else if(kind=="danger"){low=C(91,33,31);high=C(155,66,48);}
-            else if(panel || slot || kind=="progress_frame"){low=C(22,36,29);high=C(37,56,44);}
+            else if(panel || slot || kind=="progress_frame"){low=C(20,46,54);high=C(38,80,83);}
             Box(r,k,Outline,DarkGold,true);
             Box(Inset(r,b*.55f),Mathf.Max(0,k-b*.55f),DarkGold,LightGold);
             Box(Inset(r,b*1.45f),Mathf.Max(0,k-b*1.45f),rim,rim);

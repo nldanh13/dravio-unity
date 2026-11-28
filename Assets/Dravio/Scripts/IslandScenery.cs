@@ -61,6 +61,10 @@ namespace Dravio
                 sea.GetComponent<MeshFilter>().sharedMesh=SeaMesh();
                 var r=sea.GetComponent<MeshRenderer>();r.sharedMaterial=seaMat;
                 r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+                var cliff=new GameObject("Floating rock terrace",typeof(MeshFilter),typeof(MeshRenderer));
+                cliff.transform.SetParent(root.transform,false);
+                cliff.GetComponent<MeshFilter>().sharedMesh=CliffMesh();
+                cliff.GetComponent<MeshRenderer>().sharedMaterial=seaMat;
             }
             BuildSurf();
             Layout=IslandLayout.Parse(LoadLayout());
@@ -130,6 +134,9 @@ namespace Dravio
             buildings.Clear();
             Placed.Clear();
             Layout=null;
+            if(root!=null)
+                foreach(var filter in root.GetComponentsInChildren<MeshFilter>())
+                    if(filter.sharedMesh==surfMesh || filter.name=="Sea" || filter.name=="Floating rock terrace")Destroy(filter.sharedMesh);
             surfMesh=null;
             if(root!=null)Destroy(root);
             root=null;
@@ -234,6 +241,13 @@ namespace Dravio
                 var box=go.AddComponent<BoxCollider>();
                 box.center=go.transform.InverseTransformPoint(bounds.center);box.size=bounds.size;box.isTrigger=true;
                 go.layer=PickLayer;
+                var painting=SanctuaryIllustration.Place(go.transform,b.Id,go.transform.position,b.Fixed?2.8f:3.4f);
+                if(painting!=null)
+                {
+                    foreach(var mesh in go.GetComponentsInChildren<MeshRenderer>())mesh.enabled=false;
+                    box.size=Vector3.one*(b.Fixed?2.8f:3.4f);
+                    box.center=Vector3.up*box.size.y*.45f;
+                }
                 Preview(b,Layout.Of(b),0f);
             }
         }
@@ -381,11 +395,44 @@ namespace Dravio
 
         // ---------- sea ----------
         /// <summary>Rings from just inside the shore out to the horizon; colour from foam to deep water by distance.</summary>
+        static Mesh CliffMesh()
+        {
+            const int segments=120;
+            var vertices=new List<Vector3>();var colors=new List<Color>();var triangles=new List<int>();
+            for(int i=0;i<segments;i++)
+            {
+                float a=i*Mathf.PI*2/segments;
+                IslandShape.Edge(a,out float x,out float z);
+                var radial=new Vector3(x-IslandShape.Cx,0,z-IslandShape.Cz).normalized;
+                var lip=new Vector3(x,IslandShape.SeaY-.04f,z)+radial*5.98f;
+                float seam=Mathf.Sin(a*17)+.6f*Mathf.Sin(a*29+.4f);
+                vertices.Add(lip);
+                vertices.Add(lip-radial*(.4f+.2f*seam)-Vector3.up*(2+.4f*seam));
+                vertices.Add(lip-radial*(2.3f+.6f*seam)-Vector3.up*(5+seam));
+                colors.Add(new Color(.60f,.62f,.52f,0));
+                colors.Add(Color.Lerp(new Color(.26f,.32f,.40f,0),new Color(.59f,.55f,.50f,0),.5f+.28f*seam));
+                colors.Add(new Color(.23f,.32f,.43f,0));
+            }
+            for(int i=0;i<segments;i++)
+                for(int j=0;j<2;j++)
+                {
+                    int a=3*i+j,b=3*((i+1)%segments)+j;
+                    // Orient each exposed face away from the island centre.
+                    var outward=vertices[a]-new Vector3(IslandShape.Cx,vertices[a].y,IslandShape.Cz);
+                    if(Vector3.Dot(Vector3.Cross(vertices[b]-vertices[a],vertices[a+1]-vertices[a]),outward)<0)
+                    {triangles.Add(a);triangles.Add(a+1);triangles.Add(b);triangles.Add(b);triangles.Add(a+1);triangles.Add(b+1);}
+                    else{triangles.Add(a);triangles.Add(b);triangles.Add(a+1);triangles.Add(b);triangles.Add(b+1);triangles.Add(a+1);}
+                }
+            var mesh=new Mesh{name="Origin cliff strata"};
+            mesh.SetVertices(vertices);mesh.SetColors(colors);mesh.SetTriangles(triangles,0);mesh.RecalculateNormals();mesh.RecalculateBounds();
+            return mesh;
+        }
+
         static Mesh SeaMesh()
         {
             const int Seg=120;
             // U6.7c: offsets from the grass edge; the beach meets the water about 3.8 m out, so foam starts under it.
-            float[] d={3f,3.9f,4.7f,6f,8.5f,12f,22f,45f,90f};
+            float[] d={3f,3.9f,4.7f,6f};
             var v=new List<Vector3>();var c=new List<Color>();var t=new List<int>();
             for(int r=0;r<d.Length;r++)
                 for(int i=0;i<Seg;i++)
