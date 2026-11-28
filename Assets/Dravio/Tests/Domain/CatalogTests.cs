@@ -162,9 +162,12 @@ namespace Dravio.Domain.Tests
             Assert.That(new DomainError(DomainErrorCode.PetCooldown).MessageKey, Is.EqualTo("commandError.pet-cooldown"));
             var all = System.Enum.GetValues(typeof(DomainErrorCode)).Cast<DomainErrorCode>().Select(c => c.ToWire()).ToArray();
             // 30 mã đầu giữ nguyên thứ tự và chuỗi của CommandErrorCode (TS b33ec7a); 18 mã sau của U2.5, 10 mã của U2.7 và 9 mã của U2.8 là implementation mới.
-            Assert.That(all.Length, Is.EqualTo(96));
+            Assert.That(all.Length, Is.EqualTo(108));
+            // U8.1: 12 mã mới ở cuối (cấp người chơi, nhiệm vụ, bậc habitat).
+            Assert.That(all.Skip(96), Is.EqualTo(new[] { "unknown-achievement", "achievement-maxed", "achievement-not-ready", "unknown-milestone", "milestone-claimed", "milestone-locked",
+                "milestone-not-ready", "unknown-daily-task", "daily-task-claimed", "daily-task-not-ready", "habitat-tier-maxed", "player-level-too-low" }));
             // U7.1: 5 mã mới ở cuối (thi đấu PvE).
-            Assert.That(all.Skip(91), Is.EqualTo(new[] { "unknown-battle-stage", "battle-stage-locked", "battle-team-invalid", "battle-replay-invalid", "battle-not-won" }));
+            Assert.That(all.Skip(91).Take(5), Is.EqualTo(new[] { "unknown-battle-stage", "battle-stage-locked", "battle-team-invalid", "battle-replay-invalid", "battle-not-won" }));
             // U2.11: 4 mã mới ở cuối (nhiệm vụ).
             Assert.That(all.Skip(87).Take(4), Is.EqualTo(new[] { "unknown-quest", "quest-locked", "quest-not-ready", "quest-completed" }));
             // U2.10: 5 mã mới ở cuối (giới hạn gói theo ngày, dự án Sanctuary, quan sát).

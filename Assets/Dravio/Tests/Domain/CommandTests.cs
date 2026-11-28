@@ -301,7 +301,7 @@ namespace Dravio.Domain.Tests
             Assert.That(Ember(r.State).Bond, Is.EqualTo(1));
             Assert.That(r.State.Player.Gold, Is.EqualTo(state.Player.Gold));
             Assert.That(r.State.Food.Drops, Is.Empty);
-            Assert.That(r.Events.Select(e => e.Type), Is.EqualTo(new[] { "timeAdvanced", "foodConsumed", "bondChanged" }));
+            Assert.That(r.Events.Select(e => e.Type), Is.EqualTo(new[] { "timeAdvanced", "foodConsumed", "bondChanged", "dragonFeedStep" }));
             state = r.State;
 
             clock.Advance(800);

@@ -272,6 +272,8 @@ namespace Dravio.Domain
         public Behavior.RelationLog Relations { get; set; } = new Behavior.RelationLog();
         /// <summary>(battle) U7.1: tiến trình thi đấu PvE. Khối tùy chọn (không nâng Schema), như festivalStamps.</summary>
         public Battle.BattleProgress BattleProgress { get; set; } = new Battle.BattleProgress();
+        /// <summary>(playerProgress) U8.1: cấp người chơi, nhiệm vụ, cấp rồng, bậc habitat. Khối tùy chọn (không nâng Schema), như battle.</summary>
+        public Progression.PlayerProgress PlayerProgress { get; set; } = new Progression.PlayerProgress();
 
         /// <summary>Bản sao sâu. Dispatch làm việc trên bản sao để lệnh bị từ chối không đổi state gốc.</summary>
         public GameState DeepClone()
@@ -305,6 +307,7 @@ namespace Dravio.Domain
             c.ExpeditionsClaimed = ExpeditionsClaimed == null ? null : new SortedDictionary<string, int>(ExpeditionsClaimed, System.StringComparer.Ordinal);
             c.Relations = Relations?.Clone();
             c.BattleProgress = BattleProgress?.Clone();
+            c.PlayerProgress = PlayerProgress?.Clone();
             return c;
         }
 

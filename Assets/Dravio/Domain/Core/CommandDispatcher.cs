@@ -64,6 +64,8 @@ namespace Dravio.Domain.Core
             long nowMs = Math.Max(clock.NowMs(), state.Clock.HighWaterAtMs);
             GameState working = state.DeepClone();
             var events = new List<DomainEvent>();
+            // U8.1: sang ngày UTC mới thì sinh nhiệm vụ ngày trước lệnh (lệnh đầu ngày được tính vào ngày mới).
+            PlayerProgression.BeforeCommand(working, nowMs);
             DomainError error = Handle(working, command, nowMs, events);
             if (error != null) return DispatchResult.Failure(state, error);
 
@@ -73,6 +75,8 @@ namespace Dravio.Domain.Core
             if (working.Relations != null && !working.Relations.IsEmpty) working.Relations.Prune(working);
             // Sau mỗi lệnh thành công: thành tựu rồi hướng dẫn, đều đọc state (không đọc thao tác UI).
             BuiltInProgressEvaluator.Instance.Evaluate(working, events);
+            // U8.1: XP người chơi và nấc cho ăn từ event của chính lệnh này (cả event của thành tựu/hướng dẫn ở trên).
+            PlayerProgression.AfterCommand(working, events, 0);
             if (postEvaluators != null)
                 foreach (IPostCommandEvaluator e in postEvaluators) e.Evaluate(working, events);
 
@@ -169,6 +173,11 @@ namespace Dravio.Domain.Core
                     SettleTime(s, nowMs, AdvanceMode.Online, events);
                     return Battle.BattleRules.Apply(s, c, nowMs, events);
                 }
+                // ---- U8.1: nhận thưởng tiến trình. Quyết toán trước (tiến độ có thể vừa đủ), rồi kiểm và áp dụng ----
+                case ClaimStarAchievementCommand c: return SettleThen(s, nowMs, events, () => null, () => PlayerProgression.ClaimStar(s, c.AchievementId, events));
+                case ClaimStoryMilestoneCommand c: return SettleThen(s, nowMs, events, () => null, () => PlayerProgression.ClaimStory(s, c.MilestoneId, events));
+                case ClaimDailyTaskCommand c: return ToError(PlayerProgression.ClaimDaily(s, c.TaskId, events));
+                case UpgradeHabitatTierCommand c: return ToError(PlayerProgression.UpgradeHabitatTier(s, c.HabitatId, events));
                 default:
                     // Không có kiểu lệnh tự khai báo hoàn thành/khám phá (recordDiscovery, completeTutorial, grantHabitatUnlock…).
                     return new DomainError(DomainErrorCode.InvalidCommand, "unsupported command type " + cmd.Type);
