@@ -63,7 +63,6 @@ namespace Dravio
         public void ConfigureResearch(Button button)=>researchObserve=button;
         sealed class Resident
         {
-            public SanctuaryIllustration art;
             public string uid,habitat,species,variant;
             public NavigationMedium medium;
             public MediumReviewEnvelope envelope;
@@ -254,7 +253,6 @@ namespace Dravio
             if(!active)return;
             tapPending=false;viewSuspended=true;StopSocial("world-switch");StopFollow();
             foreach(var r in residents.Values)ReleasePoint(r);
-            foreach(var resident in residents.Values)if(resident.art!=null)resident.art.Release();
             residents.Clear();unavailable.Clear();spatialFaults.Clear();sync.Clear();frames.Clear();
             ClearFood();interactions=null;cameraView=null;cameraFit=null;manager.viewCamera=null;
             lastState=null;
@@ -502,7 +500,7 @@ namespace Dravio
         void RemoveResident(string uid)
         {
             if(Social!=null && Social.Contains(uid))StopSocial("resident-removed");
-            if(residents.TryGetValue(uid,out var r)){ReleasePoint(r);if(r.art!=null)r.art.Release();}
+            if(residents.TryGetValue(uid,out var r))ReleasePoint(r);
             residents.Remove(uid);
         }
         void ReleasePoint(Resident r)
@@ -987,16 +985,8 @@ namespace Dravio
 #if UNITY_EDITOR
             long traceSyncStart=tracing?System.Diagnostics.Stopwatch.GetTimestamp():0L;
 #endif
-            // Release old art before the pool lends its renderer to another resident.
-            foreach(var old in residents.Values)
-                if(old.art!=null && !manager.IsLive(old.uid)){old.art.Release();old.art=null;}
+            // Display the pooled authored 3D instance, including its stage/variant fallback.
             var report=sync.Sync(frames,dt);substitutions=report.substituted;
-            foreach(var resident in residents.Values)
-            {
-                if(!manager.TryGet(resident.uid,out var live))continue;
-                if(resident.art==null)resident.art=SanctuaryIllustration.Place(transform,resident.species,resident.position,2);
-                if(resident.art!=null)resident.art.Track(live,resident.species,resident.stage,resident.variant,State?.Player?.Settings?.ReducedMotion==true);
-            }
             removals.Clear();
             foreach(var frame in frames)
             {
@@ -1351,8 +1341,6 @@ namespace Dravio
         /// <summary>U6.3 island HUD: each drawn resident with a point just above its visual.</summary>
         Bounds DisplayBounds(DragonVisualInstance instance)
         {
-            if(residents.TryGetValue(instance.Uid,out var r) && r.art!=null && (r.variant=="normal"||string.IsNullOrEmpty(r.variant)))
-                return r.art.Bounds;
             return instance.WorldBounds();
         }
 

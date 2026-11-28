@@ -15,8 +15,7 @@ namespace Dravio
 
         void BuildAtlas()
         {
-            var art=Resources.Load<Texture2D>("IslandScenery/WorldAtlas");
-            if(art==null || worlds==null)return;
+            if(worlds==null)return;
             var launch=AtlasButton(zoomPad,"World map",OpenAtlas,out atlasLauncher);
             var size=launch.gameObject.AddComponent<LayoutElement>();
             size.preferredWidth=size.minWidth=66;
@@ -25,16 +24,15 @@ namespace Dravio
             atlas=Node("World atlas",ui.SafeRoot);
             Stretch(atlas);
             atlas.gameObject.AddComponent<Image>().color=new Color(.07f,.13f,.18f);
-            var painting=Node("Realm landscape",atlas);
-            var picture=painting.gameObject.AddComponent<RawImage>();
-            picture.texture=art;
-            var fit=painting.gameObject.AddComponent<AspectRatioFitter>();
-            fit.aspectRatio=(float)art.width/art.height;
-            fit.aspectMode=AspectRatioFitter.AspectMode.FitInParent;
-            // Normalized positions on the artwork, measured from the bottom left.
-            AtlasRegion(painting,"origin",new Vector2(.50f,.51f),new Vector2(.34f,.28f));
-            AtlasRegion(painting,"ocean",new Vector2(.19f,.29f),new Vector2(.29f,.32f));
-            AtlasRegion(painting,"sky",new Vector2(.77f,.80f),new Vector2(.33f,.24f));
+            // Functional schematic navigation, independent of texture loading or an
+            // illustrated map shader. The original artwork remains available for UI art.
+            var painting=Node("Realm navigation diagram",atlas);
+            painting.anchorMin=new Vector2(.04f,.14f);
+            painting.anchorMax=new Vector2(.96f,.84f);
+            painting.offsetMin=painting.offsetMax=Vector2.zero;
+            AtlasRegion(painting,"origin",new Vector2(.50f,.51f),new Vector2(.31f,.32f),new Color(.24f,.44f,.28f));
+            AtlasRegion(painting,"ocean",new Vector2(.17f,.25f),new Vector2(.30f,.32f),new Color(.09f,.37f,.48f));
+            AtlasRegion(painting,"sky",new Vector2(.82f,.78f),new Vector2(.30f,.32f),new Color(.28f,.32f,.57f));
 
             var back=AtlasButton(atlas,"Close atlas",()=>atlas.gameObject.SetActive(false),out atlasBack);
             back.anchorMin=back.anchorMax=back.pivot=Vector2.one;
@@ -76,20 +74,21 @@ namespace Dravio
             return node;
         }
 
-        void AtlasRegion(RectTransform art,string zone,Vector2 point,Vector2 size)
+        void AtlasRegion(RectTransform art,string zone,Vector2 point,Vector2 size,Color tint)
         {
             var region=Node(zone+" landscape",art);
             region.anchorMin=point-size*.5f;
             region.anchorMax=point+size*.5f;
             region.offsetMin=region.offsetMax=Vector2.zero;
             var hitArea=region.gameObject.AddComponent<Image>();
-            hitArea.color=Color.clear;
+            hitArea.sprite=rounded;hitArea.type=Image.Type.Sliced;hitArea.color=tint;
             var tap=region.gameObject.AddComponent<Button>();
             tap.targetGraphic=hitArea;
             tap.onClick.AddListener(()=>EnterFromAtlas(zone));
             var button=AtlasButton(region,zone,()=>EnterFromAtlas(zone),out var caption);
-            button.anchorMin=button.anchorMax=new Vector2(.5f,.12f);
-            button.sizeDelta=new Vector2(135,46);
+            button.anchorMin=new Vector2(.07f,.28f);
+            button.anchorMax=new Vector2(.93f,.72f);
+            button.offsetMin=button.offsetMax=Vector2.zero;
             atlasNames.Add(zone,caption);
         }
 

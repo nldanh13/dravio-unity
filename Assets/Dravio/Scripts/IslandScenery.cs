@@ -241,13 +241,7 @@ namespace Dravio
                 var box=go.AddComponent<BoxCollider>();
                 box.center=go.transform.InverseTransformPoint(bounds.center);box.size=bounds.size;box.isTrigger=true;
                 go.layer=PickLayer;
-                var painting=SanctuaryIllustration.Place(go.transform,b.Id,go.transform.position,b.Fixed?2.8f:3.4f);
-                if(painting!=null)
-                {
-                    foreach(var mesh in go.GetComponentsInChildren<MeshRenderer>())mesh.enabled=false;
-                    box.size=Vector3.one*(b.Fixed?2.8f:3.4f);
-                    box.center=Vector3.up*box.size.y*.45f;
-                }
+                // Keep model renderers and their existing pick bounds; no sprite replacement.
                 Preview(b,Layout.Of(b),0f);
             }
         }
@@ -432,7 +426,8 @@ namespace Dravio
         {
             const int Seg=120;
             // U6.7c: offsets from the grass edge; the beach meets the water about 3.8 m out, so foam starts under it.
-            float[] d={3f,3.9f,4.7f,6f};
+            // Continue the sea beyond the shore so a panned view does not end at a narrow ring.
+            float[] d={3f,3.9f,4.7f,6f,8.5f,12f,24f,48f,64f};
             var v=new List<Vector3>();var c=new List<Color>();var t=new List<int>();
             for(int r=0;r<d.Length;r++)
                 for(int i=0;i<Seg;i++)

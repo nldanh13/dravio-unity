@@ -101,7 +101,7 @@ namespace Dravio
             plots.living=living;plots.host=host;
             scenery=gameObject.AddComponent<IslandScenery>();
             scenery.living=living;
-            gameObject.AddComponent<RealmVista>().living=living;
+            // World presentation is 3D. Legacy illustrated horizons are not installed.
             BuildLayer();
             BuildDock();
             BuildZoomPad();
