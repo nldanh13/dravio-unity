@@ -12,7 +12,7 @@ namespace Dravio.EnvironmentArt.EditorTools
 {
     // Isolated authoring preview. No gameplay components, collider, host,
     // scene registration, unlock logic, or modification of an existing scene.
-    public static class WorldDioramaSilhouettePreviewBuilder
+    public static partial class WorldDioramaSilhouettePreviewBuilder
     {
         const string DataPath = "Assets/Dravio/Environment/WorldDiorama/Phase1Layout.json";
         const string Folder = "Assets/Dravio/Environment/Previews/WorldDiorama_Phase1c_Reframed";
@@ -414,7 +414,8 @@ namespace Dravio.EnvironmentArt.EditorTools
             { Debug.LogWarning("Open the reframed diorama in Edit Mode."); return; }
             var roots=scene.GetRootGameObjects();
             var meadow=Array.Find(roots,g=>g.name=="03_Zone1_OriginMeadow").transform;
-            if(meadow.Find("Phase3_Modules")!=null) return;
+            var installed=meadow.Find("Phase3_Modules");
+            if(installed!=null) { FinishModules(installed); return; }
             const string env="Assets/Dravio/Environment/";
             string[] paths={
                 env+"Models/Origin_VIS3c/SM_ENV_Fairytale_Cottage.fbx",
@@ -519,6 +520,7 @@ namespace Dravio.EnvironmentArt.EditorTools
                     Place(5,new Vector3(20*Mathf.Cos(angle),-7,2+15*Mathf.Sin(angle)),new Vector3(7,6,6));
                 }
                 Place(6,landmarks.Find("LM_DragonNest").position+Vector3.up*.5f,new Vector3(2.6f,2,2.6f));
+                FinishModules(modules);
                 EditorSceneManager.MarkSceneDirty(scene);
                 Undo.CollapseUndoOperations(group);
             }
