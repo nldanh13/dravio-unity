@@ -10,6 +10,8 @@ U6.7 layout (owner, 2026-11-28: "the map faces like this and is empty so people 
   * the three habitats, gate and ruins stay as they are in the diamond's back corner (FLAT_RECT, y = 0);
   * a dense belt of round trees around the diamond (a few big cloud-crowned ones, mushrooms and flowers),
     with the front-left edge left open;
+  * U6.7e (owner: "gather it small, just to hold the egg"): the fixed area is a small nest at the diamond's top
+    tip for the hatchery, with a low rim, crags behind and a ring of stones open at the front;
   * U6.7c (owner: "more open, not so many trees around, outside the sea shore comes up"): only a few loose tree
     clumps on the meadow ring (none in front), and the grass meets a sandy beach that slopes gently up out of the
     sea (drawn at runtime by IslandScenery at SEA_Y). The outline is a rounded diamond with an organic wobble.
@@ -40,7 +42,7 @@ GRID_HALF = 19       # build grid: cells -GRID_HALF..GRID_HALF-1 on both diagona
 ISLAND_HALF = 26.0   # cliff-top outline half size on the diagonal axes (grid + forest belt)
 P = 6.0              # superellipse exponent of the outline (rounded diamond)
 SEA_Y = -0.6
-CORNER_MIN = -4.5    # U6.7d fixed corner (habitats + hatchery): grid cells with u, v > CORNER_MIN; mirrored in C#
+NEST_MIN = 12.5      # U6.7e fixed nest (hatchery only): grid cells with u, v > NEST_MIN, the diamond's top tip; mirrored in C#
 FLAT = (-8.6, -7.0, 8.6, 7.4)  # layout.FLAT_RECT: habitats, gate, ruins stay at y = 0
 SEGMENTS = 200
 
@@ -91,16 +93,21 @@ def rect_dist(x, z, m=0.0):
     return math.hypot(dx, dz)
 
 
+def nest_centre():
+    c = (NEST_MIN + GRID_HALF) * 0.5
+    return to_xz(c, c)
+
+
 def hill_h(x, z):
-    """U6.7d: hills in the fixed corner around the habitats (flat on the habitats and at the grid edge)."""
-    u, v = to_uv(x, z)
-    corner = smooth(0.0, 3.0, min(u, v) - CORNER_MIN)
-    if corner <= 0:
+    """U6.7e: a low rocky rim around the egg nest at the top tip (lower at the front so the egg stays in view)."""
+    cx, cz = nest_centre()
+    d = math.hypot(x - cx, z - cz)
+    if d < 2.3 or d > 5.6:
         return 0.0
-    edge = smooth(0.0, 2.0, GRID_HALF - max(abs(u), abs(v)))
-    rise = smooth(0.0, 4.0, rect_dist(x, z, 1.2))
-    n = noise.noise(Vector((x * 0.18, z * 0.18, 3.3)))
-    return corner * edge * rise * (1.4 + 0.9 * n)
+    u, v = to_uv(x, z)
+    edge = smooth(0.0, 1.5, GRID_HALF - max(abs(u), abs(v)))
+    front = 0.35 + 0.65 * smooth(-0.4, 0.5, (z - cz) / d)
+    return 0.7 * smooth(2.3, 3.3, d) * (1 - smooth(4.2, 5.6, d)) * edge * front
 
 
 def build(k):
@@ -182,7 +189,7 @@ def build(k):
         K.set_vis_ao(k, f, lambda co, z0=SEA_Y: 0.55 + 0.45 * min(1.0, max(0.0, (co.z - z0) / 0.7)))
         t += rng.uniform(0.25, 0.6)
 
-    # --- fixed corner: rocky crags behind the habitats, boulders on the hills, a stone border in front ----------
+    # --- egg nest at the top tip: crags behind, a ring of stones around, open at the front -------------------
     rocks = []
     def rock(x, z, rad, tall, zone=None, rough=0.3):
         y = hill_h(x, z)
@@ -192,38 +199,46 @@ def build(k):
         top = y + rad[2] * tall * 1.35
         K.set_vis_ao(k, f, lambda co, y0=y, t=top: 0.5 + 0.5 * min(1.0, max(0.0, (co.z - y0) / max(0.3, t - y0))))
         rocks.append((x, z, max(rad[0], rad[1])))
-    # crags: a ridge of tall rocks along the back of the corner
-    for x, z, r in ((-3.5, 11.5, 1.8), (0.5, 13.2, 2.3), (4.2, 11.0, 1.7), (-8.0, 9.6, 1.4), (8.6, 9.2, 1.5), (2.0, 15.6, 1.6)):
-        x += rng.uniform(-0.6, 0.6); z += rng.uniform(-0.6, 0.6)
-        zone = rng.choice(("stone_cool", "stone_warm"))
-        rock(x, z, (r * 0.8, r * 0.7, r * 0.8), rng.uniform(1.5, 1.9), zone, rough=0.45)      # peak
-        for _ in range(5):                                                               # shoulders
-            a2 = rng.uniform(0, 6.28); d2 = rng.uniform(0.6, 1.2) * r
+    ncx, ncz = nest_centre()
+    zone = "stone_warm"
+    # crags behind the nest (the back half of the ring)
+    for ang, r in ((90, 1.15), (58, 0.85), (122, 0.85), (30, 0.6), (150, 0.6)):
+        a = math.radians(ang + rng.uniform(-6, 6))
+        x, z = ncx + math.cos(a) * 3.6, ncz + math.sin(a) * 3.6
+        rock(x, z, (r * 0.8, r * 0.7, r * 0.8), rng.uniform(1.4, 1.7), zone, rough=0.4)
+        for _ in range(2):
+            a2 = rng.uniform(0, 6.28); d2 = rng.uniform(0.6, 1.1) * r
             rr = r * rng.uniform(0.45, 0.7)
-            rock(x + math.cos(a2) * d2, z + math.sin(a2) * d2, (rr, rr * 0.85, rr * 0.8), rng.uniform(0.9, 1.4), zone, rough=0.45)
-    # boulders on the side hills
-    tries = 0
-    while tries < 600 and len(rocks) < 70:
-        tries += 1
-        u, v = rng.uniform(CORNER_MIN, GRID_HALF), rng.uniform(CORNER_MIN, GRID_HALF)
-        x, z = to_xz(u, v)
-        if rect_dist(x, z, 1.4) <= 0 or hill_h(x, z) < 0.5:
+            rock(x + math.cos(a2) * d2, z + math.sin(a2) * d2, (rr, rr * 0.85, rr * 0.8), rng.uniform(0.9, 1.3), zone, rough=0.45)
+    # low stones around the front half, leaving a gap straight in front
+    for ang in range(195, 346, 14):
+        if abs(ang - 270) < 20:
             continue
-        r = rng.uniform(0.4, 1.0)
-        if any(math.hypot(x - a, z - b) < r + r2 for a, b, r2 in rocks):
+        a = math.radians(ang + rng.uniform(-4, 4))
+        r = rng.uniform(0.22, 0.34)
+        rock(ncx + math.cos(a) * 3.2, ncz + math.sin(a) * 3.2, (r, r * 0.9, r * 0.7), 1.0, rough=0.25)
+    # a soft moss pad under the hatchery
+    centre = V(k, ncx, 0.02, ncz)
+    pad = []
+    for i in range(28):
+        a = 2 * math.pi * i / 28
+        r = 2.25 + 0.18 * noise.noise(Vector((math.cos(a) * 2, math.sin(a) * 2, 4.4)))
+        pad.append(V(k, ncx + math.cos(a) * r, 0.02, ncz + math.sin(a) * r))
+    n0 = len(k.bm.faces)
+    for i in range(28):
+        k.bm.faces.new((centre, pad[(i + 1) % 28], pad[i]))
+    k._finish(k._new_faces(n0), "moss", True)
+    # flowers and ferns tucked against the stones; two small trees behind the crags
+    for _ in range(36):
+        a = rng.uniform(0, 2 * math.pi)
+        if abs(math.degrees(a) - 270) < 18:
             continue
-        rock(x, z, (r, r * 0.85, r * 0.75), rng.uniform(0.8, 1.2))
-    # low stone border along the corner's front edges (outside the habitats)
-    for edge in (0, 1):
-        w = CORNER_MIN + 0.4
-        q = CORNER_MIN + 0.4
-        while q < GRID_HALF - 0.8:
-            u, v = (w, q) if edge == 0 else (q, w)
-            x, z = to_xz(u, v)
-            if rect_dist(x, z, 0.8) > 0:
-                r = rng.uniform(0.28, 0.45)
-                rock(x, z, (r, r * 0.9, r * 0.7), 1.0)
-            q += rng.uniform(0.9, 1.4)
+        d = rng.uniform(2.7, 4.4)
+        x, z = ncx + math.cos(a) * d, ncz + math.sin(a) * d
+        y = hill_h(x, z)
+        zone2 = rng.choice(("F_flower_pink", "F_flower_lilac", "F_flower_gold", "F_fern", "F_clover"))
+        for c in range(2):
+            k.card((-x, -z, y), rng.uniform(0.45, 0.65), rng.uniform(0.4, 0.6), zone2, yaw=rng.uniform(0, 3.14) + c * 1.57)
 
     # --- trees: a few loose clumps on the meadow ring (U6.7c: open map, not a forest wall); front stays open --
     placed = []
@@ -245,11 +260,6 @@ def build(k):
         for _ in range(rng.randint(3, 6) * 6):
             candidates.append((cx + rng.uniform(-3, 3), cz + rng.uniform(-3, 3)))
     hill_spots = []
-    for _ in range(200):
-        u, v = rng.uniform(CORNER_MIN + 2, GRID_HALF - 1), rng.uniform(CORNER_MIN + 2, GRID_HALF - 1)
-        x, z = to_xz(u, v)
-        if rect_dist(x, z, 2.0) > 0 and hill_h(x, z) > 0.8:
-            hill_spots.append((x, z))
     for x, z in candidates + hill_spots[:40]:
         u, v = to_uv(x, z)
         on_hill = (x, z) in hill_spots

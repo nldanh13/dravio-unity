@@ -340,13 +340,13 @@ namespace Dravio
             return Math.Abs(u)<GridHalf && Math.Abs(v)<GridHalf;
         }
 
-        /// <summary>U6.7d: the grid's back corner (u, v &gt; CornerMin) is the fixed home of the habitats and the
-        /// hatchery: no build grid there; hills and rocks frame it (build_island_base.py CORNER_MIN).</summary>
-        public const float CornerMin=-4.5f;
+        /// <summary>U6.7e: the diamond's top tip (u, v &gt; NestMin, 6.5 x 6.5 cells) is the fixed egg nest that holds
+        /// the hatchery: no build grid there; a low rim, crags and stones frame it (build_island_base.py NEST_MIN).</summary>
+        public const float NestMin=12.5f;
         public static bool InFixedCorner(float x,float z)
         {
             ToGrid(x,z,out float u,out float v);
-            return u>CornerMin && v>CornerMin;
+            return u>NestMin && v>NestMin;
         }
 
         /// <summary>Origin gameplay rect (layout.FLAT_RECT): habitats, gate and ruins; old props here are kept.</summary>
@@ -375,7 +375,7 @@ namespace Dravio
         public const float ClearRadius=1.15f;
         public static readonly IslandBuilding[] Items=
         {
-            new IslandBuilding{Id="hatchery",Vi="Tổ ấp",En="Hatchery",Model="BLD_Hatchery",Page=HudPage.Eggs,X=-6.3f,Z=6.25f,Yaw=45f,Fixed=true},
+            new IslandBuilding{Id="hatchery",Vi="Tổ ấp",En="Hatchery",Model="BLD_Hatchery",Page=HudPage.Eggs,X=0f,Z=12.27f,Yaw=45f,Fixed=true},
             new IslandBuilding{Id="research",Vi="Nghiên cứu",En="Research",Model="BLD_Research",Page=HudPage.Research,X=-11f,Z=-12f,Yaw=45f},
             new IslandBuilding{Id="codex",Vi="Bách khoa",En="Codex",Model="BLD_Codex",Page=HudPage.Biology,X=0f,Z=-18.5f,Yaw=45f,W=1,D=1},
             new IslandBuilding{Id="store",Vi="Kho",En="Storehouse",Model="",Page=HudPage.Manage,X=11f,Z=-12f,Yaw=45f},

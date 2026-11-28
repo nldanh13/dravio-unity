@@ -147,7 +147,7 @@ namespace Dravio.Tests
             Assert.That((bx,bz),Is.EqualTo((3f,-4f)).Within(1e-4f));
         }
 
-        [Test] public void HatcheryStaysInTheFixedCornerAndTheRestStartOnTheGrid()
+        [Test] public void HatcheryStaysInTheEggNestAndTheRestStartOnTheGrid()
         {
             var items=IslandBuildings.Items;
             Assert.That(items.Select(b=>b.Page).Distinct().Count(),Is.EqualTo(items.Length));
@@ -157,8 +157,8 @@ namespace Dravio.Tests
                 Assert.That(b.Label(true),Is.Not.Empty);Assert.That(b.Label(false),Is.Not.Empty);
                 if(b.Fixed)
                 {
-                    Assert.That(b.X,Is.InRange(FX0+.8f,FX1-.8f),b.Id);
-                    Assert.That(b.Z,Is.InRange(FZ0+.8f,FZ1-.8f),b.Id);
+                    foreach(var (x,z) in IslandLayout.Cells(b,l.Of(b)))
+                        Assert.That(IslandShape.InFixedCorner(x,z),Is.True,b.Id+" sits in the egg nest");
                     var c=l.Of(b);l.Set(b,(c.x-6,c.z-6));
                     Assert.That(l.Of(b),Is.EqualTo(c),"a fixed building cannot be moved");
                     Assert.That(l.CanPlace(b,(c.x-6,c.z-6),null),Is.False);
@@ -170,8 +170,13 @@ namespace Dravio.Tests
                     if(o!=b)Assert.That(System.Math.Sqrt((b.X-o.X)*(b.X-o.X)+(b.Z-o.Z)*(b.Z-o.Z)),Is.GreaterThan(2.4),b.Id+"/"+o.Id);
             }
             Assert.That(items.Single(b=>b.Fixed).Id,Is.EqualTo("hatchery"));
-            foreach(var (x,z) in new[]{(FX0,FZ0),(FX1,FZ0),(FX0,FZ1),(FX1,FZ1),(0f,0f)})
-                Assert.That(IslandLayout.Buildable(x,z,null),Is.False,"no build grid in the habitat corner");
+            var nest=items.Single(b=>b.Fixed);
+            Assert.That(IslandLayout.Buildable(nest.X,nest.Z,null),Is.False,"no build grid in the egg nest");
+            foreach(var (x,z) in new[]{(FX0,FZ0),(FX1,FZ0),(FX0,FZ1),(FX1,FZ1)})
+            {
+                Assert.That(IslandShape.InFixedCorner(x,z),Is.False,"the nest stays clear of the habitats");
+                Assert.That(IslandLayout.Buildable(x,z,null),Is.True,"the habitat area is on the grid (habitats block their own cells)");
+            }
         }
 
         [Test] public void TheWholeBuildMapCanBeReached()
@@ -213,7 +218,7 @@ namespace Dravio.Tests
             Assert.That(l.CanPlace(b,(30,0),null),Is.False,"in the sea");
             Assert.That(l.CanPlace(b,(IslandShape.GridHalf-1,-12),null),Is.False,"past the grid edge (forest)");
             Assert.That(l.CanPlace(b,(IslandShape.GridHalf-2,-IslandShape.GridHalf),null),Is.True,"last cells of the grid");
-            Assert.That(l.CanPlace(b,(0,0),null),Is.False,"in the fixed corner");
+            Assert.That(l.CanPlace(b,(15,15),null),Is.False,"in the egg nest");
             IslandShape.ToWorld(-9f,-9f,out float hx,out float hz);
             System.Func<float,float,bool> habitat=(x,z)=>System.Math.Abs(x-hx)<1.5 && System.Math.Abs(z-hz)<1.5;
             Assert.That(l.CanPlace(b,(-10,-10),habitat),Is.False,"inside a habitat");
