@@ -181,11 +181,12 @@ namespace Dravio
             var keys=Keyboard.current;
             if(keys!=null)
             {
-                if(keys.digit1Key.wasPressedThisFrame)rig.Focus(DioramaAnchor.Overview);
-                else if(keys.digit2Key.wasPressedThisFrame)rig.Focus(DioramaAnchor.Meadow);
-                else if(keys.digit3Key.wasPressedThisFrame)rig.Focus(DioramaAnchor.AquaticAbyss);
-                else if(keys.digit4Key.wasPressedThisFrame)rig.Focus(DioramaAnchor.SkyAstral);
-                else if(keys.digit5Key.wasPressedThisFrame)rig.Focus(DioramaAnchor.RuinedPlateau);
+                // Top-row digits and the numeric keypad both work.
+                if(keys.digit1Key.wasPressedThisFrame || keys.numpad1Key.wasPressedThisFrame)rig.Focus(DioramaAnchor.Overview);
+                else if(keys.digit2Key.wasPressedThisFrame || keys.numpad2Key.wasPressedThisFrame)rig.Focus(DioramaAnchor.Meadow);
+                else if(keys.digit3Key.wasPressedThisFrame || keys.numpad3Key.wasPressedThisFrame)rig.Focus(DioramaAnchor.AquaticAbyss);
+                else if(keys.digit4Key.wasPressedThisFrame || keys.numpad4Key.wasPressedThisFrame)rig.Focus(DioramaAnchor.SkyAstral);
+                else if(keys.digit5Key.wasPressedThisFrame || keys.numpad5Key.wasPressedThisFrame)rig.Focus(DioramaAnchor.RuinedPlateau);
             }
             var whole=new Rect(0f,0f,1f,1f);
             var touch=Touchscreen.current;
@@ -219,11 +220,46 @@ namespace Dravio
                     rig.ZoomBy(Mathf.Exp(-Mathf.Clamp(IslandViewMath.WheelNotches(scroll),-3f,3f)*.2f));
             }
             if(!down){pressed=dragging=false;return;}
-            if(!pressed){pressed=true;onWorld=OnWorld(point,whole);pressAt=lastPoint=point;dragging=false;return;}
+            if(!pressed){pressed=true;onWorld=OnWorld(point,whole) && !InButtonArea(point);pressAt=lastPoint=point;dragging=false;return;}
             if(!onWorld)return;
             if(!dragging && (point-pressAt).sqrMagnitude>=DragThresholdPx*DragThresholdPx)dragging=true;
             if(dragging){var delta=point-lastPoint;rig.Pan(delta.x,delta.y,Screen.height);}
             lastPoint=point;
+        }
+
+        [Tooltip("Diorama mode: show the five anchor buttons and the current anchor in the top-left corner.")]
+        public bool showAnchorButtons=true;
+        static readonly string[] AnchorLabels={"1 Overview","2 Meadow","3 Aquatic Abyss","4 Sky Astral","5 Ruined Plateau"};
+        Rect buttonArea;
+
+        // Debug/preview overlay (IMGUI, works with the Input System only setting). Buttons give a way to switch
+        // anchors that does not depend on keyboard focus; clicks inside the bar never start a pan.
+        void OnGUI()
+        {
+            if(!showAnchorButtons || rigCamera==null || rig==null)return;
+            float scale=Mathf.Max(1f,Screen.height/720f);
+            float w=150f*scale,h=34f*scale,pad=8f*scale;
+            buttonArea=new Rect(pad,pad,w,(h+4f*scale)*5f+24f*scale);
+            var old=GUI.matrix;
+            var style=new GUIStyle(GUI.skin.button){fontSize=Mathf.RoundToInt(14*scale)};
+            var label=new GUIStyle(GUI.skin.label){fontSize=Mathf.RoundToInt(13*scale)};
+            GUI.Label(new Rect(pad,pad,w*2f,22f*scale),rig.Travelling?$"→ {rig.Anchor}":$"Camera: {rig.Anchor}",label);
+            for(int i=0;i<5;i++)
+            {
+                var r=new Rect(pad,pad+24f*scale+i*(h+4f*scale),w,h);
+                var a=DioramaCameraMath.All[i];
+                GUI.enabled=!(a==rig.Anchor && !rig.Travelling);
+                if(GUI.Button(r,AnchorLabels[i],style))rig.Focus(a);
+            }
+            GUI.enabled=true;
+            GUI.matrix=old;
+        }
+
+        bool InButtonArea(Vector2 screen)
+        {
+            if(!showAnchorButtons || buttonArea.width<=0f)return false;
+            // IMGUI uses a top-left origin; input positions use bottom-left.
+            return buttonArea.Contains(new Vector2(screen.x,Screen.height-screen.y));
         }
 
         void ZoomAt(float z2,Vector2 screen,Rect free,float halfW,float halfH)
