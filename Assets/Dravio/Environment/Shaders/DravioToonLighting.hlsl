@@ -24,4 +24,32 @@ half DravioBrush(float3 p, half strength)
     float footprint = max(length(ddx(p)),length(ddy(p)));
     return 1.0h + strength * (0.78h*broad + 0.22h*fine*(1-smoothstep(.08,.4,footprint)));
 }
+// Smooth 2D value noise (0..1), no texture read.
+float DravioHash21(float2 p)
+{
+    p = frac(p * float2(123.34, 456.21));
+    p += dot(p, p + 45.32);
+    return frac(p.x * p.y);
+}
+float DravioValueNoise(float2 p)
+{
+    float2 i = floor(p), f = frac(p);
+    float2 u = f * f * (3.0 - 2.0 * f);
+    float a = DravioHash21(i), b = DravioHash21(i + float2(1,0));
+    float c = DravioHash21(i + float2(0,1)), d = DravioHash21(i + float2(1,1));
+    return lerp(lerp(a, b, u.x), lerp(c, d, u.x), u.y);
+}
+// Low-frequency world-space colour patches for grass caps: two octaves, upward faces only,
+// so cliffs and sides keep their colour. strength 0 returns the albedo unchanged.
+half3 DravioGrassVariation(half3 albedo, float3 positionWS, half3 n, half scale, half3 warm, half3 cool, half strength)
+{
+    float2 p = positionWS.xz * scale;
+    float v = DravioValueNoise(p) * 0.65 + DravioValueNoise(p * 2.7 + 17.3) * 0.35;
+    half3 tint = lerp(cool, warm, smoothstep(0.25, 0.75, v));
+    half up = smoothstep(0.55h, 0.85h, n.y);
+    // Divide by the tint's luminance so the patches shift hue without darkening the grass.
+    half3 hue = tint / max(dot(tint, half3(0.299h,0.587h,0.114h)), 0.05h);
+    half3 varied = saturate(albedo * hue);
+    return lerp(albedo, varied, saturate(strength) * up * 0.6h);
+}
 #endif
