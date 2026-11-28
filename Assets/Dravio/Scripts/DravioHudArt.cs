@@ -8,8 +8,10 @@ namespace Dravio
     // Art only. Existing buttons, targets, localized Text and listeners are preserved.
     internal static class DravioHudArt
     {
-        static readonly Color Ivory = new Color(.98f,.93f,.81f);
-        static readonly Color Ink = new Color(.13f,.10f,.06f);
+        // Label colours from the shared parchment / wood / antique-gold palette.
+        static readonly Color Ivory = Rgb(DravioPalette.TextOn("primary"));
+        static readonly Color Ink = Rgb(DravioPalette.TextOn("reward"));
+        static Color Rgb(DravioPalette.Rgb c)=>new Color(c.R/255f,c.G/255f,c.B/255f);
 
         static bool Skin(Image image,string style)
         {
