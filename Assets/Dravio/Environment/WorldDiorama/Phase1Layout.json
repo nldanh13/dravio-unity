@@ -1,0 +1,438 @@
+{
+  "version": 1,
+  "landmarks": [
+    {
+      "id": "LM_DragonNest",
+      "zone": 1,
+      "position": {
+        "x": -4.5,
+        "y": 0,
+        "z": -4
+      },
+      "size": {
+        "x": 4.5,
+        "y": 1.4,
+        "z": 4.5
+      },
+      "yaw": 0
+    },
+    {
+      "id": "LM_SunArchway",
+      "zone": 1,
+      "position": {
+        "x": 4,
+        "y": 0.2,
+        "z": 11
+      },
+      "size": {
+        "x": 7.5,
+        "y": 8,
+        "z": 2.5
+      },
+      "yaw": 0
+    },
+    {
+      "id": "LM_CherryBlossom",
+      "zone": 1,
+      "position": {
+        "x": -5.5,
+        "y": 0.5,
+        "z": 10.5
+      },
+      "size": {
+        "x": 10.5,
+        "y": 9.5,
+        "z": 10
+      },
+      "yaw": 0
+    },
+    {
+      "id": "LM_GreenhouseTower",
+      "zone": 1,
+      "position": {
+        "x": -14.5,
+        "y": 2.2,
+        "z": 7.5
+      },
+      "size": {
+        "x": 7,
+        "y": 10.5,
+        "z": 7
+      },
+      "yaw": 0
+    },
+    {
+      "id": "LM_SanctuaryCottage",
+      "zone": 1,
+      "position": {
+        "x": 16.5,
+        "y": 0.4,
+        "z": 6
+      },
+      "size": {
+        "x": 9.5,
+        "y": 6.5,
+        "z": 7.5
+      },
+      "yaw": 0
+    },
+    {
+      "id": "LM_LotusPond",
+      "zone": 1,
+      "position": {
+        "x": 9.5,
+        "y": -0.4,
+        "z": -7.5
+      },
+      "size": {
+        "x": 12,
+        "y": 1.5,
+        "z": 10.5
+      },
+      "yaw": 0
+    },
+    {
+      "id": "LM_MangroveDock",
+      "zone": 2,
+      "position": {
+        "x": -25,
+        "y": -3.2,
+        "z": -3.5
+      },
+      "size": {
+        "x": 6.5,
+        "y": 4.5,
+        "z": 6.5
+      },
+      "yaw": 0
+    },
+    {
+      "id": "LM_CoralSanctuary",
+      "zone": 2,
+      "position": {
+        "x": -31,
+        "y": -8.5,
+        "z": -13.5
+      },
+      "size": {
+        "x": 14,
+        "y": 4,
+        "z": 12
+      },
+      "yaw": 0
+    },
+    {
+      "id": "LM_CrystalShrine",
+      "zone": 2,
+      "position": {
+        "x": -28,
+        "y": -16.5,
+        "z": -23
+      },
+      "size": {
+        "x": 8,
+        "y": 7.5,
+        "z": 8
+      },
+      "yaw": 0
+    },
+    {
+      "id": "LM_WindmillOutpost",
+      "zone": 3,
+      "position": {
+        "x": 19,
+        "y": 11.5,
+        "z": 20
+      },
+      "size": {
+        "x": 11,
+        "y": 9,
+        "z": 11
+      },
+      "yaw": 0
+    },
+    {
+      "id": "LM_TwinSkyIslands",
+      "zone": 3,
+      "position": {
+        "x": 32,
+        "y": 16.5,
+        "z": 28
+      },
+      "size": {
+        "x": 22,
+        "y": 12,
+        "z": 15
+      },
+      "yaw": 0
+    },
+    {
+      "id": "LM_AstralPortal",
+      "zone": 3,
+      "position": {
+        "x": 48,
+        "y": 24.5,
+        "z": 38
+      },
+      "size": {
+        "x": 13,
+        "y": 11,
+        "z": 13
+      },
+      "yaw": 0
+    },
+    {
+      "id": "LM_RuinedGates",
+      "zone": 4,
+      "position": {
+        "x": 29,
+        "y": -8,
+        "z": -21
+      },
+      "size": {
+        "x": 18,
+        "y": 8,
+        "z": 16
+      },
+      "yaw": 0
+    }
+  ],
+  "plots": [
+    {
+      "id": "PLOT_M01",
+      "zone": 1,
+      "position": {
+        "x": -14,
+        "y": 1,
+        "z": 0.5
+      },
+      "size": {
+        "x": 6.5,
+        "y": 0.6,
+        "z": 6.5
+      },
+      "yaw": 12
+    },
+    {
+      "id": "PLOT_M02",
+      "zone": 1,
+      "position": {
+        "x": -19.5,
+        "y": 1.8,
+        "z": 7
+      },
+      "size": {
+        "x": 6,
+        "y": 0.6,
+        "z": 6
+      },
+      "yaw": 18
+    },
+    {
+      "id": "PLOT_M03",
+      "zone": 1,
+      "position": {
+        "x": 20.5,
+        "y": 0.2,
+        "z": -3
+      },
+      "size": {
+        "x": 6.5,
+        "y": 0.6,
+        "z": 6.5
+      },
+      "yaw": -10
+    },
+    {
+      "id": "PLOT_M04",
+      "zone": 1,
+      "position": {
+        "x": 13.5,
+        "y": 0.2,
+        "z": 1
+      },
+      "size": {
+        "x": 6,
+        "y": 0.6,
+        "z": 6
+      },
+      "yaw": -8
+    },
+    {
+      "id": "PLOT_A01",
+      "zone": 2,
+      "position": {
+        "x": -21.5,
+        "y": -3,
+        "z": -7.5
+      },
+      "size": {
+        "x": 6,
+        "y": 0.6,
+        "z": 6
+      },
+      "yaw": 20
+    },
+    {
+      "id": "PLOT_A02",
+      "zone": 2,
+      "position": {
+        "x": -29.5,
+        "y": -7.8,
+        "z": -11.5
+      },
+      "size": {
+        "x": 6.5,
+        "y": 0.6,
+        "z": 6.5
+      },
+      "yaw": 15
+    },
+    {
+      "id": "PLOT_A03",
+      "zone": 2,
+      "position": {
+        "x": -36.5,
+        "y": -9.2,
+        "z": -16.5
+      },
+      "size": {
+        "x": 6,
+        "y": 0.6,
+        "z": 6
+      },
+      "yaw": 22
+    },
+    {
+      "id": "PLOT_A04",
+      "zone": 2,
+      "position": {
+        "x": -22.5,
+        "y": -15.2,
+        "z": -21.5
+      },
+      "size": {
+        "x": 6.5,
+        "y": 0.6,
+        "z": 6.5
+      },
+      "yaw": -12
+    },
+    {
+      "id": "PLOT_S01",
+      "zone": 3,
+      "position": {
+        "x": 19,
+        "y": 11.7,
+        "z": 20
+      },
+      "size": {
+        "x": 6.5,
+        "y": 0.6,
+        "z": 6.5
+      },
+      "yaw": -25
+    },
+    {
+      "id": "PLOT_S02",
+      "zone": 3,
+      "position": {
+        "x": 27.5,
+        "y": 16.8,
+        "z": 27.5
+      },
+      "size": {
+        "x": 6,
+        "y": 0.6,
+        "z": 6
+      },
+      "yaw": -20
+    },
+    {
+      "id": "PLOT_S03",
+      "zone": 3,
+      "position": {
+        "x": 36.5,
+        "y": 16.8,
+        "z": 29
+      },
+      "size": {
+        "x": 6,
+        "y": 0.6,
+        "z": 6
+      },
+      "yaw": -15
+    },
+    {
+      "id": "PLOT_S04",
+      "zone": 3,
+      "position": {
+        "x": 46.5,
+        "y": 24.6,
+        "z": 36.5
+      },
+      "size": {
+        "x": 6.5,
+        "y": 0.6,
+        "z": 6.5
+      },
+      "yaw": -30
+    }
+  ],
+  "anchors": [
+    {
+      "id": "Overview",
+      "target": {
+        "x": 2,
+        "y": 0,
+        "z": 2
+      },
+      "distance": 64,
+      "fov": 30
+    },
+    {
+      "id": "Meadow",
+      "target": {
+        "x": 0,
+        "y": 0.5,
+        "z": 1
+      },
+      "distance": 36,
+      "fov": 26
+    },
+    {
+      "id": "AquaticAbyss",
+      "target": {
+        "x": -28,
+        "y": -10,
+        "z": -14
+      },
+      "distance": 40,
+      "fov": 28
+    },
+    {
+      "id": "SkyAstral",
+      "target": {
+        "x": 32,
+        "y": 17,
+        "z": 27
+      },
+      "distance": 42,
+      "fov": 28
+    },
+    {
+      "id": "RuinedPlateau",
+      "target": {
+        "x": 28,
+        "y": -8,
+        "z": -20
+      },
+      "distance": 38,
+      "fov": 28
+    }
+  ],
+  "pitch": 35.5,
+  "yaw": -38,
+  "nearClip": 0.5,
+  "farClip": 350
+}

@@ -12,6 +12,8 @@ on:
       - 'Assets/Dravio/Character/**'
       - 'Assets/Dravio/Scripts/**'
       - 'Assets/Dravio/Editor/**'
+      - 'Assets/Dravio/Environment/Editor/**'
+      - 'Assets/Dravio/Environment/WorldDiorama/**'
       - '.github/workflows/domain-persistence-tests.yml'
   pull_request:
     paths:
@@ -22,6 +24,8 @@ on:
       - 'Assets/Dravio/Character/**'
       - 'Assets/Dravio/Scripts/**'
       - 'Assets/Dravio/Editor/**'
+      - 'Assets/Dravio/Environment/Editor/**'
+      - 'Assets/Dravio/Environment/WorldDiorama/**'
       - '.github/workflows/domain-persistence-tests.yml'
   workflow_dispatch:
 
