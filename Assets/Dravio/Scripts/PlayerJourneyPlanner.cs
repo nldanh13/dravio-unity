@@ -229,9 +229,16 @@ namespace Dravio
             string qVi=ResearchDiscoveryView.QuestName(step.QuestId,true),qEn=ResearchDiscoveryView.QuestName(step.QuestId,false);
             string progress=" "+step.Current+"/"+step.Required;
             string who=step.Candidates!=null&&step.Candidates.Count>0?step.Candidates[0]:null;
+            DragonState localProfile=null;
+            if(step.QuestId=="Q_ORIGIN_FIELD_NOTES" && step.Requirement==QuestRequirementKind.ResearchTier && step.Candidates!=null)
+            {
+                localProfile=s.Dragons.FirstOrDefault(d=>d.Location.Kind==LocationKind.Zone && d.Location.ZoneId=="origin" &&
+                    step.Candidates.Contains(d.SpeciesId));
+                if(localProfile!=null)who=localProfile.SpeciesId;
+            }
             string Name(string id,bool vi)=>id==null?null:SpeciesName(s.FindDragon(id)?.SpeciesId??id);
             string suffixVi=who==null?"":" Gợi ý: "+Name(who,true)+".",suffixEn=who==null?"":" Try: "+Name(who,false)+".";
-            string focus=who!=null && s.FindDragon(who)!=null?who:null;
+            string focus=localProfile?.Uid ?? s.FindDragon(who)?.Uid;
             JourneyPrompt P(HudPage page,string tVi,string tEn,string hVi,string hEn,bool quest=false)
                 =>new JourneyPrompt{Code="journey.requirement."+step.Requirement.Value.ToWire(),Page=page,QuestMode=quest,FocusUid=focus,
                     TitleVi=tVi+progress,TitleEn=tEn+progress,HintVi="Nhiệm vụ "+qVi+" (mở "+zVi+"). "+hVi+suffixVi,HintEn="Quest "+qEn+" (unlocks "+zEn+"). "+hEn+suffixEn};

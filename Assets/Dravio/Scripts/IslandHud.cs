@@ -107,6 +107,8 @@ namespace Dravio
             dock.SetSiblingIndex(layer.GetSiblingIndex()+1); // card, toasts, modals and the book stay above it
             startFrame=Time.frameCount;
             lastVi=ui.Vietnamese;
+            foreach(string name in new[]{"Field journal","Hatchery","Sanctuary name","Header"})
+                if(ui.SafeRoot.Find(name) is RectTransform corner) fixedControls.Add(corner);
             Subscribe();
         }
 
@@ -180,9 +182,64 @@ namespace Dravio
             PlaceChips(cam);
             PlaceBuildingChips(cam);
             PlaceBubbles(cam);
+            ArrangeMapLabels();
             Diagnose(cam,s);
             SpawnPopups();
             PlacePopups(cam);
+        }
+
+        readonly List<Rect> occupiedLabels=new List<Rect>();
+        static readonly int[] LabelRows={0,1,-1,2,-2,3,-3};
+
+        readonly List<RectTransform> fixedControls=new List<RectTransform>();
+        readonly Vector3[] corners=new Vector3[4];
+
+        void ReserveControl(RectTransform control)
+        {
+            if(control==null || !control.gameObject.activeInHierarchy)return;
+            control.GetWorldCorners(corners);
+            Vector2 min=layer.InverseTransformPoint(corners[0]);
+            Vector2 max=layer.InverseTransformPoint(corners[2]);
+            occupiedLabels.Add(Rect.MinMaxRect(min.x,min.y,max.x,max.y));
+        }
+
+        void ArrangeMapLabels()
+        {
+            occupiedLabels.Clear();
+            if(banner!=null)ReserveControl(banner.Card);
+            foreach(var control in fixedControls)ReserveControl(control);
+            ReserveControl(zoomPad);
+            // Keep routes and construction actions reachable before placing cosmetic labels.
+            foreach(var chip in chips)
+                if(chip.rect.gameObject.activeSelf && chip.background.raycastTarget)
+                    FitLabel(chip.rect,chip.text.preferredWidth+44,chip.text.preferredHeight+12);
+            foreach(var bubble in bubbles)
+                if(bubble.rect.gameObject.activeSelf)
+                    FitLabel(bubble.rect,Mathf.Max(bubble.name.preferredWidth,bubble.stage.preferredWidth)+32,
+                        bubble.name.preferredHeight+bubble.stage.preferredHeight+18);
+            foreach(var building in buildingChips)
+                if(building.rect.gameObject.activeSelf)
+                    FitLabel(building.rect,building.text.preferredWidth+28,building.text.preferredHeight+14);
+        }
+
+        void FitLabel(RectTransform node,float width,float height)
+        {
+            Rect area=layer.rect;
+            Vector2 anchor=node.anchoredPosition;
+            float left=Mathf.Clamp(anchor.x-width*.5f,area.xMin+4,Mathf.Max(area.xMin+4,area.xMax-width-4));
+            float bottom=Mathf.Clamp(anchor.y-node.pivot.y*height,area.yMin+6,Mathf.Max(area.yMin+6,area.yMax-height-6));
+            foreach(int row in LabelRows)
+            {
+                var candidate=new Rect(left,bottom+row*(height+4),width,height);
+                if(candidate.yMin<area.yMin+4 || candidate.yMax>area.yMax-4)continue;
+                bool overlaps=false;
+                foreach(Rect used in occupiedLabels)if(used.Overlaps(candidate)){overlaps=true;break;}
+                if(overlaps)continue;
+                occupiedLabels.Add(candidate);
+                node.anchoredPosition=candidate.min+Vector2.Scale(candidate.size,node.pivot);
+                return;
+            }
+            node.gameObject.SetActive(false);
         }
 
         // ---------- bubbles ----------
@@ -284,6 +341,8 @@ namespace Dravio
                     c.rect.anchoredPosition=local;
                     c.text.text=p.Unlocked?p.Name(vi)+"  ·  "+HabitatLook.ElementName(p.Element,vi):(vi?"Chưa mở · ":"Locked · ")+p.Name(vi);
                     ConfigureMapChip(c,p,vi);
+                    // Plot tint already identifies ordinary habitat ground.
+                    c.rect.gameObject.SetActive(c.background.raycastTarget);
                     c.stripe.color=p.Unlocked?HabitatPlots.ElementColor(p.Element):new Color(.6f,.6f,.58f);
                     c.text.color=p.Unlocked?Ivory:new Color(.80f,.78f,.72f);
                     if (p.Unlocked && p.Decoration!=null && ToLayer(cam,p.BuildPoint,out var buildLocal) &&

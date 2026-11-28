@@ -38,7 +38,10 @@ namespace Dravio
         RectTransform card,toast,modal,book,bookGrid;
         Text chapter,title,hint,go,toastText,modalTitle,modalText,bookTitle,bookDetail;
         Image accent;
-        Button goButton;
+        Button goButton, bookButton;
+        Text bookLabel;
+        bool expanded;
+        public RectTransform Card => card;
         JourneyPrompt prompt;
         GameState promptState;
         bool lastVi=true,awayChecked;
@@ -144,7 +147,11 @@ namespace Dravio
             if(prompt==null){card.gameObject.SetActive(false);return;}
             bool vi=ui.Vietnamese;
             string progress=prompt.Progress(vi);
-            chapter.text=prompt.ChapterLabel(vi).ToUpperInvariant()+(progress.Length>0?"  ·  "+progress:"");
+            chapter.text=prompt.ChapterLabel(vi).ToUpperInvariant()+(expanded && progress.Length>0?"  ·  "+progress:"")+(expanded?"  ▴":"  ▾");
+            card.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,Mathf.Min(expanded?Width:350f,ui.SafeRoot.rect.width-24f));
+            hint.gameObject.SetActive(expanded);
+            bookButton.gameObject.SetActive(expanded);
+            bookLabel.text=vi?"Bách khoa":"Codex";
             title.text=prompt.Title(vi);
             hint.text=prompt.Hint(vi);
             accent.color=prompt.Urgent?Reward:Gold;
@@ -256,6 +263,11 @@ namespace Dravio
             var barSize=bar.gameObject.AddComponent<LayoutElement>();barSize.preferredWidth=barSize.minWidth=6;
 
             var body=Node("Body",card);
+            var surface=body.gameObject.AddComponent<Image>();
+            surface.color=Color.clear;
+            var details=body.gameObject.AddComponent<Button>();
+            details.targetGraphic=surface;
+            details.onClick.AddListener(()=>{expanded=!expanded;Refresh();});
             var bodySize=body.gameObject.AddComponent<LayoutElement>();bodySize.flexibleWidth=1;
             var col=Column(body,new RectOffset(0,0,8,8),2);
             chapter=Label(body,12,Gold,FontStyle.Bold);
@@ -267,7 +279,7 @@ namespace Dravio
             var bs=buttons.gameObject.AddComponent<LayoutElement>();bs.preferredWidth=bs.minWidth=96;
             var bcol=Column(buttons,new RectOffset(0,0,8,8),6);bcol.childAlignment=TextAnchor.MiddleCenter;
             goButton=MakeButton(buttons,48,16,out go);goButton.onClick.AddListener(Go);
-            var bookButton=MakeButton(buttons,40,13,out var bookLabel);bookButton.onClick.AddListener(ToggleBook);
+            bookButton=MakeButton(buttons,40,13,out bookLabel);bookButton.onClick.AddListener(ToggleBook);
             bookLabel.text="Bách khoa";
             SetColors(bookButton,new Color(.30f,.40f,.34f));bookLabel.color=Ivory;
         }
