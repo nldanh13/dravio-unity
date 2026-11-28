@@ -301,6 +301,18 @@ namespace Dravio.EnvironmentArt.EditorTools
             // All positions are absolute so applying twice preserves the approved layout.
             var ruins=Array.Find(scene.GetRootGameObjects(),o=>o.name=="06_Zone4_RuinedPlateau");
             Undo.RecordObject(ruins.transform,"Frame ruined arches");
+            var plateau=ruins.transform.Find("Ruined_Plateau");
+            Undo.RecordObject(plateau,"Reduce ruin footprint");
+            plateau.localScale=new Vector3(.85f,1,.85f);
+            var stone=Phase2VistaMaterial(candidate,"RuinsSlate",surface);
+            stone.SetColor("_BaseColor",Hex("#47545C"));
+            stone.SetColor("_TopColor",Hex("#3F5249"));
+            stone.SetColor("_ShadowTint",Hex("#5B6894"));
+            stone.SetFloat("_MossCoverage",1);
+            EditorUtility.SetDirty(stone);
+            var plateauRenderer=plateau.GetComponent<MeshRenderer>();
+            Undo.RecordObject(plateauRenderer,"Weathered slate");
+            plateauRenderer.sharedMaterials=new[]{stone,stone};
             ruins.transform.position=new Vector3(16,6,14);
             var anchor=rig.transform.Find("CameraAnchors/RuinedPlateau");
             if(anchor!=null)
@@ -315,8 +327,8 @@ namespace Dravio.EnvironmentArt.EditorTools
                     var indices=child.name.Split('_');
                     int layer=int.Parse(indices[1]), peak=int.Parse(indices[2]);
                     Undo.RecordObject(child,"Extend mountain range");
-                    child.position=new Vector3(-44-peak*10-layer*10,-12,35-peak*5+layer*10);
-                    child.localScale=new Vector3(1.8f,1.4f,1.5f);
+                    child.position=new Vector3(-44-peak*20-layer*14,-12,35-peak*5+layer*10);
+                    child.localScale=new Vector3(2.6f,1.4f,1.7f);
                 }
                 if(child.name=="CloudBank" || child.name=="Phase2_CloudVista")
                 {
@@ -342,21 +354,27 @@ namespace Dravio.EnvironmentArt.EditorTools
                     renderer.sharedMaterial=cloudMat;
                     renderer.shadowCastingMode=ShadowCastingMode.Off;
                 }
-                var ribbon=Child(bank,"Sun arch rising wind",Vector3.zero).gameObject.AddComponent<LineRenderer>();
-                ribbon.useWorldSpace=true; ribbon.positionCount=24;
-                ribbon.startWidth=.65f; ribbon.endWidth=.22f;
-                ribbon.textureMode=LineTextureMode.Stretch;
-                var wind=Phase2VistaMaterial(candidate,"WindRibbon",flow);
-                wind.SetColor("_BaseColor",new Color(.7f,.95f,1,.48f));
-                wind.SetFloat("_Speed",-.55f); wind.SetFloat("_Ribbon",1); EditorUtility.SetDirty(wind);
-                ribbon.sharedMaterial=wind;
-                for(int i=0;i<24;i++)
-                {
-                    float t=i/23f;
-                    var p=Vector3.Lerp(new Vector3(4,5,11),new Vector3(19,13,20),t);
-                    p+=new Vector3(Mathf.Sin(t*Mathf.PI*2)*2,Mathf.Sin(t*Mathf.PI)*3,0);
-                    ribbon.SetPosition(i,p);
-                }
+            }
+            var cloudSea=vista.transform.Find("Phase2_CloudSea");
+            var route=cloudSea.Find("Sun arch rising wind");
+            if(route==null) route=Child(cloudSea,"Sun arch rising wind",Vector3.zero);
+            var ribbon=route.GetComponent<LineRenderer>() ?? Undo.AddComponent<LineRenderer>(route.gameObject);
+            Undo.RecordObject(ribbon,"Extend sky route");
+            ribbon.useWorldSpace=true; ribbon.positionCount=73;
+            ribbon.startWidth=1.65f; ribbon.endWidth=.56f;
+            ribbon.textureMode=LineTextureMode.Stretch;
+            var wind=Phase2VistaMaterial(candidate,"WindRibbon",flow);
+            wind.SetColor("_BaseColor",new Color(.7f,.95f,1,.8f));
+            wind.SetFloat("_Speed",-.55f); wind.SetFloat("_Ribbon",1); EditorUtility.SetDirty(wind);
+            ribbon.sharedMaterial=wind;
+            var stops=new[]{new Vector3(4,5,11),new Vector3(19,14,20),new Vector3(32,19,28),new Vector3(48,27,38)};
+            for(int i=0;i<73;i++)
+            {
+                int segment=Math.Min(i/24,2);
+                float t=(i-segment*24)/24f;
+                var point=Vector3.Lerp(stops[segment],stops[segment+1],t);
+                point+=new Vector3(Mathf.Sin(t*Mathf.PI*2)*1.4f,Mathf.Sin(t*Mathf.PI)*2.2f,0);
+                ribbon.SetPosition(i,point);
             }
             foreach(var root in scene.GetRootGameObjects())
             foreach(var renderer in root.GetComponentsInChildren<MeshRenderer>())
@@ -386,6 +404,125 @@ namespace Dravio.EnvironmentArt.EditorTools
             if(m==null){m=new Material(shader){name=name};AssetDatabase.CreateAsset(m,path);}
             if(m.shader!=shader)throw new InvalidDataException("Vista material shader mismatch: "+path);
             return m;
+        }
+
+        [MenuItem("Dravio/Worlds/Apply Phase 3 Modular Assets")]
+        public static void ApplyPhase3()
+        {
+            var scene=SceneManager.GetActiveScene();
+            if(EditorApplication.isPlayingOrWillChangePlaymode || scene.path!=ScenePath || SceneManager.sceneCount!=1)
+            { Debug.LogWarning("Open the reframed diorama in Edit Mode."); return; }
+            var roots=scene.GetRootGameObjects();
+            var meadow=Array.Find(roots,g=>g.name=="03_Zone1_OriginMeadow").transform;
+            if(meadow.Find("Phase3_Modules")!=null) return;
+            const string env="Assets/Dravio/Environment/";
+            string[] paths={
+                env+"Models/Origin_VIS3c/SM_ENV_Fairytale_Cottage.fbx",
+                env+"Models/Diorama_Greenhouse.fbx",
+                env+"Prefabs/SM_ENV_Gate_Ancient.prefab",
+                env+"Zones/Ocean/Prefabs/SM_ENV_Ocean_Coral_Branch.prefab",
+                env+"Models/Diorama_Canopy.fbx",
+                env+"Prefabs/SM_ENV_Rock_Warm_Stack.prefab",
+                "Assets/Dravio/Art/Imported/Prefabs/EmberlingLivingVisual.prefab"
+            };
+            var assets=Array.ConvertAll(paths,path=>AssetDatabase.LoadAssetAtPath<GameObject>(path));
+            for(int i=0;i<assets.Length;i++)
+                if(assets[i]==null) throw new FileNotFoundException(paths[i]);
+            ApplyPhase2();
+            var vista=Array.Find(roots,g=>g.name=="07_Zone5_CloudSea_And_Vista");
+            if(vista.transform.Find("Phase2_CloudSea")==null) return;
+            Undo.IncrementCurrentGroup();
+            int group=Undo.GetCurrentGroup();
+            try
+            {
+                var modules=Child(meadow,"Phase3_Modules",Vector3.zero);
+                Undo.RegisterCreatedObjectUndo(modules.gameObject,"Install modular assets");
+                GameObject Place(int index,Vector3 foot,Vector3 envelope)
+                {
+                    var model=(GameObject)PrefabUtility.InstantiatePrefab(assets[index],scene);
+                    Undo.RegisterCreatedObjectUndo(model,"Place module");
+                    model.transform.SetParent(modules,false);
+                    var renderers=model.GetComponentsInChildren<Renderer>();
+                    if(renderers.Length==0) throw new InvalidDataException(paths[index]);
+                    if(index==1 || index==4)
+                    {
+                        var lit=Shader.Find("Universal Render Pipeline/Lit");
+                        foreach(var renderer in renderers)
+                        {
+                            var slots=renderer.sharedMaterials;
+                            for(int i=0;i<slots.Length;i++)
+                            {
+                                string slot=slots[i]!=null?slots[i].name:"Timber";
+                                string hex=slot.Contains("Glass")?"#91CDC9":slot.Contains("Leaf")?"#72A754":"#805636";
+                                var mat=Phase2VistaMaterial(Folder+"/Phase2Atmosphere","Module"+hex.Substring(1),lit);
+                                mat.SetColor("_BaseColor",Hex(hex));
+                                mat.SetFloat("_Smoothness",slot.Contains("Glass")?.78f:.2f);
+                                EditorUtility.SetDirty(mat);
+                                slots[i]=mat;
+                            }
+                            renderer.sharedMaterials=slots;
+                        }
+                    }
+                    Bounds bounds=renderers[0].bounds;
+                    foreach(var r in renderers) bounds.Encapsulate(r.bounds);
+                    Vector3 size=bounds.size;
+                    float scale=Mathf.Min(envelope.x/Mathf.Max(.001f,size.x),envelope.y/Mathf.Max(.001f,size.y),envelope.z/Mathf.Max(.001f,size.z));
+                    var bottom=new Vector3(bounds.center.x,bounds.min.y,bounds.center.z);
+                    model.transform.position=foot+(model.transform.position-bottom)*scale;
+                    model.transform.localScale*=scale;
+                    return model;
+                }
+                void Hide(Transform t)
+                {
+                    Undo.RecordObject(t.gameObject,"Replace proxy");
+                    t.gameObject.SetActive(false);
+                }
+                var aquatic=Array.Find(roots,g=>g.name=="04_Zone2_AquaticAbyss").transform;
+                var landmarks=meadow.Find("Landmarks");
+                void Replace(Transform target,int asset,Vector3 size)
+                {
+                    Place(asset,target.position,size);
+                    foreach(Transform child in target) Hide(child);
+                }
+                var cottage=landmarks.Find("LM_SanctuaryCottage");
+                Replace(cottage,0,new Vector3(6,5,5));
+                // Keep emissive glazing on the visible front facade of the new cottage.
+                foreach(Transform window in cottage)
+                    if(window.name.StartsWith("Window_"))
+                    {
+                        Undo.RecordObject(window.gameObject,"Keep amber window");
+                        window.gameObject.SetActive(true);
+                    }
+                Replace(landmarks.Find("LM_GreenhouseTower"),1,new Vector3(4.4f,5,4.8f));
+                Replace(landmarks.Find("LM_SunArchway"),2,new Vector3(5,6,3));
+                var coral=aquatic.Find("Landmarks/LM_CoralSanctuary");
+                foreach(Transform cluster in coral)
+                {
+                    Place(3,cluster.position-Vector3.up*.35f,new Vector3(2.1f,2.4f,2.1f));
+                    Hide(cluster);
+                }
+                foreach(Transform child in meadow)
+                {
+                    if(child.name=="RimTrunk")
+                    {
+                        Place(4,child.position-Vector3.up,new Vector3(4.5f,4.7f,4.5f));
+                        Hide(child);
+                    }
+                    if(child.name=="Canopy") Hide(child);
+                }
+                foreach(Transform shoulder in aquatic)
+                    if(shoulder.name=="TerraceBedrock")
+                        Place(5,shoulder.position+new Vector3(-4,0,-3),new Vector3(8,5,7));
+                for(int i=0;i<7;i++)
+                {
+                    float angle=(195+20*i)*Mathf.Deg2Rad;
+                    Place(5,new Vector3(20*Mathf.Cos(angle),-7,2+15*Mathf.Sin(angle)),new Vector3(7,6,6));
+                }
+                Place(6,landmarks.Find("LM_DragonNest").position+Vector3.up*.5f,new Vector3(2.6f,2,2.6f));
+                EditorSceneManager.MarkSceneDirty(scene);
+                Undo.CollapseUndoOperations(group);
+            }
+            catch { Undo.RevertAllDownToGroup(group); throw; }
         }
 
         [MenuItem("Dravio/Worlds/Capture Reframed Game View")]
