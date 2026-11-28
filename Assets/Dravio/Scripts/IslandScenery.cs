@@ -24,8 +24,16 @@ namespace Dravio
 
         static readonly Color Deep=new Color(.12f,.42f,.70f),Mid=new Color(.20f,.62f,.82f),Shallow=new Color(.48f,.84f,.86f),Foam=new Color(.86f,.96f,.95f);
         readonly List<Renderer> hidden=new List<Renderer>();
+        readonly List<Renderer> hiddenByBuildings=new List<Renderer>();
+        readonly Dictionary<string,GameObject> buildings=new Dictionary<string,GameObject>();
         GameObject root;
         SanctuaryLocationData builtFor;
+        const string LayoutKey="dravio.island.layout.v1";
+        const int PickLayer=2; // Ignore Raycast: the sanctuary's own ground/dragon raycasts never hit buildings
+
+        /// <summary>U6.6: where each building stands (saved on this device).</summary>
+        public IslandLayout Layout{get;private set;}
+        public bool Ready=>root!=null && Layout!=null;
 
         void LateUpdate()
         {
@@ -52,15 +60,69 @@ namespace Dravio
                 var r=sea.GetComponent<MeshRenderer>();r.sharedMaterial=seaMat;
                 r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
             }
+            Layout=IslandLayout.Parse(LoadLayout());
+            // A saved spot that is no longer valid (data changed) falls back to the default one.
+            foreach(var b in IslandBuildings.Items)
+                if(!Layout.CanPlace(b,Layout.Of(b),Blocked))Layout.Set(b,IslandLayout.Snap(b,b.X,b.Z));
             PlaceBuildings();
             HideReplaced();
+            RefreshBuildingProps();
+        }
+
+        static string LoadLayout(){try{return PlayerPrefs.GetString(LayoutKey,"");}catch{return "";}}
+
+        /// <summary>Keeps the new spot, moves the building there, saves the layout on this device.</summary>
+        public void Commit(IslandBuilding b,(int x,int z) cell)
+        {
+            if(Layout==null)return;
+            Layout.Set(b,cell);
+            Preview(b,cell,0f);
+            try{PlayerPrefs.SetString(LayoutKey,Layout.Serialize());PlayerPrefs.Save();}catch{}
+            RefreshBuildingProps();
+        }
+
+        /// <summary>Shows the building at a cell (lift &gt; 0 while it is being dragged); the layout is unchanged.</summary>
+        public void Preview(IslandBuilding b,(int x,int z) cell,float lift)
+        {
+            if(!buildings.TryGetValue(b.Id,out var go) || go==null)return;
+            IslandLayout.Centre(b,cell,out float x,out float z);
+            go.transform.position=new Vector3(x,Ground(x,z)+lift,z);
+            UpdatePlaced();
+        }
+
+        /// <summary>The building under a screen ray, if any.</summary>
+        public IslandBuilding Pick(Ray ray)
+        {
+            if(!Physics.Raycast(ray,out var hit,500f,1<<PickLayer,QueryTriggerInteraction.Collide))return null;
+            foreach(var kv in buildings)
+                if(kv.Value!=null && hit.transform.IsChildOf(kv.Value.transform))return IslandLayout.Item(kv.Key);
+            return null;
+        }
+
+        /// <summary>Not buildable: inside a habitat (with a small margin) of the world in view.</summary>
+        public bool Blocked(float x,float z)
+        {
+            if(builtFor==null)return false;
+            const float m=.35f;
+            foreach(var h in builtFor.habitats)
+            {
+                if(h.polygonXZ==null || h.polygonXZ.Length<6)continue;
+                if(SanctuaryLocationData.Contains(h.polygonXZ,x,z) || SanctuaryLocationData.Contains(h.polygonXZ,x+m,z) ||
+                   SanctuaryLocationData.Contains(h.polygonXZ,x-m,z) || SanctuaryLocationData.Contains(h.polygonXZ,x,z+m) ||
+                   SanctuaryLocationData.Contains(h.polygonXZ,x,z-m))return true;
+            }
+            return false;
         }
 
         void Restore()
         {
             foreach(var r in hidden)if(r!=null)r.enabled=true;
             hidden.Clear();
+            foreach(var r in hiddenByBuildings)if(r!=null)r.enabled=true;
+            hiddenByBuildings.Clear();
+            buildings.Clear();
             Placed.Clear();
+            Layout=null;
             if(root!=null)Destroy(root);
             root=null;
         }
@@ -82,7 +144,7 @@ namespace Dravio
                 else
                 {
                     var c=r.bounds.center;
-                    hide=!IslandShape.Inside(c.x,c.z,.3f) || NearBuilding(c);
+                    hide=!IslandShape.Inside(c.x,c.z,.3f);
                 }
                 if(hide){r.enabled=false;hidden.Add(r);}
             }
@@ -96,14 +158,43 @@ namespace Dravio
             return null;
         }
 
-        static bool NearBuilding(Vector3 p)
+        /// <summary>Props a building stands on are hidden (the building replaces them); re-run after every move.</summary>
+        void RefreshBuildingProps()
+        {
+            foreach(var r in hiddenByBuildings)if(r!=null)r.enabled=true;
+            hiddenByBuildings.Clear();
+            if(root==null)return;
+            foreach(var r in Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Exclude))
+            {
+                if(!r.enabled || r.transform.IsChildOf(root.transform))continue;
+                if(living!=null && r.transform.IsChildOf(living.transform))continue;
+                string prop=PropName(r.transform);
+                if(prop==null || prop.StartsWith("SM_ENV_Cover_") || prop.StartsWith("SM_ENV_Ground_"))continue;
+                if(NearBuilding(r.bounds.center)){r.enabled=false;hiddenByBuildings.Add(r);}
+            }
+        }
+
+        bool NearBuilding(Vector3 p)
         {
             foreach(var b in IslandBuildings.Items)
             {
-                float dx=p.x-b.X,dz=p.z-b.Z;
-                if(dx*dx+dz*dz<IslandBuildings.ClearRadius*IslandBuildings.ClearRadius)return true;
+                IslandLayout.Centre(b,Layout.Of(b),out float x,out float z);
+                float half=Mathf.Max(b.W,b.D)*IslandLayout.Cell*.5f+.4f;
+                if(Mathf.Abs(p.x-x)<half && Mathf.Abs(p.z-z)<half)return true;
             }
             return false;
+        }
+
+        void UpdatePlaced()
+        {
+            Placed.Clear();
+            foreach(var b in IslandBuildings.Items)
+            {
+                if(!buildings.TryGetValue(b.Id,out var go) || go==null)continue;
+                var p=go.transform.position;float top=p.y+2f;
+                foreach(var r in go.GetComponentsInChildren<Renderer>())top=Mathf.Max(top,r.bounds.max.y);
+                Placed.Add((b,new Vector3(p.x,top+.25f,p.z)));
+            }
         }
 
         // ---------- buildings ----------
@@ -125,11 +216,15 @@ namespace Dravio
                 }
                 if(go==null)go=Placeholder(root.transform);
                 go.name="Building "+b.Id;
-                float y=Ground(b.X,b.Z);
-                go.transform.SetPositionAndRotation(new Vector3(b.X,y,b.Z),Quaternion.Euler(0f,b.Yaw,0f));
-                float top=y+2f;
-                foreach(var r in go.GetComponentsInChildren<Renderer>())top=Mathf.Max(top,r.bounds.max.y);
-                Placed.Add((b,new Vector3(b.X,top+.25f,b.Z)));
+                go.transform.rotation=Quaternion.Euler(0f,b.Yaw,0f);
+                buildings[b.Id]=go;
+                // Pick collider (U6.6 build mode) on a layer the sanctuary's raycasts ignore.
+                var bounds=new Bounds(go.transform.position,Vector3.zero);bool any=false;
+                foreach(var r in go.GetComponentsInChildren<Renderer>()){if(any)bounds.Encapsulate(r.bounds);else{bounds=r.bounds;any=true;}}
+                var box=go.AddComponent<BoxCollider>();
+                box.center=go.transform.InverseTransformPoint(bounds.center);box.size=bounds.size;box.isTrigger=true;
+                go.layer=PickLayer;
+                Preview(b,Layout.Of(b),0f);
             }
         }
 

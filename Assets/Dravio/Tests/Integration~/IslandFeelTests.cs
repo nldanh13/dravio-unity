@@ -170,5 +170,46 @@ namespace Dravio.Tests
             Assert.That((ox,oy),Is.EqualTo((ox2,oy2)),"no panning once the whole island is in view");
             Assert.That((cx,cy),Is.EqualTo((0f,0f)));
         }
+    
+        [Test] public void DefaultLayoutIsValidAndSnapsNearTheDesignSpots()
+        {
+            var l=IslandLayout.Default();
+            foreach(var b in IslandBuildings.Items)
+            {
+                Assert.That(l.CanPlace(b,l.Of(b),null),Is.True,b.Id);
+                IslandLayout.Centre(b,l.Of(b),out float x,out float z);
+                Assert.That(System.Math.Abs(x-b.X),Is.LessThanOrEqualTo(.5f+1e-4f),b.Id);
+                Assert.That(System.Math.Abs(z-b.Z),Is.LessThanOrEqualTo(.5f+1e-4f),b.Id);
+            }
+        }
+
+        [Test] public void BuildingsCannotOverlapLeaveTheIslandOrEnterAHabitat()
+        {
+            var l=IslandLayout.Default();
+            var a=IslandBuildings.Items[0];var b=IslandBuildings.Items[1];
+            Assert.That(l.CanPlace(b,l.Of(a),null),Is.False,"on top of another building");
+            Assert.That(l.CanPlace(b,(30,0),null),Is.False,"in the sea");
+            Assert.That(l.CanPlace(b,(0,-9),null),Is.False,"on the shore rim");
+            System.Func<float,float,bool> habitat=(x,z)=>x>-2 && x<2 && z>-2 && z<2;
+            Assert.That(l.CanPlace(b,(-1,-1),habitat),Is.False,"inside a habitat");
+            Assert.That(l.CanPlace(b,(-1,-1),null),Is.True,"same cells without the habitat");
+            l.Set(b,(-1,-1));
+            Assert.That(l.CanPlace(a,(-2,-2),null),Is.False,"footprints overlap by one cell");
+            Assert.That(l.CanPlace(a,(-3,-1),null),Is.True,"touching edges is fine");
+        }
+
+        [Test] public void LayoutRoundTripsAndIgnoresBadText()
+        {
+            var l=IslandLayout.Default();
+            var b=IslandBuildings.Items[2];
+            l.Set(b,(4,-3));
+            var back=IslandLayout.Parse(l.Serialize());
+            Assert.That(back.Of(b),Is.EqualTo((4,-3)));
+            Assert.That(back.Serialize(),Is.EqualTo(l.Serialize()));
+            var junk=IslandLayout.Parse("nope;codex:1;store:a,b;ghost:1,2;"+b.Id+":7,1");
+            Assert.That(junk.Of(b),Is.EqualTo((7,1)));
+            Assert.That(junk.Serialize(),Is.EqualTo(IslandLayout.Parse(b.Id+":7,1").Serialize()));
+            Assert.That(IslandLayout.Snap(b,.5f,.5f),Is.EqualTo((0,0)),"1x1 footprint centred on its cell");
+        }
     }
 }

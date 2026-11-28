@@ -324,6 +324,8 @@ namespace Dravio
     public sealed class IslandBuilding
     {
         public string Id,Vi,En,Model;public HudPage Page;public float X,Z,Yaw;
+        /// <summary>U6.6 footprint on the build grid, in cells (x, z).</summary>
+        public int W=2,D=2;
         public string Label(bool vi)=>vi?Vi:En;
     }
     public static class IslandBuildings
@@ -334,8 +336,85 @@ namespace Dravio
         {
             new IslandBuilding{Id="hatchery",Vi="Tổ ấp",En="Hatchery",Model="BLD_Hatchery",Page=HudPage.Eggs,X=-6.3f,Z=6.25f},
             new IslandBuilding{Id="research",Vi="Nghiên cứu",En="Research",Model="BLD_Research",Page=HudPage.Research,X=-3.5f,Z=6.3f},
-            new IslandBuilding{Id="codex",Vi="Bách khoa",En="Codex",Model="BLD_Codex",Page=HudPage.Biology,X=3.7f,Z=6.3f},
+            new IslandBuilding{Id="codex",Vi="Bách khoa",En="Codex",Model="BLD_Codex",Page=HudPage.Biology,X=3.7f,Z=6.3f,W=1,D=1},
             new IslandBuilding{Id="store",Vi="Kho",En="Storehouse",Model="",Page=HudPage.Manage,X=7.45f,Z=6.2f},
         };
+    }
+
+    /// <summary>
+    /// U6.6 build mode (Clash-of-Clans style): buildings sit on a 1 m grid. A placement is the cell of the
+    /// footprint's minimum corner; it is valid when every footprint cell is buildable (on the island, not in a
+    /// habitat: the caller's <c>blocked</c> test) and free of other buildings. Stored on this device only
+    /// (presentation; the game save does not know about building positions yet).
+    /// </summary>
+    public sealed class IslandLayout
+    {
+        public const float Cell=1f;
+        /// <summary>Cells closer than this to the island outline are not buildable (shore, rim bushes).</summary>
+        public const float ShoreMargin=1.3f;
+        readonly Dictionary<string,(int x,int z)> at=new Dictionary<string,(int,int)>();
+
+        public static IslandLayout Default()
+        {
+            var l=new IslandLayout();
+            foreach(var b in IslandBuildings.Items)l.at[b.Id]=Snap(b,b.X,b.Z);
+            return l;
+        }
+
+        /// <summary>Minimum-corner cell whose footprint centre is nearest to world (x, z).</summary>
+        public static (int x,int z) Snap(IslandBuilding b,float x,float z)=>
+            ((int)Math.Round(x/Cell-b.W*.5f),(int)Math.Round(z/Cell-b.D*.5f));
+        public static void Centre(IslandBuilding b,(int x,int z) c,out float x,out float z)
+        {
+            x=(c.x+b.W*.5f)*Cell;z=(c.z+b.D*.5f)*Cell;
+        }
+        public static IslandBuilding Item(string id)=>Array.Find(IslandBuildings.Items,b=>b.Id==id);
+
+        public (int x,int z) Of(IslandBuilding b)=>at.TryGetValue(b.Id,out var c)?c:Snap(b,b.X,b.Z);
+        public void Set(IslandBuilding b,(int x,int z) c)=>at[b.Id]=c;
+
+        /// <summary>Centre of every footprint cell of b placed at c.</summary>
+        public static IEnumerable<(float x,float z)> Cells(IslandBuilding b,(int x,int z) c)
+        {
+            for(int i=0;i<b.W;i++)for(int j=0;j<b.D;j++)yield return ((c.x+i+.5f)*Cell,(c.z+j+.5f)*Cell);
+        }
+
+        public static bool Buildable(float x,float z,Func<float,float,bool> blocked)=>
+            IslandShape.Inside(x,z,ShoreMargin) && (blocked==null || !blocked(x,z));
+
+        public bool CanPlace(IslandBuilding b,(int x,int z) c,Func<float,float,bool> blocked)
+        {
+            foreach(var (x,z) in Cells(b,c))if(!Buildable(x,z,blocked))return false;
+            foreach(var o in IslandBuildings.Items)
+            {
+                if(o.Id==b.Id)continue;
+                var oc=Of(o);
+                if(c.x<oc.x+o.W && oc.x<c.x+b.W && c.z<oc.z+o.D && oc.z<c.z+b.D)return false;
+            }
+            return true;
+        }
+
+        public string Serialize()
+        {
+            var parts=new List<string>();
+            foreach(var b in IslandBuildings.Items)
+                if(at.TryGetValue(b.Id,out var c))parts.Add(b.Id+":"+c.x+","+c.z);
+            return string.Join(";",parts);
+        }
+
+        /// <summary>Saved layout over the defaults; unknown ids and malformed entries are ignored.</summary>
+        public static IslandLayout Parse(string text)
+        {
+            var l=Default();
+            if(string.IsNullOrEmpty(text))return l;
+            foreach(var part in text.Split(';'))
+            {
+                var kv=part.Split(':');if(kv.Length!=2)continue;
+                var b=Item(kv[0]);var xy=kv[1].Split(',');
+                if(b==null || xy.Length!=2 || !int.TryParse(xy[0],out int x) || !int.TryParse(xy[1],out int z))continue;
+                l.at[b.Id]=(x,z);
+            }
+            return l;
+        }
     }
 }

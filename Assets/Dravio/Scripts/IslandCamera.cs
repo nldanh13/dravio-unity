@@ -115,6 +115,19 @@ namespace Dravio
             fit.SetView(zoom,offset);
         }
 
+        /// <summary>U6.6 build mode: pan by a screen delta (the build overlay takes the pointer, not this component).</summary>
+        public void PanPixels(Vector2 delta)
+        {
+            if(fit==null || !fit.enabled || view==null || fit.FittedSize<=0f)return;
+            var free=fit.FreeViewport;
+            float halfH=fit.FittedSize,halfW=fit.FittedSize*Mathf.Max(.1f,view.aspect);
+            float ox=offset.x,oy=offset.y;
+            IslandViewMath.Drag(ref ox,ref oy,delta.x,delta.y,Screen.height,zoom,halfH);
+            IslandViewMath.Clamp(ref ox,ref oy,zoom,free.xMin,free.xMax,free.yMin,free.yMax,halfW,halfH);
+            offset=new Vector2(ox,oy);
+            fit.SetView(zoom,offset);
+        }
+
         public bool Active=>fit!=null && fit.enabled && view!=null && view.orthographic;
 
         void ZoomAt(float z2,Vector2 screen,Rect free,float halfW,float halfH)
