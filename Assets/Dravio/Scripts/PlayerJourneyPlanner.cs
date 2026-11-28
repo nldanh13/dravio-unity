@@ -239,10 +239,19 @@ namespace Dravio
                 return P(HudPage.Eggs,"Cần thêm loài rồng phù hợp","Need a suitable species","Trứng › Mua gói hoặc lai tạo rồng mới.","Eggs › Buy a pack or breed a new dragon.");
             switch(step.Requirement.Value)
             {
-                case QuestRequirementKind.ResearchTier:
+                case QuestRequirementKind.ResearchTier when step.QuestId=="Q_ORIGIN_FIELD_NOTES":
+                    return P(HudPage.Biology,"Ghi hồ sơ loài trên cạn","Profile land species",
+                        "Chọn một loài chưa ghi hồ sơ, mở Sinh học và ghi nhận đã xem.",
+                        "Select an unprofiled land species, open Biology and record its profile.");
                 case QuestRequirementKind.CircadianRecords:
-                case QuestRequirementKind.IndividualsKnown:
+                    return P(HudPage.Research,"Ghi nhịp hoạt động theo loài","Record species activity cycles",
+                        "Mỗi loài đủ các pha hoạt động được tính một lần.","Each species counts once after its activity phases are covered.");
                 case QuestRequirementKind.SpeciesRecordedInRealm:
+                    return P(HudPage.Research,"Quan sát thêm loài tại vùng nhiệm vụ","Observe another species in the quest realm",
+                        "Đưa loài được gợi ý đến vùng yêu cầu, rồi ghi một quan sát ở đó.",
+                        "Move a suggested species to the required realm and record an observation there.");
+                case QuestRequirementKind.ResearchTier:
+                case QuestRequirementKind.IndividualsKnown:
                     return P(HudPage.Research,"Ghi quan sát nghiên cứu","Record research observations",
                         "Sổ › Quan sát › Ghi quan sát khi rồng đang làm việc gì đó (ngày và đêm).","Log › Observe › Record observation while dragons act (day and night).");
                 case QuestRequirementKind.AdultWithLocomotion:

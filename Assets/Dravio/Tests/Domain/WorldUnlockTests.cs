@@ -51,6 +51,11 @@ namespace Dravio.Domain.Tests
             long gold = ready.Player.Gold.Micro;
             DispatchResult r = Ok(ready, new UnlockZoneCommand(Rid(), "ocean"), clock);
             Assert.That(r.State.FindZone("ocean").Unlocked, Is.True);
+            Assert.That(r.State.FindZone("ocean").UnlockedHabitatIds, Is.EqualTo(new[]{"ocean_estuary"}));
+            Fail(r.State, new UnlockHabitatCommand(Rid(),"ocean_cool_pool"), clock, DomainErrorCode.UnlockRequirementMissing);
+            var reef = Ok(r.State, new UnlockHabitatCommand(Rid(),"ocean_reef"), clock);
+            var pool = Ok(reef.State, new UnlockHabitatCommand(Rid(),"ocean_cool_pool"), clock);
+            Assert.That(pool.State.FindZone("ocean").UnlockedHabitatIds, Is.EquivalentTo(Zones.HabitatsOfZone("ocean")));
             Assert.That(r.State.Player.Gold.Micro, Is.EqualTo(gold), "không chi phí vàng");
             Assert.That((r.State.PendingPack.SpeciesId, r.State.PendingPack.Mutation, r.State.PendingPack.PackId), Is.EqualTo(("droplet", MutationType.Normal, "ZONE_EGG_OCEAN")));
             Assert.That(r.State.Player.PityCount, Is.EqualTo(ready.Player.PityCount), "trứng cố định không tính pity");

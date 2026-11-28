@@ -181,13 +181,22 @@ namespace Dravio.Domain.World
         public static DomainErrorCode? CheckUnlock(GameState state, string habitatId)
         {
             HabitatUnlockRule rule = ProgressCatalog.UnlockRuleFor(habitatId);
-            if (rule == null) return DomainErrorCode.UnknownHabitat;
+            string previous = PreviousOceanHabitat(habitatId);
+            if (rule == null && (previous == null || state.FindZone("ocean")?.Unlocked != true)) return DomainErrorCode.UnknownHabitat;
             ZoneState zone = state.FindZone(HabitatCatalog.ZoneOf(habitatId));
             if (zone == null || !zone.Unlocked) return DomainErrorCode.ZoneLocked;
             if (zone.UnlockedHabitatIds.Contains(habitatId)) return DomainErrorCode.HabitatAlreadyUnlocked;
-            if (rule.Requires != null && !state.Discoveries.Contains(rule.Requires)) return DomainErrorCode.UnlockRequirementMissing;
+            if (previous != null && !zone.UnlockedHabitatIds.Contains(previous)) return DomainErrorCode.UnlockRequirementMissing;
+            if (rule?.Requires != null && !state.Discoveries.Contains(rule.Requires)) return DomainErrorCode.UnlockRequirementMissing;
             return null;
         }
+
+        public static string PreviousOceanHabitat(string habitatId) => habitatId switch
+        {
+            "ocean_reef" => "ocean_estuary",
+            "ocean_cool_pool" => "ocean_reef",
+            _ => null
+        };
 
         /// <summary>Mở microhabitat; danh sách đã mở giữ theo thứ tự zone (thứ tự mở không ảnh hưởng).</summary>
         public static DomainErrorCode? ApplyUnlock(GameState state, string habitatId, List<DomainEvent> events)

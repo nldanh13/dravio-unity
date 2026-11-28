@@ -154,7 +154,7 @@ namespace Dravio.Domain.World
         {
             DomainErrorCode? err = CheckZoneUnlock(s, zoneId, out _);
             if (err != null) return err;
-            ApplyZoneUnlock(s, zoneId, events);
+            ApplyZoneUnlock(s, zoneId, events, entranceOnly: true);
             ZoneUnlockRule r = WorldUnlockCatalog.RuleFor(zoneId);
             if (!s.GrantedRewards.Contains(r.RewardId))
             {
@@ -170,13 +170,16 @@ namespace Dravio.Domain.World
         /// Mở một zone đang khóa và toàn bộ microhabitat của nó (không kiểm điều kiện — dùng cho lệnh sau khi kiểm, cho hệ nhiệm vụ tương lai và test).
         /// Không đổi sức chứa (5/zone P0), ngân sách hay vàng; không cấp trứng.
         /// </summary>
-        public static DomainErrorCode? ApplyZoneUnlock(GameState s, string zoneId, List<DomainEvent> events)
+        public static DomainErrorCode? ApplyZoneUnlock(GameState s, string zoneId, List<DomainEvent> events, bool entranceOnly = false)
         {
             ZoneState z = s.FindZone(zoneId);
             if (z == null) return DomainErrorCode.ZoneLocked;
             if (z.Unlocked) return DomainErrorCode.AlreadyThere;
             z.Unlocked = true;
             z.UnlockedHabitatIds = Zones.HabitatsOfZone(zoneId);
+            if (entranceOnly)
+                foreach (WorldEdge edge in WorldGraph.Edges)
+                    if (edge.B == zoneId) z.UnlockedHabitatIds = new List<string> { edge.Gateways[zoneId] };
             events?.Add(new ZoneUnlocked(zoneId));
             foreach (string h in z.UnlockedHabitatIds) events?.Add(new HabitatUnlocked(zoneId, h));
             return null;

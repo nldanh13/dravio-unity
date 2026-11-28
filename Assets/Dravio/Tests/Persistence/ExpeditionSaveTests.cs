@@ -155,12 +155,15 @@ namespace Dravio.Persistence.Tests
             rig.Frozen(8 * 3_600_000L); // offline lâu: không sinh thêm trứng
             GameSession b = rig.NewSession();
             Assert.That((b.State.RewardQueue.Count, b.State.GrantedRewards.Single(), b.State.PendingPack), Is.EqualTo((1, "ZONE_EGG_OCEAN", (PendingPack)null)));
+            Assert.That(b.State.FindZone("ocean").UnlockedHabitatIds, Is.EqualTo(new[] { "ocean_estuary" }));
+            Assert.That(b.Send(id => new UnlockHabitatCommand(id, "ocean_reef")), Is.Null);
             Assert.That(b.Send(id => new UnlockZoneCommand(id, "ocean")).Code, Is.EqualTo(DomainErrorCode.AlreadyThere));
             Assert.That(b.Send(id => new SellDragonCommand(id, "f0")), Is.Null);
             Assert.That((b.State.PendingPack.PackId, b.State.RewardQueue.Count), Is.EqualTo(("ZONE_EGG_OCEAN", 0)), "có chỗ → giao");
             b.Dispose();
 
             GameSession c = rig.NewSession();
+            Assert.That(c.State.FindZone("ocean").UnlockedHabitatIds, Is.EquivalentTo(new[] { "ocean_estuary", "ocean_reef" }));
             Assert.That(c.State.PendingPack.PackId, Is.EqualTo("ZONE_EGG_OCEAN"));
             Assert.That(c.Send(id => new ClaimPackCommand(id, MoveTarget.Storage)), Is.Null);
             int droplets = c.State.Dragons.Count(d => d.SpeciesId == "droplet");

@@ -22,7 +22,8 @@ namespace Dravio
             public string Id,NameVi,NameEn;
             public ElementType Element;
             public bool Unlocked;
-            public Vector3 LabelPoint;
+            public Vector3 LabelPoint,BuildPoint;
+            public string Decoration;
             public string Name(bool vi)=>vi?NameVi:NameEn;
         }
 
@@ -61,12 +62,17 @@ namespace Dravio
                 var o=Ecosystem.Habitat(s,h.id);
                 sb.Append(o!=null && o.Unlocked?'1':'0');
             }
+            if (data.zoneId=="origin")
+                foreach (WorldEdge edge in WorldGraph.Edges)
+                    sb.Append(s.FindZone(edge.B)?.Unlocked==true ? '1' : '0');
+            var zone=s.FindZone(data.zoneId);
+            if(zone!=null)foreach(var id in zone.ActiveDecorationIds)sb.Append('|').Append(id);
             return sb.ToString();
         }
 
         void Rebuild(SanctuaryLocationData data,GameState s)
         {
-            if(root!=null)Destroy(root);
+            ClearMeshes();
             plots.Clear();
             if(data==null || s==null)return;
             if(material==null)
@@ -85,7 +91,7 @@ namespace Dravio
                 var element=HabitatLook.ElementOf(profile);
                 float y=GroundY(data,h)+Lift;
                 var color=open?ElementColor(element):new Color(.62f,.62f,.60f);
-                var mesh=BuildMesh(h.polygonXZ,y,color,open?1f:.6f,open?.24f:0f);
+                var mesh=BuildMesh(h.polygonXZ,y,color,open?1f:.6f,open?.24f:(data.zoneId=="ocean"?.50f:0f));
                 var go=new GameObject(h.id,typeof(MeshFilter),typeof(MeshRenderer));
                 go.transform.SetParent(root.transform,false);
                 go.GetComponent<MeshFilter>().sharedMesh=mesh;
@@ -94,9 +100,97 @@ namespace Dravio
                 r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;r.receiveShadows=false;
                 HabitatLook.Centroid(h.polygonXZ,out float cx,out float cz);
                 float maxZ=float.MinValue;for(int i=1;i<h.polygonXZ.Length;i+=2)maxZ=Mathf.Max(maxZ,h.polygonXZ[i]);
-                plots.Add(new Plot{Id=h.id,NameVi=h.displayNameVi,NameEn=h.displayNameEn,Element=element,Unlocked=open,
+                if (data.zoneId=="origin" && h.id=="origin_pondbank" && h.swimPolygonXZ?.Length>=6)
+                {
+                    // The water itself changes when the passage opens, even with the HUD hidden.
+                    bool passable=s.FindZone("ocean")?.Unlocked==true;
+                    var water=new GameObject("Estuary passage",typeof(MeshFilter),typeof(MeshRenderer));
+                    water.transform.SetParent(root.transform,false);
+                    var tint=passable?new Color(.14f,.86f,.86f):new Color(.05f,.16f,.25f);
+                    water.GetComponent<MeshFilter>().sharedMesh=BuildMesh(h.swimPolygonXZ,y+.02f,tint,.75f,passable?.26f:.64f);
+                    water.GetComponent<MeshRenderer>().sharedMaterial=material;
+                    HabitatLook.Centroid(h.swimPolygonXZ,out cx,out cz);
+                    maxZ=cz;
+                    if (passable)
+                        for (int i=0;i<4;i++)
+                            DrawOval("Estuary stepping stone",cx+(i-1.5f)*.66f,y+.07f,cz+.12f*(i%2),
+                                .30f,.22f,new Color(.72f,.79f,.68f),.95f);
+                }
+                if (data.zoneId=="origin" && h.id=="origin_meadow")
+                {
+                    // Gather clouds in the arch when sealed, part them to reveal the passage when open.
+                    bool clear=s.FindZone("sky")?.Unlocked==true;
+                    for (int i=-2;i<=2;i++)
+                    {
+                        if (clear && i==0)continue;
+                        float offset=i*(clear?.84f:.44f);
+                        DrawOval("Sky gate cloud",cx+offset,y+1.1f+.09f*(2-Mathf.Abs(i)),maxZ-.3f,
+                            .68f,.46f,new Color(.79f,.88f,.98f),clear?.38f:.85f);
+                    }
+                }
+                string decoration=h.id switch
+                {
+                    "ocean_estuary"=>"crystal_pond",
+                    "ocean_reef"=>"ancient_gate",
+                    "ocean_cool_pool"=>"glow_mushroom",
+                    "sky_low_island"=>"sky_lantern",
+                    _=>null
+                };
+                var buildPoint=new Vector3(cx,y+.03f,cz);
+                if(open && decoration!=null && s.FindZone(data.zoneId).ActiveDecorationIds.Contains(decoration))
+                    DrawDecoration(decoration,buildPoint);
+                plots.Add(new Plot{BuildPoint=buildPoint,Decoration=decoration,Id=h.id,NameVi=h.displayNameVi,NameEn=h.displayNameEn,Element=element,Unlocked=open,
                     LabelPoint=new Vector3(cx,y,Mathf.Lerp(cz,maxZ,.7f))});
             }
+        }
+
+        void DrawDecoration(string id,Vector3 at)
+        {
+            float x=at.x,y=at.y,z=at.z;
+            if(id=="crystal_pond")
+            {
+                DrawOval("Crystal basin",x,y,z,.98f,.70f,new Color(.43f,.71f,.69f),1);
+                DrawOval("Crystal water",x,y+.05f,z,.80f,.52f,new Color(.22f,.88f,.93f),1);
+            }
+            else if(id=="ancient_gate")
+            {
+                for(int side=-1;side<=1;side+=2)
+                    for(int i=0;i<5;i++)
+                        DrawOval("Reef gate pillar",x+side*.50f,y+i*.17f,z,.23f,.23f,new Color(.55f,.53f,.42f),1);
+                DrawOval("Reef gate lintel",x,y+.87f,z,.82f,.25f,new Color(.67f,.65f,.48f),1);
+            }
+            else if(id=="glow_mushroom")
+            {
+                for(int i=0;i<3;i++)
+                {
+                    float dx=x+.35f*i,dz=z+.19f*(i%2);
+                    DrawOval("Mushroom stem",dx,y+.09f,dz,.14f,.14f,Color.white,1);
+                    DrawOval("Luminous cap",dx,y+.29f,dz,.24f,.22f,new Color(.49f,.98f,.76f),1);
+                }
+            }
+            else
+            {
+                DrawOval("Lantern shadow",x,y,z,.30f,.20f,Color.gray,.5f);
+                DrawOval("Sky lantern",x,y+1.1f,z,.34f,.32f,new Color(1f,.72f,.29f),1);
+            }
+        }
+
+        void DrawOval(string title,float x,float y,float z,float radiusX,float radiusZ,Color color,float opacity)
+        {
+            const int sides=12;
+            var outline=new float[sides*2];
+            for(int i=0;i<sides;i++)
+            {
+                float angle=i*Mathf.PI*2f/sides;
+                outline[2*i]=x+radiusX*Mathf.Cos(angle);
+                outline[2*i+1]=z+radiusZ*Mathf.Sin(angle);
+            }
+            var go=new GameObject(title,typeof(MeshFilter),typeof(MeshRenderer));
+            go.transform.SetParent(root.transform,false);
+            go.GetComponent<MeshFilter>().sharedMesh=BuildMesh(outline,y,color,opacity,opacity,.05f);
+            var renderer=go.GetComponent<MeshRenderer>();
+            renderer.sharedMaterial=material;
+            renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
         }
 
         static float GroundY(SanctuaryLocationData data,SanctuaryLocationData.Habitat h)
@@ -109,10 +203,10 @@ namespace Dravio
         }
 
         /// <summary>Fill (ear-clipped) + border ribbon between the outline and its inset, vertex-coloured.</summary>
-        static Mesh BuildMesh(float[] xz,float y,Color c,float borderAlpha,float fillAlpha)
+        static Mesh BuildMesh(float[] xz,float y,Color c,float borderAlpha,float fillAlpha,float borderWidth=Border)
         {
             int n=xz.Length/2;
-            var inner=HabitatLook.Inset(xz,Border);
+            var inner=HabitatLook.Inset(xz,borderWidth);
             var verts=new List<Vector3>();var cols=new List<Color>();var tris=new List<int>();
             var edge=c;edge.a=borderAlpha;var soft=c;soft.a=borderAlpha*.5f;
             for(int i=0;i<n;i++){verts.Add(new Vector3(xz[2*i],y,xz[2*i+1]));cols.Add(edge);}
@@ -141,6 +235,14 @@ namespace Dravio
             return m;
         }
 
-        void OnDestroy(){if(root!=null)Destroy(root);if(material!=null)Destroy(material);}
+        void ClearMeshes()
+        {
+            if(root==null)return;
+            foreach(var filter in root.GetComponentsInChildren<MeshFilter>())
+                Destroy(filter.sharedMesh);
+            Destroy(root);
+        }
+
+        void OnDestroy(){ClearMeshes();if(material!=null)Destroy(material);}
     }
 }

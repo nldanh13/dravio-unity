@@ -1,6 +1,9 @@
 using System.Collections.Generic;
 using Dravio.Domain;
 using Dravio.Domain.Core;
+using Dravio.Domain.Catalog;
+using Dravio.Domain.World;
+using Dravio.Domain.Sanctuary;
 using Dravio.Platform;
 using Dravio.Platform.Unity;
 using UnityEngine;
@@ -54,7 +57,15 @@ namespace Dravio
         readonly List<DockButton> buttons=new List<DockButton>();
         HabitatPlots plots;
         readonly List<Chip> chips=new List<Chip>();
-        sealed class Chip{public RectTransform rect;public Image stripe;public Text text;}
+        ConnectedWorldController worlds;
+        string inspectedGate;
+        sealed class Chip
+        {
+            public RectTransform rect;
+            public Image background,stripe;
+            public Text text;
+            public string destination, expansion, decoration, zone;
+        }
         IslandScenery scenery;
         RectTransform zoomPad;
         readonly List<BuildingChip> buildingChips=new List<BuildingChip>();
@@ -85,6 +96,7 @@ namespace Dravio
             circle=MakeSprite(128,64,0);
             rounded=MakeSprite(48,14,14);
             islandCamera=gameObject.AddComponent<IslandCamera>();
+            worlds=Object.FindAnyObjectByType<ConnectedWorldController>();
             plots=gameObject.AddComponent<HabitatPlots>();
             plots.living=living;plots.host=host;
             scenery=gameObject.AddComponent<IslandScenery>();
@@ -262,7 +274,7 @@ namespace Dravio
         void PlaceChips(Camera cam)
         {
             int used=0;bool vi=ui.Vietnamese;
-            if(cam!=null && plots!=null)
+            if(cam!=null && plots!=null && living!=null && living.ViewActive && living.Locations!=null)
                 foreach(var p in plots.Plots)
                 {
                     if(!ToLayer(cam,p.LabelPoint,out var local))continue;
@@ -271,10 +283,89 @@ namespace Dravio
                     c.rect.gameObject.SetActive(true);
                     c.rect.anchoredPosition=local;
                     c.text.text=p.Unlocked?p.Name(vi)+"  ·  "+HabitatLook.ElementName(p.Element,vi):(vi?"Chưa mở · ":"Locked · ")+p.Name(vi);
+                    ConfigureMapChip(c,p,vi);
                     c.stripe.color=p.Unlocked?HabitatPlots.ElementColor(p.Element):new Color(.6f,.6f,.58f);
                     c.text.color=p.Unlocked?Ivory:new Color(.80f,.78f,.72f);
+                    if (p.Unlocked && p.Decoration!=null && ToLayer(cam,p.BuildPoint,out var buildLocal) &&
+                        !subscribed.State.FindZone(living.Locations.zoneId).DecorationIds.Contains(p.Decoration))
+                    {
+                        if(used>=chips.Count)chips.Add(MakeChip());
+                        var slot=chips[used++];
+                        slot.destination=null;slot.expansion=null;
+                        slot.zone=living.Locations.zoneId;slot.decoration=p.Decoration;
+                        slot.rect.gameObject.SetActive(true);
+                        slot.rect.anchoredPosition=buildLocal;
+                        DecorationCatalog.TryGet(p.Decoration,out var def);
+                        string name=vi?def.NameVi:System.Globalization.CultureInfo.InvariantCulture.TextInfo.ToTitleCase(def.Id.Replace('_',' '));
+                        bool affordable=SanctuaryRules.CheckBuyDecoration(subscribed.State,slot.zone,slot.decoration)==null;
+                        slot.text.text=(affordable?(vi?"Xây ":"Build "):(vi?"Cần vàng · ":"Need gold · "))+name+" · "+def.PriceG+" G";
+                        slot.background.raycastTarget=true;
+                        slot.stripe.color=Gold;slot.text.color=affordable?Ivory:Color.gray;
+                    }
                 }
             for(int i=used;i<chips.Count;i++)chips[i].rect.gameObject.SetActive(false);
+        }
+
+        void ConfigureMapChip(Chip chip, HabitatPlots.Plot plot, bool vi)
+        {
+            string zone = living.Locations.zoneId;
+            chip.decoration = null;
+            chip.destination = null;
+            if (worlds != null)
+                foreach (var edge in WorldGraph.Edges)
+                    if (edge.Gateways.TryGetValue(zone, out var gate) && gate == plot.Id)
+                        chip.destination = edge.A == zone ? edge.B : edge.A;
+
+            chip.expansion = !plot.Unlocked && Zones.PreviousOceanHabitat(plot.Id) != null ? plot.Id : null;
+            chip.background.raycastTarget = chip.destination != null || chip.expansion != null;
+            if (chip.expansion != null)
+            {
+                chip.text.text = Zones.CheckUnlock(subscribed.State, plot.Id) == null
+                    ? (vi ? "Khám phá " : "Explore ") + plot.Name(vi)
+                    : plot.Name(vi) + (vi ? " · Mở rạn san hô trước" : " · Open the reef first");
+            }
+            if (chip.destination == null) return;
+            string destination = chip.destination;
+            string name = ResearchDiscoveryView.ZoneName(destination,vi);
+            if (subscribed.State.FindZone(destination)?.Unlocked == true)
+                chip.text.text = (vi ? "Đi tới " : "Visit ") + name;
+            else
+            {
+                var missing = WorldExpansion.MissingRequirements(subscribed.State,destination);
+                chip.text.text = missing.Count == 0 ? (vi ? "Mở " : "Unlock ") + name :
+                    inspectedGate == destination ? string.Join("\n",missing.ConvertAll(id=>ResearchDiscoveryView.Missing(id,vi))) :
+                    name + (vi ? " · Xem điều kiện" : " · Requirements");
+            }
+        }
+
+        void TapMapChip(Chip chip)
+        {
+            if (subscribed == null || living == null || !living.ViewActive || islandCamera.Dragging) return;
+            if (chip.decoration != null)
+            {
+                if(chip.zone==living.Locations.zoneId && SanctuaryRules.CheckBuyDecoration(subscribed.State,chip.zone,chip.decoration)==null)
+                    subscribed.Send(id=>new BuyDecorationCommand(id,chip.zone,chip.decoration));
+                return;
+            }
+            if (chip.expansion != null)
+            {
+                if (Zones.CheckUnlock(subscribed.State,chip.expansion) == null)
+                    subscribed.Send(id => new UnlockHabitatCommand(id,chip.expansion));
+                return;
+            }
+            string zone = chip.destination;
+            if (zone == null || worlds == null) return;
+            if (subscribed.State.FindZone(zone)?.Unlocked != true)
+            {
+                if (WorldExpansion.CheckZoneUnlock(subscribed.State,zone,out _) != null)
+                {
+                    inspectedGate = inspectedGate == zone ? null : zone;
+                    return;
+                }
+                if (subscribed.Send(id => new UnlockZoneCommand(id,zone)) != null) return;
+            }
+            inspectedGate = null;
+            worlds.Visit(zone);
         }
 
         // ---------- building name plates (U6.5): tap opens the building's page ----------
@@ -329,6 +420,10 @@ namespace Dravio
             c.rect.SetAsFirstSibling(); // under the dragon bubbles
             var bg=c.rect.gameObject.AddComponent<Image>();bg.sprite=rounded;bg.type=Image.Type.Sliced;
             bg.color=new Color(.06f,.11f,.10f,.72f);bg.raycastTarget=false;
+            c.background=bg;
+            var button=c.rect.gameObject.AddComponent<Button>();
+            button.targetGraphic=bg;
+            button.onClick.AddListener(()=>TapMapChip(c));
             var row=c.rect.gameObject.AddComponent<HorizontalLayoutGroup>();
             row.padding=new RectOffset(8,12,4,4);row.spacing=7;row.childAlignment=TextAnchor.MiddleLeft;
             row.childControlWidth=row.childControlHeight=true;row.childForceExpandWidth=row.childForceExpandHeight=false;

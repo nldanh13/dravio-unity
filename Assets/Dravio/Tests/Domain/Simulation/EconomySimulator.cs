@@ -710,6 +710,9 @@ namespace Dravio.Domain.Tests.Simulation
                 if (_s.FindZone(rule.ZoneId)?.Unlocked == false && WorldExpansion.MissingRequirements(_s, rule.ZoneId).Count == 0 &&
                     Do(new UnlockZoneCommand(Rid(), rule.ZoneId)).Ok)
                     _result.ZoneUnlockHours[rule.ZoneId] = (_now - Start) / 3_600_000.0;
+            foreach (string habitat in Zones.HabitatsOfZone("ocean"))
+                if (Zones.PreviousOceanHabitat(habitat) != null && Zones.CheckUnlock(_s, habitat) == null)
+                    Do(new UnlockHabitatCommand(Rid(), habitat));
         }
 
         // ---------------------------------------------------------------- U2.12: người chơi theo hướng dẫn hành trình
@@ -904,6 +907,12 @@ namespace Dravio.Domain.Tests.Simulation
                     if (st.Code == JourneyStepCode.QuestRequirement && st.Requirement == QuestRequirementKind.ResearchTier)
                         foreach (string sp in st.Candidates)
                             if (!_s.Tutorial.ProfilesViewed.Contains(sp) && Do(new ViewBiologyProfileCommand(Rid(), sp)).Ok) GuideStepsFollowed++;
+                    if (st.Code == JourneyStepCode.QuestRequirement && st.Requirement == QuestRequirementKind.SpeciesRecordedInRealm)
+                    {
+                        var requirement = QuestProposals.Get(st.QuestId).Requirements.First(r => r.Kind == st.Requirement);
+                        foreach (var dragon in _s.Dragons.Where(d => st.Candidates.Contains(d.SpeciesId) && d.Location.Kind == LocationKind.Storage))
+                            if (PlacePinned(dragon, requirement.Realm)) { GuideStepsFollowed++; break; }
+                    }
                     if (st.Code == JourneyStepCode.QuestRequirement && st.Requirement == QuestRequirementKind.AdultWithLocomotion)
                     {
                         QuestRequirementDef def = QuestProposals.Get(st.QuestId).Requirements.First(r => r.Kind == QuestRequirementKind.AdultWithLocomotion);

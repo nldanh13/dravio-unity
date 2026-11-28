@@ -100,7 +100,20 @@ namespace Dravio
         static bool Installed(string zone)=>zone==ConnectedWorldPolicy.Origin ||
             SceneUtility.GetBuildIndexByScenePath(ConnectedWorldPolicy.ScenePath(zone))>=0;
         bool CanEnter(string zone)=>Ready && ConnectedWorldPolicy.CanVisit(host.Session.State,zone) && Installed(zone);
-        void Update(){if(Time.unscaledTime>=nextRefresh){nextRefresh=Time.unscaledTime+.25f;Refresh();}}
+        bool resumedView;
+        string ViewPreference => "dravio.world.last." + host.Session.State.SaveId;
+
+        void Update()
+        {
+            if(!resumedView && Ready)
+            {
+                resumedView=true;
+                string last=PlayerPrefs.GetString(ViewPreference,ConnectedWorldPolicy.Origin);
+                if((last==ConnectedWorldPolicy.Ocean || last==ConnectedWorldPolicy.Sky) && CanEnter(last))
+                    Visit(last);
+            }
+            if(Time.unscaledTime>=nextRefresh){nextRefresh=Time.unscaledTime+.25f;Refresh();}
+        }
         void Refresh()
         {
             if(viewStatus==null)return;
@@ -208,6 +221,14 @@ namespace Dravio
             catch(Exception e){Debug.LogException(e);configured=false;feedback="Origin restore failed / Lỗi khôi phục";}
             finally{Finish();}
         }
-        void Finish(){RefreshAudioListener();switching=false;adapter.SetWorldSwitching(false);Refresh();}
+        void Finish()
+        {
+            RefreshAudioListener();switching=false;adapter.SetWorldSwitching(false);Refresh();
+            if(Ready && string.IsNullOrEmpty(feedback))
+            {
+                PlayerPrefs.SetString(ViewPreference,current);
+                PlayerPrefs.Save();
+            }
+        }
     }
 }
