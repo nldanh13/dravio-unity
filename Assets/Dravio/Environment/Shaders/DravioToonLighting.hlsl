@@ -15,7 +15,7 @@ half3 DravioCozyLight(half3 n, Light light, half3 floorColor, half3 shadowTint,
     half attenuation = light.shadowAttenuation * light.distanceAttenuation;
     half3 ambient = max(SampleSH(n), floorColor) * ambientStrength;
     half3 direct = light.color * attenuation * (ramp * 0.68h + saturate((ndl+0.35h)/1.35h)*wrap);
-    return direct + ambient * lerp(shadowTint, half3(1,1,1), ramp);
+    return direct + ambient * lerp(shadowTint, half3(1,1,1), ramp * attenuation);
 }
 half DravioBrush(float3 p, half strength)
 {

@@ -11,7 +11,7 @@
 //     U1-ENV.2 look is unchanged when no Living Environment is in the scene):
 //       _DravioWind   x = extra wind strength, y = gust 0..1, zw = gust direction (xz)
 //       _DravioLiving x = night glow 0..1 (emission boost), y = ambient floor cut 0..1
-Shader "Dravio/Diorama/Stylized Surface"
+Shader "Dravio/Diorama/SG_Dravio_StylizedSurface"
 {
     Properties
     {
@@ -37,6 +37,7 @@ Shader "Dravio/Diorama/Stylized Surface"
         _PathBlend ("Path Blend", Range(0,1)) = 0
         _BrightFantasy ("Bright Fantasy grade", Range(0,1)) = 0
         _SoftSheen ("Soft surface sheen", Range(0,0.3)) = 0
+        _MossCoverage ("Slope Moss", Range(0,1)) = 0
         _GroundDetail ("Ground Tonal Variation", Range(0,0.3)) = 0.18
         _LeafTransmission ("Leaf Backlight", Range(0,0.3)) = 0.14
 
@@ -76,6 +77,7 @@ Shader "Dravio/Diorama/Stylized Surface"
             half _PathBlend;
             half _BrightFantasy;
             half _SoftSheen;
+            half _MossCoverage;
             half _GroundDetail;
             half _LeafTransmission;
             half _Cutoff;
@@ -171,6 +173,8 @@ Shader "Dravio/Diorama/Stylized Surface"
 
                 half3 n = normalize(input.normalWS);
                 albedo.rgb *= lerp(half3(1,1,1),input.color.rgb,_VertexAO);
+                half moss=smoothstep(.40h,.85h,n.y)*_MossCoverage;
+                albedo.rgb=lerp(albedo.rgb,half3(.19,.38,.085),moss);
                 albedo.rgb *= DravioBrush(input.positionWS,_GroundDetail);
                 Light light = GetMainLight(TransformWorldToShadowCoord(input.positionWS));
                 half3 lighting = DravioCozyLight(n,light,_AmbientFloor.rgb,_ShadowTint.rgb,_RampThreshold,_RampSoftness,_AmbientStrength,.16h);
