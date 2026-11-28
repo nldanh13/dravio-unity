@@ -10,9 +10,11 @@ U6.7 layout (owner, 2026-11-28: "the map faces like this and is empty so people 
   * the three habitats, gate and ruins stay as they are in the diamond's back corner (FLAT_RECT, y = 0);
   * a dense belt of round trees around the diamond (a few big cloud-crowned ones, mushrooms and flowers),
     with the front-left edge left open;
-  * U6.7b (owner reference: a dragon island floating in the sea): no beach; the grass ends on a lip of moss and
-    the island drops on rocky cliffs into the sea (drawn at runtime by IslandScenery at SEA_Y), with rocks at the
-    foot. The outline is a rounded diamond with an organic wobble.
+  * U6.7e (owner: "gather it small, just to hold the egg"): the fixed area is a small nest at the diamond's top
+    tip for the hatchery, with a low rim, crags behind and a ring of stones open at the front;
+  * U6.7c (owner: "more open, not so many trees around, outside the sea shore comes up"): only a few loose tree
+    clumps on the meadow ring (none in front), and the grass meets a sandy beach that slopes gently up out of the
+    sea (drawn at runtime by IslandScenery at SEA_Y). The outline is a rounded diamond with an organic wobble.
 
   python scripts/art/environment/build_island_base.py -- --out art-exports/island \
       [--unity Assets/Dravio/Resources/IslandScenery]      (bpy 5.3 module, or blender --background --python)
@@ -39,7 +41,9 @@ GRID_CZ = -10.0      # Unity z of the diamond centre (the habitats sit in its ba
 GRID_HALF = 19       # build grid: cells -GRID_HALF..GRID_HALF-1 on both diagonal axes (38 x 38 m)
 ISLAND_HALF = 26.0   # cliff-top outline half size on the diagonal axes (grid + forest belt)
 P = 6.0              # superellipse exponent of the outline (rounded diamond)
-SEA_Y = -2.3
+SEA_Y = -0.6
+NEST_MIN = 12.5      # U6.7e fixed nest (hatchery only): grid cells with u, v > NEST_MIN, the diamond's top tip; mirrored in C#
+FLAT = (-8.6, -7.0, 8.6, 7.4)  # layout.FLAT_RECT: habitats, gate, ruins stay at y = 0
 SEGMENTS = 200
 
 
@@ -77,6 +81,35 @@ def forest_h(u, v):
     return min(1.0, (d - 0.5) / 2.5) * (0.25 + 0.25 * noise.noise(Vector((x * 0.15, z * 0.15, 5.3))))
 
 
+def smooth(e0, e1, x):
+    t = min(1.0, max(0.0, (x - e0) / (e1 - e0)))
+    return t * t * (3 - 2 * t)
+
+
+def rect_dist(x, z, m=0.0):
+    x0, z0, x1, z1 = FLAT
+    dx = max(x0 - m - x, 0.0, x - x1 - m)
+    dz = max(z0 - m - z, 0.0, z - z1 - m)
+    return math.hypot(dx, dz)
+
+
+def nest_centre():
+    c = (NEST_MIN + GRID_HALF) * 0.5
+    return to_xz(c, c)
+
+
+def hill_h(x, z):
+    """U6.7e: a low rocky rim around the egg nest at the top tip (lower at the front so the egg stays in view)."""
+    cx, cz = nest_centre()
+    d = math.hypot(x - cx, z - cz)
+    if d < 2.3 or d > 5.6:
+        return 0.0
+    u, v = to_uv(x, z)
+    edge = smooth(0.0, 1.5, GRID_HALF - max(abs(u), abs(v)))
+    front = 0.35 + 0.65 * smooth(-0.4, 0.5, (z - cz) / d)
+    return 0.7 * smooth(2.3, 3.3, d) * (1 - smooth(4.2, 5.6, d)) * edge * front
+
+
 def build(k):
     rng = k.rng
     # Create the painted-light layer up front: adding a layer later invalidates the vertex refs kept in rings.
@@ -91,7 +124,7 @@ def build(k):
             vs = []
             for du, dv in ((0, 0), (1, 0), (1, 1), (0, 1)):
                 x, z = to_xz(i + du, j + dv)
-                vs.append(V(k, x, 0.0, z))
+                vs.append(V(k, x, hill_h(x, z), z))
             f = k.bm.faces.new(vs)
             k.cells.append((f, (i + j) % 2))
     k._finish(k._new_faces(n0), "GROUND", False)
@@ -122,58 +155,123 @@ def build(k):
             k.bm.faces.new((a[i], a[j], b[j], b[i]))
         k._finish(k._new_faces(n0), "GROUND", True)
 
-    # --- cliffs: a mossy lip, rocky bands down into the sea, then the seabed ----------------------------
-    # (outward offset from the cliff-top outline, height, zone, rock jitter)
-    bands = [(0.25, 0.03, "moss", 0.0), (0.5, -0.4, "stone_warm", 0.18), (0.62, -0.95, "stone_cool", 0.3),
-             (0.8, -1.5, "stone_warm", 0.3), (1.0, -2.0, "stone_cool", 0.25), (1.35, SEA_Y - 0.45, "stone_cool", 0.15),
-             (3.2, SEA_Y - 2.2, "earth", 0.0)]
+    # --- shore: the grass meets a sandy beach that slopes gently up out of the sea (U6.7c) ---------------
+    # (outward offset from the grass outline, height, zone, edge jitter)
+    bands = [(0.45, -0.03, "stone_warm", 0.15), (1.7, -0.22, "stone_warm", 0.3), (3.0, -0.48, "stone_warm", 0.3),
+             (3.9, SEA_Y - 0.18, "earth", 0.2), (6.5, SEA_Y - 1.3, "earth", 0.0)]
     prev = rings[-1]
     for li, (d, y, zone, jit) in enumerate(bands):
         ring = []
         for t in ts:
             u, v = edge_uv(t, ISLAND_HALF + d)
             x, z = to_xz(u, v)
-            n = noise.noise(Vector((x * 0.55, z * 0.55, 1.7 * li)))
+            n = noise.noise(Vector((x * 0.35, z * 0.35, 1.7 * li)))
             u, v = edge_uv(t, ISLAND_HALF + d + jit * n)
             x, z = to_xz(u, v)
-            ring.append(V(k, x, y + 0.12 * jit * noise.noise(Vector((x * 0.9, z * 0.9, 9.1 + li))), z))
+            ring.append(V(k, x, y, z))
         n0 = len(k.bm.faces)
         for i in range(SEGMENTS):
             j = (i + 1) % SEGMENTS
             k.bm.faces.new((prev[i], prev[j], ring[j], ring[i]))
-        faces = k._finish(k._new_faces(n0), zone, False)
-        if zone != "moss":
-            K.set_vis_ao(k, faces, lambda co: 0.42 + 0.58 * min(1.0, max(0.0, (co.z - SEA_Y) / -SEA_Y)))
+        faces = k._finish(k._new_faces(n0), zone, True)
+        # dry sand bright, wet sand darker towards the waterline
+        K.set_vis_ao(k, faces, lambda co: 0.62 + 0.38 * min(1.0, max(0.0, (co.z - SEA_Y) / -SEA_Y)) ** 0.6)
         prev = ring
 
-    # --- rocks at the foot of the cliffs ------------------------------------------------------------------
+    # --- a few rocks on the beach and in the shallows ------------------------------------------------------
     t = 0.0
     while t < 2 * math.pi:
-        u, v = edge_uv(t, ISLAND_HALF + rng.uniform(1.1, 2.0))
+        u, v = edge_uv(t, ISLAND_HALF + rng.uniform(1.5, 4.5))
         x, z = to_xz(u, v)
-        rad = rng.uniform(0.45, 1.0)
-        f = k.blob((-x, -z, SEA_Y + rad * 0.25), (rad, rad * 0.85, rad * 0.8), rng.choice(("stone_cool", "stone_warm")),
+        rad = rng.uniform(0.35, 0.8)
+        f = k.blob((-x, -z, SEA_Y + 0.1 + rad * 0.2), (rad, rad * 0.85, rad * 0.7), rng.choice(("stone_cool", "stone_warm")),
                    subdiv=1, rough=0.28, flat_bottom=-0.6, rot_z=rng.uniform(0, 6.28))
-        K.set_vis_ao(k, f, lambda co, z0=SEA_Y: 0.5 + 0.5 * min(1.0, max(0.0, (co.z - z0) / 0.8)))
-        t += rng.uniform(0.08, 0.22)
+        K.set_vis_ao(k, f, lambda co, z0=SEA_Y: 0.55 + 0.45 * min(1.0, max(0.0, (co.z - z0) / 0.7)))
+        t += rng.uniform(0.25, 0.6)
 
-    # --- forest: dense round trees (some big cloud crowns, varied shade); the front-left edge stays open ------
-    placed = []
-    tries = 0
-    while len(placed) < 170 and tries < 20000:
-        tries += 1
-        u, v = rng.uniform(-ISLAND_HALF, ISLAND_HALF), rng.uniform(-ISLAND_HALF, ISLAND_HALF)
-        d = max(abs(u), abs(v))
-        if d < GRID_HALF + 0.9 or level(u, v, ISLAND_HALF - 1.4) > 1.0:
+    # --- egg nest at the top tip: crags behind, a ring of stones around, open at the front -------------------
+    rocks = []
+    def rock(x, z, rad, tall, zone=None, rough=0.3):
+        y = hill_h(x, z)
+        f = k.blob((-x, -z, y + rad[2] * tall * 0.35), (rad[0], rad[1], rad[2] * tall), zone or rng.choice(("stone_cool", "stone_warm")),
+                   subdiv=2 if max(rad) > 1.0 else 1, rough=rough, freq=1.7 if rough > 0.35 else 1.1, flat_bottom=-0.55,
+                   rot_z=rng.uniform(0, 6.28))
+        top = y + rad[2] * tall * 1.35
+        K.set_vis_ao(k, f, lambda co, y0=y, t=top: 0.5 + 0.5 * min(1.0, max(0.0, (co.z - y0) / max(0.3, t - y0))))
+        rocks.append((x, z, max(rad[0], rad[1])))
+    ncx, ncz = nest_centre()
+    zone = "stone_warm"
+    # crags behind the nest (the back half of the ring)
+    for ang, r in ((90, 1.15), (58, 0.85), (122, 0.85), (30, 0.6), (150, 0.6)):
+        a = math.radians(ang + rng.uniform(-6, 6))
+        x, z = ncx + math.cos(a) * 3.6, ncz + math.sin(a) * 3.6
+        rock(x, z, (r * 0.8, r * 0.7, r * 0.8), rng.uniform(1.4, 1.7), zone, rough=0.4)
+        for _ in range(2):
+            a2 = rng.uniform(0, 6.28); d2 = rng.uniform(0.6, 1.1) * r
+            rr = r * rng.uniform(0.45, 0.7)
+            rock(x + math.cos(a2) * d2, z + math.sin(a2) * d2, (rr, rr * 0.85, rr * 0.8), rng.uniform(0.9, 1.3), zone, rough=0.45)
+    # low stones around the front half, leaving a gap straight in front
+    for ang in range(195, 346, 14):
+        if abs(ang - 270) < 20:
             continue
-        if u < -GRID_HALF and abs(v) < GRID_HALF - 3:  # open cliff edge on the front-left side
+        a = math.radians(ang + rng.uniform(-4, 4))
+        r = rng.uniform(0.22, 0.34)
+        rock(ncx + math.cos(a) * 3.2, ncz + math.sin(a) * 3.2, (r, r * 0.9, r * 0.7), 1.0, rough=0.25)
+    # a soft moss pad under the hatchery
+    centre = V(k, ncx, 0.02, ncz)
+    pad = []
+    for i in range(28):
+        a = 2 * math.pi * i / 28
+        r = 2.25 + 0.18 * noise.noise(Vector((math.cos(a) * 2, math.sin(a) * 2, 4.4)))
+        pad.append(V(k, ncx + math.cos(a) * r, 0.02, ncz + math.sin(a) * r))
+    n0 = len(k.bm.faces)
+    for i in range(28):
+        k.bm.faces.new((centre, pad[(i + 1) % 28], pad[i]))
+    k._finish(k._new_faces(n0), "moss", True)
+    # flowers and ferns tucked against the stones; two small trees behind the crags
+    for _ in range(36):
+        a = rng.uniform(0, 2 * math.pi)
+        if abs(math.degrees(a) - 270) < 18:
+            continue
+        d = rng.uniform(2.7, 4.4)
+        x, z = ncx + math.cos(a) * d, ncz + math.sin(a) * d
+        y = hill_h(x, z)
+        zone2 = rng.choice(("F_flower_pink", "F_flower_lilac", "F_flower_gold", "F_fern", "F_clover"))
+        for c in range(2):
+            k.card((-x, -z, y), rng.uniform(0.45, 0.65), rng.uniform(0.4, 0.6), zone2, yaw=rng.uniform(0, 3.14) + c * 1.57)
+
+    # --- trees: a few loose clumps on the meadow ring (U6.7c: open map, not a forest wall); front stays open --
+    placed = []
+    clumps = []
+    for _ in range(400):
+        if len(clumps) >= 9:
+            break
+        u, v = rng.uniform(-ISLAND_HALF, ISLAND_HALF), rng.uniform(-ISLAND_HALF, ISLAND_HALF)
+        if max(abs(u), abs(v)) < GRID_HALF + 1.8 or level(u, v, ISLAND_HALF - 2.0) > 1.0:
+            continue
+        if u + v < -6:  # front half (towards the camera) stays open to the sea
+            continue
+        cx, cz = to_xz(u, v)
+        if any(math.hypot(cx - a, cz - b) < 9 for a, b in clumps):
+            continue
+        clumps.append((cx, cz))
+    candidates = []
+    for cx, cz in clumps:
+        for _ in range(rng.randint(3, 6) * 6):
+            candidates.append((cx + rng.uniform(-3, 3), cz + rng.uniform(-3, 3)))
+    hill_spots = []
+    for x, z in candidates + hill_spots[:40]:
+        u, v = to_uv(x, z)
+        on_hill = (x, z) in hill_spots
+        if not on_hill and (max(abs(u), abs(v)) < GRID_HALF + 0.9 or level(u, v, ISLAND_HALF - 1.4) > 1.0):
             continue
         rad = rng.uniform(0.9, 1.6)
-        x, z = to_xz(u, v)
-        if any(math.hypot(x - a, z - b) < (rad + r2) * 0.72 for a, b, r2 in placed):
+        if any(math.hypot(x - a, z - b) < (rad + r2) * 0.75 for a, b, r2 in placed + rocks):
+            continue
+        if sum(1 for a, b, _ in placed if math.hypot(x - a, z - b) < 4) >= 6:
             continue
         placed.append((x, z, rad))
-        y = forest_h(u, v)
+        y = max(forest_h(u, v), hill_h(x, z))
         h = rng.uniform(0.8, 1.3) * rad
         shade = rng.uniform(0.78, 1.08)
         k.cone((-x, -z, y - 0.1), rad * 0.18, rad * 0.12, h * 0.8, "bark", seg=6)
@@ -197,7 +295,7 @@ def build(k):
         return all(math.hypot(x - a, z - b) > r + r2 * 0.8 for a, b, r2 in placed)
     shrooms = 0
     for _ in range(400):
-        if shrooms >= 14:
+        if shrooms >= 8:
             break
         u, v = rng.uniform(-ISLAND_HALF, ISLAND_HALF), rng.uniform(-ISLAND_HALF, ISLAND_HALF)
         if max(abs(u), abs(v)) < GRID_HALF + 0.6 or level(u, v, ISLAND_HALF - 0.8) > 1.0:
@@ -213,7 +311,7 @@ def build(k):
         placed.append((x, z, cr))
         shrooms += 1
     flowers = ("F_flower_pink", "F_flower_blue", "F_flower_gold", "F_flower_lilac", "F_fern", "F_grass_a")
-    for _ in range(260):
+    for _ in range(140):
         u, v = rng.uniform(-ISLAND_HALF, ISLAND_HALF), rng.uniform(-ISLAND_HALF, ISLAND_HALF)
         if max(abs(u), abs(v)) < GRID_HALF + 0.3 or level(u, v, ISLAND_HALF - 0.5) > 1.0:
             continue

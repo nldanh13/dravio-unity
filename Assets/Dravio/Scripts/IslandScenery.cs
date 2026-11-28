@@ -9,11 +9,12 @@ namespace Dravio
     /// U6.7 — the island is an open diamond build map (Clash-of-Clans style) with the habitats in its back corner.
     /// Presentation only, added at runtime by <see cref="IslandHud"/>; the scene file is not changed.
     /// While the Origin world is in view it:
-    ///  * shows Resources/IslandScenery/SM_ISLAND_Origin (open grass diamond, forest, rocky cliffs; built by
+    ///  * shows Resources/IslandScenery/SM_ISLAND_Origin (open grass diamond, a few tree clumps, sandy beach; built by
     ///    scripts/art/environment/build_island_base.py on the same kit materials) and a vertex-coloured sea;
     ///  * hides the old ground sheet and edge cover renderers, every environment prop outside the habitat corner and the
     ///    props a building replaces (renderers only: colliders, navigation and gameplay data are untouched);
-    ///  * places <see cref="IslandBuildings.Items"/> (Resources/IslandBuildings) at their spots.
+    ///  * places <see cref="IslandBuildings.Items"/> (Resources/IslandBuildings) at their spots;
+    ///  * U6.7d: animates foam lines (small waves) running up the beach.
     /// Leaving the Origin world restores every hidden renderer. Sky and fog stay with EnvironmentTimeOfDay.
     /// </summary>
     public sealed class IslandScenery : MonoBehaviour
@@ -29,7 +30,7 @@ namespace Dravio
         readonly Dictionary<string,GameObject> buildings=new Dictionary<string,GameObject>();
         GameObject root;
         SanctuaryLocationData builtFor;
-        const string LayoutKey="dravio.island.layout.v2"; // v2: cells on the U6.7 diagonal grid
+        const string LayoutKey="dravio.island.layout.v3"; // v3: U6.7d defaults on the open grid, fixed corner
         const int PickLayer=2; // Ignore Raycast: the sanctuary's own ground/dragon raycasts never hit buildings
 
         /// <summary>U6.6: where each building stands (saved on this device).</summary>
@@ -40,7 +41,7 @@ namespace Dravio
         {
             var data=living!=null && living.ViewActive?living.Locations:null;
             if(data!=null && data.zoneId!="origin")data=null; // the island mesh is the Origin world's
-            if(data==builtFor)return;
+            if(data==builtFor){UpdateSurf();return;}
             Restore();
             builtFor=data;
             if(data!=null)Apply();
@@ -61,6 +62,7 @@ namespace Dravio
                 var r=sea.GetComponent<MeshRenderer>();r.sharedMaterial=seaMat;
                 r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
             }
+            BuildSurf();
             Layout=IslandLayout.Parse(LoadLayout());
             // A saved spot that is no longer valid (data changed) falls back to the default one.
             foreach(var b in IslandBuildings.Items)
@@ -96,7 +98,11 @@ namespace Dravio
         {
             if(!Physics.Raycast(ray,out var hit,500f,1<<PickLayer,QueryTriggerInteraction.Collide))return null;
             foreach(var kv in buildings)
-                if(kv.Value!=null && hit.transform.IsChildOf(kv.Value.transform))return IslandLayout.Item(kv.Key);
+                if(kv.Value!=null && hit.transform.IsChildOf(kv.Value.transform))
+                {
+                    var b=IslandLayout.Item(kv.Key);
+                    return b!=null && !b.Fixed?b:null; // the hatchery stays in the fixed corner
+                }
             return null;
         }
 
@@ -124,6 +130,7 @@ namespace Dravio
             buildings.Clear();
             Placed.Clear();
             Layout=null;
+            surfMesh=null;
             if(root!=null)Destroy(root);
             root=null;
         }
@@ -294,13 +301,91 @@ namespace Dravio
             }
         }
 
+        // ---------- surf (U6.7d) ----------
+        // Two foam lines run up the beach and fade, out of step along the shore, like small waves breaking.
+        const int SurfSeg=160,Waves=2;
+        const float SurfPeriod=4.2f;
+        Mesh surfMesh;
+        Vector3[] surfEdge,surfOut,surfV;
+        float[] surfPhase;
+        Color[] surfC;
+        static Material surfMaterial;
+
+        /// <summary>Beach height at d metres out from the grass edge (build_island_base.py shore bands).</summary>
+        static float BeachY(float d)
+        {
+            float[] bd={0f,.45f,1.7f,3f,3.9f,6.5f},by={0f,-.03f,-.22f,-.48f,-.78f,-1.9f};
+            if(d<=0f)return 0f;
+            for(int i=1;i<bd.Length;i++)if(d<=bd[i])return Mathf.Lerp(by[i-1],by[i],(d-bd[i-1])/(bd[i]-bd[i-1]));
+            return by[by.Length-1];
+        }
+
+        void BuildSurf()
+        {
+            if(surfMaterial==null)
+            {
+                var shader=Shader.Find("Sprites/Default");
+                if(shader==null)return;
+                surfMaterial=new Material(shader){name="Island surf",renderQueue=3050};
+            }
+            surfEdge=new Vector3[SurfSeg];surfOut=new Vector3[SurfSeg];surfPhase=new float[SurfSeg];
+            for(int i=0;i<SurfSeg;i++)
+            {
+                double a=2*Mathf.PI*i/SurfSeg,da=2*Mathf.PI/SurfSeg*.5;
+                IslandShape.Edge(a,out float x,out float z);
+                IslandShape.Edge(a-da,out float x0,out float z0);IslandShape.Edge(a+da,out float x1,out float z1);
+                var n=new Vector3(z1-z0,0f,-(x1-x0)).normalized;           // tangent turned outwards
+                if(Vector3.Dot(n,new Vector3(x-IslandShape.Cx,0f,z-IslandShape.Cz))<0f)n=-n;
+                surfEdge[i]=new Vector3(x,0f,z);surfOut[i]=n;
+                surfPhase[i]=.14f*Mathf.Sin(3f*(float)a)+.06f*Mathf.Sin(7f*(float)a+1f);
+            }
+            int rows=Waves*2;
+            surfV=new Vector3[SurfSeg*rows];surfC=new Color[SurfSeg*rows];
+            var t=new List<int>();
+            for(int w=0;w<Waves;w++)
+                for(int i=0;i<SurfSeg;i++)
+                {
+                    int j=(i+1)%SurfSeg,a=(w*2)*SurfSeg+i,b=(w*2)*SurfSeg+j,c=(w*2+1)*SurfSeg+i,e=(w*2+1)*SurfSeg+j;
+                    t.Add(a);t.Add(c);t.Add(e);t.Add(a);t.Add(e);t.Add(b);
+                }
+            surfMesh=new Mesh{name="Island surf"};
+            surfMesh.MarkDynamic();
+            surfMesh.vertices=surfV;surfMesh.colors=surfC;surfMesh.SetTriangles(t,0);
+            surfMesh.bounds=new Bounds(new Vector3(IslandShape.Cx,0f,IslandShape.Cz),new Vector3(120f,4f,120f));
+            var go=new GameObject("Surf",typeof(MeshFilter),typeof(MeshRenderer));
+            go.transform.SetParent(root.transform,false);
+            go.GetComponent<MeshFilter>().sharedMesh=surfMesh;
+            var r=go.GetComponent<MeshRenderer>();r.sharedMaterial=surfMaterial;
+            r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;r.receiveShadows=false;
+            UpdateSurf();
+        }
+
+        void UpdateSurf()
+        {
+            if(surfMesh==null)return;
+            float now=Time.time/SurfPeriod;
+            for(int w=0;w<Waves;w++)
+                for(int i=0;i<SurfSeg;i++)
+                {
+                    float p=Mathf.Repeat(now+w*.5f+surfPhase[i],1f);
+                    float run=Mathf.Sin(p*Mathf.PI*.5f);                 // fast in, slowing as it climbs the sand
+                    float alpha=Mathf.Sin(p*Mathf.PI)*.8f;
+                    float dIn=3.6f-1.2f*run,dOut=dIn+.3f+.35f*p;
+                    int a=(w*2)*SurfSeg+i,c=(w*2+1)*SurfSeg+i;
+                    surfV[a]=surfEdge[i]+surfOut[i]*dIn;surfV[a].y=Mathf.Max(BeachY(dIn),IslandShape.SeaY)+.05f;
+                    surfV[c]=surfEdge[i]+surfOut[i]*dOut;surfV[c].y=Mathf.Max(BeachY(dOut),IslandShape.SeaY)+.05f;
+                    surfC[a]=new Color(1f,1f,1f,alpha);surfC[c]=new Color(1f,1f,1f,alpha*.15f);
+                }
+            surfMesh.vertices=surfV;surfMesh.colors=surfC;
+        }
+
         // ---------- sea ----------
         /// <summary>Rings from just inside the shore out to the horizon; colour from foam to deep water by distance.</summary>
         static Mesh SeaMesh()
         {
             const int Seg=120;
-            // U6.7b: offsets from the cliff top; the cliff meets the water about 1.35 m out, so foam starts under it.
-            float[] d={1f,1.7f,2.4f,3.6f,6f,10f,22f,45f,90f};
+            // U6.7c: offsets from the grass edge; the beach meets the water about 3.8 m out, so foam starts under it.
+            float[] d={3f,3.9f,4.7f,6f,8.5f,12f,22f,45f,90f};
             var v=new List<Vector3>();var c=new List<Color>();var t=new List<int>();
             for(int r=0;r<d.Length;r++)
                 for(int i=0;i<Seg;i++)
@@ -309,7 +394,7 @@ namespace Dravio
                     IslandShape.Edge(a,out float ex,out float ez);
                     float nx=ex-IslandShape.Cx,nz=ez-IslandShape.Cz,len=Mathf.Sqrt(nx*nx+nz*nz);
                     v.Add(new Vector3(ex+nx/len*d[r],IslandShape.SeaY,ez+nz/len*d[r]));
-                    Color col=d[r]<=1.7f?Foam:d[r]<=2.4f?Color.Lerp(Foam,Shallow,.7f):d[r]<=3.6f?Shallow:d[r]<=6f?Color.Lerp(Shallow,Mid,.6f):d[r]<=10f?Mid:Deep;
+                    Color col=d[r]<=3.9f?Foam:d[r]<=4.7f?Color.Lerp(Foam,Shallow,.7f):d[r]<=6f?Shallow:d[r]<=8.5f?Color.Lerp(Shallow,Mid,.6f):d[r]<=12f?Mid:Deep;
                     col.a=0f;c.Add(col);
                 }
             for(int r=0;r<d.Length-1;r++)

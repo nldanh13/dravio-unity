@@ -139,7 +139,7 @@ namespace Dravio.Tests
             for(int i=0;i<64;i++)
             {
                 IslandShape.Edge(i*System.Math.PI/32,out float ex,out float ez);
-                Assert.That(IslandShape.Level(ex,ez),Is.InRange(.5f,1.8f),"cliff top = outline with an organic wobble");
+                Assert.That(IslandShape.Level(ex,ez),Is.InRange(.5f,1.8f),"grass edge = outline with an organic wobble");
                 Assert.That(IslandShape.OnGrid(ex,ez),Is.False,"the grid ends before the shore");
             }
             Assert.That(IslandShape.Inside(0f,-50f),Is.False,"the sea starts in front of the island");
@@ -147,17 +147,35 @@ namespace Dravio.Tests
             Assert.That((bx,bz),Is.EqualTo((3f,-4f)).Within(1e-4f));
         }
 
-        [Test] public void BuildingsStandApartInsideTheFlatRectAndOpenTheirPages()
+        [Test] public void HatcheryStaysInTheEggNestAndTheRestStartOnTheGrid()
         {
             var items=IslandBuildings.Items;
             Assert.That(items.Select(b=>b.Page).Distinct().Count(),Is.EqualTo(items.Length));
+            var l=IslandLayout.Default();
             foreach(var b in items)
             {
-                Assert.That(b.X,Is.InRange(FX0+.8f,FX1-.8f),b.Id);
-                Assert.That(b.Z,Is.InRange(FZ0+.8f,FZ1-.8f),b.Id);
                 Assert.That(b.Label(true),Is.Not.Empty);Assert.That(b.Label(false),Is.Not.Empty);
+                if(b.Fixed)
+                {
+                    foreach(var (x,z) in IslandLayout.Cells(b,l.Of(b)))
+                        Assert.That(IslandShape.InFixedCorner(x,z),Is.True,b.Id+" sits in the egg nest");
+                    var c=l.Of(b);l.Set(b,(c.x-6,c.z-6));
+                    Assert.That(l.Of(b),Is.EqualTo(c),"a fixed building cannot be moved");
+                    Assert.That(l.CanPlace(b,(c.x-6,c.z-6),null),Is.False);
+                }
+                else
+                    foreach(var (x,z) in IslandLayout.Cells(b,l.Of(b)))
+                        Assert.That(IslandShape.InFixedCorner(x,z),Is.False,b.Id+" starts on the open grid");
                 foreach(var o in items)
                     if(o!=b)Assert.That(System.Math.Sqrt((b.X-o.X)*(b.X-o.X)+(b.Z-o.Z)*(b.Z-o.Z)),Is.GreaterThan(2.4),b.Id+"/"+o.Id);
+            }
+            Assert.That(items.Single(b=>b.Fixed).Id,Is.EqualTo("hatchery"));
+            var nest=items.Single(b=>b.Fixed);
+            Assert.That(IslandLayout.Buildable(nest.X,nest.Z,null),Is.False,"no build grid in the egg nest");
+            foreach(var (x,z) in new[]{(FX0,FZ0),(FX1,FZ0),(FX0,FZ1),(FX1,FZ1)})
+            {
+                Assert.That(IslandShape.InFixedCorner(x,z),Is.False,"the nest stays clear of the habitats");
+                Assert.That(IslandLayout.Buildable(x,z,null),Is.True,"the habitat area is on the grid (habitats block their own cells)");
             }
         }
 
@@ -195,17 +213,19 @@ namespace Dravio.Tests
         [Test] public void BuildingsCannotOverlapLeaveTheIslandOrEnterAHabitat()
         {
             var l=IslandLayout.Default();
-            var a=IslandBuildings.Items[0];var b=IslandBuildings.Items[1];
+            var a=IslandBuildings.Items[3];var b=IslandBuildings.Items[1];
             Assert.That(l.CanPlace(b,l.Of(a),null),Is.False,"on top of another building");
             Assert.That(l.CanPlace(b,(30,0),null),Is.False,"in the sea");
-            Assert.That(l.CanPlace(b,(IslandShape.GridHalf-1,0),null),Is.False,"past the grid edge (forest)");
+            Assert.That(l.CanPlace(b,(IslandShape.GridHalf-1,-12),null),Is.False,"past the grid edge (forest)");
             Assert.That(l.CanPlace(b,(IslandShape.GridHalf-2,-IslandShape.GridHalf),null),Is.True,"last cells of the grid");
-            System.Func<float,float,bool> habitat=(x,z)=>System.Math.Abs(x-IslandShape.Cx)<2 && System.Math.Abs(z-IslandShape.Cz)<2;
-            Assert.That(l.CanPlace(b,(-1,-1),habitat),Is.False,"inside a habitat");
-            Assert.That(l.CanPlace(b,(-1,-1),null),Is.True,"same cells without the habitat");
-            l.Set(b,(-1,-1));
-            Assert.That(l.CanPlace(a,(-2,-2),null),Is.False,"footprints overlap by one cell");
-            Assert.That(l.CanPlace(a,(-3,-1),null),Is.True,"touching edges is fine");
+            Assert.That(l.CanPlace(b,(15,15),null),Is.False,"in the egg nest");
+            IslandShape.ToWorld(-9f,-9f,out float hx,out float hz);
+            System.Func<float,float,bool> habitat=(x,z)=>System.Math.Abs(x-hx)<1.5 && System.Math.Abs(z-hz)<1.5;
+            Assert.That(l.CanPlace(b,(-10,-10),habitat),Is.False,"inside a habitat");
+            Assert.That(l.CanPlace(b,(-10,-10),null),Is.True,"same cells without the habitat");
+            l.Set(b,(-10,-10));
+            Assert.That(l.CanPlace(a,(-11,-11),null),Is.False,"footprints overlap by one cell");
+            Assert.That(l.CanPlace(a,(-12,-10),null),Is.True,"touching edges is fine");
         }
 
         [Test] public void LayoutRoundTripsAndIgnoresBadText()

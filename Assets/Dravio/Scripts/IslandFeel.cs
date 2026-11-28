@@ -306,11 +306,11 @@ namespace Dravio
     /// The grid axes run diagonally to the camera (u along +x+z, v along -x+z, origin at (Cx, Cz)), so the open
     /// build area reads as a diamond. The island is a rounded diamond (superellipse in u/v) of half size Half;
     /// the build grid is the square |u|, |v| &lt; GridHalf; the habitats sit in its back corner (FLAT_RECT). Past the outline
-    /// the island drops on rocky cliffs (about 1.35 m further out at sea level) into the sea at SeaY.
+    /// (the grass edge) a sandy beach slopes down into the sea at SeaY, about 3.8 m further out.
     /// </summary>
     public static class IslandShape
     {
-        public const float Cx=0f,Cz=-10f,Half=26f,P=6f,SeaY=-2.3f;
+        public const float Cx=0f,Cz=-10f,Half=26f,P=6f,SeaY=-.6f;
         public const int GridHalf=19;
         static readonly float S2=(float)Math.Sqrt(.5);
 
@@ -325,7 +325,7 @@ namespace Dravio
         }
         public static bool Inside(float x,float z,float margin=0f)=>Level(x,z,margin)<1f;
 
-        /// <summary>Cliff-top point at angle t (in the grid frame), wobble included like the mesh.</summary>
+        /// <summary>Grass-edge point at angle t (in the grid frame), wobble included like the mesh.</summary>
         public static void Edge(double t,out float x,out float z)
         {
             double c=Math.Cos(t),s=Math.Sin(t),r=Math.Pow(Math.Pow(Math.Abs(c),P)+Math.Pow(Math.Abs(s),P),-1.0/P);
@@ -338,6 +338,15 @@ namespace Dravio
         {
             ToGrid(x,z,out float u,out float v);
             return Math.Abs(u)<GridHalf && Math.Abs(v)<GridHalf;
+        }
+
+        /// <summary>U6.7e: the diamond's top tip (u, v &gt; NestMin, 6.5 x 6.5 cells) is the fixed egg nest that holds
+        /// the hatchery: no build grid there; a low rim, crags and stones frame it (build_island_base.py NEST_MIN).</summary>
+        public const float NestMin=12.5f;
+        public static bool InFixedCorner(float x,float z)
+        {
+            ToGrid(x,z,out float u,out float v);
+            return u>NestMin && v>NestMin;
         }
 
         /// <summary>Origin gameplay rect (layout.FLAT_RECT): habitats, gate and ruins; old props here are kept.</summary>
@@ -356,6 +365,8 @@ namespace Dravio
         public string Id,Vi,En,Model;public HudPage Page;public float X,Z,Yaw;
         /// <summary>U6.6 footprint on the build grid, in cells (x, z).</summary>
         public int W=2,D=2;
+        /// <summary>U6.7d: stays at (X, Z) in the fixed corner; build mode cannot move it.</summary>
+        public bool Fixed;
         public string Label(bool vi)=>vi?Vi:En;
     }
     public static class IslandBuildings
@@ -364,10 +375,10 @@ namespace Dravio
         public const float ClearRadius=1.15f;
         public static readonly IslandBuilding[] Items=
         {
-            new IslandBuilding{Id="hatchery",Vi="Tổ ấp",En="Hatchery",Model="BLD_Hatchery",Page=HudPage.Eggs,X=-6.3f,Z=6.25f,Yaw=45f},
-            new IslandBuilding{Id="research",Vi="Nghiên cứu",En="Research",Model="BLD_Research",Page=HudPage.Research,X=-3.5f,Z=6.3f,Yaw=45f},
-            new IslandBuilding{Id="codex",Vi="Bách khoa",En="Codex",Model="BLD_Codex",Page=HudPage.Biology,X=3.7f,Z=6.3f,Yaw=45f,W=1,D=1},
-            new IslandBuilding{Id="store",Vi="Kho",En="Storehouse",Model="",Page=HudPage.Manage,X=7.45f,Z=6.2f,Yaw=45f},
+            new IslandBuilding{Id="hatchery",Vi="Tổ ấp",En="Hatchery",Model="BLD_Hatchery",Page=HudPage.Eggs,X=0f,Z=12.27f,Yaw=45f,Fixed=true},
+            new IslandBuilding{Id="research",Vi="Nghiên cứu",En="Research",Model="BLD_Research",Page=HudPage.Research,X=-11f,Z=-12f,Yaw=45f},
+            new IslandBuilding{Id="codex",Vi="Bách khoa",En="Codex",Model="BLD_Codex",Page=HudPage.Biology,X=0f,Z=-18.5f,Yaw=45f,W=1,D=1},
+            new IslandBuilding{Id="store",Vi="Kho",En="Storehouse",Model="",Page=HudPage.Manage,X=11f,Z=-12f,Yaw=45f},
         };
     }
 
@@ -404,8 +415,8 @@ namespace Dravio
             IslandShape.ToWorld((i+.5f)*Cell,(j+.5f)*Cell,out x,out z);
         public static IslandBuilding Item(string id)=>Array.Find(IslandBuildings.Items,b=>b.Id==id);
 
-        public (int x,int z) Of(IslandBuilding b)=>at.TryGetValue(b.Id,out var c)?c:Snap(b,b.X,b.Z);
-        public void Set(IslandBuilding b,(int x,int z) c)=>at[b.Id]=c;
+        public (int x,int z) Of(IslandBuilding b)=>!b.Fixed && at.TryGetValue(b.Id,out var c)?c:Snap(b,b.X,b.Z);
+        public void Set(IslandBuilding b,(int x,int z) c){if(!b.Fixed)at[b.Id]=c;}
 
         /// <summary>World centre of every footprint cell of b placed at c.</summary>
         public static IEnumerable<(float x,float z)> Cells(IslandBuilding b,(int x,int z) c)
@@ -418,14 +429,15 @@ namespace Dravio
         }
 
         public static bool Buildable(float x,float z,Func<float,float,bool> blocked)=>
-            IslandShape.OnGrid(x,z) && (blocked==null || !blocked(x,z));
+            IslandShape.OnGrid(x,z) && !IslandShape.InFixedCorner(x,z) && (blocked==null || !blocked(x,z));
 
         public bool CanPlace(IslandBuilding b,(int x,int z) c,Func<float,float,bool> blocked)
         {
+            if(b.Fixed)return c==Snap(b,b.X,b.Z);
             foreach(var (x,z) in Cells(b,c))if(!Buildable(x,z,blocked))return false;
             foreach(var o in IslandBuildings.Items)
             {
-                if(o.Id==b.Id)continue;
+                if(o.Id==b.Id || o.Fixed)continue; // fixed buildings stand in the corner, off the build grid
                 var oc=Of(o);
                 if(c.x<oc.x+o.W && oc.x<c.x+b.W && c.z<oc.z+o.D && oc.z<c.z+b.D)return false;
             }
