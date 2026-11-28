@@ -392,7 +392,7 @@ namespace Dravio.EnvironmentArt.EditorTools
                     var pose=DioramaCameraMath.PoseOf(anchor);var p=pose.Position;
                     cam.transform.SetPositionAndRotation(new Vector3(p.X,p.Y,p.Z),Quaternion.Euler(pose.Pitch,pose.Yaw,0));
                     cam.fieldOfView=pose.Fov;cam.nearClipPlane=DioramaCameraMath.NearClip;cam.farClipPlane=DioramaCameraMath.FarClip;
-                    string file=Path.Combine(CaptureFolder,"Dravio_"+anchor+"_FOV28.png");
+                    string file=Path.Combine(CaptureFolder,"Dravio_"+anchor+"_FOV"+pose.Fov.ToString("0")+".png");
                     if(RenderToPng(cam,file,1920,1080)) written.Add(Path.GetFullPath(file));
                 }
             }

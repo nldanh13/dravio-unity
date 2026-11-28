@@ -43,16 +43,19 @@ namespace Dravio
     }
 
     /// <summary>
-    /// Static diorama camera data. Anchor targets and distances mirror Phase1Layout.json (read-only source,
-    /// checked by DioramaIntegrationTests); the gameplay FOV is a fixed 28° for every anchor.
+    /// Static diorama camera data, DRAVIO_VISUAL_AND_WORLD_SPEC.md section 4. Anchor targets and distances also
+    /// mirror Phase1Layout.json (checked by DioramaIntegrationTests). Overview uses FOV 30°, Meadow 26°, the rest 28°.
     /// </summary>
     public static class DioramaCameraMath
     {
-        public const float Fov=28f,Pitch=35.5f,Yaw=-38f,NearClip=.5f,FarClip=350f;
-        public const float TransitionSeconds=.9f;
-        public const float MinZoom=.7f,MaxZoom=1.35f;
-        // Pan bounds for the look-at target on the ground plane: landmark extents (x -36.5..48, z -23..38) + 6 m.
-        public const float BoundsMinX=-42.5f,BoundsMaxX=54f,BoundsMinZ=-29f,BoundsMaxZ=44f;
+        public const float Fov=28f,MinFov=20f,MaxFov=34f;
+        public const float Pitch=35.5f,PitchNear=29f,Yaw=-38f,NearClip=.5f,FarClip=350f;
+        public const float DefaultDistance=58f,MinDistance=26f,MaxDistance=72f;
+        /// <summary>Below this distance the pitch eases from 35.5° down to 29° at MinDistance (dragon faces, cottage).</summary>
+        public const float PitchLowerStart=36f;
+        public const float TransitionSeconds=.9f,SmoothTime=.14f;
+        // Pan bounds for the look-at target on the ground plane (spec 4: X ∈ [-38, 44], Z ∈ [-26, 36]).
+        public const float BoundsMinX=-38f,BoundsMaxX=44f,BoundsMinZ=-26f,BoundsMaxZ=36f;
 
         public static readonly DioramaAnchor[] All={DioramaAnchor.Overview,DioramaAnchor.Meadow,DioramaAnchor.AquaticAbyss,DioramaAnchor.SkyAstral,DioramaAnchor.RuinedPlateau};
 
@@ -74,7 +77,45 @@ namespace Dravio
             _=>64f,
         };
 
-        public static DioramaCameraPose PoseOf(DioramaAnchor a)=>new DioramaCameraPose(TargetOf(a),DistanceOf(a),Pitch,Yaw,Fov);
+        public static float FovOf(DioramaAnchor a)=>a switch
+        {
+            DioramaAnchor.Overview=>30f,
+            DioramaAnchor.Meadow=>26f,
+            _=>Fov,
+        };
+
+        public static DioramaCameraPose PoseOf(DioramaAnchor a)=>new DioramaCameraPose(TargetOf(a),DistanceOf(a),Pitch,Yaw,FovOf(a));
+
+        public static float ClampDistance(float d)=>d<MinDistance?MinDistance:d>MaxDistance?MaxDistance:d;
+
+        /// <summary>35.5° from PitchLowerStart outwards, easing to 29° at MinDistance.</summary>
+        public static float PitchFor(float distance)
+        {
+            if(distance>=PitchLowerStart)return Pitch;
+            float t=(PitchLowerStart-distance)/(PitchLowerStart-MinDistance);
+            return Pitch+(PitchNear-Pitch)*Ease(t);
+        }
+
+        /// <summary>The anchor FOV narrows a little when zooming in and widens when zooming out, inside [20°, 34°].</summary>
+        public static float FovFor(float anchorFov,float anchorDistance,float distance)
+        {
+            float f=anchorDistance>0f?anchorFov*(float)Math.Pow(distance/anchorDistance,.25):anchorFov;
+            return f<MinFov?MinFov:f>MaxFov?MaxFov:f;
+        }
+
+        /// <summary>Critically damped spring, the same formula as Unity's Mathf.SmoothDamp (no max speed).</summary>
+        public static float SmoothDamp(float current,float target,ref float velocity,float smoothTime,float dt)
+        {
+            if(dt<=0f)return current;
+            smoothTime=Math.Max(1e-4f,smoothTime);
+            float omega=2f/smoothTime,x=omega*dt;
+            float exp=1f/(1f+x+.48f*x*x+.235f*x*x*x);
+            float change=current-target,temp=(velocity+omega*change)*dt;
+            velocity=(velocity-omega*temp)*exp;
+            float output=target+(change+temp)*exp;
+            if((target-current>0f)==(output>target)){output=target;velocity=0f;}
+            return output;
+        }
 
         public static bool TryParse(string id,out DioramaAnchor anchor)
         {
@@ -88,8 +129,6 @@ namespace Dravio
             t=t<0?0:t>1?1:t;
             return t*t*t*(t*(t*6f-15f)+10f);
         }
-
-        public static float ClampZoom(float z)=>z<MinZoom?MinZoom:z>MaxZoom?MaxZoom:z;
 
         public static DioramaPoint ClampTarget(DioramaPoint p)=>new DioramaPoint(
             p.X<BoundsMinX?BoundsMinX:p.X>BoundsMaxX?BoundsMaxX:p.X,p.Y,
@@ -116,25 +155,37 @@ namespace Dravio
 
     /// <summary>
     /// Smooth anchor-to-anchor travel. Focus() starts from the current (possibly mid-flight) pose so repeated taps
-    /// never snap; Step() advances by real time. Pan and zoom are applied on top of the settled anchor pose.
+    /// never snap; Step() advances by real time. Once settled, pan and zoom set a goal that the camera follows with
+    /// SmoothDamp (0.14 s). Distance stays in [26, 72] m; pitch lowers toward 29° and FOV narrows when close.
     /// </summary>
     public sealed class DioramaCameraRig
     {
         DioramaCameraPose from,to;
         float elapsed,duration;
-        DioramaPoint panTarget;
-        float zoom=1f;
+        DioramaPoint goalTarget,target;
+        float goalDistance,distance;
+        float vx,vz,vd;
 
         public DioramaAnchor Anchor{get;private set;}
         public bool Travelling=>elapsed<duration;
-        public float Zoom=>zoom;
+        /// <summary>Goal distance divided by the anchor distance (1 = anchor framing).</summary>
+        public float Zoom=>to.Distance>0f?goalDistance/to.Distance:1f;
+        public float GoalDistance=>goalDistance;
+        public DioramaPoint GoalTarget=>goalTarget;
         public DioramaCameraPose Current{get;private set;}
 
         public DioramaCameraRig(DioramaAnchor start=DioramaAnchor.Overview)
         {
             Anchor=start;
             Current=from=to=DioramaCameraMath.PoseOf(start);
-            panTarget=to.Target;elapsed=duration=0f;
+            Settle();elapsed=duration=0f;
+        }
+
+        void Settle()
+        {
+            goalTarget=target=to.Target;
+            goalDistance=distance=DioramaCameraMath.ClampDistance(to.Distance);
+            vx=vz=vd=0f;
         }
 
         public void Focus(DioramaAnchor anchor,float seconds=DioramaCameraMath.TransitionSeconds)
@@ -142,7 +193,7 @@ namespace Dravio
             Anchor=anchor;
             from=Current;
             to=DioramaCameraMath.PoseOf(anchor);
-            panTarget=to.Target;zoom=1f;
+            Settle();
             elapsed=0f;duration=seconds>0f?seconds:0f;
             if(duration<=0f)Current=to;
         }
@@ -156,7 +207,13 @@ namespace Dravio
                 Current=DioramaCameraPose.Lerp(from,to,t);
                 return Current;
             }
-            Current=new DioramaCameraPose(panTarget,to.Distance*zoom,to.Pitch,to.Yaw,to.Fov);
+            float st=DioramaCameraMath.SmoothTime;
+            target=new DioramaPoint(
+                DioramaCameraMath.SmoothDamp(target.X,goalTarget.X,ref vx,st,dt),goalTarget.Y,
+                DioramaCameraMath.SmoothDamp(target.Z,goalTarget.Z,ref vz,st,dt));
+            distance=DioramaCameraMath.SmoothDamp(distance,goalDistance,ref vd,st,dt);
+            Current=new DioramaCameraPose(target,distance,DioramaCameraMath.PitchFor(distance),to.Yaw,
+                DioramaCameraMath.FovFor(to.Fov,to.Distance,distance));
             return Current;
         }
 
@@ -164,14 +221,14 @@ namespace Dravio
         public void Pan(float dxPixels,float dyPixels,float screenHeight)
         {
             if(Travelling)return;
-            panTarget=DioramaCameraMath.Pan(panTarget,dxPixels,dyPixels,screenHeight,to.Distance*zoom,to.Fov,to.Pitch,to.Yaw);
+            goalTarget=DioramaCameraMath.Pan(goalTarget,dxPixels,dyPixels,screenHeight,distance,Current.Fov,Current.Pitch,to.Yaw);
         }
 
-        /// <summary>Multiplies the anchor distance; factor &gt; 1 zooms out. Clamped to [MinZoom, MaxZoom].</summary>
+        /// <summary>Multiplies the goal distance; factor &gt; 1 zooms out. Clamped to [MinDistance, MaxDistance].</summary>
         public void ZoomBy(float factor)
         {
             if(Travelling || factor<=0f)return;
-            zoom=DioramaCameraMath.ClampZoom(zoom*factor);
+            goalDistance=DioramaCameraMath.ClampDistance(goalDistance*factor);
         }
     }
 }
