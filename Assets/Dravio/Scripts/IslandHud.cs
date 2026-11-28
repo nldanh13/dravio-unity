@@ -104,6 +104,7 @@ namespace Dravio
             BuildLayer();
             BuildDock();
             BuildZoomPad();
+            BuildAtlas();
             dock.SetSiblingIndex(layer.GetSiblingIndex()+1); // card, toasts, modals and the book stay above it
             startFrame=Time.frameCount;
             lastVi=ui.Vietnamese;
@@ -148,8 +149,9 @@ namespace Dravio
                     if(nav!=null)nav.gameObject.SetActive(false);
                 }
                 ui.SetCollapsed(true);
+                OpenAtlas();
             }
-            if(ui.Vietnamese!=lastVi){lastVi=ui.Vietnamese;bubbleState=null;foreach(var b in buttons)b.label.text=b.item.Label(lastVi);}
+            if(ui.Vietnamese!=lastVi){lastVi=ui.Vietnamese;AtlasLanguage();bubbleState=null;foreach(var b in buttons)b.label.text=b.item.Label(lastVi);}
             RefreshDock();
             if(zoomPad!=null)zoomPad.gameObject.SetActive(ui.Collapsed && islandCamera!=null && islandCamera.Active);
             if(buildButton!=null)buildButton.SetActive(scenery!=null && scenery.Ready);

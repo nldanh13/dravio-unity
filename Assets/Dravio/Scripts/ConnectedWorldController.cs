@@ -127,6 +127,13 @@ namespace Dravio
         }
         string ZoneStatus(string zone)=>!ConnectedWorldPolicy.CanVisit(host?.Session?.State,zone)?"Locked / Khóa":
             !Installed(zone)?"Scene missing / Thiếu scene":"Available / Đã mở";
+        public bool TryVisitFromMap(string zone)
+        {
+            if(!Ready || switching || !CanEnter(zone))return false;
+            if(zone!=current)Visit(zone);
+            return true;
+        }
+
         public void Visit(string zone)
         {
             if(!configured||switching||zone==current||ConnectedWorldPolicy.ScenePath(zone)==null)return;
