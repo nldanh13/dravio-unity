@@ -26,6 +26,16 @@ namespace Dravio
         static readonly Color Gold=new Color(.99f,.80f,.46f);
         static readonly Color Reward=new Color(.95f,.62f,.30f);
         static readonly Color ButtonInk=new Color(.10f,.18f,.16f);
+        static Color PaperInk=>new Color32(38,26,16,255);
+
+        // The same vector parchment panel used by the drawer; the existing Image keeps raycasts.
+        static void PaperPanel(RectTransform panel)
+        {
+            var image=panel.gameObject.AddComponent<Image>();
+            image.color=Color.white;
+            var skin=panel.gameObject.AddComponent<DravioVectorSkin>();
+            skin.SetStyle("panel");
+        }
         const float Width=430,ToastSeconds=4.5f;
         const string AwayKey="dravio.journey.away";
 
@@ -38,6 +48,9 @@ namespace Dravio
         RectTransform card,toast,modal,book,bookGrid;
         Text chapter,title,hint,go,toastText,modalTitle,modalText,bookTitle,bookDetail;
         Image accent;
+        ContentSizeFitter cardFitter;
+        VerticalLayoutGroup cardBody,cardButtons;
+        LayoutElement goLayout;
         Button goButton, bookButton;
         Text bookLabel;
         bool expanded;
@@ -68,6 +81,15 @@ namespace Dravio
                 rt.anchorMin=rt.anchorMax=new Vector2(.5f,1);rt.pivot=new Vector2(.5f,1);
             }
             if(card!=null)card.anchoredPosition=new Vector2(0,-top);
+        }
+        public void PinUnderResources(float top,float right)
+        {
+            foreach(var rt in new[]{card,toast})
+            {
+                if(rt==null)continue;
+                rt.anchorMin=rt.anchorMax=new Vector2(1,1);rt.pivot=new Vector2(1,1);
+                rt.anchoredPosition=new Vector2(-right,-top);
+            }
         }
         JourneyPrompt prompt;
         GameState promptState;
@@ -159,6 +181,28 @@ namespace Dravio
         // Keep the toast just under the card, whose height follows its text.
         void LateUpdate()
         {
+            if(!expanded && card!=null && prompt!=null && card.gameObject.activeInHierarchy)
+            {
+                string full="▾ "+prompt.Title(ui.Vietnamese).Replace("\r"," ").Replace("\n"," ");
+                float width=title.rectTransform.rect.width;
+                if(width>1)
+                {
+                    var settings=title.GetGenerationSettings(new Vector2(width,32));
+                    settings.resizeTextForBestFit=false;settings.fontSize=14;
+                    settings.horizontalOverflow=HorizontalWrapMode.Overflow;
+                    var generator=title.cachedTextGeneratorForLayout;
+                    float Measure(string value)=>generator.GetPreferredWidth(value,settings)/Mathf.Max(.001f,title.pixelsPerUnit);
+                    string line=full;
+                    if(Measure(line)>width-2)
+                    {
+                        int n=full.Length;
+                        while(n>1 && Measure(full.Substring(0,n)+"…")>width-2)n--;
+                        line=full.Substring(0,n)+"…";
+                    }
+                    title.resizeTextForBestFit=false;title.fontSize=14;
+                    if(title.text!=line)title.text=line;
+                }
+            }
             if(toast!=null && card!=null && toast.gameObject.activeSelf)
                 toast.anchoredPosition=card.anchoredPosition-new Vector2(0,(card.gameObject.activeSelf?card.rect.height:0)+6);
         }
@@ -176,15 +220,30 @@ namespace Dravio
             bool vi=ui.Vietnamese;
             string progress=prompt.Progress(vi);
             chapter.text=prompt.ChapterLabel(vi).ToUpperInvariant()+(expanded && progress.Length>0?"  ·  "+progress:"")+(expanded?"  ▴":"  ▾");
-            card.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,Mathf.Min(expanded?Width:350f,ui.SafeRoot.rect.width-24f));
+            card.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,Mathf.Min(Width,Mathf.Max(120f,ui.SafeRoot.rect.width-24f)));
+            cardFitter.verticalFit=expanded?ContentSizeFitter.FitMode.PreferredSize:ContentSizeFitter.FitMode.Unconstrained;
+            if(!expanded)card.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical,44f);
+            cardBody.padding=new RectOffset(0,0,expanded?8:4,expanded?8:4);
+            cardButtons.padding=new RectOffset(0,0,expanded?8:6,expanded?8:6);
+            goLayout.minHeight=goLayout.preferredHeight=expanded?48:32;
+            chapter.gameObject.SetActive(expanded);
+            title.horizontalOverflow=expanded?HorizontalWrapMode.Wrap:HorizontalWrapMode.Overflow;
+            title.verticalOverflow=expanded?VerticalWrapMode.Overflow:VerticalWrapMode.Truncate;
+            title.alignment=expanded?TextAnchor.UpperLeft:TextAnchor.MiddleLeft;
+            title.resizeTextForBestFit=!expanded;title.resizeTextMinSize=11;title.resizeTextMaxSize=18;
+            title.fontSize=18;
+            // A fixed layout height lets best-fit constrain the text to one line.
+            var titleLayout=title.GetComponent<LayoutElement>();
+            titleLayout.minHeight=titleLayout.preferredHeight=expanded?-1f:32f;
             hint.gameObject.SetActive(expanded);
             bookButton.gameObject.SetActive(expanded);
             bookLabel.text=vi?"Bách khoa":"Codex";
-            title.text=prompt.Title(vi);
+            title.text=expanded?prompt.Title(vi):"▾ "+prompt.Title(vi).Replace("\r"," ").Replace("\n"," ");
             hint.text=prompt.Hint(vi);
             accent.color=prompt.Urgent?Reward:Gold;
             go.text=prompt.Quick==JourneyQuickAction.ResumeTutorial?(vi?"Tiếp tục":"Resume"):(vi?"Đi tới ›":"Go ›");
             goButton.interactable=prompt.Quick==JourneyQuickAction.None || ready;
+            LayoutRebuilder.MarkLayoutForRebuild(card);
             if(book.gameObject.activeSelf)FillBook();
         }
 
@@ -290,7 +349,7 @@ namespace Dravio
             card.anchoredPosition=new Vector2(12,-72);
             card.sizeDelta=new Vector2(Width,0);
             card.gameObject.AddComponent<Image>().color=Ink;
-            var fit=card.gameObject.AddComponent<ContentSizeFitter>();fit.verticalFit=ContentSizeFitter.FitMode.PreferredSize;
+            cardFitter=card.gameObject.AddComponent<ContentSizeFitter>();cardFitter.verticalFit=ContentSizeFitter.FitMode.Unconstrained;
             var row=card.gameObject.AddComponent<HorizontalLayoutGroup>();
             row.padding=new RectOffset(0,10,0,0);row.spacing=10;row.childAlignment=TextAnchor.MiddleLeft;
             row.childControlWidth=row.childControlHeight=true;row.childForceExpandWidth=false;row.childForceExpandHeight=true;
@@ -305,16 +364,17 @@ namespace Dravio
             details.targetGraphic=surface;
             details.onClick.AddListener(()=>{expanded=!expanded;Refresh();});
             var bodySize=body.gameObject.AddComponent<LayoutElement>();bodySize.flexibleWidth=1;
-            var col=Column(body,new RectOffset(0,0,8,8),2);
+            var col=cardBody=Column(body,new RectOffset(0,0,8,8),2);
             chapter=Label(body,12,Gold,FontStyle.Bold);
             title=Label(body,18,Ivory,FontStyle.Bold);
+            title.gameObject.AddComponent<LayoutElement>();
             hint=Label(body,14,Ivory,FontStyle.Normal);
             col.childForceExpandHeight=false;
 
             var buttons=Node("Buttons",card);
             var bs=buttons.gameObject.AddComponent<LayoutElement>();bs.preferredWidth=bs.minWidth=96;
-            var bcol=Column(buttons,new RectOffset(0,0,8,8),6);bcol.childAlignment=TextAnchor.MiddleCenter;
-            goButton=MakeButton(buttons,48,16,out go);goButton.onClick.AddListener(Go);
+            var bcol=cardButtons=Column(buttons,new RectOffset(0,0,8,8),6);bcol.childAlignment=TextAnchor.MiddleCenter;
+            goButton=MakeButton(buttons,48,16,out go);goLayout=goButton.GetComponent<LayoutElement>();goButton.onClick.AddListener(Go);
             bookButton=MakeButton(buttons,40,13,out bookLabel);bookButton.onClick.AddListener(ToggleBook);
             bookLabel.text="Bách khoa";
             SetColors(bookButton,new Color(.30f,.40f,.34f));bookLabel.color=Ivory;
@@ -325,10 +385,10 @@ namespace Dravio
             toast=Node("Journey toast",ui.SafeRoot);
             toast.anchorMin=toast.anchorMax=new Vector2(0,1);toast.pivot=new Vector2(0,1);
             toast.sizeDelta=new Vector2(Width,0);
-            toast.gameObject.AddComponent<Image>().color=new Color(.30f,.20f,.08f,.95f);
+            PaperPanel(toast);
             var tfit=toast.gameObject.AddComponent<ContentSizeFitter>();tfit.verticalFit=ContentSizeFitter.FitMode.PreferredSize;
             Column(toast,new RectOffset(14,14,8,8),0);
-            toastText=Label(toast,15,new Color(1f,.93f,.72f),FontStyle.Bold);
+            toastText=Label(toast,15,PaperInk,FontStyle.Bold);
             toast.gameObject.SetActive(false);
         }
 
@@ -338,11 +398,11 @@ namespace Dravio
             modal.gameObject.AddComponent<Image>().color=new Color(0,0,0,.55f); // also blocks taps behind it
             var panel=Node("Panel",modal);
             panel.anchorMin=panel.anchorMax=panel.pivot=new Vector2(.5f,.5f);panel.sizeDelta=new Vector2(480,0);
-            panel.gameObject.AddComponent<Image>().color=Ink;
+            PaperPanel(panel);
             var fit=panel.gameObject.AddComponent<ContentSizeFitter>();fit.verticalFit=ContentSizeFitter.FitMode.PreferredSize;
             Column(panel,new RectOffset(22,22,20,20),12);
-            modalTitle=Label(panel,22,Gold,FontStyle.Bold);
-            modalText=Label(panel,16,Ivory,FontStyle.Normal);
+            modalTitle=Label(panel,22,PaperInk,FontStyle.Bold);
+            modalText=Label(panel,16,PaperInk,FontStyle.Normal);
             var ok=MakeButton(panel,48,16,out var okLabel);ok.onClick.AddListener(CloseModal);
             okLabel.text="OK";
             modal.gameObject.SetActive(false);
@@ -354,10 +414,10 @@ namespace Dravio
             book.gameObject.AddComponent<Image>().color=new Color(0,0,0,.55f);
             var panel=Node("Panel",book);
             panel.anchorMin=panel.anchorMax=panel.pivot=new Vector2(.5f,.5f);panel.sizeDelta=new Vector2(620,0);
-            panel.gameObject.AddComponent<Image>().color=Ink;
+            PaperPanel(panel);
             var fit=panel.gameObject.AddComponent<ContentSizeFitter>();fit.verticalFit=ContentSizeFitter.FitMode.PreferredSize;
             Column(panel,new RectOffset(18,18,16,16),10);
-            bookTitle=Label(panel,20,Gold,FontStyle.Bold);
+            bookTitle=Label(panel,20,PaperInk,FontStyle.Bold);
             bookGrid=Node("Grid",panel);
             var grid=bookGrid.gameObject.AddComponent<GridLayoutGroup>();
             grid.cellSize=new Vector2(140,58);grid.spacing=new Vector2(6,6);
@@ -379,7 +439,7 @@ namespace Dravio
                 var state=Label(cell,12,ButtonInk,FontStyle.Normal);state.alignment=TextAnchor.MiddleCenter;
                 cellImages.Add(img);cellNames.Add(name);cellStates.Add(state);
             }
-            bookDetail=Label(panel,14,Ivory,FontStyle.Normal);
+            bookDetail=Label(panel,14,PaperInk,FontStyle.Normal);
             var close=MakeButton(panel,44,15,out var closeLabel);close.onClick.AddListener(ToggleBook);
             closeLabel.text="Đóng / Close";
             book.gameObject.SetActive(false);

@@ -55,6 +55,13 @@ namespace Dravio
         {
             if(safe==null || panel==null)return;
             Skin(panel.GetComponent<Image>(),"panel");
+            // The paper drawer needs dark ink; keep labels on buttons owned by ButtonStyle.
+            foreach(var label in panel.GetComponentsInChildren<Text>(true))
+                if(label.GetComponentInParent<Button>()==null)label.color=Ink;
+            // The legacy page viewport used a dark wash over the drawer.
+            foreach(var scroll in panel.GetComponentsInChildren<ScrollRect>(true))
+                if(scroll.viewport!=null && scroll.viewport.TryGetComponent<Image>(out var pageBackground))
+                    pageBackground.color=new Color(1f,1f,1f,0f);
             var header=safe.Find("Header");
             if(header!=null)Skin(header.GetComponent<Image>(),"header");
             var layout=panel.GetComponent<VerticalLayoutGroup>();

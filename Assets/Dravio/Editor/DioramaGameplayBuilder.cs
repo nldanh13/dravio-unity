@@ -35,6 +35,13 @@ namespace Dravio.EditorTools
         static void OpenGame()
         {
             if(EditorApplication.isPlayingOrWillChangePlaymode){EditorUtility.DisplayDialog(Title,"Dừng Play Mode trước rồi bấm lại.","OK");return;}
+            // Fresh checkouts do not contain the generated audio bank. Build it once,
+            // without replacing any user-authored bank or invoking private mixer APIs.
+            if(AssetDatabase.LoadAssetAtPath<Dravio.Audio.SanctuaryAudioBank>(LivingWorldAudioBuilder.BankPath)==null)
+            {
+                try { LivingWorldAudioBuilder.BuildBank(); }
+                catch(Exception e){Debug.LogWarning("[Dravio Audio] Could not build the audio bank: "+e.Message);}
+            }
             if(AssetDatabase.LoadAssetAtPath<SceneAsset>(Target)!=null)
             {
                 if(EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
@@ -42,7 +49,10 @@ namespace Dravio.EditorTools
                     var existing=EditorSceneManager.OpenScene(Target,OpenSceneMode.Single);
                     try
                     {
-                        if(WorldDioramaSilhouettePreviewBuilder.ApplyUploadedModels(existing) && !EditorSceneManager.SaveScene(existing))
+                        bool changed=WorldDioramaSilhouettePreviewBuilder.ApplyUploadedModels(existing);
+                        changed=TerrainBeautyPass.Apply(existing) || changed;
+                        changed=TerrainBeautyPass.ApplyScenicV9(existing,MainCamera(existing)) || changed;
+                        if(changed && !EditorSceneManager.SaveScene(existing))
                             Debug.LogError("Could not save updated 3D game scene.");
                     }
                     catch(Exception e){Debug.LogException(e);}
@@ -122,6 +132,7 @@ namespace Dravio.EditorTools
                 var director=new GameObject("Sanctuary Stage Director").AddComponent<SanctuaryStageDirector>();
                 director.host=host;
                 SanctuaryVisualStageMenu.CreateVeils();
+                TerrainBeautyPass.ApplyScenicV9(game,camera);
 
                 if(!EditorSceneManager.SaveScene(game,Target)){Debug.LogError("Dravio 3D game: save failed.");return false;}
                 Debug.Log("Dravio 3D game: built "+Target+" (2D scene unchanged).");

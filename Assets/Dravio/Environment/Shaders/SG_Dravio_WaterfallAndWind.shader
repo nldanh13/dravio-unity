@@ -17,6 +17,21 @@ Shader "Dravio/Diorama/SG_Dravio_WaterfallAndWind"
  struct Vary { float4 pos:SV_POSITION; float2 uv:TEXCOORD0; };
  Vary vert(App a){ Vary o; o.pos=TransformObjectToHClip(a.vertex.xyz); o.uv=a.uv; return o; }
  half4 frag(Vary i):SV_Target {
+ // Waterfalls: broad, soft continuous sheet with animated, low-contrast foam.
+ // Preserve the existing wind-ribbon path below.
+ if (_Ribbon < .5)
+ {
+     float2 p=i.uv;
+     float t=_Time.y*_Speed;
+     float edge=smoothstep(0,.11,p.x)*smoothstep(0,.11,1-p.x);
+     float broad=.5+.5*sin(p.x*13.0+1.1*sin(p.y*8.0+t));
+     float drift=.5+.5*sin(p.y*23.0+t*5.0+p.x*8.0);
+     float foam=smoothstep(.62,.97,broad*.62+drift*.38);
+     float lip=smoothstep(.90,1.0,p.y);
+     float foot=1.0-smoothstep(0,.10,p.y);
+     half3 water=lerp(_BaseColor.rgb,half3(.78,.91,.92),saturate(.16+.28*foam+.22*lip+.16*foot));
+     return half4(water,_BaseColor.a*edge*(.76+.24*foam)*(1.0-.23*foot));
+ }
  float2 coords=lerp(i.uv,i.uv.yx,_Ribbon);
  float2 uv=coords+float2(0,_Time.y*_Speed);
  float strand=sin(uv.x*36+1.3*sin(uv.y*9+uv.x*4));
