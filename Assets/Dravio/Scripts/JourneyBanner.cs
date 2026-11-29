@@ -26,6 +26,16 @@ namespace Dravio
         static readonly Color Gold=new Color(.99f,.80f,.46f);
         static readonly Color Reward=new Color(.95f,.62f,.30f);
         static readonly Color ButtonInk=new Color(.10f,.18f,.16f);
+        static Color PaperInk=>new Color32(38,26,16,255);
+
+        // The same vector parchment panel used by the drawer; the existing Image keeps raycasts.
+        static void PaperPanel(RectTransform panel)
+        {
+            var image=panel.gameObject.AddComponent<Image>();
+            image.color=Color.white;
+            var skin=panel.gameObject.AddComponent<DravioVectorSkin>();
+            skin.SetStyle("panel");
+        }
         const float Width=430,ToastSeconds=4.5f;
         const string AwayKey="dravio.journey.away";
 
@@ -325,10 +335,10 @@ namespace Dravio
             toast=Node("Journey toast",ui.SafeRoot);
             toast.anchorMin=toast.anchorMax=new Vector2(0,1);toast.pivot=new Vector2(0,1);
             toast.sizeDelta=new Vector2(Width,0);
-            toast.gameObject.AddComponent<Image>().color=new Color(.30f,.20f,.08f,.95f);
+            PaperPanel(toast);
             var tfit=toast.gameObject.AddComponent<ContentSizeFitter>();tfit.verticalFit=ContentSizeFitter.FitMode.PreferredSize;
             Column(toast,new RectOffset(14,14,8,8),0);
-            toastText=Label(toast,15,new Color(1f,.93f,.72f),FontStyle.Bold);
+            toastText=Label(toast,15,PaperInk,FontStyle.Bold);
             toast.gameObject.SetActive(false);
         }
 
@@ -338,11 +348,11 @@ namespace Dravio
             modal.gameObject.AddComponent<Image>().color=new Color(0,0,0,.55f); // also blocks taps behind it
             var panel=Node("Panel",modal);
             panel.anchorMin=panel.anchorMax=panel.pivot=new Vector2(.5f,.5f);panel.sizeDelta=new Vector2(480,0);
-            panel.gameObject.AddComponent<Image>().color=Ink;
+            PaperPanel(panel);
             var fit=panel.gameObject.AddComponent<ContentSizeFitter>();fit.verticalFit=ContentSizeFitter.FitMode.PreferredSize;
             Column(panel,new RectOffset(22,22,20,20),12);
-            modalTitle=Label(panel,22,Gold,FontStyle.Bold);
-            modalText=Label(panel,16,Ivory,FontStyle.Normal);
+            modalTitle=Label(panel,22,PaperInk,FontStyle.Bold);
+            modalText=Label(panel,16,PaperInk,FontStyle.Normal);
             var ok=MakeButton(panel,48,16,out var okLabel);ok.onClick.AddListener(CloseModal);
             okLabel.text="OK";
             modal.gameObject.SetActive(false);
@@ -354,10 +364,10 @@ namespace Dravio
             book.gameObject.AddComponent<Image>().color=new Color(0,0,0,.55f);
             var panel=Node("Panel",book);
             panel.anchorMin=panel.anchorMax=panel.pivot=new Vector2(.5f,.5f);panel.sizeDelta=new Vector2(620,0);
-            panel.gameObject.AddComponent<Image>().color=Ink;
+            PaperPanel(panel);
             var fit=panel.gameObject.AddComponent<ContentSizeFitter>();fit.verticalFit=ContentSizeFitter.FitMode.PreferredSize;
             Column(panel,new RectOffset(18,18,16,16),10);
-            bookTitle=Label(panel,20,Gold,FontStyle.Bold);
+            bookTitle=Label(panel,20,PaperInk,FontStyle.Bold);
             bookGrid=Node("Grid",panel);
             var grid=bookGrid.gameObject.AddComponent<GridLayoutGroup>();
             grid.cellSize=new Vector2(140,58);grid.spacing=new Vector2(6,6);
@@ -379,7 +389,7 @@ namespace Dravio
                 var state=Label(cell,12,ButtonInk,FontStyle.Normal);state.alignment=TextAnchor.MiddleCenter;
                 cellImages.Add(img);cellNames.Add(name);cellStates.Add(state);
             }
-            bookDetail=Label(panel,14,Ivory,FontStyle.Normal);
+            bookDetail=Label(panel,14,PaperInk,FontStyle.Normal);
             var close=MakeButton(panel,44,15,out var closeLabel);close.onClick.AddListener(ToggleBook);
             closeLabel.text="Đóng / Close";
             book.gameObject.SetActive(false);

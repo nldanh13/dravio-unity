@@ -99,10 +99,8 @@ namespace Dravio
             if(banner!=null && banner.Card!=null)
             {
                 banner.ApplyParchmentSkin(rounded,Parchment,C(DravioUiTokens.BorderWoodDark),Ink,Ink2,C(DravioUiTokens.BorderWoodLight));
-                // Top centre between the two top corners when they leave room, else just under the resource bar
-                // (never over "Thức ăn" / "Vàng").
-                float room=ui.SafeRoot.rect.width-(topLeft.sizeDelta.x+topRight.sizeDelta.x+Margin*4f);
-                float top=room>=banner.Card.rect.width?Margin:Margin+topRight.sizeDelta.y+12f;
+                // Both expanded and compact cards share the same top edge below resources.
+                float top=Margin+Mathf.Max(topLeft.rect.height,topRight.rect.height)+12f;
                 if(banner.Card.anchorMin.x!=.5f || Mathf.Abs(banner.Card.anchoredPosition.y+top)>.5f)banner.PinTopCentre(top);
             }
             // Single modal: the drawer page sits on a soft backdrop just under it.
@@ -230,7 +228,7 @@ namespace Dravio
             var fit=actions.gameObject.AddComponent<ContentSizeFitter>();fit.horizontalFit=ContentSizeFitter.FitMode.PreferredSize;
             Action("Build","Xây","Build",()=>hud.ToggleBuild(),s=>hud.CanBuild);
             Action("Greenhouse","Nhà kính","Greenhouse",()=>OpenGreenhouse(0),CornerHudPolicy.ShowGreenhouse);
-            Action("Chronicle","Biên niên","Chronicle",()=>Open(HudPage.Guide),s=>true);
+            Action("Chronicle","Ký sự","Chronicle",()=>Open(HudPage.Guide),s=>true);
             Action("Decorate","Trang trí","Decorate",()=>cozy.Decorate.Toggle(),s=>s>=SanctuaryStage.Act0B_FirstHome);
             Action("Expedition","Thám hiểm","Expedition",()=>Open(HudPage.Manage),CornerHudPolicy.ShowExpedition);
         }
@@ -322,7 +320,7 @@ namespace Dravio
             // Spec 3.6: build mode keeps only the top-right resources; a modal keeps the top bar only.
             topLeft.gameObject.SetActive(!build);
             passport.SetActive(!build && CornerHudPolicy.ShowPassport(stage));
-            realmBar.gameObject.SetActive(!build && !modal && CornerHudPolicy.ShowRealmBar(stage));
+            realmBar.gameObject.SetActive(!build && !modal && !cozy.Decorate.On && CornerHudPolicy.ShowRealmBar(stage));
             actions.gameObject.SetActive(!modal && !build && !cozy.Busy); // build mode / decoration tray carry their own Done button
             if(s==null){levelText.text="–";nameText.text=vi?"Đang mở khu bảo tồn…":"Opening the sanctuary…";careBar.gameObject.SetActive(false);return;}
 

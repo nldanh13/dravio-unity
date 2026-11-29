@@ -42,7 +42,9 @@ namespace Dravio.EditorTools
                     var existing=EditorSceneManager.OpenScene(Target,OpenSceneMode.Single);
                     try
                     {
-                        if(WorldDioramaSilhouettePreviewBuilder.ApplyUploadedModels(existing) && !EditorSceneManager.SaveScene(existing))
+                        bool changed=WorldDioramaSilhouettePreviewBuilder.ApplyUploadedModels(existing);
+                        changed=TerrainBeautyPass.Apply(existing) || changed;
+                        if(changed && !EditorSceneManager.SaveScene(existing))
                             Debug.LogError("Could not save updated 3D game scene.");
                     }
                     catch(Exception e){Debug.LogException(e);}

@@ -16,7 +16,11 @@ namespace Dravio.EnvironmentArt.EditorTools
             Transform Zone(string name)=>scene.GetRootGameObjects().First(g=>g.name==name).transform;
             var meadow=Zone("03_Zone1_OriginMeadow");
             const string marker="UploadedLandmarks_v1";
-            if(meadow.Find(marker)!=null)return RepairDisplayMaterials(scene);
+            if(meadow.Find(marker)!=null)
+            {
+                bool repaired=RepairDisplayMaterials(scene);
+                return ApplyFinalVisualPolish(scene) || repaired;
+            }
             var ocean=Zone("04_Zone2_AquaticAbyss");
             var sky=Zone("05_Zone3_SkyAstral");
             var ruins=Zone("06_Zone4_RuinedPlateau");
@@ -101,10 +105,73 @@ namespace Dravio.EnvironmentArt.EditorTools
                 if(used.Count!=models.Count)throw new InvalidDataException("Missing placements: "+string.Join(", ",models.Keys.Where(k=>!used.Contains(k))));
                 var done=Child(meadow,marker,Vector3.zero);
                 Undo.RegisterCreatedObjectUndo(done.gameObject,"Finish model import");
+                ApplyFinalVisualPolish(scene);
                 Undo.CollapseUndoOperations(group);
                 return true;
             }
             catch { Undo.RevertAllDownToGroup(group); throw; }
+        }
+
+        // Applies to both a freshly generated world and a previously imported gameplay scene.
+        // The marker prevents multiplying the scales every time Open Game is used.
+        static bool ApplyFinalVisualPolish(Scene scene)
+        {
+            Transform Root(string name)=>scene.GetRootGameObjects().FirstOrDefault(g=>g.name==name)?.transform;
+            var meadow=Root("03_Zone1_OriginMeadow");
+            var sky=Root("05_Zone3_SkyAstral");
+            var ruins=Root("06_Zone4_RuinedPlateau");
+            if(meadow==null || sky==null || ruins==null)return false;
+            const string marker="FinalVisualPolish_v1";
+            if(meadow.Find(marker)!=null)return false;
+            var gate=ruins.Find("LM_RuinedGates");
+            var portal=sky.Find("LM_AstralPortal");
+            var plateau=ruins.Find("Ruined_Plateau")?.GetComponent<MeshRenderer>();
+            var bridge=meadow.Find("Phase3_CloseupFixes/LotusBridge");
+            if(gate==null || portal==null || plateau==null)
+            {
+                Debug.LogWarning("[Dravio Art] Final polish: missing uploaded gate, portal or ruin plateau; no changes applied.");
+                return false;
+            }
+            var shader=Shader.Find("Dravio/Diorama/SG_Dravio_StylizedSurface");
+            if(shader==null){Debug.LogWarning("[Dravio Art] Final polish: missing surface shader.");return false;}
+            string materialPath=DioramaAssetManifest.ImportRoot+"/04_Zone4_RuinedPlateau/M_RuinsMossSlate.mat";
+            var stone=AssetDatabase.LoadAssetAtPath<Material>(materialPath);
+            if(stone==null)
+            {
+                stone=new Material(shader){name="M_RuinsMossSlate"};
+                AssetDatabase.CreateAsset(stone,materialPath);
+            }
+            stone.SetColor("_BaseColor",new Color32(0x47,0x54,0x5C,255));
+            stone.SetColor("_TopColor",new Color32(0x3F,0x52,0x49,255));
+            if(stone.HasProperty("_MossCoverage"))stone.SetFloat("_MossCoverage",1f);
+            if(stone.HasProperty("_BaseMap"))stone.SetTexture("_BaseMap",Texture2D.whiteTexture);
+            EditorUtility.SetDirty(stone);
+            AssetDatabase.SaveAssetIfDirty(stone);
+
+            void Enlarge(Transform t,float factor)
+            {
+                var before=VisibleBounds(t.gameObject);
+                var foot=new Vector3(before.center.x,before.min.y,before.center.z);
+                Undo.RecordObject(t,"Final polish landmark scale");
+                t.localScale*=factor;
+                var after=VisibleBounds(t.gameObject);
+                t.position+=foot-new Vector3(after.center.x,after.min.y,after.center.z);
+                PrefabUtility.RecordPrefabInstancePropertyModifications(t);
+            }
+            Undo.RecordObject(plateau,"Moss slate plateau");
+            plateau.sharedMaterials=Enumerable.Repeat(stone,plateau.sharedMaterials.Length).ToArray();
+            Enlarge(gate,1.8f);
+            float height=VisibleBounds(portal.gameObject).size.y;
+            if(height<.01f)throw new InvalidDataException("Astral portal has no measurable geometry");
+            // Aim for 10.5 m, with the requested 5–7x range as the default for the undersized model.
+            float factor=10.5f/Mathf.Max(.001f,height);
+            Enlarge(portal,factor);
+            if(factor<5f || factor>7f)Debug.LogWarning($"[Dravio Art] Portal required {factor:F2}x to reach 10.5m (height takes priority).");
+            if(bridge!=null)Undo.DestroyObjectImmediate(bridge.gameObject);
+            var done=Child(meadow,marker,Vector3.zero);
+            Undo.RegisterCreatedObjectUndo(done.gameObject,"Final visual polish");
+            UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+            return true;
         }
 
         [InitializeOnLoadMethod]

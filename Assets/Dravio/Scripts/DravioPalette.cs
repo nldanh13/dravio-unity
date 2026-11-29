@@ -55,7 +55,8 @@ namespace Dravio
                 case "reward":bottom=ParchmentShadow;top=ParchmentLight;return;
                 case "secondary":bottom=WoodDeep;top=WoodDark;return;
                 case "danger":bottom=new Rgb(92,34,26);top=new Rgb(146,62,42);return;
-                case "panel":case "header":case "card":case "notice":
+                case "panel":bottom=ParchmentLight;top=ParchmentLight;return;
+                case "header":case "card":case "notice":
                 case "progress_frame":
                     bottom=WoodDeep;top=new Rgb(64,42,26);return;
                 default:
@@ -65,7 +66,7 @@ namespace Dravio
         }
 
         /// <summary>Text colour the HUD uses on a frame kind.</summary>
-        public static Rgb TextOn(string kind)=>kind=="reward"?Ink:ParchmentLight;
+        public static Rgb TextOn(string kind)=>(kind=="reward" || kind=="panel")?Ink:ParchmentLight;
 
         /// <summary>Element tint for 3D diorama plots: the element hue pulled toward parchment so plots sit in the palette.</summary>
         public static Rgb ElementTint(string element)
