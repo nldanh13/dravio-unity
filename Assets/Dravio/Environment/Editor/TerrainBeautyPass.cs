@@ -156,7 +156,8 @@ namespace Dravio.EnvironmentArt.EditorTools
             changed=ApplyFinish(scene) || changed;
             changed=ApplyArtV3(scene) || changed;
             changed=ApplyArtV4(scene) || changed;
-            return ApplyArtV5(scene) || changed;
+            changed=ApplyArtV5(scene) || changed;
+            return ApplyArtV6(scene) || changed;
         }
 
         static bool ApplyBase(Scene scene)
@@ -1405,6 +1406,227 @@ namespace Dravio.EnvironmentArt.EditorTools
                 return true;
             }
             catch{Undo.RevertAllDownToGroup(undo);throw;}
+        }
+
+        // V6: keep one exact visible terrain skin, with an auditable closed core.
+        // The V5 core is retained and refined rather than layering yet another body over it.
+        const string VerifiedMarker="TerrainBeautyVerified_v6";
+        static Vector3Int WeldKeyV6(Vector3 p)=>new Vector3Int(Mathf.RoundToInt(p.x*1000f),
+            Mathf.RoundToInt(p.y*1000f),Mathf.RoundToInt(p.z*1000f));
+
+        // Weld positions for the audit only: texture seams and separate cap normals remain intact.
+        // Each undirected edge of an orientable closed mesh must occur exactly twice, in opposite directions.
+        static string AuditCoreV6(Mesh mesh)
+        {
+            if(mesh==null || mesh.subMeshCount!=2)return "Expected a two-submesh island core";
+            var vertices=mesh.vertices;var ids=new Dictionary<Vector3Int,int>();var vertexIds=new int[vertices.Length];
+            for(int i=0;i<vertices.Length;i++)
+            {
+                var p=vertices[i];
+                if(float.IsNaN(p.x)||float.IsNaN(p.y)||float.IsNaN(p.z)||float.IsInfinity(p.x)||float.IsInfinity(p.y)||float.IsInfinity(p.z))
+                    return "Non-finite vertex";
+                var k=WeldKeyV6(p);
+                if(!ids.TryGetValue(k,out int id)){id=ids.Count;ids.Add(k,id);}vertexIds[i]=id;
+            }
+            var edges=new Dictionary<(int,int),(int count,int direction)>();
+            void Add(int a,int b)
+            {
+                var k=a<b?(a,b):(b,a);int direction=a<b?1:-1;
+                edges.TryGetValue(k,out var value);edges[k]=(value.count+1,value.direction+direction);
+            }
+            double volume6=0;int faces=0;
+            Vector3 origin=mesh.bounds.center;
+            for(int sub=0;sub<2;sub++)
+            {
+                var tris=mesh.GetTriangles(sub);
+                if(tris.Length==0 || tris.Length%3!=0)return "Missing or incomplete submesh "+sub;
+                for(int i=0;i<tris.Length;i+=3)
+                {
+                    int x=tris[i],y=tris[i+1],z=tris[i+2];
+                    int a=vertexIds[x],b=vertexIds[y],c=vertexIds[z];
+                    Vector3 p=vertices[x],q=vertices[y],w=vertices[z];
+                    if(a==b || b==c || c==a || Vector3.Cross(q-p,w-p).sqrMagnitude<1e-12f)
+                        return "Degenerate triangle in submesh "+sub;
+                    Add(a,b);Add(b,c);Add(c,a);
+                    volume6+=Vector3.Dot(p-origin,Vector3.Cross(q-origin,w-origin));faces++;
+                }
+            }
+            int open=edges.Values.Count(v=>v.count==1),nonmanifold=edges.Values.Count(v=>v.count>2);
+            int winding=edges.Values.Count(v=>v.count==2 && v.direction!=0);
+            if(open!=0 || nonmanifold!=0 || winding!=0)
+                return $"Open edges={open}, nonmanifold={nonmanifold}, inconsistent winding={winding}";
+            if(volume6<=.001)return "Zero/negative signed volume (check outward normals)";
+            return null;
+        }
+
+        // Only for the five authored flat island caps. All XZ sampling is performed in world space.
+        static bool CoveredV6(Mesh mesh,Transform transform,Vector3 point,float level)
+        {
+            var vertices=mesh.vertices;var tris=mesh.GetTriangles(0);
+            const float tolerance=.0002f;
+            for(int i=0;i<tris.Length;i+=3)
+            {
+                var a=transform.TransformPoint(vertices[tris[i]]);
+                var b=transform.TransformPoint(vertices[tris[i+1]]);
+                var c=transform.TransformPoint(vertices[tris[i+2]]);
+                float d=(b.z-c.z)*(a.x-c.x)+(c.x-b.x)*(a.z-c.z);
+                if(Mathf.Abs(d)<1e-9f)continue;
+                float u=((b.z-c.z)*(point.x-c.x)+(c.x-b.x)*(point.z-c.z))/d;
+                float v=((c.z-a.z)*(point.x-c.x)+(a.x-c.x)*(point.z-c.z))/d;
+                if(u>=-tolerance && v>=-tolerance && u+v<=1+tolerance &&
+                   Mathf.Abs(u*a.y+v*b.y+(1-u-v)*c.y-level)<.015f)return true;
+            }
+            return false;
+        }
+
+        // Bring the V5 top ring and its matching side-ring vertices onto the authored level.
+        // The full visual core now owns the top as well as the body; no coplanar duplicate cap.
+        static Mesh PrepareCoreV6(Cap cap,MeshFilter filter,float tile)
+        {
+            var old=filter.sharedMesh;
+            if(old==null || old.subMeshCount!=2)throw new InvalidDataException("Missing V5 core: "+cap.Filter.name);
+            var outline=CapOutlineV5(cap);
+            float level=outline.Average(p=>p.y);
+            if(outline.Any(p=>Mathf.Abs(p.y-level)>.005f))throw new InvalidDataException("Expected flat island cap: "+cap.Filter.name);
+            var mesh=Object.Instantiate(old);
+            try
+            {
+                mesh.name="V6_Verified_"+cap.Filter.name;
+                var vertices=mesh.vertices;var uv=mesh.uv;
+                if(uv.Length!=vertices.Length)uv=new Vector2[vertices.Length];
+                var top=new HashSet<int>(mesh.GetTriangles(0));
+                var topKeys=new HashSet<Vector3Int>(top.Select(i=>WeldKeyV6(vertices[i])));
+                // Capture keys before modifying positions so both copies of every seam vertex move together.
+                var keys=vertices.Select(WeldKeyV6).ToArray();
+                for(int i=0;i<vertices.Length;i++)
+                {
+                    if(!topKeys.Contains(keys[i]))continue;
+                    var p=filter.transform.TransformPoint(vertices[i]);p.y=level;
+                    vertices[i]=filter.transform.InverseTransformPoint(p);
+                    if(top.Contains(i))uv[i]=new Vector2(p.x/tile,p.z/tile);
+                }
+                mesh.vertices=vertices;mesh.uv=uv;mesh.RecalculateNormals();mesh.RecalculateBounds();
+                // Smooth normals only across duplicated side UV seam vertices. Top normals stay separate.
+                var normals=mesh.normals;
+                var side=new HashSet<int>(mesh.GetTriangles(1));
+                var groups=side.GroupBy(i=>WeldKeyV6(vertices[i]));
+                foreach(var group in groups)
+                {
+                    var indices=group.ToArray();
+                    if(indices.Length<2)continue;
+                    // Do not average the bottom cap with the wall: keep the authored hard break.
+                    var a=indices.Where(i=>Mathf.Abs(normals[i].y)<.85f).ToArray();
+                    if(a.Length<2)continue;
+                    var normal=a.Aggregate(Vector3.zero,(sum,i)=>sum+normals[i]).normalized;
+                    if(normal.sqrMagnitude>.001f)foreach(int i in a)normals[i]=normal;
+                }
+                mesh.normals=normals;
+                string error=AuditCoreV6(mesh);
+                if(error!=null)throw new InvalidDataException(cap.Filter.name+": "+error);
+                // Verify every original cap vertex and triangle centroid lies on the replacement.
+                // This also checks the expanded Astral core covers the entire original island.
+                for(int i=0;i<cap.Triangles.Length;i+=3)
+                {
+                    var a=cap.Vertices[cap.Triangles[i]];
+                    var b=cap.Vertices[cap.Triangles[i+1]];
+                    var c=cap.Vertices[cap.Triangles[i+2]];
+                    foreach(var p in new[]{a,b,c,(a+b+c)/3f})
+                        if(!CoveredV6(mesh,filter.transform,p,level))
+                            throw new InvalidDataException("Replacement does not cover original cap: "+cap.Filter.name);
+                }
+                return mesh;
+            }
+            catch{Object.DestroyImmediate(mesh);throw;}
+        }
+
+        static bool ApplyArtV6(Scene scene)
+        {
+            if(!scene.IsValid() || !scene.isLoaded || EditorApplication.isPlayingOrWillChangePlaymode)return false;
+            Transform Root(string n)=>scene.GetRootGameObjects().FirstOrDefault(g=>g.name==n)?.transform;
+            var meadow=Root("03_Zone1_OriginMeadow");var sky=Root("05_Zone3_SkyAstral");var ruins=Root("06_Zone4_RuinedPlateau");
+            if(meadow==null || sky==null || ruins==null || meadow.Find(SeamMarker)==null || meadow.Find(VerifiedMarker)!=null)return false;
+            var skyV5=sky.Find(SeamMarker);var ruinV5=ruins.Find(SeamMarker);
+            if(skyV5==null || ruinV5==null)return false;
+            var caps=new[]{"Windmill_Island","Twin_Island_Left","Twin_Island_Right","Astral_Island"}
+                .Select(n=>new Cap(sky.Find(n))).Concat(new[]{new Cap(ruins.Find("Ruined_Plateau"))}).ToArray();
+            var filters=caps.Select((c,i)=>(i==4?ruinV5:skyV5).Find("V5_Closed_"+c.Filter.name)?.GetComponent<MeshFilter>()).ToArray();
+            if(filters.Any(f=>f==null || f.sharedMesh==null || f.GetComponent<MeshRenderer>()==null))
+            {Debug.LogWarning("[Dravio Art v6] A V5 core is missing; kept current scene unchanged.");return false;}
+            var portal=sky.Find("LM_AstralPortal");
+            if(portal==null)return false;
+            var prepared=new List<Mesh>();bool committed=false;
+            Undo.IncrementCurrentGroup();int undo=Undo.GetCurrentGroup();Undo.SetCurrentGroupName("Final Art Pass v6: verified terrain");
+            try
+            {
+                // Preflight all five replacements before touching the scene.
+                for(int i=0;i<caps.Length;i++)prepared.Add(PrepareCoreV6(caps[i],filters[i],i==4?9f:5.8f));
+                var foot=FootBoundsV5(portal);float level=CapOutlineV5(caps[3]).Average(p=>p.y);
+                for(int x=0;x<3;x++)for(int z=0;z<3;z++)
+                {
+                    var p=new Vector3(Mathf.Lerp(foot.min.x,foot.max.x,x*.5f),level,Mathf.Lerp(foot.min.z,foot.max.z,z*.5f));
+                    if(!CoveredV6(prepared[3],filters[3].transform,p,level))
+                        throw new InvalidDataException("Astral core does not fully support the portal footprint");
+                }
+                for(int i=0;i<caps.Length;i++)
+                {
+                    var mesh=prepared[i];
+                    AssetDatabase.CreateAsset(mesh,AssetDatabase.GenerateUniqueAssetPath(Folder+"/"+mesh.name+".asset"));
+                    Undo.RecordObject(filters[i],"Verified closed island");filters[i].sharedMesh=mesh;
+                    var rr=filters[i].GetComponent<MeshRenderer>();
+                    var mats=rr.sharedMaterials;
+                    // Match the exact approved V4 top material rather than introducing another palette.
+                    if(mats.Length==2 && caps[i].Renderer.sharedMaterials.Length>0)
+                    {mats[0]=caps[i].Renderer.sharedMaterials[0];AssignV4(rr,mats);}
+                    ShowV4(rr);
+                    // Only the renderer is disabled. The original mesh/collider and gameplay anchors remain untouched.
+                    HideArt(caps[i].Renderer);
+                }
+                var body=BoundsOf(portal.gameObject);
+                Undo.RecordObject(portal,"Seat portal on verified terrain");
+                portal.position+=Vector3.up*(level+.005f-body.min.y);
+                if(PrefabUtility.IsPartOfPrefabInstance(portal))PrefabUtility.RecordPrefabInstancePropertyModifications(portal);
+                Group(meadow,VerifiedMarker);Group(sky,VerifiedMarker);Group(ruins,VerifiedMarker);
+                AssetDatabase.SaveAssets();EditorSceneManager.MarkSceneDirty(scene);Undo.CollapseUndoOperations(undo);
+                committed=true;
+                Debug.Log("[Dravio Art v6] 5/5 closed cores verified: zero open/nonmanifold edges, consistent outward winding, original caps covered, 9/9 Astral foot samples covered. Duplicate visual caps retired.");
+                return true;
+            }
+            catch
+            {
+                Undo.RevertAllDownToGroup(undo);
+                throw;
+            }
+            finally
+            {
+                // Never destroy an already persistent mesh; Undo restores the scene references on failure.
+                if(!committed)foreach(var mesh in prepared)
+                    if(mesh!=null && !AssetDatabase.Contains(mesh))Object.DestroyImmediate(mesh);
+            }
+        }
+
+        [MenuItem("Dravio/Công cụ/Worlds/Validate Terrain Geometry")]
+        static void ValidateTerrainGeometryV6()
+        {
+            if(EditorApplication.isPlayingOrWillChangePlaymode)return;
+            var scene=SceneManager.GetActiveScene();
+            Transform Root(string n)=>scene.GetRootGameObjects().FirstOrDefault(g=>g.name==n)?.transform;
+            var sky=Root("05_Zone3_SkyAstral");var ruins=Root("06_Zone4_RuinedPlateau");
+            var groups=new[]{sky?.Find(SeamMarker),ruins?.Find(SeamMarker)};
+            int total=0,passed=0;
+            foreach(var group in groups)
+            {
+                if(group==null)continue;
+                foreach(Transform child in group)
+                {
+                    if(!child.name.StartsWith("V5_Closed_",StringComparison.Ordinal))continue;
+                    total++;var f=child.GetComponent<MeshFilter>();
+                    string error=AuditCoreV6(f!=null?f.sharedMesh:null);
+                    if(error==null)passed++;
+                    else Debug.LogWarning("[Dravio Art audit] "+child.name+": "+error,child);
+                }
+            }
+            if(total==5 && passed==5)Debug.Log("[Dravio Art audit] 5/5 generated island cores are geometrically closed with consistent orientation. Visual inspection is still required.");
+            else Debug.LogWarning($"[Dravio Art audit] {passed}/{total} generated cores passed (expected 5). Open Game to apply the latest migration.");
         }
 
     }
