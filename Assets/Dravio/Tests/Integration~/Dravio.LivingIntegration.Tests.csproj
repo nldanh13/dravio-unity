@@ -83,6 +83,8 @@
     <Compile Include="../../Scripts/SanctuaryStageEvaluator.cs" />
     <Compile Include="../../Scripts/SanctuaryProgressSource.cs" />
     <Compile Include="SanctuaryStageTests.cs" />
+    <Compile Include="../../Scripts/FoodPantryPolicy.cs" />
+    <Compile Include="FoodPantryPolicyTests.cs" />
     <None Include="../../Environment/Data/OriginSanctuaryLocations.json" Link="LabMaps/OriginSanctuaryLocations.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Environment/Zones/Ocean/Data/OceanLocations.json" Link="LabMaps/OceanLocations.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Environment/Zones/Sky/Data/SkyLocations.json" Link="LabMaps/SkyLocations.json" CopyToOutputDirectory="PreserveNewest" />
