@@ -14,3 +14,12 @@
 *.fbx binary
 *.glb binary
 *.blend binary
+
+# Art sources in Git LFS (binaries only; manifests/reports stay plain text for scripts and reviews).
+ArtSource/**/*.png filter=lfs diff=lfs merge=lfs -text
+ArtSource/**/*.jpg filter=lfs diff=lfs merge=lfs -text
+ArtSource/**/*.jpeg filter=lfs diff=lfs merge=lfs -text
+ArtSource/**/*.webp filter=lfs diff=lfs merge=lfs -text
+ArtSource/**/*.glb filter=lfs diff=lfs merge=lfs -text
+ArtSource/**/*.fbx filter=lfs diff=lfs merge=lfs -text
+ArtSource/**/*.blend filter=lfs diff=lfs merge=lfs -text
