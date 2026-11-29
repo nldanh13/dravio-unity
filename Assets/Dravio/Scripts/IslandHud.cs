@@ -96,6 +96,9 @@ namespace Dravio
             circle=MakeSprite(128,64,0);
             rounded=MakeSprite(48,14,14);
             islandCamera=gameObject.AddComponent<IslandCamera>();
+            // The IMGUI anchor list ("Camera: Meadow", "1 Overview (locked)"…) is a diorama review tool: in the game the map
+            // and the zoom pad move the camera. Keys 1-5 still work on desktop.
+            islandCamera.showAnchorButtons=false;
             worlds=Object.FindAnyObjectByType<ConnectedWorldController>();
             plots=gameObject.AddComponent<HabitatPlots>();
             plots.living=living;plots.host=host;

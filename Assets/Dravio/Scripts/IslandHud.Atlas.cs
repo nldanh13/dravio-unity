@@ -10,8 +10,12 @@ namespace Dravio
     public sealed partial class IslandHud
     {
         RectTransform atlas;
+        Image atlasShade;
         Text atlasLauncher,atlasBack,atlasNotice;
         readonly Dictionary<string,Text> atlasNames=new Dictionary<string,Text>();
+        readonly Dictionary<string,Image> atlasCards=new Dictionary<string,Image>();
+
+        static Color Pal(DravioPalette.Rgb c,float a=1f)=>new Color(c.R/255f,c.G/255f,c.B/255f,a);
 
         void BuildAtlas()
         {
@@ -23,16 +27,19 @@ namespace Dravio
 
             atlas=Node("World atlas",ui.SafeRoot);
             Stretch(atlas);
-            atlas.gameObject.AddComponent<Image>().color=new Color(.07f,.13f,.18f);
+            // Same wood / parchment / gold family as the drawer (DravioPalette). Translucent so the 3D world stays visible.
+            atlasShade=atlas.gameObject.AddComponent<Image>();
+            atlasShade.color=Pal(DravioPalette.WoodDeep,.62f);
             // Functional schematic navigation, independent of texture loading or an
             // illustrated map shader. The original artwork remains available for UI art.
             var painting=Node("Realm navigation diagram",atlas);
             painting.anchorMin=new Vector2(.04f,.14f);
             painting.anchorMax=new Vector2(.96f,.84f);
             painting.offsetMin=painting.offsetMax=Vector2.zero;
-            AtlasRegion(painting,"origin",new Vector2(.50f,.51f),new Vector2(.31f,.32f),new Color(.24f,.44f,.28f));
-            AtlasRegion(painting,"ocean",new Vector2(.17f,.25f),new Vector2(.30f,.32f),new Color(.09f,.37f,.48f));
-            AtlasRegion(painting,"sky",new Vector2(.82f,.78f),new Vector2(.30f,.32f),new Color(.28f,.32f,.57f));
+            // Placed like the islands in the 3D world: Ocean lower-left, Origin centre, Sky upper-right.
+            AtlasRegion(painting,"origin",new Vector2(.50f,.51f),new Vector2(.31f,.32f),Pal(DravioPalette.Moss));
+            AtlasRegion(painting,"ocean",new Vector2(.17f,.25f),new Vector2(.30f,.32f),Pal(DravioPalette.Teal));
+            AtlasRegion(painting,"sky",new Vector2(.82f,.78f),new Vector2(.30f,.32f),Pal(DravioPalette.Amethyst));
 
             var back=AtlasButton(atlas,"Close atlas",()=>atlas.gameObject.SetActive(false),out atlasBack);
             back.anchorMin=back.anchorMax=back.pivot=Vector2.one;
@@ -57,18 +64,25 @@ namespace Dravio
             if(atlas==null)return;
             atlasLauncher.text=ui.Vietnamese?"Bản đồ":"Map";
             atlasBack.text=ui.Vietnamese?"Quay lại":"Back";
+            var state=subscribed?.State;
             foreach(var pair in atlasNames)
-                pair.Value.text=ResearchDiscoveryView.ZoneName(pair.Key,ui.Vietnamese);
+            {
+                bool open=state?.FindZone(pair.Key)?.Unlocked==true;
+                string name=ResearchDiscoveryView.ZoneName(pair.Key,ui.Vietnamese);
+                pair.Value.text=open||state==null?name:name+(ui.Vietnamese?"\n(mây còn che)":"\n(under clouds)");
+                if(atlasCards.TryGetValue(pair.Key,out var card))card.color=Pal(open||state==null?DravioPalette.Wood:DravioPalette.WoodDeep,open||state==null?1f:.8f);
+            }
         }
 
         RectTransform AtlasButton(RectTransform parent,string name,UnityEngine.Events.UnityAction action,out Text caption)
         {
             var node=Node(name,parent);
             var bg=node.gameObject.AddComponent<Image>();
-            bg.sprite=rounded;bg.type=Image.Type.Sliced;bg.color=Ink;
+            bg.sprite=rounded;bg.type=Image.Type.Sliced;bg.color=Pal(DravioPalette.Wood);
+            node.gameObject.AddComponent<Outline>().effectColor=Pal(DravioPalette.Gold,.9f);
             var button=node.gameObject.AddComponent<Button>();
             button.targetGraphic=bg;button.onClick.AddListener(action);
-            caption=Label(node,16,Ivory,FontStyle.Bold);
+            caption=Label(node,16,Pal(DravioPalette.ParchmentLight),FontStyle.Bold);
             caption.alignment=TextAnchor.MiddleCenter;
             Stretch(caption.rectTransform);
             return node;
@@ -85,7 +99,9 @@ namespace Dravio
             var tap=region.gameObject.AddComponent<Button>();
             tap.targetGraphic=hitArea;
             tap.onClick.AddListener(()=>EnterFromAtlas(zone));
+            region.gameObject.AddComponent<Outline>().effectColor=Pal(DravioPalette.Gold,.85f);
             var button=AtlasButton(region,zone,()=>EnterFromAtlas(zone),out var caption);
+            atlasCards[zone]=button.GetComponent<Image>();
             button.anchorMin=new Vector2(.07f,.28f);
             button.anchorMax=new Vector2(.93f,.72f);
             button.offsetMin=button.offsetMax=Vector2.zero;
@@ -96,6 +112,7 @@ namespace Dravio
         {
             if(atlas==null || BuildModeOn)return;
             atlasNotice.text="";
+            AtlasLanguage();
             atlas.gameObject.SetActive(true);
             atlas.SetAsLastSibling();
         }
