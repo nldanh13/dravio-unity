@@ -84,23 +84,10 @@ namespace Dravio
         };
 
         /// <summary>
-        /// The one growth-stage label shown everywhere (island name bubble, quick care bar, passport): the Domain growth
-        /// stage (time-based, the one breeding checks), "Elder" for an adult that reached dragon Lv 20. The feeding level
-        /// is shown next to it as "Lv N", never as a second stage name.
+        /// The one stage label shown everywhere (island name bubble, quick care bar, passport): the dragon evolution table of
+        /// the level system, Lv 1–4 Baby, Lv 5 Juvenile, Lv 10 Adult, Lv 20 Elder (<see cref="DragonLevels.StageOf"/>).
         /// </summary>
-        public static string GrowthLabel(GameState s,DragonState d,bool vi,bool withPercent=false)
-        {
-            if(d==null || !SpeciesCatalog.TryGet(d.SpeciesId,out var sp))return "";
-            var stage=EconomyRates.GrowthStageOf(d.XpSec,sp);
-            int pct=sp.GrowthTimeSec<=0?100:(int)Math.Floor(Math.Min(1.0,Math.Max(0.0,d.XpSec/sp.GrowthTimeSec))*100);
-            string tail=withPercent?" "+pct+"%":"";
-            switch(stage)
-            {
-                case GrowthStage.Baby:return (vi?"Rồng non":"Baby")+tail;
-                case GrowthStage.Juvenile:return (vi?"Đang lớn":"Growing")+tail;
-                default:return DragonLevels.LevelOf(s,d.Uid)>=DragonLevels.ElderLevel?(vi?"Lão luyện":"Elder"):(vi?"Trưởng thành":"Adult");
-            }
-        }
+        public static string GrowthLabel(GameState s,DragonState d,bool vi)=>d==null?"":StageName(DragonLevels.StageOf(DragonLevels.LevelOf(s,d.Uid)),vi);
 
         public static string Title(GameState s,DragonState d,bool vi)
         {

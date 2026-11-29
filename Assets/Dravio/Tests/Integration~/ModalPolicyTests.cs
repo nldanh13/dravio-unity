@@ -68,7 +68,7 @@ namespace Dravio.Tests
             Assert.That(p.Species,Is.EqualTo("Emberling · Thường"));
             Assert.That(p.Elements,Is.EqualTo("Lửa"));
             Assert.That(p.Stamp,Is.EqualTo("Đồng Cỏ Khởi Nguyên"));
-            Assert.That(p.Profile,Does.StartWith("Cấp 1 · Rồng non").And.Contain("Gắn bó: 0/100").And.Contain("Ngày nở: "));
+            Assert.That(p.Profile,Does.StartWith("Cấp 1 · Nhỏ").And.Contain("Gắn bó: 0/100").And.Contain("Ngày nở: "));
             Assert.That(p.Genes,Does.Contain("Sắc tố: ").And.Contain("Màu mắt: "));
             Assert.That(p.Lineage,Does.StartWith("Cha mẹ: không rõ"));
 
@@ -96,23 +96,20 @@ namespace Dravio.Tests
         }
 
         [Test]
-        public void Growth_stage_reads_the_same_on_the_island_bubble_the_care_bar_and_the_passport()
+        public void Stage_label_follows_the_level_table_on_the_island_bubble_the_care_bar_and_the_passport()
         {
             var s=Fresh();
             var d=s.Dragons[0];
-            var sp=Dravio.Domain.Catalog.SpeciesCatalog.Get(d.SpeciesId);
-            foreach(double share in new[]{.1,.6,1.0})
+            // Fully grown by time but Lv 1: still "Nhỏ" (the evolution table is the level table).
+            d.XpSec=Dravio.Domain.Catalog.SpeciesCatalog.Get(d.SpeciesId).GrowthTimeSec;
+            foreach(var (lv,vi) in new[]{(1,"Nhỏ"),(5,"Thiếu niên"),(10,"Trưởng thành"),(20,"Lão luyện")})
             {
-                d.XpSec=sp.GrowthTimeSec*share;
-                string label=CornerHudPolicy.GrowthLabel(s,d,true);
-                var bubble=IslandBubble.For(s,d.Uid,null);
-                Assert.That(bubble.Stage(true),Does.StartWith(label),"island bubble");
-                Assert.That(CornerHudPolicy.Title(s,d,true),Does.EndWith(label),"quick care bar");
-                Assert.That(PassportPolicy.For(s,d,true).Profile,Does.Contain("Cấp 1 · "+label),"passport");
+                s.PlayerProgress.Dragons[d.Uid]=new DragonLevelState{Level=lv};
+                Assert.That(CornerHudPolicy.GrowthLabel(s,d,true),Is.EqualTo(vi));
+                Assert.That(IslandBubble.For(s,d.Uid,null).Stage(true),Is.EqualTo(vi),"island bubble");
+                Assert.That(CornerHudPolicy.Title(s,d,true),Does.EndWith("Lv "+lv+" · "+vi),"quick care bar");
+                Assert.That(PassportPolicy.For(s,d,true).Profile,Does.Contain("Cấp "+lv+" · "+vi),"passport");
             }
-            Assert.That(CornerHudPolicy.GrowthLabel(s,d,true),Is.EqualTo("Trưởng thành"));
-            s.PlayerProgress.Dragons[d.Uid]=new Dravio.Domain.Progression.DragonLevelState{Level=20};
-            Assert.That(CornerHudPolicy.GrowthLabel(s,d,true),Is.EqualTo("Lão luyện"));
         }
 
         [Test]

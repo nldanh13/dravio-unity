@@ -16,10 +16,11 @@ namespace Dravio
         const int Layer=31,Size=320;
         static readonly Dictionary<string,RenderTexture> cache=new Dictionary<string,RenderTexture>(System.StringComparer.Ordinal);
 
-        public static DragonVisualStage StageOf(Dravio.Domain.GrowthStage g)=>g switch
+        /// <summary>Model stage for the level evolution table (Elder uses the adult model).</summary>
+        public static DragonVisualStage StageOf(Dravio.Domain.Biology.DragonLevelStage g)=>g switch
         {
-            Dravio.Domain.GrowthStage.Baby=>DragonVisualStage.Baby,
-            Dravio.Domain.GrowthStage.Juvenile=>DragonVisualStage.Juvenile,
+            Dravio.Domain.Biology.DragonLevelStage.Baby=>DragonVisualStage.Baby,
+            Dravio.Domain.Biology.DragonLevelStage.Juvenile=>DragonVisualStage.Juvenile,
             _=>DragonVisualStage.Adult,
         };
 

@@ -96,7 +96,15 @@ namespace Dravio
                 if(t!=null && t.gameObject.activeSelf)t.gameObject.SetActive(false);
             }
             if(banner==null)banner=GetComponent<JourneyBanner>();
-            if(banner!=null && banner.Card!=null && banner.Card.anchorMin.x!=.5f)banner.PinTopCentre(Margin);
+            if(banner!=null && banner.Card!=null)
+            {
+                banner.ApplyParchmentSkin(rounded,Parchment,C(DravioUiTokens.BorderWoodDark),Ink,Ink2,C(DravioUiTokens.BorderWoodLight));
+                // Top centre between the two top corners when they leave room, else just under the resource bar
+                // (never over "Thức ăn" / "Vàng").
+                float room=ui.SafeRoot.rect.width-(topLeft.sizeDelta.x+topRight.sizeDelta.x+Margin*4f);
+                float top=room>=banner.Card.rect.width?Margin:Margin+topRight.sizeDelta.y+12f;
+                if(banner.Card.anchorMin.x!=.5f || Mathf.Abs(banner.Card.anchoredPosition.y+top)>.5f)banner.PinTopCentre(top);
+            }
             // Single modal: the drawer page sits on a soft backdrop just under it.
             bool drawer=!ui.Collapsed;
             backdrop.gameObject.SetActive(drawer);

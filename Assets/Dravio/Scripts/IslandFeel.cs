@@ -98,9 +98,9 @@ namespace Dravio
                 Adult=stage==GrowthStage.Adult,
                 Growth=sp.GrowthTimeSec<=0?1f:(float)Math.Min(1.0,Math.Max(0.0,d.XpSec/sp.GrowthTimeSec)),
             };
-            // Same label as the passport and the quick care bar (CornerHudPolicy.GrowthLabel), with the growth % while growing.
-            b.StageVi=CornerHudPolicy.GrowthLabel(s,d,true,withPercent:true);
-            b.StageEn=CornerHudPolicy.GrowthLabel(s,d,false,withPercent:true);
+            // Same label as the passport and the quick care bar (CornerHudPolicy.GrowthLabel): the level evolution table.
+            b.StageVi=CornerHudPolicy.GrowthLabel(s,d,true);
+            b.StageEn=CornerHudPolicy.GrowthLabel(s,d,false);
             var health=HealthQueries.Dragon(s,uid);
             if(health!=null && health.ExposedToWarning)b.Attention=BubbleAttention.Shelter;
             else if(health!=null && health.OpenCaseId!=null)b.Attention=BubbleAttention.Care;

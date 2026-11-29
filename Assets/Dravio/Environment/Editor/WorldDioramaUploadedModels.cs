@@ -77,6 +77,9 @@ namespace Dravio.EnvironmentArt.EditorTools
                 SwapInstances("LM_SanctuaryCottage",finish,"Diorama_CottagePainted.fbx",meadow);
                 SwapInstances("LM_GreenhouseTower",modules,"Diorama_Greenhouse.fbx",meadow);
                 SwapInstances("LM_SunArchway",modules,"SM_ENV_Gate_Ancient.prefab",meadow);
+                // The gate model has its own carved sun: drop the old emissive emblem of the section 11 patch (white block under bloom).
+                foreach(var t in meadow.GetComponentsInChildren<Transform>(true).Where(t=>t!=null && t.name==SanctuarySceneCleanup.RetiredSunEmblem).ToArray())
+                    Undo.DestroyObjectImmediate(t.gameObject);
                 SwapInstances("SM_Tree_CherryBlossom",finish,"Diorama_Canopy.fbx",meadow);
                 SwapInstances("SM_Tree_Meadow_A",modules,"Diorama_Canopy.fbx",meadow);
                 Swap("SM_Prop_MarketStall",meadow.Find(SpecPatchMarker+"/SM_Prop_MarketStall"),meadow);
