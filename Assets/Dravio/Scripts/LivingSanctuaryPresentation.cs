@@ -1120,8 +1120,8 @@ namespace Dravio
                 {
                     foreach(var other in residents.Values)
                     {
-                        if(other.Spatial || !manager.IsLive(other.uid) || !TryMealPoint(ray,other.habitat,out var point))continue;
-                        DropMeal(point,State.FindDragon(other.uid));
+                        if(other.Spatial || !manager.IsLive(other.uid) || !TryMealPoint(ray,other.habitat,out var mealPoint))continue;
+                        DropMeal(mealPoint,State.FindDragon(other.uid));
                         return;
                     }
                 }
