@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(./ArtSource/**)",
+      "Read(./ArtStaging/**)",
+      "Read(**/*.fbx)",
+      "Read(**/*.glb)",
+      "Read(**/*.blend)",
+      "Read(**/*.wav)",
+      "Read(**/*.unity)",
+      "Read(**/Golden/**)"
+    ]
+  }
+}

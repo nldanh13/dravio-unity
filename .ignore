@@ -1,0 +1,51 @@
+# Search scope for ripgrep-based tools (Claude Code Grep/Glob, `rg`). Git is NOT affected by this file.
+# Keeps searches on source code and docs; skips art, generated Unity YAML and huge one-line test vectors.
+# Need something listed here? Read the file by its path, or use `rg --no-ignore`.
+
+# Art sources and staging (447 MB of images, GLB, manifests)
+/ArtSource/
+/ArtStaging/
+/art-exports/
+
+# Binary assets
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.tga
+*.psd
+*.exr
+*.fbx
+*.glb
+*.gltf
+*.blend
+*.wav
+*.ogg
+*.mp3
+*.ttf
+*.otf
+
+# Unity-serialized YAML: scenes are 0.5-1.4 MB each, GUID noise everywhere
+*.unity
+*.prefab
+*.asset
+*.mat
+*.anim
+*.controller
+*.mixer
+*.meta
+*.inputactions
+
+# Golden vectors from the TypeScript engine: single lines of up to 1.1 MB
+**/Golden/
+**/Tools~/*.json
+
+# Large generated data and reports
+**/import-manifest.json
+/scripts/art/character/reports*/
+/Docs/u2.15/data/
+/Assets/Dravio/Environment/WorldDiorama/Phase1bTerrain.json
+
+# Build outputs of the .NET test projects
+**/bin/
+**/obj/
