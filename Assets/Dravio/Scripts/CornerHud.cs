@@ -40,6 +40,7 @@ namespace Dravio
         readonly List<(GameObject go,Text label,string vi,string en,System.Func<SanctuaryStage,bool> shown)> buttons=new List<(GameObject,Text,string,string,System.Func<SanctuaryStage,bool>)>();
         readonly List<(Text label,Image fill)> bars=new List<(Text,Image)>();
         GameObject passport;
+        CozyModeKit cozy;
         Button feedButton,petButton;
         string dismissed;
         float hintUntil;
@@ -119,6 +120,8 @@ namespace Dravio
             backdrop.gameObject.AddComponent<Button>().onClick.AddListener(()=>ui.SetCollapsed(true));
             backdrop.gameObject.SetActive(false);
 
+            cozy=gameObject.AddComponent<CozyModeKit>();
+            cozy.Init(host,ui,hud,living);
             BuildTopLeft();
             BuildTopRight();
             BuildRealmBar();
@@ -156,7 +159,7 @@ namespace Dravio
         void BuildTopRight()
         {
             topRight=Panel("Resources",root,Parchment);
-            Pin(topRight,new Vector2(1,1),new Vector2(-Margin,-Margin),new Vector2(420,56));
+            Pin(topRight,new Vector2(1,1),new Vector2(-Margin,-Margin),new Vector2(560,56));
             var row=topRight.gameObject.AddComponent<HorizontalLayoutGroup>();
             row.padding=new RectOffset(10,8,6,6);row.spacing=8;row.childControlWidth=row.childControlHeight=true;
             row.childForceExpandWidth=false;row.childForceExpandHeight=true;
@@ -164,6 +167,11 @@ namespace Dravio
             Resource("Gold","Vàng","Gold",CornerHudPolicy.Gold,"Rồng trong habitat sinh vàng theo thời gian","Dragons in habitats earn gold over time");
             Resource("Dragons","Rồng","Dragons",s=>{var (u,c)=CornerHudPolicy.Dragons(s);return u+"/"+c;},
                 "Rồng trong habitat / chỗ trống · nâng bậc habitat để thêm chỗ","Dragons in habitats / room · upgrade habitats for more");
+            // Cozy extras: photo mode (C) and zen mode (Z) sit next to the settings gear.
+            var photo=RoundButton(topRight,"Photo","Ảnh","Photo",C(DravioUiTokens.ActionTealPrimary),()=>cozy.Photo.Toggle(),out _);
+            var ple=photo.gameObject.AddComponent<LayoutElement>();ple.minWidth=ple.preferredWidth=66;ple.flexibleWidth=0;
+            var zen=RoundButton(topRight,"Zen","Zen","Zen",C(DravioUiTokens.ActionTealPrimary),()=>cozy.Zen.Toggle(),out _);
+            var zle=zen.gameObject.AddComponent<LayoutElement>();zle.minWidth=zle.preferredWidth=66;zle.flexibleWidth=0;
             var gear=RoundButton(topRight,"Settings","Cài đặt","Settings",C(DravioUiTokens.BorderWoodDark),
                 ()=>settings.gameObject.SetActive(!settings.gameObject.activeSelf),out _);
             var le=gear.gameObject.AddComponent<LayoutElement>();le.minWidth=le.preferredWidth=74;le.flexibleWidth=0;
@@ -215,6 +223,7 @@ namespace Dravio
             Action("Build","Xây","Build",()=>hud.ToggleBuild(),s=>hud.CanBuild);
             Action("Greenhouse","Nhà kính","Greenhouse",()=>OpenGreenhouse(0),CornerHudPolicy.ShowGreenhouse);
             Action("Chronicle","Biên niên","Chronicle",()=>Open(HudPage.Guide),s=>true);
+            Action("Decorate","Trang trí","Decorate",()=>cozy.Decorate.Toggle(),s=>s>=SanctuaryStage.Act0B_FirstHome);
             Action("Expedition","Thám hiểm","Expedition",()=>Open(HudPage.Manage),CornerHudPolicy.ShowExpedition);
         }
 
@@ -306,7 +315,7 @@ namespace Dravio
             topLeft.gameObject.SetActive(!build);
             passport.SetActive(!build && CornerHudPolicy.ShowPassport(stage));
             realmBar.gameObject.SetActive(!build && !modal && CornerHudPolicy.ShowRealmBar(stage));
-            actions.gameObject.SetActive(!modal && !build); // build mode: the tray carries its own Done button
+            actions.gameObject.SetActive(!modal && !build && !cozy.Busy); // build mode / decoration tray carry their own Done button
             if(s==null){levelText.text="–";nameText.text=vi?"Đang mở khu bảo tồn…":"Opening the sanctuary…";careBar.gameObject.SetActive(false);return;}
 
             int lv=CornerHudPolicy.Level(s);

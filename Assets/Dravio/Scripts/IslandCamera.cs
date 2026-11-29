@@ -162,6 +162,17 @@ namespace Dravio
             fit.SetView(zoom,offset);
         }
 
+        /// <summary>
+        /// Cozy extras (photo / zen): while set, the final pose is this function of the rig pose and the frame time, and
+        /// player input does not move the rig. The rig itself (limits, anchor, pan, zoom) is never written, so clearing
+        /// the override gives back exactly the gameplay camera.
+        /// </summary>
+        public System.Func<DioramaCameraPose,float,DioramaCameraPose> PoseOverride;
+        /// <summary>Rig state for <see cref="CozyViewSnapshot"/> (default when not in diorama mode).</summary>
+        public DioramaStageLimits RigLimits=>rig!=null?rig.Limits:DioramaStageLimits.Full;
+        public DioramaCameraPose RigPose=>rig!=null?rig.Current:DioramaCameraMath.PoseOf(DioramaAnchor.Overview);
+        public bool InDiorama=>rigCamera!=null;
+
         public bool Active=>(fit!=null && fit.enabled && view!=null && view.orthographic) || rigCamera!=null;
 
         void UpdateDiorama(Camera cam)
@@ -173,8 +184,10 @@ namespace Dravio
                 cam.nearClipPlane=DioramaCameraMath.NearClip;cam.farClipPlane=DioramaCameraMath.FarClip;
             }
             ApplyStage();
+            float dt=Time.unscaledDeltaTime;
+            if(PoseOverride!=null){pressed=dragging=false;pinchDistance=0f;Apply(cam,PoseOverride(rig.Step(dt),dt));return;}
             ReadDioramaInput();
-            Apply(cam,rig.Step(Time.unscaledDeltaTime));
+            Apply(cam,rig.Step(dt));
         }
 
         SanctuaryStage? rigStage;
@@ -265,7 +278,7 @@ namespace Dravio
         // anchors that does not depend on keyboard focus; clicks inside the bar never start a pan.
         void OnGUI()
         {
-            if(!showAnchorButtons || rigCamera==null || rig==null)return;
+            if(CozyOverlay.Hidden || !showAnchorButtons || rigCamera==null || rig==null)return;
             float scale=Mathf.Max(1f,Screen.height/720f);
             float w=150f*scale,h=34f*scale,pad=8f*scale;
             buttonArea=new Rect(pad,pad,w,(h+4f*scale)*5f+24f*scale);

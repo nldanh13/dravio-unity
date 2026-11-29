@@ -131,5 +131,38 @@ namespace Dravio.Persistence.Tests
             Assert.That(back.PlayerProgress.ResearchDone, Is.EqualTo(new[] { "R_ANCIENT_STREAM" }));
             Assert.That(JsonWriter.Stringify(GameStateJson.ToJson(Played())), Does.Not.Contain("researchDone"));
         }
+
+        [Test]
+        public void CozyExtras_RadiantPropsAndFocus_RoundTripInsidePlayerProgress()
+        {
+            GameState s = Played();
+            string uid = s.Dragons[0].Uid;
+            PlayerProgress p = s.PlayerProgress;
+            p.Radiant.Add(uid);
+            p.IslandProps.Add(new IslandPropPlacement("DEC_StoneLantern", 1500, 250, -2000, 45));
+            p.IslandProps.Add(new IslandPropPlacement("DEC_AbyssLamp", -500, 0, 3000, 315));
+            p.Focus.StartedAtMs = PFix.T0 - 60000;
+            p.Focus.Day = "2026-11-01";
+            p.Focus.RewardedToday = 2;
+            p.Focus.Completed = 7;
+            ParseResult r = SaveFile.Parse(SaveSchema.Serialize(s, PFix.T0));
+            Assert.That(r.Ok, Is.True, r.ToString());
+            GameState back = r.Save.State;
+            Assert.That(back.SchemaVersion, Is.EqualTo(10), "không nâng Schema");
+            PlayerProgress q = back.PlayerProgress;
+            Assert.That(q.IsRadiant(uid), Is.True);
+            Assert.That(q.IslandProps, Is.EqualTo(p.IslandProps));
+            Assert.That((q.Focus.StartedAtMs, q.Focus.Day, q.Focus.RewardedToday, q.Focus.Completed), Is.EqualTo((PFix.T0 - 60000, "2026-11-01", 2, 7L)));
+            Assert.That(DragonStatRules.Compute(back, back.Dragons[0]).HarvestPerCycle, Is.EqualTo(DragonStatRules.Compute(s, s.Dragons[0]).HarvestPerCycle));
+
+            // Save không có ba khối vẫn đọc ra mặc định; uid / prop lạ bị bỏ qua.
+            string json = JsonWriter.Stringify(GameStateJson.ToJson(s)).Replace("\"DEC_AbyssLamp\"", "\"DEC_Removed\"").Replace("\"radiant\":[\"" + uid, "\"radiant\":[\"drg-gone\",\"" + uid);
+            var errors = new List<string>();
+            GameState again = GameStateJson.FromJson((JsonObject)JsonParser.Parse(json), errors);
+            Assert.That(errors, Is.Empty);
+            Assert.That(again.PlayerProgress.IslandProps.Count, Is.EqualTo(1));
+            Assert.That(again.PlayerProgress.Radiant, Is.EqualTo(new[] { uid }));
+            Assert.That(JsonWriter.Stringify(GameStateJson.ToJson(Played()).Get("playerProgress")), Does.Not.Contain("islandProps").And.Not.Contain("radiant").And.Not.Contain("focus"));
+        }
     }
 }

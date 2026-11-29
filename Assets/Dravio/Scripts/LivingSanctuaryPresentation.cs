@@ -563,7 +563,7 @@ namespace Dravio
 
         void OnGUI()
         {
-            if(Event.current.type!=EventType.Repaint || !Ready || cameraView==null)return;
+            if(CozyOverlay.Hidden || Event.current.type!=EventType.Repaint || !Ready || cameraView==null)return;
             bool selectedGetsFood=selected!=null && residents.TryGetValue(selected,out var selectedResident) && IsFoodTarget(selectedResident);
             var cameraRect=cameraView.pixelRect;
             var safe=Screen.safeArea;
@@ -1418,6 +1418,17 @@ namespace Dravio
             Select(uid);return true;
         }
         public string SelectedUid=>selected;
+
+        /// <summary>Cozy extras: the visual root of a resident dragon (zen follow camera, radiant sparkles).</summary>
+        public bool TryGetDragonTransform(string uid,out Transform root)
+        {
+            root=null;
+            if(string.IsNullOrEmpty(uid) || manager==null || !manager.TryGet(uid,out var instance) || instance==null)return false;
+            root=instance.transform;return true;
+        }
+
+        /// <summary>Uids of the dragons drawn right now.</summary>
+        public IEnumerable<string> ResidentUids=>residents.Keys;
         /// <summary>U6.4 habitat plots: location data of the world in view (null before Configure).</summary>
         public SanctuaryLocationData Locations=>locations;
         public bool ViewActive=>active && !viewSuspended;

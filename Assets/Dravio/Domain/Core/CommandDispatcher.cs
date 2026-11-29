@@ -182,6 +182,11 @@ namespace Dravio.Domain.Core
                 case UpgradeHabitatTierCommand c: return ToError(PlayerProgression.UpgradeHabitatTier(s, c.HabitatId, events));
                 // ---- U8.2: sạp chợ đổi vàng lấy thức ăn. Quyết toán trước để vàng vừa sinh được tính ----
                 case CompleteResearchCommand c: return SettleThen(s, nowMs, events, () => ResearchCatalog.Check(s, c.ResearchId), () => PlayerProgression.CompleteResearch(s, c.ResearchId, events));
+                case PlaceIslandPropCommand c: return ToError(IslandPropRules.Place(s, new IslandPropPlacement(c.PropId, c.XMm, c.YMm, c.ZMm, c.RotY), events));
+                case RemoveIslandPropCommand c: return ToError(IslandPropRules.Remove(s, c.Index, events));
+                case StartFocusSessionCommand _: return ToError(FocusRules.Start(s, nowMs, events));
+                case CancelFocusSessionCommand _: return ToError(FocusRules.Cancel(s, events));
+                case ClaimFocusSessionCommand _: return ToError(FocusRules.Claim(s, nowMs, events));
                 case BuyFoodCommand c: return SettleThen(s, nowMs, events, () => FoodRules.CheckBuy(s, c.Packs), () => FoodRules.ApplyBuy(s, c.Packs, events));
                 default:
                     // Không có kiểu lệnh tự khai báo hoàn thành/khám phá (recordDiscovery, completeTutorial, grantHabitatUnlock…).

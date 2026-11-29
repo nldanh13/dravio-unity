@@ -24,7 +24,8 @@ This file is a map so you do not have to explore. **Read only what the task need
 
 Key runtime pieces: `IslandHud` (bubbles, chips, build mode), `CornerHud` (+`.Modals`) the 4-corner HUD of `Docs/DRAVIO_UI_UX_DESIGN_SPEC.md`,
 `LivingSanctuaryPresentation` (dragons, feeding; 100 KB, open only the part you need), `IslandCamera` (2D ortho / 3D diorama anchors),
-`SanctuaryStageEvaluator` + `SanctuaryStageDirector` (Act0–Act6 cloud veils), `FantasyPreviewUI` (drawer pages = `HudPage`).
+`SanctuaryStageEvaluator` + `SanctuaryStageDirector` (Act0–Act6 cloud veils), `FantasyPreviewUI` (drawer pages = `HudPage`),
+`CozyModeKit` (photo C / zen Z / decorations / radiant visuals, `Docs/DRAVIO_COZY_EXTRAS_SPEC.md`).
 
 Editor menus: **Dravio > Open Game** (game inside the 3D diorama, builds `Scenes/OriginDioramaGameplay.unity` once),
 **Dravio > Open 3D World** (scenery only), everything else under **Dravio > Công cụ**.

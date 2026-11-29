@@ -674,6 +674,18 @@ namespace Dravio.Persistence.Schema
             if (p.Food != Dravio.Domain.Progression.FoodRules.StarterFood) po.Set("food", N(p.Food));
             if (p.BondRules == Dravio.Domain.Progression.BondRuleSet.TypeScript) po.Set("bondRules", S("ts"));
             if (p.ResearchDone.Count > 0) po.Set("researchDone", Arr(p.ResearchDone));
+            // Cozy extras: optional, written only when used.
+            if (p.Radiant.Count > 0) po.Set("radiant", Arr(p.Radiant));
+            if (p.IslandProps.Count > 0)
+            {
+                var props = new JsonArray();
+                foreach (var ip in p.IslandProps)
+                    props.Add(new JsonObject().Set("propId", S(ip.PropId)).Set("x", N(ip.XMm)).Set("y", N(ip.YMm)).Set("z", N(ip.ZMm)).Set("rotY", N(ip.RotY)));
+                po.Set("islandProps", props);
+            }
+            if (p.Focus != null && !p.Focus.IsEmpty)
+                po.Set("focus", new JsonObject().Set("startedAtMs", p.Focus.StartedAtMs.HasValue ? N(p.Focus.StartedAtMs.Value) : JsonValue.Null)
+                    .Set("day", p.Focus.Day == null ? JsonValue.Null : S(p.Focus.Day)).Set("rewardedToday", N(p.Focus.RewardedToday)).Set("completed", N(p.Focus.Completed)));
             o.Set("playerProgress", po);
         }
 
@@ -681,6 +693,60 @@ namespace Dravio.Persistence.Schema
         /// Thiếu khối = save cũ, bắt đầu từ Lv 1. Khối hỏng làm save bị từ chối (khối này điều khiển XP và thưởng).
         /// ID lạ (thành tựu/nhiệm vụ đã bỏ khỏi catalog, rồng không còn) được bỏ qua để save cũ vẫn mở được khi catalog đổi.
         /// </summary>
+        /// <summary>Cozy extras: radiant uids (dragons no longer in the save are dropped), island props (unknown props dropped), focus session.</summary>
+        private static bool CozyExtrasFromJson(JsonObject po, GameState s, Dravio.Domain.Progression.PlayerProgress p, List<string> errors)
+        {
+            JsonValue rv = po.Get("radiant");
+            if (rv != null)
+            {
+                if (!(rv is JsonArray ra)) { errors.Add("playerProgress.radiant: invalid"); return false; }
+                foreach (JsonValue v in ra)
+                {
+                    if (!(v is JsonString us)) { errors.Add("playerProgress.radiant: invalid"); return false; }
+                    if (s.FindDragon(us.Value) != null && !p.Radiant.Contains(us.Value)) p.Radiant.Add(us.Value);
+                }
+                p.Radiant.Sort(StringComparer.Ordinal);
+            }
+            JsonValue iv = po.Get("islandProps");
+            if (iv != null)
+            {
+                const string BadProps = "playerProgress.islandProps: invalid";
+                if (!(iv is JsonArray ia)) { errors.Add(BadProps); return false; }
+                foreach (JsonValue v in ia)
+                {
+                    if (!(v is JsonObject e) || !(e.Get("propId") is JsonString id)) { errors.Add(BadProps); return false; }
+                    int[] xyzr = new int[4];
+                    string[] keys = { "x", "y", "z", "rotY" };
+                    for (int k = 0; k < 4; k++)
+                    {
+                        if (!Reader.AsSafeLong(e.Get(keys[k]), out long n) || n < int.MinValue || n > int.MaxValue) { errors.Add(BadProps); return false; }
+                        xyzr[k] = (int)n;
+                    }
+                    if (Dravio.Domain.Progression.IslandPropCatalog.TryGet(id.Value, out _))
+                        p.IslandProps.Add(new Dravio.Domain.Progression.IslandPropPlacement(id.Value, xyzr[0], xyzr[1], xyzr[2], xyzr[3]));
+                }
+            }
+            JsonValue fv = po.Get("focus");
+            if (fv != null)
+            {
+                const string BadFocus = "playerProgress.focus: invalid";
+                if (!(fv is JsonObject f)) { errors.Add(BadFocus); return false; }
+                JsonValue st = f.Get("startedAtMs");
+                if (st != null && !(st is JsonNull))
+                {
+                    if (!Reader.AsSafeLong(st, out long ms) || ms < 0) { errors.Add(BadFocus); return false; }
+                    p.Focus.StartedAtMs = ms;
+                }
+                JsonValue day = f.Get("day");
+                if (day is JsonString ds && Dravio.Domain.Core.JsCompat.IsUtcDayPattern(ds.Value)) p.Focus.Day = ds.Value;
+                else if (day != null && !(day is JsonNull)) { errors.Add(BadFocus); return false; }
+                JsonValue rt = f.Get("rewardedToday"), cp = f.Get("completed");
+                if (rt != null) { if (!Reader.AsSafeLong(rt, out long n) || n < 0 || n > 1000) { errors.Add(BadFocus); return false; } p.Focus.RewardedToday = (int)n; }
+                if (cp != null) { if (!Reader.AsSafeLong(cp, out long n) || n < 0) { errors.Add(BadFocus); return false; } p.Focus.Completed = n; }
+            }
+            return true;
+        }
+
         private static void PlayerProgressFromJson(JsonObject o, GameState s, List<string> errors)
         {
             var p = new Dravio.Domain.Progression.PlayerProgress();
@@ -701,6 +767,7 @@ namespace Dravio.Persistence.Schema
             // U8.3: unknown research ids are dropped (catalog may change); kept in catalog order.
             var doneRaw = po.Get("researchDone") == null ? new List<string>() : rr.StrList(po, "researchDone", "playerProgress.researchDone: invalid") ?? new List<string>();
             foreach (var r in Dravio.Domain.Progression.ResearchCatalog.All) if (doneRaw.Contains(r.Id)) p.ResearchDone.Add(r.Id);
+            if (!CozyExtrasFromJson(po, s, p, errors)) return;
             JsonValue br = po.Get("bondRules");
             if (br is JsonString bs && bs.Value == "ts") p.BondRules = Dravio.Domain.Progression.BondRuleSet.TypeScript;
             else if (br != null) { errors.Add("playerProgress.bondRules: invalid"); return; }

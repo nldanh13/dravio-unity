@@ -19,6 +19,7 @@
     <Compile Include="../../../Scripts/LivingWorld/*.cs" />
     <Compile Include="../../../Scripts/DioramaCameraMath.cs" />
     <Compile Include="../../../Scripts/SanctuaryStageEvaluator.cs" />
+    <Compile Include="../../../Scripts/CozyOverlay.cs" />
     <Compile Include="Stubs.cs" />
   </ItemGroup>
 </Project>

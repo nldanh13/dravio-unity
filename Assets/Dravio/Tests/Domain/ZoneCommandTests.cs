@@ -126,13 +126,14 @@ namespace Dravio.Domain.Tests
             // + 2 lệnh của U2.10 (xây dự án Sanctuary, quan sát rồng — quan sát vẫn do BehaviorEngine quyết định, UI không tự khai báo phát hiện)
             // + 1 lệnh của U7.1 (nhận kết quả thi đấu: domain phát lại trận, UI không tự khai báo thắng)
             // + 4 lệnh của U8.1 (nhận sao thành tựu, nhiệm vụ chương, nhiệm vụ ngày, nâng bậc habitat — domain tự kiểm điều kiện) + đổi vàng lấy thức ăn (U8.2)
+            // + 5 lệnh cozy extras (đặt/gỡ đồ trang trí, bắt đầu/hủy/nhận phiên tập trung — domain tự kiểm 25 phút)
             // (không có lệnh tự tạo thiên tai hay tự khai báo hồi phục — GDD tr. 9).
             var commandTypes = typeof(GameCommand).Assembly.GetTypes().Where(t => t.IsSubclassOf(typeof(GameCommand)) && !t.IsAbstract).Select(t => t.Name).OrderBy(x => x, StringComparer.Ordinal).ToArray();
-            Assert.That(commandTypes, Is.EqualTo(new[] { "AdvanceTimeCommand", "AssessCaseCommand", "BuildSanctuaryProjectCommand", "BulkSellCommand", "BuyDecorationCommand", "BuyFoodCommand", "BuyPackCommand", "BuyTutorialPackCommand", "BuyUpgradeCommand", "ClaimBattleCommand",
-                "ClaimBreedCommand", "ClaimDailyTaskCommand", "ClaimExpeditionCommand", "ClaimPackCommand", "ClaimStarAchievementCommand", "ClaimStoryMilestoneCommand", "CompleteQuestCommand", "CompleteResearchCommand", "ConsumeFoodCommand", "DischargeDragonCommand", "FeedCommand", "LockDragonCommand", "MoveDragonCommand",
-                "MoveToShelterCommand", "ObserveDragonCommand", "PetCommand", "RenameDragonCommand", "ReviewCaseCommand",
-                "SellDragonCommand", "SetCarePlanCommand", "SetProductionSlotCommand", "SetTutorialStatusCommand", "StartBreedCommand", "StartCareCommand", "StartExpeditionCommand", "SurveyHabitatCommand", "TapEggCommand",
-                "ToggleDecorationCommand", "UnlockHabitatCommand", "UnlockZoneCommand", "UpgradeHabitatTierCommand", "ViewBiologyProfileCommand" }));
+            Assert.That(commandTypes, Is.EqualTo(new[] { "AdvanceTimeCommand", "AssessCaseCommand", "BuildSanctuaryProjectCommand", "BulkSellCommand", "BuyDecorationCommand", "BuyFoodCommand", "BuyPackCommand", "BuyTutorialPackCommand", "BuyUpgradeCommand", "CancelFocusSessionCommand",
+                "ClaimBattleCommand", "ClaimBreedCommand", "ClaimDailyTaskCommand", "ClaimExpeditionCommand", "ClaimFocusSessionCommand", "ClaimPackCommand", "ClaimStarAchievementCommand", "ClaimStoryMilestoneCommand", "CompleteQuestCommand", "CompleteResearchCommand",
+                "ConsumeFoodCommand", "DischargeDragonCommand", "FeedCommand", "LockDragonCommand", "MoveDragonCommand", "MoveToShelterCommand", "ObserveDragonCommand", "PetCommand", "PlaceIslandPropCommand", "RemoveIslandPropCommand",
+                "RenameDragonCommand", "ReviewCaseCommand", "SellDragonCommand", "SetCarePlanCommand", "SetProductionSlotCommand", "SetTutorialStatusCommand", "StartBreedCommand", "StartCareCommand", "StartExpeditionCommand", "StartFocusSessionCommand",
+                "SurveyHabitatCommand", "TapEggCommand", "ToggleDecorationCommand", "UnlockHabitatCommand", "UnlockZoneCommand", "UpgradeHabitatTierCommand", "ViewBiologyProfileCommand" }));
         }
 
         [Test]
