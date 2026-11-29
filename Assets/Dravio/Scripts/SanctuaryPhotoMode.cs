@@ -63,23 +63,36 @@ namespace Dravio
 
             // Faded toolbar along the bottom edge.
             bar=kit.Panel("Photo toolbar",kit.Root,CozyModeKit.C(DravioUiTokens.SurfaceParchment,.82f));
-            CozyModeKit.Pin(bar,new Vector2(.5f,0),new Vector2(0,104),new Vector2(1500,76));
+            CozyModeKit.Pin(bar,new Vector2(.5f,0),new Vector2(0,128),new Vector2(1500,76));
             barGroup=bar.gameObject.AddComponent<CanvasGroup>();
             var row=kit.Row("Row",bar);CozyModeKit.Stretch(row);
             var teal=CozyModeKit.C(DravioUiTokens.ActionTealPrimary);var wood=CozyModeKit.C(DravioUiTokens.BorderWoodDark);
             kit.Pill(row,"Mood",wood,parchment,NextMood,out moodText,230);
             kit.Pill(row,"Frame",wood,parchment,()=>{frameOn=!frameOn;Refresh();},out frameText,170);
-            var fl=kit.Label(CozyModeKit.Node("FOV label",row),15,ink,TextAnchor.MiddleRight,FontStyle.Bold);
-            fl.transform.parent.gameObject.AddComponent<LayoutElement>().preferredWidth=90;fovText=fl;
-            kit.MakeSlider(row,"FOV",PhotoModePolicy.MinFov,PhotoModePolicy.MaxFov,28f,v=>{view.Fov=v;view=PhotoModePolicy.Clamp(view);Refresh();},170);
-            var bl=kit.Label(CozyModeKit.Node("Blur label",row),15,ink,TextAnchor.MiddleRight,FontStyle.Bold);
-            bl.transform.parent.gameObject.AddComponent<LayoutElement>().preferredWidth=110;blurText=bl;
-            kit.MakeSlider(row,"Blur",0f,PhotoModePolicy.MaxBlur,0f,v=>{view.Blur=v;view=PhotoModePolicy.Clamp(view);Refresh();},170);
+            var fov=SliderColumn(row,"FOV controls",ink,out fovText);
+            kit.MakeSlider(fov,"FOV",PhotoModePolicy.MinFov,PhotoModePolicy.MaxFov,28f,v=>{view.Fov=v;view=PhotoModePolicy.Clamp(view);Refresh();},220);
+            var blur=SliderColumn(row,"Blur controls",ink,out blurText);
+            kit.MakeSlider(blur,"Blur",0f,PhotoModePolicy.MaxBlur,0f,v=>{view.Blur=v;view=PhotoModePolicy.Clamp(view);Refresh();},220);
             kit.Pill(row,"Shoot",teal,parchment,()=>{if(!capturing)StartCoroutine(Capture());},out var shoot,170);
             shoot.text=(kit.Vietnamese?"Chụp":"Shoot");
             kit.Pill(row,"Exit photo",CozyModeKit.C(DravioUiTokens.BorderWoodLight),ink,Exit,out var exit,130);
             exit.text=kit.Vietnamese?"Thoát":"Exit";
             bar.gameObject.SetActive(false);
+        }
+
+        RectTransform SliderColumn(Transform parent,string name,Color ink,out Text label)
+        {
+            var col=CozyModeKit.Node(name,parent);
+            var size=col.gameObject.AddComponent<LayoutElement>();
+            size.minWidth=size.preferredWidth=220;size.minHeight=size.preferredHeight=56;
+            var stack=col.gameObject.AddComponent<VerticalLayoutGroup>();
+            stack.childControlWidth=stack.childControlHeight=true;
+            stack.childForceExpandWidth=true;stack.childForceExpandHeight=false;stack.spacing=2;
+            var caption=CozyModeKit.Node("Slider caption",col);
+            var captionSize=caption.gameObject.AddComponent<LayoutElement>();
+            captionSize.minHeight=captionSize.preferredHeight=22;
+            label=kit.Label(caption,15,ink,TextAnchor.MiddleCenter,FontStyle.Bold);
+            return col;
         }
 
         static void Strip(RectTransform parent,Vector2 min,Vector2 max,Vector2 offMin,Vector2 offMax,Color c)
@@ -189,7 +202,7 @@ namespace Dravio
             bool vi=kit.Vietnamese;
             moodText.text=PhotoModePolicy.MoodName(mood,vi);
             frameText.text=(vi?"Khung: ":"Frame: ")+(frameOn?(vi?"Bật":"On"):(vi?"Tắt":"Off"));
-            fovText.text="FOV "+Mathf.RoundToInt(view.Fov)+"°";
+            fovText.text=(vi?"Góc nhìn ":"FOV ")+Mathf.RoundToInt(view.Fov)+"°";
             blurText.text=(vi?"Mờ nền ":"Blur ")+Mathf.RoundToInt(view.Blur*100)+"%";
             frame.gameObject.SetActive(On && frameOn);
         }

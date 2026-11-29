@@ -742,7 +742,12 @@ namespace Dravio
                     "TUT_06"=>vi?"Khảo sát và mở bờ hồ":"Survey and unlock pondbank",
                     "TUT_07"=>vi?"Nuôi rồng trưởng thành":"Raise an adult",
                     "TUT_08"=>vi?"Mở đủ sinh cảnh Origin":"Unlock all Origin habitats",
-                    _=>state.Tutorial.Status.ToString()};
+                    _=>vi ? (state.Tutorial.Status switch
+                    {
+                        TutorialStatus.Completed=>"Hoàn thành",
+                        TutorialStatus.Skipped=>"Đã bỏ qua",
+                        _=>"Đang thực hiện"
+                    }) : state.Tutorial.Status.ToString()};
                 tutorialStatus.text=(vi?"Hướng dẫn ":"Tutorial ")+state.Tutorial.Completed.Count+"/8 · "+instruction+
                     (state.PendingPack!=null?(vi?" · Có trứng chờ nhận":" · Egg pending"):"");
             }
