@@ -676,6 +676,7 @@ namespace Dravio.Persistence.Schema
             if (p.ResearchDone.Count > 0) po.Set("researchDone", Arr(p.ResearchDone));
             // Cozy extras: optional, written only when used.
             if (p.Radiant.Count > 0) po.Set("radiant", Arr(p.Radiant));
+            if (p.ClearedVeils.Count > 0) po.Set("clearedVeils", Arr(p.ClearedVeils));
             if (p.IslandProps.Count > 0)
             {
                 var props = new JsonArray();
@@ -706,6 +707,17 @@ namespace Dravio.Persistence.Schema
                     if (s.FindDragon(us.Value) != null && !p.Radiant.Contains(us.Value)) p.Radiant.Add(us.Value);
                 }
                 p.Radiant.Sort(StringComparer.Ordinal);
+            }
+            JsonValue cv = po.Get("clearedVeils");
+            if (cv != null)
+            {
+                if (!(cv is JsonArray ca)) { errors.Add("playerProgress.clearedVeils: invalid"); return false; }
+                foreach (JsonValue v in ca)
+                {
+                    if (!(v is JsonString gs)) { errors.Add("playerProgress.clearedVeils: invalid"); return false; }
+                    if (Dravio.Domain.Progression.VeilGateRules.IsGateId(gs.Value) && !p.ClearedVeils.Contains(gs.Value)) p.ClearedVeils.Add(gs.Value);
+                }
+                p.ClearedVeils.Sort(StringComparer.Ordinal);
             }
             JsonValue iv = po.Get("islandProps");
             if (iv != null)
