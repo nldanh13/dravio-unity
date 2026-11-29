@@ -171,7 +171,7 @@ namespace Dravio
             var zone=s.FindZone(data.zoneId);
             foreach(var h in data.habitats)
             {
-                if(!DioramaPresentationConfig.TryGetHabitatSlot(h.id,out var slot))continue;
+                if(!SectCompoundScene.TryGetHabitatSlot(h.id,out var slot))continue;
                 HabitatCatalog.TryGet(h.id,out var profile);
                 var overview=Ecosystem.Habitat(s,h.id);
                 bool open=overview==null || overview.Unlocked;

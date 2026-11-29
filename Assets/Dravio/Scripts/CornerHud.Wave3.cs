@@ -351,7 +351,7 @@ namespace Dravio
         void PlaceConfirm()
         {
             var cam=Camera.main;
-            if(trayPick==null || cam==null || !DioramaPresentationConfig.TryGetHabitatSlot(trayPick,out var slot)){confirm.gameObject.SetActive(false);return;}
+            if(trayPick==null || cam==null || !SectCompoundScene.TryGetHabitatSlot(trayPick,out var slot)){confirm.gameObject.SetActive(false);return;}
             var screen=cam.WorldToScreenPoint(new Vector3(slot.Centre.X,slot.Centre.Y+1.2f,slot.Centre.Z));
             if(screen.z<0){confirm.gameObject.SetActive(false);return;}
             var canvas=root.GetComponentInParent<Canvas>();

@@ -50,9 +50,7 @@ namespace Dravio.EditorTools
                     DravioReleaseBuilder.RegisterBuildScenes();
                     try
                     {
-                        bool changed=WorldDioramaSilhouettePreviewBuilder.ApplyUploadedModels(existing);
-                        changed=TerrainBeautyPass.Apply(existing) || changed;
-                        changed=TerrainBeautyPass.ApplyScenicV9(existing,MainCamera(existing)) || changed;
+                        bool changed=UpgradeLayout(existing);
                         if(changed && !EditorSceneManager.SaveScene(existing))
                             Debug.LogError("Could not save updated 3D game scene.");
                     }
@@ -77,15 +75,35 @@ namespace Dravio.EditorTools
         /// </summary>
         internal static bool EnsureBuilt()
         {
-            if(AssetDatabase.LoadAssetAtPath<SceneAsset>(Target)==null)return Build();
+            if(AssetDatabase.LoadAssetAtPath<SceneAsset>(Target)==null)
+                return Build() && SectCompoundScene.IsApplied(SceneManager.GetActiveScene());
             var scene=EditorSceneManager.OpenScene(Target,OpenSceneMode.Single);
             try
             {
-                if(WorldDioramaSilhouettePreviewBuilder.ApplyUploadedModels(scene) && !EditorSceneManager.SaveScene(scene))
+                if(UpgradeLayout(scene) && !EditorSceneManager.SaveScene(scene))
                 {Debug.LogError("Dravio 3D game: could not save the updated scene.");return false;}
+                if(!SectCompoundScene.IsApplied(scene))
+                {Debug.LogError("Dravio 3D game: compound layout migration not complete; see Console before building.");return false;}
             }
             catch(Exception e){Debug.LogException(e);return false;}
             return true;
+        }
+
+        // Open Game and release preparation share the same migration; never replay old
+        // geometry passes against already-moved anchors.
+        static bool UpgradeLayout(Scene scene)
+        {
+            bool changed=false;
+            if(!SectCompoundScene.IsApplied(scene))
+            {
+                changed=WorldDioramaSilhouettePreviewBuilder.ApplyUploadedModels(scene);
+                changed=TerrainBeautyPass.Apply(scene) || changed;
+                changed=TerrainBeautyPass.ApplyScenicV9(scene,MainCamera(scene)) || changed;
+                changed=TerrainBeautyPass.ApplySectCompoundV12(scene) || changed;
+            }
+            if(SectCompoundScene.IsApplied(scene))
+                changed=TerrainBeautyPass.ApplyFinalCloseupV13(scene) || changed;
+            return changed;
         }
 
         [MenuItem("Dravio/Công cụ/Legacy Previews/Open 2D Game (old)", priority = 100)]
@@ -151,7 +169,7 @@ namespace Dravio.EditorTools
                 var director=new GameObject("Sanctuary Stage Director").AddComponent<SanctuaryStageDirector>();
                 director.host=host;
                 SanctuaryVisualStageMenu.CreateVeils();
-                TerrainBeautyPass.ApplyScenicV9(game,camera);
+                UpgradeLayout(game);
 
                 if(!EditorSceneManager.SaveScene(game,Target)){Debug.LogError("Dravio 3D game: save failed.");return false;}
                 Debug.Log("Dravio 3D game: built "+Target+" (2D scene unchanged).");

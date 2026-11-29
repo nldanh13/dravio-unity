@@ -128,6 +128,26 @@ namespace Dravio
         public static float RuinsFitFov(DioramaPoint min,DioramaPoint max,DioramaPoint target,float aspect)
             =>RuinsFitDistance(min,max,target,aspect)>MaxDistance?MaxFov:Fov;
 
+        // Perspective fit of actual scene bounds, rather than the empty corners of one giant world AABB.
+        public static float FitScenePoints(System.Collections.Generic.IEnumerable<DioramaPoint> points,DioramaPoint target,
+            float aspect,float pitch,float fov,float horizontalFraction=.88f,float verticalFraction=.80f)
+        {
+            double p=pitch*Math.PI/180,y=Yaw*Math.PI/180;
+            double fx=Math.Sin(y)*Math.Cos(p),fy=-Math.Sin(p),fz=Math.Cos(y)*Math.Cos(p);
+            double rx=Math.Cos(y),rz=-Math.Sin(y);
+            double ux=Math.Sin(y)*Math.Sin(p),uy=Math.Cos(p),uz=Math.Cos(y)*Math.Sin(p);
+            double slope=Math.Tan(fov*Math.PI/360),d=PitchLowerStart;
+            foreach(var v in points)
+            {
+                double x=v.X-target.X,h=v.Y-target.Y,z=v.Z-target.Z;
+                double forward=x*fx+h*fy+z*fz;
+                d=Math.Max(d,Math.Abs(x*rx+z*rz)/(Math.Max(.1,horizontalFraction)*slope*Math.Max(.1,aspect))-forward);
+                d=Math.Max(d,Math.Abs(x*ux+h*uy+z*uz)/(Math.Max(.1,verticalFraction)*slope)-forward);
+                d=Math.Max(d,NearClip+.25-forward);
+            }
+            return (float)(d+.03);
+        }
+
         public static float ClampDistance(float d)=>d<MinDistance?MinDistance:d>MaxDistance?MaxDistance:d;
 
         /// <summary>35.5° from PitchLowerStart outwards, easing to 29° at MinDistance.</summary>
@@ -250,13 +270,13 @@ namespace Dravio
         }
 
         // Scene-resolved framing uses the same transition, zoom reset and stage limits as a preset.
-        public void FocusAt(DioramaAnchor anchor,DioramaPoint target,float requestedDistance,float seconds=DioramaCameraMath.TransitionSeconds,float? requestedFov=null)
+        public void FocusAt(DioramaAnchor anchor,DioramaPoint target,float requestedDistance,float seconds=DioramaCameraMath.TransitionSeconds,float? requestedFov=null,float? requestedPitch=null)
         {
             Anchor=anchor;
             from=Current;
             var pose=DioramaCameraMath.PoseOf(anchor);
             float d=limits.ClampDistance(requestedDistance,anchor);
-            to=new DioramaCameraPose(limits.Clamp(target),d,DioramaCameraMath.PitchFor(anchor,d),pose.Yaw,Math.Max(DioramaCameraMath.MinFov,Math.Min(DioramaCameraMath.MaxFov,requestedFov??pose.Fov)));
+            to=new DioramaCameraPose(limits.Clamp(target),d,anchor==DioramaAnchor.Overview?(requestedPitch??DioramaCameraMath.OverviewPitch):DioramaCameraMath.PitchFor(anchor,d),pose.Yaw,Math.Max(DioramaCameraMath.MinFov,Math.Min(DioramaCameraMath.MaxFov,requestedFov??pose.Fov)));
             Settle();
             elapsed=0f;duration=seconds>0f?seconds:0f;
             if(duration<=0f)Current=to;
@@ -276,7 +296,7 @@ namespace Dravio
                 DioramaCameraMath.SmoothDamp(target.X,goalTarget.X,ref vx,st,dt),goalTarget.Y,
                 DioramaCameraMath.SmoothDamp(target.Z,goalTarget.Z,ref vz,st,dt));
             distance=DioramaCameraMath.SmoothDamp(distance,goalDistance,ref vd,st,dt);
-            Current=new DioramaCameraPose(target,distance,DioramaCameraMath.PitchFor(Anchor,distance),to.Yaw,
+            Current=new DioramaCameraPose(target,distance,Anchor==DioramaAnchor.Overview?to.Pitch:DioramaCameraMath.PitchFor(Anchor,distance),to.Yaw,
                 DioramaCameraMath.FovFor(to.Fov,to.Distance,distance));
             return Current;
         }
