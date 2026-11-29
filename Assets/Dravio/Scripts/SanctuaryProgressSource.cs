@@ -16,7 +16,7 @@ namespace Dravio
         /// Script inputs with no Domain data yet: named research (R_ANCIENT_STREAM, R_SUN_GATE,
         /// R_ASTRAL_CHART), resolved health events (discharged cases leave the save), saved gate clears.
         /// </summary>
-        public static readonly string[] Untracked={"ResolvedHealthEvents","ClearedGateIds (saved)"};
+        public static readonly string[] Untracked={"ResolvedHealthEvents","ClearedGateIds (saved in playerProgress.clearedVeils)"};
 
         public static SanctuaryProgressSnapshot FromState(GameState s,IEnumerable<string> clearedGates=null)
         {

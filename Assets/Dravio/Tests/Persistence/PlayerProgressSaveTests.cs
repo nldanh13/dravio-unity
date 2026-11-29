@@ -145,12 +145,14 @@ namespace Dravio.Persistence.Tests
             p.Focus.Day = "2026-11-01";
             p.Focus.RewardedToday = 2;
             p.Focus.Completed = 7;
+            p.ClearedVeils.Add("gate_Act2A_CoastalMangrove");
             ParseResult r = SaveFile.Parse(SaveSchema.Serialize(s, PFix.T0));
             Assert.That(r.Ok, Is.True, r.ToString());
             GameState back = r.Save.State;
             Assert.That(back.SchemaVersion, Is.EqualTo(10), "không nâng Schema");
             PlayerProgress q = back.PlayerProgress;
             Assert.That(q.IsRadiant(uid), Is.True);
+            Assert.That(q.ClearedVeils, Is.EqualTo(new[] { "gate_Act2A_CoastalMangrove" }), "cleared cloud veils survive a restart");
             Assert.That(q.IslandProps, Is.EqualTo(p.IslandProps));
             Assert.That((q.Focus.StartedAtMs, q.Focus.Day, q.Focus.RewardedToday, q.Focus.Completed), Is.EqualTo((PFix.T0 - 60000, "2026-11-01", 2, 7L)));
             Assert.That(DragonStatRules.Compute(back, back.Dragons[0]).HarvestPerCycle, Is.EqualTo(DragonStatRules.Compute(s, s.Dragons[0]).HarvestPerCycle));
@@ -162,7 +164,7 @@ namespace Dravio.Persistence.Tests
             Assert.That(errors, Is.Empty);
             Assert.That(again.PlayerProgress.IslandProps.Count, Is.EqualTo(1));
             Assert.That(again.PlayerProgress.Radiant, Is.EqualTo(new[] { uid }));
-            Assert.That(JsonWriter.Stringify(GameStateJson.ToJson(Played()).Get("playerProgress")), Does.Not.Contain("islandProps").And.Not.Contain("radiant").And.Not.Contain("focus"));
+            Assert.That(JsonWriter.Stringify(GameStateJson.ToJson(Played()).Get("playerProgress")), Does.Not.Contain("islandProps").And.Not.Contain("radiant").And.Not.Contain("focus").And.Not.Contain("clearedVeils"));
         }
     }
 }
