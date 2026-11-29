@@ -697,11 +697,8 @@ namespace Dravio.EnvironmentArt.EditorTools
                     var c=View(anchors,a.id,a.target + (a.id=="RuinedPlateau" ? ruinsOffset : Vector3.zero),a.distance,a.fov,layout);
                     c.gameObject.SetActive(false);
                 }
-                var overview=layout.anchors[0];
-                View(cameraRoot,"Overview_SPEC_64m",overview.target,overview.distance,overview.fov,layout).gameObject.SetActive(false);
                 layout.pitch=30f;
                 var fit=View(cameraRoot,"Overview_Diorama",new Vector3(11.16f,3.74f,14.46f),95.55f,45.16f,layout);
-                View(cameraRoot,"Overview_DIAGNOSTIC_177_5m",overview.target,177.5f,30f,layout).gameObject.SetActive(false);
                 fit.gameObject.tag="MainCamera";
                 var skyShader=Shader.Find("Dravio/Diorama/SG_Dravio_CloudAndDualSky");
                 if(skyShader==null) throw new InvalidDataException("Missing diorama sky shader");
@@ -709,12 +706,11 @@ namespace Dravio.EnvironmentArt.EditorTools
                 AssetDatabase.CreateAsset(vistaSky,Folder+"/OverviewSky.mat");
                 fit.gameObject.AddComponent<Skybox>().material=vistaSky;
                 fit.clearFlags=CameraClearFlags.Skybox;
-                // Only the diagnostic view is active; exact-spec and zone views can be enabled manually.
                 if(!EditorSceneManager.SaveScene(scene,ScenePath)) throw new IOException("Preview save failed");
                 AssetDatabase.SaveAssets();
                 EditorSceneManager.CloseScene(scene,true);
                 EditorSceneManager.OpenScene(ScenePath,OpenSceneMode.Single);
-                Debug.Log("Diorama greybox generated. Diagnostic camera is not an approved replacement. No build settings changed.");
+                Debug.Log("Diorama preview created with Overview_Diorama as the active camera.");
             }
             catch(Exception e)
             {
