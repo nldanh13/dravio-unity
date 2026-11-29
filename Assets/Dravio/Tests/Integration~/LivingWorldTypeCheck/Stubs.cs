@@ -99,6 +99,7 @@ namespace UnityEngine
         public Audio.AudioMixerGroup outputAudioMixerGroup { get; set; }
         public void Play() { }
         public void PlayScheduled(double time) { }
+        public void Stop() { }
     }
     public sealed class AudioListener : Behaviour { }
     public static class AudioSettings { public static double dspTime => 0; }
