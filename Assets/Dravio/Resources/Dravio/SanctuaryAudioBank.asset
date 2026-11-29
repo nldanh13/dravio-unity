@@ -1,0 +1,171 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5d28beb23b6fea942a80ff01ecf5f4a6, type: 3}
+  m_Name: SanctuaryAudioBank
+  m_EditorClassIdentifier: Assembly-CSharp::Dravio.Audio.SanctuaryAudioBank
+  mixer: {fileID: 0}
+  stems:
+  - {fileID: 8300000, guid: 230d8f9fbd31b2143a1f14aecb7645cb, type: 3}
+  - {fileID: 8300000, guid: aa263ed830305524db9775cdf99488ee, type: 3}
+  - {fileID: 8300000, guid: 5b1caab09150f2b4c9eec7481755fce6, type: 3}
+  - {fileID: 8300000, guid: 84e4cd53e67f47c4095d6017300f3f20, type: 3}
+  ambience:
+  - id: AMB_LotusWaterfall
+    variants:
+    - {fileID: 8300000, guid: 0e4a5b01c5414c34495c76513f659b95, type: 3}
+    placeholder: 1
+  - id: AMB_AquaticCascades
+    variants:
+    - {fileID: 8300000, guid: 00bde649705b1de44a52e2e9b4db7dbd, type: 3}
+    placeholder: 1
+  - id: AMB_CrystalHum
+    variants:
+    - {fileID: 8300000, guid: 4bfe50bd5a7169a4eae38076f8398636, type: 3}
+    placeholder: 1
+  - id: AMB_WindmillCreak
+    variants:
+    - {fileID: 8300000, guid: b510e941762f10147bb8b51ca8ccb764, type: 3}
+    placeholder: 1
+  - id: AMB_CherryLeaves
+    variants:
+    - {fileID: 8300000, guid: 8a24752ab2d468c4ba4286c34b64dcb7, type: 3}
+    placeholder: 1
+  sfx:
+  - id: SFX_Egg_Wiggle
+    variants:
+    - {fileID: 8300000, guid: 1e8545c5c866e4641a61a4bd22a66ea5, type: 3}
+    - {fileID: 8300000, guid: 9b7765fe1dec593418f7ee432b4a5a67, type: 3}
+    - {fileID: 8300000, guid: 78c1e890f5089b14b859597309ae580a, type: 3}
+    placeholder: 1
+  - id: SFX_Egg_Hatch
+    variants:
+    - {fileID: 8300000, guid: 83e7f5c29cef0d240a0a96fde540a64f, type: 3}
+    placeholder: 1
+  - id: SFX_Dragon_PetPurr
+    variants:
+    - {fileID: 8300000, guid: 1e322fb6037f7874ea0102176c82a8b8, type: 3}
+    - {fileID: 8300000, guid: ba2b867243c2ee144ae82178f5e503b1, type: 3}
+    - {fileID: 8300000, guid: b0e89d9243229424db275b100fe8e4f0, type: 3}
+    - {fileID: 8300000, guid: 93cd59faec3918948b0fd534f87293c8, type: 3}
+    placeholder: 1
+  - id: SFX_Dragon_Eat
+    variants:
+    - {fileID: 8300000, guid: 9e5bea493ed20564c83a1c969597292a, type: 3}
+    - {fileID: 8300000, guid: db367139ef2125a4eaa1b2c4a0e9d889, type: 3}
+    - {fileID: 8300000, guid: f2b94a09140cc9f498d45c71e389d3a9, type: 3}
+    - {fileID: 8300000, guid: 059b27b1f60f64f4b98f64c275d60d66, type: 3}
+    placeholder: 1
+  - id: SFX_Dragon_LevelUp
+    variants:
+    - {fileID: 8300000, guid: 9d4f4e0b918e71342a69b9604971ebea, type: 3}
+    placeholder: 1
+  - id: SFX_Dragon_EmberPuff
+    variants:
+    - {fileID: 8300000, guid: 062021ce8c0f79c4bb26c4bc02b97042, type: 3}
+    - {fileID: 8300000, guid: 139ae7bc01d3b9647ad400170953f7a4, type: 3}
+    - {fileID: 8300000, guid: ea01f759332bb37469cd7e99a69ef4bb, type: 3}
+    placeholder: 1
+  - id: SFX_Dragon_Splash
+    variants:
+    - {fileID: 8300000, guid: 7a9d0211190cc8f49b90158d9e336ecc, type: 3}
+    - {fileID: 8300000, guid: d256c0c227f36734ab005ba6e83ee4d0, type: 3}
+    - {fileID: 8300000, guid: 736d0ccbefc9ee4499af13b4297cf9a0, type: 3}
+    placeholder: 1
+  - id: SFX_Dragon_Greet
+    variants:
+    - {fileID: 8300000, guid: 3a13d10b7894b81409944ec73f60e4e8, type: 3}
+    - {fileID: 8300000, guid: c69b47447415a304681d6d6458c85956, type: 3}
+    - {fileID: 8300000, guid: 292ddc5d3a04e344880d9dae9b75f28b, type: 3}
+    placeholder: 1
+  - id: SFX_Plot_Select
+    variants:
+    - {fileID: 8300000, guid: 7ff45952ef4f3bd44b78429a287d48db, type: 3}
+    - {fileID: 8300000, guid: d6480bbd03180e241a21c11c70f6df7b, type: 3}
+    - {fileID: 8300000, guid: a79530a7679662c4983ff807d6dcf0f0, type: 3}
+    placeholder: 1
+  - id: SFX_Habitat_Build
+    variants:
+    - {fileID: 8300000, guid: af360e3a4cbd35d4ba8e28f0c79e4df7, type: 3}
+    placeholder: 1
+  - id: SFX_Habitat_Upgrade
+    variants:
+    - {fileID: 8300000, guid: d335ab5805c79b048b2f98b047c4f315, type: 3}
+    placeholder: 1
+  - id: SFX_Harvest_Pop
+    variants:
+    - {fileID: 8300000, guid: e16d2c92972ca464e81dc8ca87a7dd14, type: 3}
+    - {fileID: 8300000, guid: a44ab92796a5db9448c69311bf960e94, type: 3}
+    - {fileID: 8300000, guid: 2ec580a01eaeab840b4b56d73c48ba38, type: 3}
+    - {fileID: 8300000, guid: e778063a548c9dc4b81b027bae6b455e, type: 3}
+    placeholder: 1
+  - id: SFX_Veil_Dissolve
+    variants:
+    - {fileID: 8300000, guid: 754505bd106992f42a92ac03c72f5c42, type: 3}
+    placeholder: 1
+  - id: SFX_SunGate_Awaken
+    variants:
+    - {fileID: 8300000, guid: b2f740864b8f51940b25eeadbcf1ab94, type: 3}
+    placeholder: 1
+  - id: SFX_Skill_Basic
+    variants:
+    - {fileID: 8300000, guid: b0b964d47839bc546bc44b10de52c65c, type: 3}
+    - {fileID: 8300000, guid: 30870b03e9653924986566649dd4ef6e, type: 3}
+    - {fileID: 8300000, guid: fb8df4c292138ed449f82e7aea420e8c, type: 3}
+    - {fileID: 8300000, guid: b51178575c10c5640a3e2d48a70728d4, type: 3}
+    placeholder: 1
+  - id: SFX_Skill_Shield
+    variants:
+    - {fileID: 8300000, guid: 2e9e2344a72ff7c4588c522a60bcff3f, type: 3}
+    placeholder: 1
+  - id: SFX_Skill_Heal
+    variants:
+    - {fileID: 8300000, guid: 59dddecb25178bf4aa4e9963daa7f1a6, type: 3}
+    placeholder: 1
+  - id: SFX_Skill_Astral
+    variants:
+    - {fileID: 8300000, guid: 79876bbde606f9d47b4ed8aff4d45869, type: 3}
+    placeholder: 1
+  - id: SFX_UI_WoodClick
+    variants:
+    - {fileID: 8300000, guid: 55d99c68a93085e43bbc0e61c8227502, type: 3}
+    - {fileID: 8300000, guid: a2a3be607947655439e0bd1ca989c920, type: 3}
+    - {fileID: 8300000, guid: 4f77a18aa56b32b46ba1e8609bbfd41a, type: 3}
+    - {fileID: 8300000, guid: 0560151d252ed0d4b9558bb8181fd3df, type: 3}
+    placeholder: 1
+  - id: SFX_UI_PageFlip
+    variants:
+    - {fileID: 8300000, guid: 772503381bb11964598a6dc58764ff5c, type: 3}
+    - {fileID: 8300000, guid: f06b729ed2ccfb94b8a2702f095b7f61, type: 3}
+    - {fileID: 8300000, guid: 8a26dbd989f12c840bd7bdcad460c831, type: 3}
+    placeholder: 1
+  - id: SFX_UI_ModalOpen
+    variants:
+    - {fileID: 8300000, guid: bb2ce1f71144ee24aae7dc528dc3153d, type: 3}
+    placeholder: 1
+  - id: SFX_UI_QuestClaim
+    variants:
+    - {fileID: 8300000, guid: 74d554c15a047e44daec47f132dfca2e, type: 3}
+    - {fileID: 8300000, guid: b62731b03d9111749819fad25ada2a92, type: 3}
+    - {fileID: 8300000, guid: c8b2286f72e2cb040bdb8720702fe513, type: 3}
+    placeholder: 1
+  - id: SFX_UI_PlayerLevelUp
+    variants:
+    - {fileID: 8300000, guid: 91014db9f06b9ce48adf35d9db1d32f7, type: 3}
+    placeholder: 1
+  - id: SFX_UI_LockedTap
+    variants:
+    - {fileID: 8300000, guid: 589f8971ac26f1440ad3027e661af4ea, type: 3}
+    - {fileID: 8300000, guid: d390c21f0dd735149bf1140ba1a87b60, type: 3}
+    - {fileID: 8300000, guid: e67e07af93e85424a9c7b16240e9de87, type: 3}
+    placeholder: 1
+  rainLoop: {fileID: 8300000, guid: bc02d528e26297f41a81e32eb6c2c3d0, type: 3}
+  breezeLoop: {fileID: 8300000, guid: d0add388024416446b4874bbd8490e27, type: 3}
