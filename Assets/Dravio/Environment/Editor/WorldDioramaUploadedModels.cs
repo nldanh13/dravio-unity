@@ -104,44 +104,84 @@ namespace Dravio.EnvironmentArt.EditorTools
             catch { Undo.RevertAllDownToGroup(group); throw; }
         }
 
-        // Existing scenes may contain material overrides on nested FBX instances.
-        // Resolve the placed normalized prefab and update its visible mesh slots in place.
-        static bool RepairDisplayMaterials(Scene scene)
+        [InitializeOnLoadMethod]
+        static void RegisterDisplayMaterialCheck()
         {
-            bool changed=false;
-            foreach(var root in scene.GetRootGameObjects())
-                foreach(var node in root.GetComponentsInChildren<Transform>(true))
-                {
-                    if(!DioramaAssetManifest.TryGet(node.name,out var spec))continue;
-                    var path=PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(node.gameObject);
-                    if(path!=DioramaAssetManifest.NormalizedFolder+"/"+spec.Name+".prefab")continue;
-                    changed |= AssignDisplayMaterial(node.gameObject,spec.Name);
-                }
-            if(changed)UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
-            return changed;
+            EditorApplication.playModeStateChanged -= CheckDioramaOnPlay;
+            EditorApplication.playModeStateChanged += CheckDioramaOnPlay;
+        }
+
+        static void CheckDioramaOnPlay(PlayModeStateChange state)
+        {
+            if (state != PlayModeStateChange.EnteredPlayMode) return;
+            var scene = SceneManager.GetActiveScene();
+            if (scene.path == Dravio.EditorTools.DioramaGameplayBuilder.Target)
+                InspectDisplayMeshes(scene, true);
+        }
+
+        static bool RepairDisplayMaterials(Scene scene) => InspectDisplayMeshes(scene, false);
+
+        // Identify the mesh by its source asset, including unpacked or renamed scene instances.
+        static bool InspectDisplayMeshes(Scene scene, bool preview)
+        {
+            int matched = 0, repaired = 0, missingUV = 0;
+            var ids = new HashSet<string>();
+            foreach (var root in scene.GetRootGameObjects())
+            foreach (var renderer in root.GetComponentsInChildren<Renderer>(true))
+            {
+                var mesh = DisplayMesh(renderer);
+                if (mesh == null) continue;
+                var source = AssetDatabase.GetAssetPath(mesh);
+                if (!source.StartsWith(DioramaAssetManifest.ImportRoot + "/", StringComparison.Ordinal) ||
+                    !DioramaAssetManifest.TryGet(Path.GetFileNameWithoutExtension(source), out var spec)) continue;
+                ++matched;
+                if(!mesh.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.TexCoord0)) ++missingUV;
+                ids.Add(spec.Name);
+                if (ApplyDisplaySlots(renderer, mesh, DisplayMaterial(spec), preview)) ++repaired;
+            }
+            if(preview)
+                Debug.Log($"[Dravio Art] {scene.name}: {ids.Count}/{DioramaAssetManifest.All.Count} uploaded models, {matched} mesh renderers, {repaired} material bindings repaired, {missingUV} meshes missing UV0.");
+            else if(repaired>0)
+                UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+            return repaired>0;
+        }
+
+        static Mesh DisplayMesh(Renderer renderer) => renderer is SkinnedMeshRenderer skin ?
+            skin.sharedMesh : renderer.GetComponent<MeshFilter>()?.sharedMesh;
+
+        static Material DisplayMaterial(DioramaAssetSpec spec)
+        {
+            string id=spec.Name;
+            var path=$"{DioramaAssetManifest.ImportRoot}/{spec.Folder}/{id}.mat";
+            var material=AssetDatabase.LoadAssetAtPath<Material>(path);
+            if(material==null || material.GetTexture("_BaseMap")==null)
+                throw new InvalidDataException("Missing display material or base map: "+path);
+            return material;
         }
 
         static bool AssignDisplayMaterial(GameObject instance,string id)
         {
             if(!DioramaAssetManifest.TryGet(id,out var spec))return false;
-            var path=$"{DioramaAssetManifest.ImportRoot}/{spec.Folder}/{id}.mat";
-            var material=AssetDatabase.LoadAssetAtPath<Material>(path);
-            if(material==null || material.GetTexture("_BaseMap")==null)
-                throw new InvalidDataException("Missing display material or base map: "+path);
+            var material=DisplayMaterial(spec);
             bool changed=false;
             foreach(var renderer in instance.GetComponentsInChildren<Renderer>(true))
             {
-                Mesh mesh=renderer is SkinnedMeshRenderer skin ? skin.sharedMesh :
-                    renderer.GetComponent<MeshFilter>()?.sharedMesh;
-                if(mesh==null || mesh.subMeshCount==0)continue;
-                var slots=renderer.sharedMaterials;
-                if(slots.Length==mesh.subMeshCount && slots.All(m=>m==material))continue;
-                Undo.RecordObject(renderer,"Apply uploaded model colours");
-                renderer.sharedMaterials=Enumerable.Repeat(material,mesh.subMeshCount).ToArray();
-                PrefabUtility.RecordPrefabInstancePropertyModifications(renderer);
-                changed=true;
+                var mesh=DisplayMesh(renderer);
+                if(mesh!=null) changed |= ApplyDisplaySlots(renderer,mesh,material,false);
             }
             return changed;
+        }
+
+        static bool ApplyDisplaySlots(Renderer renderer,Mesh mesh,Material material,bool preview)
+        {
+            if(mesh.subMeshCount==0)return false;
+            var slots=renderer.sharedMaterials;
+            if(slots.Length==mesh.subMeshCount && slots.All(m=>m==material))return false;
+            if(!preview)Undo.RecordObject(renderer,"Apply uploaded model colours");
+            renderer.sharedMaterials=Enumerable.Repeat(material,mesh.subMeshCount).ToArray();
+            if(!preview && PrefabUtility.IsPartOfPrefabInstance(renderer))
+                PrefabUtility.RecordPrefabInstancePropertyModifications(renderer);
+            return true;
         }
     }
 }
