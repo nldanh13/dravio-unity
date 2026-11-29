@@ -132,6 +132,8 @@ namespace Dravio
                     break;
                 case DioramaVfxMotion.Swirl: // stars orbit the portal axis and drift inward
                     velocity.enabled=true;velocity.space=ParticleSystemSimulationSpace.Local;
+                    velocity.orbitalX=new ParticleSystem.MinMaxCurve(0f,0f);
+                    velocity.orbitalZ=new ParticleSystem.MinMaxCurve(0f,0f);
                     velocity.orbitalY=new ParticleSystem.MinMaxCurve(.9f,1.4f);
                     velocity.radial=new ParticleSystem.MinMaxCurve(-.35f*k,-.15f*k);
                     // x/y/z must share one curve mode (TwoConstants), or Unity logs a mode-mismatch warning.
@@ -197,6 +199,8 @@ namespace Dravio
             shape.shapeType=ParticleSystemShapeType.Circle;shape.radius=p.ShapeX*.8f*k;shape.radiusThickness=1f;shape.rotation=new Vector3(90f,0f,0f);
             var velocity=mist.velocityOverLifetime;
             velocity.enabled=true;velocity.space=ParticleSystemSimulationSpace.Local;
+            velocity.orbitalX=new ParticleSystem.MinMaxCurve(0f,0f);
+            velocity.orbitalZ=new ParticleSystem.MinMaxCurve(0f,0f);
             velocity.orbitalY=new ParticleSystem.MinMaxCurve(.35f,.6f);
             velocity.x=new ParticleSystem.MinMaxCurve(0f,0f);velocity.y=new ParticleSystem.MinMaxCurve(-.05f,.05f);velocity.z=new ParticleSystem.MinMaxCurve(0f,0f);
             var rotation=mist.rotationOverLifetime;rotation.enabled=true;rotation.z=new ParticleSystem.MinMaxCurve(-.3f,.3f);

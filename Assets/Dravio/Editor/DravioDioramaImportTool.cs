@@ -196,6 +196,7 @@ namespace Dravio.EditorTools
                     mats[i]=m;
                 }
                 r.sharedMaterials=mats;
+                PrefabUtility.RecordPrefabInstancePropertyModifications(r);
             }
         }
 
