@@ -97,6 +97,31 @@ namespace Dravio
 
         public static float PitchFor(DioramaAnchor anchor,float distance)=>anchor==DioramaAnchor.Overview?OverviewPitch:PitchFor(distance);
 
+        // Fit a translated/scaled scene landmark and its island, reserving room for the HUD.
+        // The target is already clamped to the active stage by the caller. Keep pitch at 35.5°
+        // by never choosing a distance below PitchLowerStart.
+        public static float RuinsFitDistance(DioramaPoint min,DioramaPoint max,DioramaPoint target,float aspect)
+        {
+            double p=Pitch*Math.PI/180,y=Yaw*Math.PI/180;
+            double fx=Math.Sin(y)*Math.Cos(p),fy=-Math.Sin(p),fz=Math.Cos(y)*Math.Cos(p);
+            double rx=Math.Cos(y),rz=-Math.Sin(y);
+            double ux=Math.Sin(y)*Math.Sin(p),uy=Math.Cos(p),uz=Math.Cos(y)*Math.Sin(p);
+            double slope=Math.Tan(FovOf(DioramaAnchor.RuinedPlateau)*Math.PI/360);
+            double d=PitchLowerStart;
+            for(int ix=0;ix<2;ix++)for(int iy=0;iy<2;iy++)for(int iz=0;iz<2;iz++)
+            {
+                double x=(ix==0?min.X:max.X)-target.X;
+                double h=(iy==0?min.Y:max.Y)-target.Y;
+                double z=(iz==0?min.Z:max.Z)-target.Z;
+                double forward=x*fx+h*fy+z*fz;
+                // Safe viewport x=.10..90 and y=.18..82, at the normal ruins FOV.
+                d=Math.Max(d,Math.Abs(x*rx+z*rz)/(.80*slope*Math.Max(.1,aspect))-forward);
+                d=Math.Max(d,Math.Abs(x*ux+h*uy+z*uz)/(.64*slope)-forward);
+                d=Math.Max(d,NearClip+.25-forward);
+            }
+            return (float)d;
+        }
+
         public static float ClampDistance(float d)=>d<MinDistance?MinDistance:d>MaxDistance?MaxDistance:d;
 
         /// <summary>35.5° from PitchLowerStart outwards, easing to 29° at MinDistance.</summary>
@@ -215,11 +240,17 @@ namespace Dravio
 
         public void Focus(DioramaAnchor anchor,float seconds=DioramaCameraMath.TransitionSeconds)
         {
+            FocusAt(anchor,DioramaCameraMath.TargetOf(anchor),DioramaCameraMath.DistanceOf(anchor),seconds);
+        }
+
+        // Scene-resolved framing uses the same transition, zoom reset and stage limits as a preset.
+        public void FocusAt(DioramaAnchor anchor,DioramaPoint target,float requestedDistance,float seconds=DioramaCameraMath.TransitionSeconds)
+        {
             Anchor=anchor;
             from=Current;
             var pose=DioramaCameraMath.PoseOf(anchor);
-            float d=limits.ClampDistance(pose.Distance,anchor);
-            to=new DioramaCameraPose(limits.Clamp(pose.Target),d,DioramaCameraMath.PitchFor(anchor,d),pose.Yaw,pose.Fov);
+            float d=limits.ClampDistance(requestedDistance,anchor);
+            to=new DioramaCameraPose(limits.Clamp(target),d,DioramaCameraMath.PitchFor(anchor,d),pose.Yaw,pose.Fov);
             Settle();
             elapsed=0f;duration=seconds>0f?seconds:0f;
             if(duration<=0f)Current=to;

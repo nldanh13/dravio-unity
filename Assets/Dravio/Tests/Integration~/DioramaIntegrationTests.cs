@@ -150,6 +150,38 @@ namespace Dravio.Tests
             Assert.That(DioramaCameraMath.Ease(.01f),Is.LessThan(.001f),"eases in");
         }
 
+        [Test] public void RuinsFocusUsesTranslatedSceneBoundsAndResetsPanAndZoom()
+        {
+            var rig=new DioramaCameraRig(DioramaAnchor.Overview);
+            // Representative bounds after the Zone 4 reframe, including the taller gate.
+            var lo=new DioramaPoint(35,-9,-16);var hi=new DioramaPoint(55,7,2);
+            var center=rig.Limits.Clamp(new DioramaPoint(45,-1,-7));
+            float d=DioramaCameraMath.RuinsFitDistance(lo,hi,center,16f/9f);
+            Assert.That(d,Is.InRange(36f,72f));
+            rig.FocusAt(DioramaAnchor.RuinedPlateau,center,d,0f);
+            var pose=rig.Step(0f);
+            Assert.That(Dist(pose.Target,center),Is.LessThan(1e-3));
+            Assert.That(pose.Target.Z,Is.EqualTo(-7f));
+            Assert.That(pose.Distance,Is.EqualTo(d).Within(1e-3));
+            double pitch=pose.Pitch*Math.PI/180,yaw=pose.Yaw*Math.PI/180,slope=Math.Tan(pose.Fov*Math.PI/360);
+            foreach(float xx in new[]{lo.X,hi.X})foreach(float yy in new[]{lo.Y,hi.Y})foreach(float zz in new[]{lo.Z,hi.Z})
+            {
+                double x=xx-pose.Position.X,y=yy-pose.Position.Y,z=zz-pose.Position.Z;
+                double forwardXZ=x*Math.Sin(yaw)+z*Math.Cos(yaw);
+                double depth=forwardXZ*Math.Cos(pitch)-y*Math.Sin(pitch);
+                double sx=.5+(x*Math.Cos(yaw)-z*Math.Sin(yaw))/(2*depth*slope*16/9);
+                double sy=.5+(forwardXZ*Math.Sin(pitch)+y*Math.Cos(pitch))/(2*depth*slope);
+                Assert.That(sx,Is.InRange(.0999,.9001));
+                Assert.That(sy,Is.InRange(.1799,.8201));
+            }
+            rig.Pan(160,20,1080);rig.ZoomBy(.8f);
+            rig.FocusAt(DioramaAnchor.RuinedPlateau,center,d,0f);
+            Assert.That(Dist(rig.Step(0f).Target,center),Is.LessThan(1e-3));
+            Assert.That(rig.Zoom,Is.EqualTo(1f));
+            rig.Focus(DioramaAnchor.Meadow,0f);
+            Assert.That(Dist(rig.Step(0f).Target,DioramaCameraMath.TargetOf(DioramaAnchor.Meadow)),Is.LessThan(1e-3));
+        }
+
         [Test] public void RefocusMidFlightStartsFromTheCurrentPose()
         {
             var rig=new DioramaCameraRig(DioramaAnchor.Meadow);
