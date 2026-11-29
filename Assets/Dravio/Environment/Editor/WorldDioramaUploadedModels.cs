@@ -16,7 +16,7 @@ namespace Dravio.EnvironmentArt.EditorTools
             Transform Zone(string name)=>scene.GetRootGameObjects().First(g=>g.name==name).transform;
             var meadow=Zone("03_Zone1_OriginMeadow");
             const string marker="UploadedLandmarks_v1";
-            if(meadow.Find(marker)!=null)return false;
+            if(meadow.Find(marker)!=null)return RepairDisplayMaterials(scene);
             var ocean=Zone("04_Zone2_AquaticAbyss");
             var sky=Zone("05_Zone3_SkyAstral");
             var ruins=Zone("06_Zone4_RuinedPlateau");
@@ -52,6 +52,7 @@ namespace Dravio.EnvironmentArt.EditorTools
                     b=VisibleBounds(go);
                     go.transform.position+=foot-new Vector3(b.center.x,b.min.y,b.center.z);
                     foreach(var c in go.GetComponentsInChildren<Collider>())c.enabled=false;
+                    AssignDisplayMaterial(go,id);
                     used.Add(id);
                 }
                 void Swap(string id,Transform target,Transform parent,Vector3? envelope=null)
@@ -101,6 +102,46 @@ namespace Dravio.EnvironmentArt.EditorTools
                 return true;
             }
             catch { Undo.RevertAllDownToGroup(group); throw; }
+        }
+
+        // Existing scenes may contain material overrides on nested FBX instances.
+        // Resolve the placed normalized prefab and update its visible mesh slots in place.
+        static bool RepairDisplayMaterials(Scene scene)
+        {
+            bool changed=false;
+            foreach(var root in scene.GetRootGameObjects())
+                foreach(var node in root.GetComponentsInChildren<Transform>(true))
+                {
+                    if(!DioramaAssetManifest.TryGet(node.name,out var spec))continue;
+                    var path=PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(node.gameObject);
+                    if(path!=DioramaAssetManifest.NormalizedFolder+"/"+spec.Name+".prefab")continue;
+                    changed |= AssignDisplayMaterial(node.gameObject,spec.Name);
+                }
+            if(changed)UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+            return changed;
+        }
+
+        static bool AssignDisplayMaterial(GameObject instance,string id)
+        {
+            if(!DioramaAssetManifest.TryGet(id,out var spec))return false;
+            var path=$"{DioramaAssetManifest.ImportRoot}/{spec.Folder}/{id}.mat";
+            var material=AssetDatabase.LoadAssetAtPath<Material>(path);
+            if(material==null || material.GetTexture("_BaseMap")==null)
+                throw new InvalidDataException("Missing display material or base map: "+path);
+            bool changed=false;
+            foreach(var renderer in instance.GetComponentsInChildren<Renderer>(true))
+            {
+                Mesh mesh=renderer is SkinnedMeshRenderer skin ? skin.sharedMesh :
+                    renderer.GetComponent<MeshFilter>()?.sharedMesh;
+                if(mesh==null || mesh.subMeshCount==0)continue;
+                var slots=renderer.sharedMaterials;
+                if(slots.Length==mesh.subMeshCount && slots.All(m=>m==material))continue;
+                Undo.RecordObject(renderer,"Apply uploaded model colours");
+                renderer.sharedMaterials=Enumerable.Repeat(material,mesh.subMeshCount).ToArray();
+                PrefabUtility.RecordPrefabInstancePropertyModifications(renderer);
+                changed=true;
+            }
+            return changed;
         }
     }
 }
