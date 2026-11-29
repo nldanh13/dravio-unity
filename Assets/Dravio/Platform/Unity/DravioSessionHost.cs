@@ -47,6 +47,12 @@ namespace Dravio.Platform.Unity
             Application.targetFrameRate = 30;
 #endif
             string dir = SaveDirectory;
+            try
+            {
+                int copied = SaveFolderMigration.AdoptLegacy(dir, SaveFolderMigration.LegacyFolder(Application.persistentDataPath, saveFolderName));
+                if (copied > 0) Debug.Log("[Dravio] Copied " + copied + " save file(s) from the " + SaveFolderMigration.LegacyCompany + " folder.");
+            }
+            catch (Exception e) { Debug.LogWarning("[Dravio] Old save folder not copied: " + e.Message); }
             FileWriterLock writerLock = FileWriterLock.TryAcquire(dir);
             ISaveStore store;
             bool persistent = true;

@@ -47,17 +47,10 @@ namespace Dravio.EditorTools
                 if(EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
                 {
                     var existing=EditorSceneManager.OpenScene(Target,OpenSceneMode.Single);
+                    DravioReleaseBuilder.RegisterBuildScenes();
                     try
                     {
-                        bool changed=false;
-                        // Do not replay old, position-dependent art passes after the layout migration.
-                        if(!SectCompoundScene.IsApplied(existing))
-                        {
-                            changed=WorldDioramaSilhouettePreviewBuilder.ApplyUploadedModels(existing);
-                            changed=TerrainBeautyPass.Apply(existing) || changed;
-                            changed=TerrainBeautyPass.ApplyScenicV9(existing,MainCamera(existing)) || changed;
-                            changed=TerrainBeautyPass.ApplySectCompoundV12(existing) || changed;
-                        }
+                        bool changed=UpgradeLayout(existing);
                         if(changed && !EditorSceneManager.SaveScene(existing))
                             Debug.LogError("Could not save updated 3D game scene.");
                     }
@@ -71,8 +64,40 @@ namespace Dravio.EditorTools
                     EmberlingModelPipeline.OpenGame();
                 return;
             }
+            DravioReleaseBuilder.RegisterBuildScenes();
             if(EditorUtility.DisplayDialog(Title,"Đã dựng game trong thế giới 3D và lưu ở\n"+Target+"\nTừ giờ Open Game mở thẳng scene này.\n\nBấm Play ngay?","Play","Để sau"))
                 EditorApplication.EnterPlaymode();
+        }
+
+        /// <summary>
+        /// Release builds: makes sure <see cref="Target"/> exists and is up to date (builds it the first time, applies the
+        /// uploaded models otherwise), with no dialog. Leaves the 3D game scene open. False (with a log) on failure.
+        /// </summary>
+        internal static bool EnsureBuilt()
+        {
+            if(AssetDatabase.LoadAssetAtPath<SceneAsset>(Target)==null)
+                return Build() && SectCompoundScene.IsApplied(SceneManager.GetActiveScene());
+            var scene=EditorSceneManager.OpenScene(Target,OpenSceneMode.Single);
+            try
+            {
+                if(UpgradeLayout(scene) && !EditorSceneManager.SaveScene(scene))
+                {Debug.LogError("Dravio 3D game: could not save the updated scene.");return false;}
+                if(!SectCompoundScene.IsApplied(scene))
+                {Debug.LogError("Dravio 3D game: compound layout migration not complete; see Console before building.");return false;}
+            }
+            catch(Exception e){Debug.LogException(e);return false;}
+            return true;
+        }
+
+        // Open Game and release preparation share the same migration; never replay old
+        // geometry passes against already-moved anchors.
+        static bool UpgradeLayout(Scene scene)
+        {
+            if(SectCompoundScene.IsApplied(scene))return false;
+            bool changed=WorldDioramaSilhouettePreviewBuilder.ApplyUploadedModels(scene);
+            changed=TerrainBeautyPass.Apply(scene) || changed;
+            changed=TerrainBeautyPass.ApplyScenicV9(scene,MainCamera(scene)) || changed;
+            return TerrainBeautyPass.ApplySectCompoundV12(scene) || changed;
         }
 
         [MenuItem("Dravio/Công cụ/Legacy Previews/Open 2D Game (old)", priority = 100)]
@@ -138,9 +163,7 @@ namespace Dravio.EditorTools
                 var director=new GameObject("Sanctuary Stage Director").AddComponent<SanctuaryStageDirector>();
                 director.host=host;
                 SanctuaryVisualStageMenu.CreateVeils();
-                TerrainBeautyPass.Apply(game);
-                TerrainBeautyPass.ApplyScenicV9(game,camera);
-                TerrainBeautyPass.ApplySectCompoundV12(game);
+                UpgradeLayout(game);
 
                 if(!EditorSceneManager.SaveScene(game,Target)){Debug.LogError("Dravio 3D game: save failed.");return false;}
                 Debug.Log("Dravio 3D game: built "+Target+" (2D scene unchanged).");

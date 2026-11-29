@@ -23,6 +23,11 @@ def paths(*args):
     raw = subprocess.check_output(["git", "-C", str(ROOT), *args])
     return set(p.decode("utf-8") for p in raw.split(b"\0") if p)
 
+def unity_ignored(p):
+    """Unity does not import hidden or tilde-suffixed folders (.NET test projects live in Tests/*~): no .meta there."""
+    return any(x.startswith(".") or x.endswith("~") for x in Path(p).parts[:-1])
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--base", required=True, help="Git base commit for checkpoint")
@@ -34,8 +39,7 @@ def main():
     for p in sorted(tracked):
         if not p.endswith(".meta"):
             continue
-        # Unity does not import hidden or tilde-suffixed folders.
-        if any(x.startswith(".") or x.endswith("~") for x in Path(p).parts[:-1]):
+        if unity_ignored(p):
             continue
         m = GUID.search((ROOT / p).read_text(encoding="utf-8-sig", errors="replace"))
         if not m:
@@ -47,7 +51,7 @@ def main():
         if len(entries) > 1 and any(p in changed for p in entries):
             errors.append("Duplicate GUID " + guid + ": " + ", ".join(entries))
     for p in sorted(changed):
-        if not p.endswith(".meta") and p + ".meta" not in tracked:
+        if not p.endswith(".meta") and not unity_ignored(p) and p + ".meta" not in tracked:
             errors.append("Missing tracked .meta: " + p)
     for p in REQUIRED:
         if p not in tracked or p + ".meta" not in tracked:

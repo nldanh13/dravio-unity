@@ -267,6 +267,34 @@ namespace Dravio.Platform
             Run();
         }
 
+        /// <summary>
+        /// "Chơi mới" từ màn hình tiêu đề / Cài đặt (người chơi đã xác nhận): thay tiến trình đang chơi bằng một save mới.
+        /// Tiến trình cũ không mất: lần ghi xoay nó xuống backup1 (còn backup2). Chỉ khi phiên đang Ready và giữ khóa ghi.
+        /// Trả false (không đổi gì) khi không được phép hoặc ghi lỗi.
+        /// </summary>
+        public bool ResetToNewGame()
+        {
+            if (_manager == null || Status != SessionStatus.Ready || !(_env.WriterLock == null || _env.WriterLock.Acquired)) return false;
+            GameState state = NewGame();
+            try
+            {
+                if (!_manager.Save(state, force: true)) { CheckConflict(); return false; }
+            }
+            catch (SaveWriteException)
+            {
+                SaveError = true;
+                Notify();
+                return false;
+            }
+            State = state;
+            LoadedFrom = "new";
+            MigratedFrom = null;
+            LastSavedAtMs = _env.Clock.NowMs();
+            SaveError = false;
+            Notify();
+            return true;
+        }
+
         /// <summary>Gửi lệnh người chơi qua command bus; requestId do phiên gán. Phiên chỉ xem/đang thay save → null.</summary>
         public DomainError Send(Func<string, GameCommand> build)
         {

@@ -9,7 +9,8 @@ Cozy Ancient Fantasy dragon sanctuary simulation. Unity 6000.6.10f1, Universal R
 3. **Dravio > Open 3D World** opens the diorama alone, as a scenery preview with no gameplay.
 4. The old 2D game remains available at **Dravio > Công cụ > Legacy Previews > Open 2D Game (old)**. **Dravio > Công cụ > Advanced > Rebuild 3D Game Scene** rebuilds the 3D game and keeps the previous file as a backup.
 
-In the 3D game, realm buttons (map, Management page) move the camera; clouds cover realms that are still locked. The Android APK menu still packages the 2D scene.
+In the 3D game, realm buttons (map, Management page) move the camera; clouds cover realms that are still locked.
+5. **Player builds:** **Dravio > Công cụ > Release > Build 3D Game (Android APK / Windows)** builds the 3D game scene if this machine has not yet, rebuilds the audio bank and packages the 3D game as scene 0 (batch mode: `-executeMethod Dravio.EditorTools.DravioReleaseBuilder.BuildFromCommandLine -dravioTarget Android -dravioOut Builds/Dravio.apk`). Open Game also puts the 3D game first in the build list. The old 2D alpha APK menu is labelled "(2D cũ)".
 
 ## World art and development
 
