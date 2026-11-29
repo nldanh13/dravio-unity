@@ -27,7 +27,7 @@ namespace Dravio.EditorTools
         RigContactCapture capture;
         RigContactFrame latest;
         readonly List<RigFootSample> samples=new List<RigFootSample>();
-        [MenuItem("Dravio/Technology Lab/Rig Contact Review")]
+        [MenuItem("Dravio/Công cụ/Technology Lab/Rig Contact Review")]
         static void Open()=>GetWindow<RigContactReviewWindow>("Rig Contact Review");
         void OnEnable(){EditorApplication.update+=Tick;EditorApplication.playModeStateChanged+=OnPlayMode;}
         void OnDisable(){EditorApplication.update-=Tick;EditorApplication.playModeStateChanged-=OnPlayMode;running=false;}

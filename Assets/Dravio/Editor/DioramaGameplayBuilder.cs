@@ -20,7 +20,7 @@ namespace Dravio.EditorTools
     /// walking where they did: that area lies on the diorama's main plateau at y = 0). The camera becomes perspective, which
     /// switches the runtime to Diorama 3D (<see cref="DioramaPresentationConfig"/>): IslandCamera anchors, habitat plots on the
     /// diorama slots, realm travel as camera moves, cloud veils driven by <see cref="SanctuaryStageDirector"/>.
-    /// The 2D scene is kept: Dravio &gt; Legacy Previews &gt; Open 2D Game (old).
+    /// The 2D scene is kept: Dravio &gt; Công cụ &gt; Legacy Previews &gt; Open 2D Game (old).
     /// </summary>
     internal static class DioramaGameplayBuilder
     {
@@ -50,10 +50,10 @@ namespace Dravio.EditorTools
                 EditorApplication.EnterPlaymode();
         }
 
-        [MenuItem("Dravio/Legacy Previews/Open 2D Game (old)", priority = 100)]
+        [MenuItem("Dravio/Công cụ/Legacy Previews/Open 2D Game (old)", priority = 100)]
         static void OpenLegacy()=>EmberlingModelPipeline.OpenGame();
 
-        [MenuItem("Dravio/Advanced/Rebuild 3D Game Scene (keeps a backup)", priority = 200)]
+        [MenuItem("Dravio/Công cụ/Advanced/Rebuild 3D Game Scene (keeps a backup)", priority = 200)]
         static void Rebuild()
         {
             if(EditorApplication.isPlayingOrWillChangePlaymode)return;

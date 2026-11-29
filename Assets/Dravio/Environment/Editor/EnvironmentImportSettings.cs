@@ -45,7 +45,7 @@ namespace Dravio.EnvironmentArt.EditorTools
             mi.animationType = ModelImporterAnimationType.None;
             mi.avatarSetup = ModelImporterAvatarSetup.NoAvatar;
             // Embedded material names (ENV_Props...) are remapped to project materials
-            // by Dravio > Environment > Setup Materials.
+            // by Dravio > Công cụ > Environment > Setup Materials.
             mi.materialImportMode = ModelImporterMaterialImportMode.ImportViaMaterialDescription;
             mi.materialLocation = ModelImporterMaterialLocation.InPrefab;
             mi.isReadable = false;

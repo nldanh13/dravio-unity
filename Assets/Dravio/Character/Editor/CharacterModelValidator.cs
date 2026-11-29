@@ -31,7 +31,7 @@ namespace Dravio.Character.Editor
             public string Status { get { return Errors.Count > 0 ? "FAIL" : Warnings.Count > 0 ? "PASS_WITH_WARNINGS" : "PASS"; } }
         }
 
-        [MenuItem("Dravio/Character/Validate Selected Model")]
+        [MenuItem("Dravio/Công cụ/Character/Validate Selected Model")]
         private static void ValidateSelectedMenu()
         {
             var paths = Selection.objects.Select(AssetDatabase.GetAssetPath)
@@ -52,7 +52,7 @@ namespace Dravio.Character.Editor
             }
         }
 
-        [MenuItem("Dravio/Character/Validate Selected Model", true)]
+        [MenuItem("Dravio/Công cụ/Character/Validate Selected Model", true)]
         private static bool ValidateSelectedMenuEnabled()
         {
             return Selection.objects.Any(o => AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(o)) is ModelImporter);

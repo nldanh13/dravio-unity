@@ -18,7 +18,7 @@ namespace Dravio.EnvironmentArt.EditorTools
         const string CloseupMarker="Phase3_CloseupFixes";
         const string CaptureFolder="Captures/Diorama";
 
-        [MenuItem("Dravio/Worlds/Apply Close-up Fixes (Phase 3.1)")]
+        [MenuItem("Dravio/Công cụ/Worlds/Apply Close-up Fixes (Phase 3.1)")]
         public static void ApplyCloseupFixes()
         {
             var scene=SceneManager.GetActiveScene();
@@ -35,7 +35,7 @@ namespace Dravio.EnvironmentArt.EditorTools
             var modules=meadow!=null?meadow.Find("Phase3_Modules"):null;
             var finish=modules!=null?modules.Find("MeadowFinish"):null;
             if(meadow==null || aquatic==null || sky==null || rig==null || lighting==null || finish==null)
-            { Debug.LogWarning("Dravio 3.1: run Dravio > Worlds > Apply Phase 3 Modular Assets first."); return; }
+            { Debug.LogWarning("Dravio 3.1: run Dravio > Công cụ > Worlds > Apply Phase 3 Modular Assets first."); return; }
             if(meadow.Find(CloseupMarker)!=null)
             { Debug.Log("Dravio 3.1: close-up fixes already applied (Undo or delete "+CloseupMarker+" to re-run)."); return; }
             if(!AssetDatabase.IsValidFolder(FinishFolder)) AssetDatabase.CreateFolder(Folder,"Phase3Finish");
@@ -341,7 +341,7 @@ namespace Dravio.EnvironmentArt.EditorTools
                 EditorSceneManager.MarkSceneDirty(scene);
                 Undo.CollapseUndoOperations(group);
                 Debug.Log("Dravio 3.1 close-up fixes applied:\n - "+string.Join("\n - ",report)+
-                          "\nSave the scene (Ctrl+S), then Dravio > Worlds > Capture Overview + Meadow.");
+                          "\nSave the scene (Ctrl+S), then Dravio > Công cụ > Worlds > Capture Overview + Meadow.");
             }
             catch
             {
@@ -374,7 +374,7 @@ namespace Dravio.EnvironmentArt.EditorTools
             return true;
         }
 
-        [MenuItem("Dravio/Worlds/Capture Overview + Meadow")]
+        [MenuItem("Dravio/Công cụ/Worlds/Capture Overview + Meadow")]
         public static void CaptureOverviewAndMeadow()
         {
             var scene=SceneManager.GetActiveScene();

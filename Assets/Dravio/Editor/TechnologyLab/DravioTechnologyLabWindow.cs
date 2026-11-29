@@ -15,7 +15,7 @@ namespace Dravio.EditorTools
         bool running;
         double nextStep;
         SteeringLab baseline,steering;
-        [MenuItem("Dravio/Technology Lab/Steering Comparison")]
+        [MenuItem("Dravio/Công cụ/Technology Lab/Steering Comparison")]
         static void Open()=>GetWindow<DravioTechnologyLabWindow>("Dravio Steering Lab");
         void OnEnable(){ResetLab();EditorApplication.update+=Tick;}
         void OnDisable(){EditorApplication.update-=Tick;running=false;}

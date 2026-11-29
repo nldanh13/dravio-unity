@@ -10,7 +10,7 @@ namespace Dravio.EditorTools
         float slope=15,sideSlope=0,bodyOffset=.05f;
         bool planted=true,occluded,eligible=true,inReach,facing,motionReady,hasPath=true;
         ActionSequenceLab action=new ActionSequenceLab();
-        [MenuItem("Dravio/Technology Lab/Creature Techniques")]
+        [MenuItem("Dravio/Công cụ/Technology Lab/Creature Techniques")]
         static void Open()=>GetWindow<CreatureTechniqueLabWindow>("Creature Techniques");
         void OnGUI()
         {

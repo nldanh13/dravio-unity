@@ -9,7 +9,7 @@ namespace Dravio.EditorTools
 {
     /// <summary>
     /// Docs/DRAVIO_SAVE_PERFORMANCE_AND_RELEASE_SPEC.md section 2 (Low / Medium / High) and the LOD + shadow rules.
-    /// Dravio &gt; Quality &gt; Create URP Quality Tiers copies Assets/Settings/PC_RPAsset into three assets and sets
+    /// Dravio &gt; Công cụ &gt; Quality &gt; Create URP Quality Tiers copies Assets/Settings/PC_RPAsset into three assets and sets
     /// render scale, MSAA, shadow resolution, soft shadows, shadow distance and cascades from <see cref="DravioQualityTiers"/>.
     /// The original PC / Mobile assets are left untouched.
     /// </summary>
@@ -20,7 +20,7 @@ namespace Dravio.EditorTools
 
         static string PathOf(DravioQualityTier t)=>$"{Folder}/{DravioQualityTiers.AssetName(t)}.asset";
 
-        [MenuItem("Dravio/Quality/Create URP Quality Tiers")]
+        [MenuItem("Dravio/Công cụ/Quality/Create URP Quality Tiers")]
         static void CreateTiers()
         {
             if(AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(Source)==null){Debug.LogError("Dravio quality: "+Source+" not found.");return;}
@@ -36,7 +36,7 @@ namespace Dravio.EditorTools
             }
             AssetDatabase.SaveAssets();
             Debug.Log("Dravio quality: tiers written to "+Folder+"\n - "+string.Join("\n - ",lines)+
-                      "\nNext: Dravio > Quality > Add Quality Controller To Scene.");
+                      "\nNext: Dravio > Công cụ > Quality > Add Quality Controller To Scene.");
         }
 
         static void Apply(UniversalRenderPipelineAsset asset,DravioQualityProfile p)
@@ -67,7 +67,7 @@ namespace Dravio.EditorTools
             else p.intValue=v;
         }
 
-        [MenuItem("Dravio/Quality/Add Quality Controller To Scene")]
+        [MenuItem("Dravio/Công cụ/Quality/Add Quality Controller To Scene")]
         static void AddController()
         {
             var c=Object.FindFirstObjectByType<DravioQualityController>();
@@ -96,7 +96,7 @@ namespace Dravio.EditorTools
         internal static bool IsSmallProp(string name){name=name.ToLowerInvariant();return NoShadowNames.Any(name.Contains);}
         internal static bool WantsLod(string name){name=name.ToLowerInvariant();return LodNames.Any(name.Contains);}
 
-        [MenuItem("Dravio/Quality/Apply LOD + Shadow Rules To Open Scene")]
+        [MenuItem("Dravio/Công cụ/Quality/Apply LOD + Shadow Rules To Open Scene")]
         static void ApplyRules()
         {
             int lights=0,noShadow=0,lodGroups=0;

@@ -269,7 +269,7 @@ namespace Dravio
 
     /// <summary>
     /// The stage the diorama shows right now. <see cref="SanctuaryStageDirector"/> sets <see cref="Current"/> from the
-    /// session; the Editor menu Dravio &gt; Visual Stage sets <see cref="DebugOverride"/>. With neither (preview scenes)
+    /// session; the Editor menu Dravio &gt; Công cụ &gt; Visual Stage sets <see cref="DebugOverride"/>. With neither (preview scenes)
     /// it shows everything (Act6), so existing scenes look unchanged.
     /// </summary>
     public static class SanctuaryVisualStage

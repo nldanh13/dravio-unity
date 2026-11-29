@@ -6,7 +6,7 @@ namespace Dravio.Audio
 {
     /// <summary>
     /// SanctuaryAudioBank.asset (spec §2.2): every clip of the Living World audio by id. Built by
-    /// Dravio > Audio > Build Living World Audio Bank, which fills it from Assets/Dravio/Audio/** by file name, so a
+    /// Dravio > Công cụ > Audio > Build Living World Audio Bank, which fills it from Assets/Dravio/Audio/** by file name, so a
     /// sound designer only replaces WAV files with the same names.
     /// </summary>
     [CreateAssetMenu(menuName = "Dravio/Sanctuary Audio Bank", fileName = "SanctuaryAudioBank")]

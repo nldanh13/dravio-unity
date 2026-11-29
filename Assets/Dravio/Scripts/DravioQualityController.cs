@@ -5,7 +5,7 @@ using UnityEngine.Rendering.Universal;
 namespace Dravio
 {
     /// <summary>
-    /// Switches between the three URP assets (URP_Dravio_Low / Medium / High, made by Dravio &gt; Quality &gt; Create URP
+    /// Switches between the three URP assets (URP_Dravio_Low / Medium / High, made by Dravio &gt; Công cụ &gt; Quality &gt; Create URP
     /// Quality Tiers) and applies the tier's Bloom and VFX/cloud density. The choice is a device setting kept in
     /// PlayerPrefs, never in the save. Default Medium. The settings menu calls <see cref="SetTier"/>.
     /// </summary>
@@ -30,7 +30,7 @@ namespace Dravio
         {
             var asset=tier==DravioQualityTier.Low?low:tier==DravioQualityTier.High?high:medium;
             if(asset!=null)QualitySettings.renderPipeline=asset;
-            else Debug.LogWarning($"Dravio quality: no URP asset for {tier}; run Dravio > Quality > Create URP Quality Tiers.");
+            else Debug.LogWarning($"Dravio quality: no URP asset for {tier}; run Dravio > Công cụ > Quality > Create URP Quality Tiers.");
             ApplyBloom(DravioQualityTiers.Of(tier));
             DravioQualityRuntime.Current=tier;
             if(remember){PlayerPrefs.SetInt(DravioQualityTiers.PrefKey,(int)tier);PlayerPrefs.Save();}

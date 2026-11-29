@@ -32,31 +32,31 @@ namespace Dravio.Editor
         const string Prefabs = Root + "/Art/Imported/Prefabs";
         const string Materials = Root + "/Art/Imported/Materials";
 
-        [MenuItem("Dravio/Legacy Previews/Preview Selected Emberling FBX")]
+        [MenuItem("Dravio/Công cụ/Legacy Previews/Preview Selected Emberling FBX")]
         public static void Preview() => PreviewInternal(false);
 
-        [MenuItem("Dravio/Legacy Previews/Preview Selected Living Emberling FBX")]
+        [MenuItem("Dravio/Công cụ/Legacy Previews/Preview Selected Living Emberling FBX")]
         public static void PreviewLiving() => PreviewInternal(true);
 
-        [MenuItem("Dravio/Legacy Previews/Preview Selected Wandering Emberling FBX")]
+        [MenuItem("Dravio/Công cụ/Legacy Previews/Preview Selected Wandering Emberling FBX")]
         public static void PreviewWander() => PreviewInternal(true, true);
 
-        [MenuItem("Dravio/Legacy Previews/Preview Selected Care Emberling FBX")]
+        [MenuItem("Dravio/Công cụ/Legacy Previews/Preview Selected Care Emberling FBX")]
         public static void PreviewCare() => PreviewInternal(true, true, true);
 
-        [MenuItem("Dravio/Legacy Previews/Preview Selected Polished Emberling FBX")]
+        [MenuItem("Dravio/Công cụ/Legacy Previews/Preview Selected Polished Emberling FBX")]
         public static void PreviewPolished() => PreviewInternal(true, true, true, true);
 
-        [MenuItem("Dravio/Legacy Previews/Create or Open Fantasy Preview")]
+        [MenuItem("Dravio/Công cụ/Legacy Previews/Create or Open Fantasy Preview")]
         public static void PreviewFantasy() => PreviewInternal(true, true, true, true, true);
 
-        [MenuItem("Dravio/Legacy Previews/Create or Open Refined Preview")]
+        [MenuItem("Dravio/Công cụ/Legacy Previews/Create or Open Refined Preview")]
         public static void PreviewRefined() => PreviewInternal(true, true, true, true, true, true);
 
-        [MenuItem("Dravio/Legacy Previews/Create or Open Integrated Sanctuary")]
+        [MenuItem("Dravio/Công cụ/Legacy Previews/Create or Open Integrated Sanctuary")]
         public static void PreviewIntegrated() => OpenIntegrated(false);
 
-        [MenuItem("Dravio/Legacy Previews/Create or Open Integrated GLB Sanctuary")]
+        [MenuItem("Dravio/Công cụ/Legacy Previews/Create or Open Integrated GLB Sanctuary")]
         public static void PreviewIntegratedGLB() => OpenIntegrated(true);
 
         public static void OpenGame()

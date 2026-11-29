@@ -7,7 +7,7 @@ Cozy Ancient Fantasy dragon sanctuary simulation. Unity 6000.6.10f1, Universal R
 1. Open the project in Unity 6000.6.10f1 and wait until the Console has no red errors.
 2. **Dravio > Open Game**. The first time, it builds `Assets/Dravio/Scenes/OriginDioramaGameplay.unity`: the playable game (session, save, HUD, dragons, food, eggs) inside the 3D diorama world. After that it just opens the scene. Press Play.
 3. **Dravio > Open 3D World** opens the diorama alone, as a scenery preview with no gameplay.
-4. The old 2D game remains available at **Dravio > Legacy Previews > Open 2D Game (old)**. **Dravio > Advanced > Rebuild 3D Game Scene** rebuilds the 3D game and keeps the previous file as a backup.
+4. The old 2D game remains available at **Dravio > Công cụ > Legacy Previews > Open 2D Game (old)**. **Dravio > Công cụ > Advanced > Rebuild 3D Game Scene** rebuilds the 3D game and keeps the previous file as a backup.
 
 In the 3D game, realm buttons (map, Management page) move the camera; clouds cover realms that are still locked. The Android APK menu still packages the 2D scene.
 
@@ -247,7 +247,7 @@ Artifacts: FBX, editable packed .blend, structural .qa.json and original PBR sid
 
 ## U1-CHAR — Character asset pipeline
 
-Branch `feat/u1-character-assets` (from `feat/u2-glb-character`). Tools in `scripts/art/character/` (Blender 5.x + pure Python) and `Assets/Dravio/Character/` (Unity Editor menus under **Dravio > Character**, shared budgets, 16-species modelling spec). Process, budgets and naming: `Assets/Dravio/Character/README.md`.
+Branch `feat/u1-character-assets` (from `feat/u2-glb-character`). Tools in `scripts/art/character/` (Blender 5.x + pure Python) and `Assets/Dravio/Character/` (Unity Editor menus under **Dravio > Công cụ > Character**, shared budgets, 16-species modelling spec). Process, budgets and naming: `Assets/Dravio/Character/README.md`.
 
 - Inspect UV / vertex colour / Base Color / Normal / Roughness / Metallic, bake vertex colour to a texture, create missing UVs, build LOD0/1/2 on one shared armature, validate mesh/texture/LOD against `Assets/Dravio/Character/Data/character-budgets.json`.
 - Source GLB fix: `emberling_glb_source.py` now imports with glTF `merge_vertices`, because textured GLBs are split at every UV seam and the bone-heat bind otherwise fails with unweighted vertices.

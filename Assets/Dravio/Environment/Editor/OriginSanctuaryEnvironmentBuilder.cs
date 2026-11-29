@@ -56,7 +56,7 @@ namespace Dravio.EnvironmentArt.EditorTools
         };
 
         // ------------------------------------------------------------------ menu
-        [MenuItem("Dravio/Environment/Build Everything (Materials, Prefabs, Scene)", priority = 100)]
+        [MenuItem("Dravio/Công cụ/Environment/Build Everything (Materials, Prefabs, Scene)", priority = 100)]
         public static void BuildEverything()
         {
             if (!SetupMaterials()) return;
@@ -67,22 +67,22 @@ namespace Dravio.EnvironmentArt.EditorTools
             if (LivingEnvironmentBuilder.UpdateLivingData() != null) LivingEnvironmentBuilder.AddToOpenScene(false);
         }
 
-        [MenuItem("Dravio/Environment/1. Setup Materials and Import Remaps", priority = 111)]
+        [MenuItem("Dravio/Công cụ/Environment/1. Setup Materials and Import Remaps", priority = 111)]
         public static void SetupMaterialsMenu() => SetupMaterials();
 
-        [MenuItem("Dravio/Environment/2. Build Prefabs", priority = 112)]
+        [MenuItem("Dravio/Công cụ/Environment/2. Build Prefabs", priority = 112)]
         public static void BuildPrefabsMenu() => BuildPrefabs();
 
-        [MenuItem("Dravio/Environment/3. Create or Open Origin Sanctuary Scene", priority = 113)]
+        [MenuItem("Dravio/Công cụ/Environment/3. Create or Open Origin Sanctuary Scene", priority = 113)]
         public static void BuildSceneMenu() => BuildScene(false);
 
-        [MenuItem("Dravio/Environment/4. Update Location Data (habitats, spawns, transitions)", priority = 114)]
+        [MenuItem("Dravio/Công cụ/Environment/4. Update Location Data (habitats, spawns, transitions)", priority = 114)]
         public static void UpdateLocationDataMenu() => UpdateLocationData();
 
-        [MenuItem("Dravio/Environment/5. Validate Landscape Framing and UI Area", priority = 115)]
+        [MenuItem("Dravio/Công cụ/Environment/5. Validate Landscape Framing and UI Area", priority = 115)]
         public static void ValidateFramingMenu() => SanctuaryFramingValidator.Run(true);
 
-        [MenuItem("Dravio/Environment/Rebuild Origin Sanctuary Scene (overwrite)", priority = 130)]
+        [MenuItem("Dravio/Công cụ/Environment/Rebuild Origin Sanctuary Scene (overwrite)", priority = 130)]
         public static void RebuildSceneMenu()
         {
             if (!EditorUtility.DisplayDialog("Dravio Environment",
@@ -91,7 +91,7 @@ namespace Dravio.EnvironmentArt.EditorTools
             BuildScene(true);
         }
 
-        [MenuItem("Dravio/Environment/Report Mobile Budget (open scene)", priority = 140)]
+        [MenuItem("Dravio/Công cụ/Environment/Report Mobile Budget (open scene)", priority = 140)]
         public static void ReportBudgetMenu() => ReportBudget(true);
 
         // ------------------------------------------------------------- materials

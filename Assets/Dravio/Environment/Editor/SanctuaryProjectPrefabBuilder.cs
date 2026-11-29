@@ -31,7 +31,7 @@ namespace Dravio.EnvironmentArt.EditorTools
             public float footprintRadius_m;
         }
 
-        [MenuItem("Dravio/Environment/Sanctuary/Build Project Style-Sample Prefabs", priority = 160)]
+        [MenuItem("Dravio/Công cụ/Environment/Sanctuary/Build Project Style-Sample Prefabs", priority = 160)]
         public static void BuildMenu()
         {
             var report = new StringBuilder();

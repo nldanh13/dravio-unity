@@ -19,7 +19,7 @@ namespace Dravio.Character.Editor
         internal const string PrefabFolder = "Assets/Dravio/Character/Prefabs";
         private static readonly Regex LodRegex = new Regex(@"_LOD(\d+)$", RegexOptions.IgnoreCase);
 
-        [MenuItem("Dravio/Character/Create LOD Prefab From Selected Model")]
+        [MenuItem("Dravio/Công cụ/Character/Create LOD Prefab From Selected Model")]
         private static void Menu()
         {
             var modelPath = Selection.objects.Select(AssetDatabase.GetAssetPath)

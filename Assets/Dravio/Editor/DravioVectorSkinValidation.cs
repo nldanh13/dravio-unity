@@ -7,7 +7,7 @@ namespace Dravio
 {
     internal static class DravioVectorSkinValidation
     {
-        [MenuItem("Dravio/UI/Validate Vector Skin Meshes")]
+        [MenuItem("Dravio/Công cụ/UI/Validate Vector Skin Meshes")]
         static void Validate()
         {
             var go=new GameObject("Vector skin validation",typeof(RectTransform),typeof(CanvasRenderer),typeof(Image));

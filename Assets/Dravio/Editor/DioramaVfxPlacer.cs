@@ -6,16 +6,16 @@ using UnityEngine;
 namespace Dravio.EditorTools
 {
     /// <summary>
-    /// Dravio &gt; Diorama &gt; Place 7 VFX At Landmarks: drops every Art/VFX prefab next to its landmark (LM_*) in the open
+    /// Dravio &gt; Công cụ &gt; Diorama &gt; Place 7 VFX At Landmarks: drops every Art/VFX prefab next to its landmark (LM_*) in the open
     /// diorama scene, under 08_VFX_Atmosphere_PLACEHOLDERS when present. Skips prefabs already in the scene. Undoable.
-    /// Dravio &gt; Diorama &gt; Add Island Camera To Main Camera: adds <see cref="IslandCamera"/> to the MainCamera.
+    /// Dravio &gt; Công cụ &gt; Diorama &gt; Add Island Camera To Main Camera: adds <see cref="IslandCamera"/> to the MainCamera.
     /// Editor only; nothing here edits WorldDiorama data.
     /// </summary>
     internal static class DioramaVfxPlacer
     {
         const string Folder="Assets/Dravio/Art/VFX/";
 
-        [MenuItem("Dravio/Diorama/Place 7 VFX At Landmarks")]
+        [MenuItem("Dravio/Công cụ/Diorama/Place 7 VFX At Landmarks")]
         internal static void PlaceAll()
         {
             if(EditorApplication.isPlaying){EditorUtility.DisplayDialog("Dravio VFX","Stop Play mode first: objects added in Play mode are lost.","OK");return;}
@@ -47,7 +47,7 @@ namespace Dravio.EditorTools
             Debug.Log($"Dravio VFX: placed {placed}, already in scene {skipped}. Press Play to see them (built at runtime). Save the scene to keep them.");
         }
 
-        [MenuItem("Dravio/Diorama/Add Island Camera To Main Camera")]
+        [MenuItem("Dravio/Công cụ/Diorama/Add Island Camera To Main Camera")]
         internal static void AddIslandCamera()
         {
             if(EditorApplication.isPlaying){EditorUtility.DisplayDialog("Dravio camera","Stop Play mode first.","OK");return;}

@@ -9,7 +9,7 @@ using UnityEngine;
 namespace Dravio.Editor.UiTools
 {
     /// <summary>
-    /// Dravio > UI > Validate UI Sprites: checks every slot of ui-sprite-slots.json against the import profile
+    /// Dravio > Công cụ > UI > Validate UI Sprites: checks every slot of ui-sprite-slots.json against the import profile
     /// and reports the actual displayed-pixel ratio at the five QA resolutions (VIS.2a). Read-only: it never
     /// edits importers or art. Report: Logs/DravioUiSpriteValidation.md (git-ignored).
     /// </summary>
@@ -28,7 +28,7 @@ namespace Dravio.Editor.UiTools
             new QaScreen("1024x768 tablet",1024,768,true),new QaScreen("3200x1440 phone (max)",3200,1440,true),
         };
 
-        [MenuItem("Dravio/UI/Validate UI Sprites")]
+        [MenuItem("Dravio/Công cụ/UI/Validate UI Sprites")]
         static void Validate()
         {
             var manifest=DravioUiSlotManifest.Load();
@@ -115,7 +115,7 @@ namespace Dravio.Editor.UiTools
 
         static float ScaleOf(QaScreen sc)=>HudLayoutPolicy.Compute(sc.W,sc.H,new HudPixelRect(0,0,sc.W,sc.H),sc.Mobile).CanvasScale;
 
-        [MenuItem("Dravio/UI/QA/Print HUD Layout Matrix")]
+        [MenuItem("Dravio/Công cụ/UI/QA/Print HUD Layout Matrix")]
         static void PrintMatrix()
         {
             var sb=new StringBuilder("Dravio HUD layout matrix (HudLayoutPolicy, no Game View needed)\n");

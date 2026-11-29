@@ -145,7 +145,7 @@ namespace Dravio.EnvironmentArt.EditorTools
 
         // Apply only to the already generated, isolated preview. Original URP Lit
         // materials and flat meshes are preserved; new assets live in a subfolder.
-        [MenuItem("Dravio/Worlds/Apply Phase 2 Materials to Diorama Preview")]
+        [MenuItem("Dravio/Công cụ/Worlds/Apply Phase 2 Materials to Diorama Preview")]
         public static void ApplyPhase2()
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isCompiling) return;
@@ -406,7 +406,7 @@ namespace Dravio.EnvironmentArt.EditorTools
             return m;
         }
 
-        [MenuItem("Dravio/Worlds/Apply Phase 3 Modular Assets")]
+        [MenuItem("Dravio/Công cụ/Worlds/Apply Phase 3 Modular Assets")]
         public static void ApplyPhase3()
         {
             var scene=SceneManager.GetActiveScene();
@@ -527,7 +527,7 @@ namespace Dravio.EnvironmentArt.EditorTools
             catch { Undo.RevertAllDownToGroup(group); throw; }
         }
 
-        [MenuItem("Dravio/Worlds/Capture Reframed Game View")]
+        [MenuItem("Dravio/Công cụ/Worlds/Capture Reframed Game View")]
         public static void CaptureGameView()
         {
             if (!EditorApplication.isPlaying || SceneManager.GetActiveScene().path != ScenePath)
@@ -539,7 +539,7 @@ namespace Dravio.EnvironmentArt.EditorTools
             if (!string.IsNullOrEmpty(path)) ScreenCapture.CaptureScreenshot(path);
         }
 
-        [MenuItem("Dravio/Worlds/Create Diorama Phase 1c Silhouette Preview")]
+        [MenuItem("Dravio/Công cụ/Worlds/Create Diorama Phase 1c Silhouette Preview")]
         public static void CreateOrOpen()
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isCompiling) return;

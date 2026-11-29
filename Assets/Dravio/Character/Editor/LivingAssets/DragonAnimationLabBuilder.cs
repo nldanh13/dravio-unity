@@ -16,7 +16,7 @@ namespace Dravio.Character.Editor
     {
         internal const string ScenePath = "Assets/Dravio/Character/Scenes/DragonAnimationLab.unity";
 
-        [MenuItem("Dravio/Character/Animation Lab")]
+        [MenuItem("Dravio/Công cụ/Character/Animation Lab")]
         private static void Menu()
         {
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;

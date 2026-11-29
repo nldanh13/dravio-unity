@@ -53,7 +53,7 @@ namespace Dravio.LivingWorld
             go.AddComponent<SanctuaryWeatherController>().bank = bank;
             go.AddComponent<DragonLifeCues>();
             if (bank == null) Debug.LogWarning("[Dravio] Living World: Resources/" + SanctuaryAudioBank.ResourcePath +
-                " not found. Run Dravio > Audio > Build Living World Audio Bank. Weather and dragon cues still run.");
+                " not found. Run Dravio > Công cụ > Audio > Build Living World Audio Bank. Weather and dragon cues still run.");
             return go;
         }
     }
