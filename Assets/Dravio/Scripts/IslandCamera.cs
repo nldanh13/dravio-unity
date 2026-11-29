@@ -44,6 +44,13 @@ namespace Dravio
         public DioramaAnchor Anchor=>rig!=null?rig.Anchor:DioramaAnchor.Overview;
         public bool Travelling=>rig!=null && rig.Travelling;
 
+        /// <summary>Living World audio: the diorama look-at target (ground plane x,z) while the anchor camera drives the view.</summary>
+        public bool TryLookTarget(out Vector3 target)
+        {
+            if(rig==null || rigCamera==null){target=default;return false;}
+            var t=rig.Current.Target;target=new Vector3(t.X,t.Y,t.Z);return true;
+        }
+
         /// <summary>Smoothly travel to a diorama anchor. No effect in the orthographic 2D presentation.</summary>
         public void FocusAnchor(DioramaAnchor anchor)
         {

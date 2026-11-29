@@ -1262,6 +1262,8 @@ namespace Dravio
                 else if(e is DragonPetted p && residents.TryGetValue(p.DragonUid,out var r)&&!r.Spatial)
                 {
                     if(Social!=null&&Social.Contains(p.DragonUid))StopSocial("pet-event");
+                    // Living World §4.3: a touch wakes a napping dragon (the rig plays its wake/stretch transition).
+                    r.manualRestUntil=0;
                     sync.React(p.DragonUid,DragonReaction.Petted);
                 }
                 else if(e is ExpeditionStarted trip)
@@ -1284,6 +1286,18 @@ namespace Dravio
                 Message(r.manualRestUntil>0?"Doze request (visual)":"Automatic behavior",r.manualRestUntil>0?"Nghỉ ngắn (hoạt ảnh)":"Tự sinh hoạt");
             }
         }
+        /// <summary>Living World §4.3: a cosmetic curled nap near the nest or cherry tree, with the same guards as the
+        /// player's doze button (presentation decision only, no food target, rig has a Sleep clip, not in a social lease).</summary>
+        public bool RequestNap(string uid,float seconds)
+        {
+            if(!Ready || uid==null || !residents.TryGetValue(uid,out var r) || !r.canSleep || r.Spatial ||
+                r.decision?.Role!=BehaviorRole.Presentation || IsFoodTarget(r) || r.manualRestUntil>NowMs ||
+                (Social!=null && Social.Contains(uid)))return false;
+            r.manualRestUntil=NowMs+(long)(Mathf.Clamp(seconds,4f,30f)*1000f);
+            ReleasePoint(r);
+            return true;
+        }
+        public bool Napping(string uid)=>uid!=null && residents.TryGetValue(uid,out var r) && r.manualRestUntil>NowMs;
         public List<ObservationOpportunity> VisibleResearchOpportunities()
         {
             if(!Ready)return new List<ObservationOpportunity>();
