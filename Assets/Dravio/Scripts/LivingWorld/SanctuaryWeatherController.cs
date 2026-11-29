@@ -42,6 +42,7 @@ namespace Dravio.LivingWorld
         bool captured;
         AudioSource rainSource, breezeSource;
         ParticleSystem rain;
+        Material rainMaterial;
         readonly Dictionary<string, (ParticleSystem ps, float rate)> vfx = new Dictionary<string, (ParticleSystem, float)>();
         DravioSessionHost host;
         GameSession session;
@@ -70,7 +71,7 @@ namespace Dravio.LivingWorld
             }
         }
 
-        void OnDestroy() { if (session != null) session.DomainEvents -= OnEvents; Restore(); }
+        void OnDestroy() { if (session != null) session.DomainEvents -= OnEvents; Restore(); if(rainMaterial!=null)Destroy(rainMaterial); }
 
         public void SetLightingMode(SanctuaryLightingMode mode)
         {
@@ -208,7 +209,7 @@ namespace Dravio.LivingWorld
             var e = v.ps.emission; e.rateOverTimeMultiplier = v.rate * k;
         }
 
-        /// <summary>Thin, bright sunshower streaks around the look-at point. Placeholder look until VFX art lands.</summary>
+        /// <summary>Soft, fine sunshower streaks aligned with the actual world wind.</summary>
         void UpdateRain(float amount)
         {
             if (amount <= .01f) { if (rain != null && rain.isPlaying) rain.Stop(true, ParticleSystemStopBehavior.StopEmitting); return; }
@@ -220,6 +221,13 @@ namespace Dravio.LivingWorld
                 var ray = cam.ViewportPointToRay(new Vector3(.5f, .5f, 0f));
                 if (new Plane(Vector3.up, Vector3.zero).Raycast(ray, out float d)) rain.transform.position = ray.GetPoint(d) + Vector3.up * 18f;
             }
+            // World-space velocity keeps the emitter horizontal and the streaks aligned with the wind.
+            var direction=wind!=null?wind.Direction: new Vector2(.85f,.35f).normalized;
+            float angle=11f*Mathf.Deg2Rad;
+            var velocity=rain.velocityOverLifetime;
+            velocity.x=16f*Mathf.Sin(angle)*direction.x;
+            velocity.y=-16f*Mathf.Cos(angle);
+            velocity.z=16f*Mathf.Sin(angle)*direction.y;
             var e = rain.emission; e.rateOverTimeMultiplier = 260f * amount;
             if (!rain.isPlaying) rain.Play();
         }
@@ -234,14 +242,32 @@ namespace Dravio.LivingWorld
             var ps = go.AddComponent<ParticleSystem>();
             ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             var main = ps.main;
-            main.startLifetime = 1.1f; main.startSpeed = 16f; main.startSize = .05f; main.maxParticles = 600;
-            main.startColor = new Color(1f, .97f, .9f, .45f);
+            main.startLifetime = 1.1f; main.startSpeed = 0f; main.startSize = .025f; main.maxParticles = 600;
+            main.startColor = new Color(.91f, .96f, 1f, .26f);
             main.simulationSpace = ParticleSystemSimulationSpace.World;
             var shape = ps.shape; shape.shapeType = ParticleSystemShapeType.Box; shape.scale = new Vector3(48f, 1f, 48f);
-            shape.rotation = new Vector3(90f, 0f, 0f);
+            shape.rotation = Vector3.zero;
+            var velocity=ps.velocityOverLifetime;velocity.enabled=true;velocity.space=ParticleSystemSimulationSpace.World;
+            velocity.x=16f*Mathf.Sin(11f*Mathf.Deg2Rad);velocity.y=-16f*Mathf.Cos(11f*Mathf.Deg2Rad);velocity.z=0f;
             var r = go.GetComponent<ParticleSystemRenderer>();
-            r.renderMode = ParticleSystemRenderMode.Stretch; r.velocityScale = .06f; r.lengthScale = 1f;
-            r.sharedMaterial = new Material(shader) { color = new Color(1f, .98f, .92f, .5f), hideFlags = HideFlags.DontSave };
+            r.renderMode = ParticleSystemRenderMode.Stretch; r.velocityScale = .045f; r.lengthScale = .85f;
+            r.cameraVelocityScale=0f; r.minParticleSize=0f;
+            // Alpha is applied once, by the particle colour. Explicit transparent blending avoids
+            // the URP particle shader's opaque material defaults when created from code.
+            rainMaterial=new Material(shader){hideFlags=HideFlags.DontSave};
+            if(rainMaterial.HasProperty("_BaseColor"))rainMaterial.SetColor("_BaseColor",Color.white);
+            if(rainMaterial.HasProperty("_Color"))rainMaterial.SetColor("_Color",Color.white);
+            if(rainMaterial.HasProperty("_Surface"))rainMaterial.SetFloat("_Surface",1);
+            if(rainMaterial.HasProperty("_Blend"))rainMaterial.SetFloat("_Blend",0);
+            if(rainMaterial.HasProperty("_SrcBlend"))rainMaterial.SetFloat("_SrcBlend",(float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            if(rainMaterial.HasProperty("_DstBlend"))rainMaterial.SetFloat("_DstBlend",(float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            if(rainMaterial.HasProperty("_ZWrite"))rainMaterial.SetFloat("_ZWrite",0);
+            if(rainMaterial.HasProperty("_AlphaClip"))rainMaterial.SetFloat("_AlphaClip",0);
+            rainMaterial.DisableKeyword("_ALPHATEST_ON");
+            rainMaterial.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            rainMaterial.SetOverrideTag("RenderType","Transparent");
+            rainMaterial.renderQueue=(int)UnityEngine.Rendering.RenderQueue.Transparent;
+            r.sharedMaterial=rainMaterial;
             return ps;
         }
 

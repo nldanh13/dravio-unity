@@ -93,11 +93,17 @@ namespace Dravio.EditorTools
         // geometry passes against already-moved anchors.
         static bool UpgradeLayout(Scene scene)
         {
-            if(SectCompoundScene.IsApplied(scene))return false;
-            bool changed=WorldDioramaSilhouettePreviewBuilder.ApplyUploadedModels(scene);
-            changed=TerrainBeautyPass.Apply(scene) || changed;
-            changed=TerrainBeautyPass.ApplyScenicV9(scene,MainCamera(scene)) || changed;
-            return TerrainBeautyPass.ApplySectCompoundV12(scene) || changed;
+            bool changed=false;
+            if(!SectCompoundScene.IsApplied(scene))
+            {
+                changed=WorldDioramaSilhouettePreviewBuilder.ApplyUploadedModels(scene);
+                changed=TerrainBeautyPass.Apply(scene) || changed;
+                changed=TerrainBeautyPass.ApplyScenicV9(scene,MainCamera(scene)) || changed;
+                changed=TerrainBeautyPass.ApplySectCompoundV12(scene) || changed;
+            }
+            if(SectCompoundScene.IsApplied(scene))
+                changed=TerrainBeautyPass.ApplyFinalCloseupV13(scene) || changed;
+            return changed;
         }
 
         [MenuItem("Dravio/Công cụ/Legacy Previews/Open 2D Game (old)", priority = 100)]
