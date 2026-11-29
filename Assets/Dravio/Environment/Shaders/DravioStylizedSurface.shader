@@ -41,6 +41,11 @@ Shader "Dravio/Diorama/SG_Dravio_StylizedSurface"
         _MossCoverage ("Slope Moss", Range(0,1)) = 0
         _GroundDetail ("Ground Tonal Variation", Range(0,0.3)) = 0.18
         _LeafTransmission ("Leaf Backlight", Range(0,0.3)) = 0.14
+        // Close-up grass: broad world-space colour patches on upward faces (0 = off, the previous look).
+        _ColorNoiseStrength ("Grass Colour Variation", Range(0,1)) = 0
+        _ColorNoiseScale ("Grass Variation Scale (1/m)", Range(0.005,0.5)) = 0.07
+        _ColorNoiseWarm ("Grass Variation Warm", Color) = (0.70,0.80,0.30,1)
+        _ColorNoiseCool ("Grass Variation Cool", Color) = (0.36,0.62,0.34,1)
 
         [Toggle(_ALPHATEST_ON)] _AlphaClip ("Alpha Clip", Float) = 0
         _Cutoff ("Alpha Cutoff", Range(0,1)) = 0.45
@@ -82,6 +87,10 @@ Shader "Dravio/Diorama/SG_Dravio_StylizedSurface"
             half _MossCoverage;
             half _GroundDetail;
             half _LeafTransmission;
+            half _ColorNoiseStrength;
+            half _ColorNoiseScale;
+            half4 _ColorNoiseWarm;
+            half4 _ColorNoiseCool;
             half _Cutoff;
         CBUFFER_END
 
@@ -119,7 +128,7 @@ Shader "Dravio/Diorama/SG_Dravio_StylizedSurface"
             #pragma vertex vert
             #pragma fragment frag
             #pragma shader_feature_local _ALPHATEST_ON
-            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
+            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             #pragma multi_compile_fog
             #pragma multi_compile_instancing
@@ -178,6 +187,9 @@ Shader "Dravio/Diorama/SG_Dravio_StylizedSurface"
                 half moss=smoothstep(.40h,.85h,n.y)*_MossCoverage;
                 albedo.rgb=lerp(albedo.rgb,_TopColor.rgb,moss);
                 albedo.rgb *= DravioBrush(input.positionWS,_GroundDetail);
+                if (_ColorNoiseStrength > 0.001h)
+                    albedo.rgb = DravioGrassVariation(albedo.rgb, input.positionWS, n, _ColorNoiseScale,
+                                                      _ColorNoiseWarm.rgb, _ColorNoiseCool.rgb, _ColorNoiseStrength);
                 Light light = GetMainLight(TransformWorldToShadowCoord(input.positionWS));
                 half3 lighting = DravioCozyLight(n,light,_AmbientFloor.rgb,_ShadowTint.rgb,_RampThreshold,_RampSoftness,_AmbientStrength,.16h);
                 half3 viewDir = SafeNormalize(GetWorldSpaceViewDir(input.positionWS));

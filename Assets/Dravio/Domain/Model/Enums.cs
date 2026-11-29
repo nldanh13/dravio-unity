@@ -6,7 +6,11 @@ namespace Dravio.Domain
 
     // ---- src/types/game.ts ----
 
-    public enum ElementType { Fire, Water, Nature, Sky }
+    /// <summary>
+    /// Bốn hệ gốc của TS + Astral (Tinh Tú, U7.2, chỉ bản Unity). Astral là hệ CHIẾN ĐẤU: không có trong <c>DragonSpecies.Elements</c>
+    /// (luật lai dùng hệ gốc), chỉ gắn thêm qua <c>Battle.BattleElements</c>. Không lưu trong save.
+    /// </summary>
+    public enum ElementType { Fire, Water, Nature, Sky, Astral }
 
     public enum Rarity { Common, Rare, Epic, Legendary }
 

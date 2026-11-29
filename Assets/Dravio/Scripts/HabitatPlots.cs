@@ -38,7 +38,10 @@ namespace Dravio
         readonly List<Plot> plots=new List<Plot>();
         public IReadOnlyList<Plot> Plots=>plots;
         GameObject root;
-        Material material;
+        Material material,glowMaterial;
+        readonly List<GameObject> glows=new List<GameObject>();
+        /// <summary>Set by IslandHud while build mode is open: open, empty diorama plots get a soft pulsing glow.</summary>
+        public static bool BuildGlowOn;
         SanctuaryLocationData builtFor;
         string unlockKey;
         WorldPresentationMode builtMode;
@@ -58,6 +61,7 @@ namespace Dravio
             var s=host!=null && host.Session!=null?host.Session.State:null;
             string key=data==null||s==null?null:UnlockKey(data,s);
             var mode=IslandCamera.ModeFor(Camera.main);
+            UpdateGlow();
             if(data==builtFor && key==unlockKey && mode==builtMode)return;
             builtFor=data;unlockKey=key;builtMode=mode;
             if(mode==WorldPresentationMode.Diorama3D)RebuildDiorama(data,s);
@@ -162,7 +166,9 @@ namespace Dravio
             if(data==null || s==null)return;
             if(!EnsureMaterial())return;
             root=new GameObject("Habitat plots (Diorama 3D)");
+            glows.Clear();
             var anchor=DioramaPresentationConfig.AnchorForZone(data.zoneId);
+            var zone=s.FindZone(data.zoneId);
             foreach(var h in data.habitats)
             {
                 if(!DioramaPresentationConfig.TryGetHabitatSlot(h.id,out var slot))continue;
@@ -189,6 +195,19 @@ namespace Dravio
                     fr.sharedMaterial=material;
                     fr.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;fr.receiveShadows=false;
                 }
+                if(open && !DioramaPresentationConfig.PlotHasDecoration(h.id,zone?.ActiveDecorationIds))
+                {
+                    // Build-mode glow: a wide soft band just outside the rim, #FFE37D on the islands, #3AF2FF in the abyss.
+                    var glow=new GameObject(h.id+" build glow",typeof(MeshFilter),typeof(MeshRenderer));
+                    glow.transform.SetParent(go.transform,false);
+                    glow.GetComponent<MeshFilter>().sharedMesh=BuildMesh(DioramaPresentationConfig.Outline(slot,-.25f),y+.01f,
+                        Rgb(DravioPalette.BuildGlowFor(anchor)),1f,.18f,.6f);
+                    var gr=glow.GetComponent<MeshRenderer>();
+                    gr.sharedMaterial=glowMaterial;
+                    gr.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;gr.receiveShadows=false;
+                    glow.SetActive(BuildGlowOn);
+                    glows.Add(glow);
+                }
                 var centre=new Vector3(slot.Centre.X,y+.03f,slot.Centre.Z);
                 plots.Add(new Plot{Id=h.id,NameVi=h.displayNameVi,NameEn=h.displayNameEn,Element=element,Unlocked=open,
                     BuildPoint=centre,LabelPoint=centre+new Vector3(0f,0f,slot.Size*.35f),Decoration=null,DioramaSlot=slot.Id,Anchor=anchor});
@@ -199,11 +218,20 @@ namespace Dravio
 
         bool EnsureMaterial()
         {
-            if(material!=null)return true;
+            if(material!=null && glowMaterial!=null)return true;
             var shader=Shader.Find("Sprites/Default");
             if(shader==null){Debug.LogWarning("Dravio U6.4: Sprites/Default shader missing; habitat plots off.");enabled=false;return false;}
-            material=new Material(shader){renderQueue=3000};
+            if(material==null)material=new Material(shader){renderQueue=3000};
+            if(glowMaterial==null)glowMaterial=new Material(shader){renderQueue=3001,name="Habitat plot build glow"};
             return true;
+        }
+
+        void UpdateGlow()
+        {
+            if(glows.Count==0 || glowMaterial==null)return;
+            bool on=BuildGlowOn && builtMode==WorldPresentationMode.Diorama3D;
+            foreach(var g in glows)if(g!=null && g.activeSelf!=on)g.SetActive(on);
+            if(on)glowMaterial.color=new Color(1f,1f,1f,.55f+.45f*(.5f+.5f*Mathf.Sin(Time.unscaledTime*2.4f))); // soft pulse
         }
 
         void DrawDecoration(string id,Vector3 at)

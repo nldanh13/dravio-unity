@@ -47,5 +47,21 @@ namespace Dravio.Persistence.Tests
             Assert.That(SaveFile.Parse(text.Replace("\"meadow_1\":3", "\"meadow_1\":9")).Ok, Is.False);
             Assert.That(SaveFile.Parse(text.Replace("\"meadow_1\":3", "\"nowhere\":3")).Ok, Is.False);
         }
+
+        [Test]
+        public void Dragon_skill_data_round_trips_and_absent_block_means_defaults()
+        {
+            GameState s = PFix.Fresh();
+            string uid = s.Dragons[0].Uid;
+            Assert.That(GameStateJson.ToJson(s).ContainsKey("dragonSkills"), Is.False);
+            s.DragonSkills[uid] = new DragonSkillState { Ranks = new[] { 1, 2, 1, 1 }, InheritedElemental = "crystal_shield" };
+            string text = SaveSchema.Serialize(s, PFix.T0);
+            ParseResult r = SaveFile.Parse(text);
+            Assert.That(r.Ok, Is.True, r.ToString());
+            DragonSkillState back = r.Save.State.DragonSkills[uid];
+            Assert.That((back.RankOf(DragonSkillSlot.Elemental), back.InheritedElemental), Is.EqualTo((2, "crystal_shield")));
+            Assert.That(PFix.Canonical(r.Save.State), Is.EqualTo(PFix.Canonical(SaveSchema.ToPersistedState(s))));
+            Assert.That(SaveFile.Parse(text.Replace("\"crystal_shield\"", "\"no_such_skill\"")).Ok, Is.False);
+        }
     }
 }

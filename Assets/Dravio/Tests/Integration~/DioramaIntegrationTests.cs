@@ -27,7 +27,7 @@ namespace Dravio.Tests
 
         // ---------- Camera ----------
 
-        [Test] public void AnchorsMirrorTheApprovedLayoutAndAllUseFov28()
+        [Test] public void AnchorsMatchSpecSection4AndTheApprovedLayout()
         {
             var anchors=Layout.GetProperty("anchors").EnumerateArray().ToList();
             Assert.That(anchors.Select(a=>a.GetProperty("id").GetString()),Is.EqualTo(DioramaCameraMath.All.Select(a=>a.ToString())));
@@ -37,13 +37,21 @@ namespace Dravio.Tests
                 var t=a.GetProperty("target");var pose=DioramaCameraMath.PoseOf(id);
                 Assert.That((pose.Target.X,pose.Target.Y,pose.Target.Z),Is.EqualTo((F(t,"x"),F(t,"y"),F(t,"z"))),id.ToString());
                 Assert.That(pose.Distance,Is.EqualTo(F(a,"distance")),id.ToString());
-                Assert.That(pose.Fov,Is.EqualTo(28f),"gameplay FOV is fixed at 28°");
+                float specFov=id==DioramaAnchor.Overview?30f:id==DioramaAnchor.Meadow?26f:28f;
+                Assert.That(pose.Fov,Is.EqualTo(specFov),$"{id} FOV (spec 4)");
+                Assert.That(pose.Fov,Is.InRange(DioramaCameraMath.MinFov,DioramaCameraMath.MaxFov));
                 Assert.That(DioramaCameraMath.InBounds(pose.Target),Is.True,$"{id} target inside pan bounds");
             }
             Assert.That(DioramaCameraMath.Pitch,Is.EqualTo(F(Layout,"pitch")));
             Assert.That(DioramaCameraMath.Yaw,Is.EqualTo(F(Layout,"yaw")));
             Assert.That(DioramaCameraMath.NearClip,Is.EqualTo(F(Layout,"nearClip")));
             Assert.That(DioramaCameraMath.FarClip,Is.EqualTo(F(Layout,"farClip")));
+            // Spec 4 locked values.
+            Assert.That((DioramaCameraMath.Fov,DioramaCameraMath.MinFov,DioramaCameraMath.MaxFov),Is.EqualTo((28f,20f,34f)));
+            Assert.That((DioramaCameraMath.DefaultDistance,DioramaCameraMath.MinDistance,DioramaCameraMath.MaxDistance),Is.EqualTo((58f,26f,72f)));
+            Assert.That((DioramaCameraMath.Pitch,DioramaCameraMath.PitchNear,DioramaCameraMath.Yaw),Is.EqualTo((35.5f,29f,-38f)));
+            Assert.That((DioramaCameraMath.BoundsMinX,DioramaCameraMath.BoundsMaxX,DioramaCameraMath.BoundsMinZ,DioramaCameraMath.BoundsMaxZ),Is.EqualTo((-38f,44f,-26f,36f)));
+            Assert.That(DioramaCameraMath.SmoothTime,Is.EqualTo(.14f));
         }
 
         [Test] public void PoseLooksAtTheTargetFromTheAnchorDistance()
@@ -69,7 +77,7 @@ namespace Dravio.Tests
             for(int i=0;i<200 && rig.Travelling;i++)
             {
                 var pose=rig.Step(1f/60f);
-                Assert.That(pose.Fov,Is.EqualTo(28f));
+                Assert.That(pose.Fov,Is.InRange(28f,30f),"FOV blends 30° → 28°");
                 double travelled=Dist(start,pose.Position);
                 Assert.That(travelled,Is.GreaterThanOrEqualTo(prev-1e-3),"monotonic, no overshoot");
                 maxStep=Math.Max(maxStep,travelled-prev);prev=travelled;
@@ -111,28 +119,51 @@ namespace Dravio.Tests
             Assert.That(rig.Current.Target.X,Is.EqualTo(DioramaCameraMath.BoundsMinX).Or.EqualTo(DioramaCameraMath.BoundsMaxX).Or.InRange(DioramaCameraMath.BoundsMinX,DioramaCameraMath.BoundsMaxX));
         }
 
-        [Test] public void BoundsCoverEveryLandmarkAndPlot()
+        [Test] public void EveryLandmarkAndPlotCanBeFramed()
         {
+            // The target is clamped to the spec bounds; landmarks just past them (the Astral Portal) stay within 6 m.
             foreach(var group in new[]{"landmarks","plots"})
                 foreach(var e in Layout.GetProperty(group).EnumerateArray())
                 {
                     var p=e.GetProperty("position");
-                    Assert.That(DioramaCameraMath.InBounds(new DioramaPoint(F(p,"x"),F(p,"y"),F(p,"z"))),Is.True,e.GetProperty("id").GetString());
+                    var at=new DioramaPoint(F(p,"x"),F(p,"y"),F(p,"z"));
+                    Assert.That(Dist(at,DioramaCameraMath.ClampTarget(at)),Is.LessThanOrEqualTo(6.0),e.GetProperty("id").GetString());
                 }
         }
 
-        [Test] public void ZoomIsClampedAndIgnoredWhileTravelling()
+        [Test] public void ZoomIsClampedToSpecDistancesAndIgnoredWhileTravelling()
         {
             var rig=new DioramaCameraRig(DioramaAnchor.Meadow);
             for(int i=0;i<50;i++)rig.ZoomBy(1.2f);
-            Assert.That(rig.Zoom,Is.EqualTo(DioramaCameraMath.MaxZoom));
-            Assert.That(rig.Step(0f).Distance,Is.EqualTo(36f*DioramaCameraMath.MaxZoom).Within(1e-4f));
+            Assert.That(rig.GoalDistance,Is.EqualTo(DioramaCameraMath.MaxDistance));
+            for(int i=0;i<120;i++)rig.Step(1/60f);
+            Assert.That(rig.Current.Distance,Is.EqualTo(72f).Within(.01f),"SmoothDamp settles on the goal");
+            Assert.That(rig.Current.Pitch,Is.EqualTo(35.5f));
+            Assert.That(rig.Current.Fov,Is.InRange(26f,34f));
             for(int i=0;i<50;i++)rig.ZoomBy(.8f);
-            Assert.That(rig.Zoom,Is.EqualTo(DioramaCameraMath.MinZoom));
+            Assert.That(rig.GoalDistance,Is.EqualTo(DioramaCameraMath.MinDistance));
+            for(int i=0;i<120;i++)rig.Step(1/60f);
+            Assert.That(rig.Current.Distance,Is.EqualTo(26f).Within(.01f));
+            Assert.That(rig.Current.Pitch,Is.EqualTo(29f).Within(.01f),"pitch lowers to 29° when close");
+            Assert.That(rig.Current.Fov,Is.InRange(20f,26f));
             rig.Focus(DioramaAnchor.Overview);
             Assert.That(rig.Zoom,Is.EqualTo(1f),"focus resets zoom");
             rig.ZoomBy(.5f);rig.Pan(500,0,1080);
             Assert.That(rig.Zoom,Is.EqualTo(1f));
+        }
+
+        [Test] public void PanIsDampedOverAbout014Seconds()
+        {
+            var rig=new DioramaCameraRig(DioramaAnchor.Meadow);
+            rig.Pan(-200,0,1080);
+            var goal=rig.GoalTarget;var start=DioramaCameraMath.TargetOf(DioramaAnchor.Meadow);
+            double total=Dist(start,goal);
+            rig.Step(1/60f);
+            Assert.That(Dist(start,rig.Current.Target),Is.GreaterThan(0).And.LessThan(total*.5),"first frame moves part of the way");
+            for(int i=0;i<30;i++)rig.Step(1/60f); // 0.5 s
+            Assert.That(Dist(goal,rig.Current.Target),Is.LessThan(total*.02),"settles within half a second");
+            float v=0f;
+            Assert.That(DioramaCameraMath.SmoothDamp(0f,1f,ref v,.14f,10f),Is.EqualTo(1f).Within(1e-3f));
         }
 
         static double Dist(DioramaPoint a,DioramaPoint b)=>Math.Sqrt((a.X-b.X)*(a.X-b.X)+(a.Y-b.Y)*(a.Y-b.Y)+(a.Z-b.Z)*(a.Z-b.Z));
@@ -251,14 +282,28 @@ namespace Dravio.Tests
             Assert.That(fire.R,Is.GreaterThan(water.R),"elements stay distinguishable");
         }
 
+        [Test] public void PaletteUsesSpecSection9HexAndBuildGlow()
+        {
+            Assert.That(DravioPalette.ParchmentLight.ToString(),Is.EqualTo("#F7EBD2"));
+            Assert.That(DravioPalette.Wood.ToString(),Is.EqualTo("#6E472B"));
+            Assert.That(DravioPalette.Gold.ToString(),Is.EqualTo("#D9A74A"));
+            Assert.That(DravioPalette.BuildGlowFor(DioramaAnchor.Meadow).ToString(),Is.EqualTo("#FFE37D"));
+            Assert.That(DravioPalette.BuildGlowFor(DioramaAnchor.AquaticAbyss).ToString(),Is.EqualTo("#3AF2FF"));
+            Assert.That(DravioPalette.BuildGlowFor(DioramaAnchor.SkyAstral).ToString(),Is.EqualTo("#FFE37D"));
+            Assert.That(DioramaPresentationConfig.PlotHasDecoration("ocean_estuary",new List<string>{"crystal_pond"}),Is.True);
+            Assert.That(DioramaPresentationConfig.PlotHasDecoration("ocean_estuary",new List<string>()),Is.False);
+            Assert.That(DioramaPresentationConfig.PlotHasDecoration("origin_meadow",new List<string>{"crystal_pond"}),Is.False);
+        }
+
         // ---------- VFX ----------
 
         [Test] public void SevenStandaloneVfxPresetsWithinTheMobileBudget()
         {
             var all=DioramaVfxPresets.All;
-            Assert.That(all.Select(p=>p.Id),Is.EquivalentTo(new[]{"waterfall_foam","cherry_petals","crystal_dust","astral_swirl","lotus_ripples","golden_butterflies","sky_wind"}));
-            Assert.That(all.Select(p=>p.Prefab).Distinct().Count(),Is.EqualTo(7));
-            Assert.That(all.Sum(p=>p.MaxParticles),Is.LessThanOrEqualTo(DioramaVfxPresets.TotalParticleBudget));
+            Assert.That(all.Select(p=>p.Id),Is.EquivalentTo(new[]{"waterfall_foam","cherry_petals","abyss_spores","astral_vortex","pond_ripples","golden_butterfly","sky_wind"}));
+            // Spec 8.1 prefab names.
+            Assert.That(all.Select(p=>p.Prefab),Is.EquivalentTo(new[]{"VFX_WaterfallFoam","VFX_CherryPetals","VFX_AbyssSpores","VFX_SkyWindRibbons","VFX_AstralStarVortex","VFX_PondRipples","VFX_GoldenButterfly"}));
+            Assert.That(DioramaVfxPresets.TotalParticles(),Is.LessThanOrEqualTo(DioramaVfxPresets.TotalParticleBudget));
             var landmarks=Layout.GetProperty("landmarks").EnumerateArray().Select(l=>l.GetProperty("id").GetString()).ToHashSet();
             foreach(var p in all)
             {
@@ -266,11 +311,54 @@ namespace Dravio.Tests
                 Assert.That(p.LifeMin,Is.GreaterThan(0f).And.LessThanOrEqualTo(p.LifeMax),p.Id);
                 Assert.That(p.SizeMin,Is.GreaterThan(0f).And.LessThanOrEqualTo(p.SizeMax),p.Id);
                 Assert.That(p.AlphaPeak,Is.InRange(.1f,1f),p.Id);
-                Assert.That(landmarks,Does.Contain(p.Landmark),p.Id);
+                if(p.AltTargets.Length==0)Assert.That(landmarks,Does.Contain(p.Landmark),p.Id);
                 Assert.That(!string.IsNullOrWhiteSpace(p.NameVi) && !string.IsNullOrWhiteSpace(p.NameEn),Is.True,p.Id);
                 // Steady state: rate × mean lifetime must fit in the cap, otherwise particles pop.
                 if(p.Rate>0)Assert.That(p.Rate*(p.LifeMin+p.LifeMax)*.5f,Is.LessThanOrEqualTo(p.MaxParticles*1.05f),p.Id);
             }
+        }
+
+        [Test] public void VfxMatchSpecSection8Values()
+        {
+            DioramaVfxPreset P(string id){Assert.That(DioramaVfxPresets.TryGet(id,out var p),Is.True,id);return p;}
+            string Hex(DravioPalette.Rgb c)=>$"#{c.R:X2}{c.G:X2}{c.B:X2}";
+            var foam=P("waterfall_foam");
+            Assert.That((Hex(foam.ColourA),foam.LifeMin,foam.LifeMax,foam.Rate),Is.EqualTo(("#F2FDFF",1.2f,1.2f,18f)));
+            var petals=P("cherry_petals");
+            Assert.That((Hex(petals.ColourA),petals.Gravity,petals.Noise,petals.Shape,petals.ShapeX*.5f),Is.EqualTo(("#FFE6F2",.08f,.6f,DioramaVfxShape.Sphere,5f)));
+            var spores=P("abyss_spores");
+            Assert.That((Hex(spores.ColourA),Hex(spores.ColourB),spores.LifeMin,spores.LifeMax,spores.SizeMin,spores.SizeMax),Is.EqualTo(("#22F2FF","#9E7BFF",4f,6f,.08f,.18f)));
+            Assert.That(spores.Landmark,Is.EqualTo("LM_CrystalShrine"));
+            var vortex=P("astral_vortex");
+            Assert.That(vortex.Landmark,Is.EqualTo("LM_AstralPortal"));
+            Assert.That(vortex.LandmarkOffset.Y,Is.LessThan(0f),"under the portal island");
+            Assert.That(vortex.MistParticles,Is.GreaterThan(0),"violet-blue mist layer");
+            var bfly=P("golden_butterfly");
+            Assert.That((Hex(bfly.ColourA),bfly.Intensity,bfly.Motion),Is.EqualTo(("#FFF08A",2f,DioramaVfxMotion.Figure8)));
+            Assert.That(bfly.MaxParticles,Is.InRange(1,2));
+            Assert.That(bfly.Landmark,Is.EqualTo("SK_Dragon_AzureBaby"));
+            Assert.That(P("pond_ripples").Landmark,Is.EqualTo("LM_LotusPond"));
+            // Old ids still resolve, so scenes saved with the first prefab set keep working.
+            Assert.That(P("crystal_dust").Id,Is.EqualTo("abyss_spores"));
+            Assert.That(P("golden_butterflies").Id,Is.EqualTo("golden_butterfly"));
+        }
+
+        [Test] public void WindRibbonsFollowTheSpecLandmarkSpline()
+        {
+            var lm=Layout.GetProperty("landmarks").EnumerateArray().ToDictionary(l=>l.GetProperty("id").GetString()!,l=>l.GetProperty("position"));
+            var ids=new[]{"LM_SunArchway","LM_WindmillOutpost","LM_TwinSkyIslands","LM_AstralPortal"};
+            var path=DioramaVfxPresets.WindPath;
+            Assert.That(path.Length,Is.EqualTo(4));
+            for(int i=0;i<4;i++)
+            {
+                var p=lm[ids[i]];
+                Assert.That(Dist(new DioramaPoint(path[i].X,path[i].Y-DioramaVfxPresets.WindPathHeight,path[i].Z),new DioramaPoint(F(p,"x"),F(p,"y"),F(p,"z"))),Is.LessThan(1e-4),ids[i]);
+            }
+            Assert.That(Dist(DioramaVfxPresets.Spline(path,0),path[0]),Is.LessThan(1e-4));
+            Assert.That(Dist(DioramaVfxPresets.Spline(path,1),path[3]),Is.LessThan(1e-4));
+            Assert.That(Dist(DioramaVfxPresets.Spline(path,1/3.0),path[1]),Is.LessThan(1e-3),"passes through every landmark");
+            double prev=-1;
+            for(int i=0;i<=100;i++){var q=DioramaVfxPresets.Spline(path,i/100.0);Assert.That(q.X,Is.GreaterThan(prev),"moves steadily toward the portal");prev=q.X;}
         }
 
         [Test] public void ButterfliesFlyAClosedFigureEight()

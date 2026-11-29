@@ -31,6 +31,8 @@ namespace Dravio.Persistence.Schema
             "completedSideQuests", "expeditionsClaimed", "relations", "festivalStamps",
             // U7.1: khối tùy chọn, chỉ ghi khi có tiến trình thi đấu (không nâng Schema)
             "battle",
+            // U7.2: khối tùy chọn, chỉ ghi khi có rồng mang dữ liệu kỹ năng khác mặc định
+            "dragonSkills",
         });
 
         /// <summary>Khóa rồng được phép đi qua import (DRAGON_KEYS). registryRef (Verified) không thuộc danh sách.</summary>
@@ -117,6 +119,7 @@ namespace Dravio.Persistence.Schema
             if (s.SchemaVersion >= 9) U210ToJson(s, o);
             if (s.SchemaVersion >= 10) U211ToJson(s, o);
             BattleToJson(s, o);
+            DragonSkillsToJson(s, o);
             o.Set("processedRequestIds", Arr(s.ProcessedRequestIds));
             o.Set("pityCount", N(p.PityCount));
             GameStats st = p.Stats;
@@ -575,6 +578,7 @@ namespace Dravio.Persistence.Schema
             if (s.SchemaVersion >= 9) U210FromJson(o, s, errors);
             if (s.SchemaVersion >= 10) U211FromJson(o, s, errors);
             BattleFromJson(o, s, errors);
+            DragonSkillsFromJson(o, s, errors);
             return s;
         }
 
@@ -588,6 +592,44 @@ namespace Dravio.Persistence.Schema
             foreach (var kv in p.Stars) stars.Set(kv.Key, N(kv.Value));
             o.Set("battle", new JsonObject().Set("stars", stars).Set("wins", N(p.Wins))
                 .Set("replayDay", p.ReplayDay == null ? JsonValue.Null : S(p.ReplayDay)).Set("replayRewards", N(p.ReplayRewards)));
+        }
+
+        private static void DragonSkillsToJson(GameState s, JsonObject o)
+        {
+            if (s.DragonSkills == null) return;
+            var block = new JsonObject();
+            foreach (var kv in s.DragonSkills)
+            {
+                if (kv.Value == null || kv.Value.IsDefault) continue;
+                var ranks = new JsonArray();
+                foreach (int r in kv.Value.Ranks) ranks.Add(N(r));
+                block.Set(kv.Key, new JsonObject().Set("ranks", ranks)
+                    .Set("inheritedElemental", kv.Value.InheritedElemental == null ? JsonValue.Null : S(kv.Value.InheritedElemental)));
+            }
+            if (block.Count > 0) o.Set("dragonSkills", block);
+        }
+
+        /// <summary>Thiếu khối = mọi rồng mặc định. Khối hỏng làm save bị từ chối (validator kiểm phần còn lại).</summary>
+        private static void DragonSkillsFromJson(JsonObject o, GameState s, List<string> errors)
+        {
+            s.DragonSkills = new SortedDictionary<string, Dravio.Domain.Battle.DragonSkillState>(StringComparer.Ordinal);
+            JsonValue raw = o.Get("dragonSkills");
+            if (raw == null) return;
+            if (!(raw is JsonObject block)) { errors.Add("dragonSkills: invalid"); return; }
+            foreach (var kv in block)
+            {
+                if (!(kv.Value is JsonObject e) || !(e.Get("ranks") is JsonArray ra) || ra.Count != 4) { errors.Add("dragonSkills: invalid"); return; }
+                var st = new Dravio.Domain.Battle.DragonSkillState();
+                for (int i = 0; i < 4; i++)
+                {
+                    if (!Reader.AsSafeLong(ra[i], out long r) || r < 1 || r > 5) { errors.Add("dragonSkills.ranks: invalid"); return; }
+                    st.Ranks[i] = (int)r;
+                }
+                JsonValue inh = e.Get("inheritedElemental");
+                if (inh is JsonString js) st.InheritedElemental = js.Value;
+                else if (!(inh is JsonNull)) { errors.Add("dragonSkills.inheritedElemental: invalid"); return; }
+                s.DragonSkills[kv.Key] = st;
+            }
         }
 
         /// <summary>Thiếu khối = chưa thi đấu. Khối hỏng làm save bị từ chối (khối này điều khiển thưởng vàng).</summary>
