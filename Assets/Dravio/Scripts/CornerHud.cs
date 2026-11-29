@@ -233,6 +233,7 @@ namespace Dravio
             Action("Chronicle","Biên niên","Chronicle",()=>Open(HudPage.Guide),s=>true);
             Action("Decorate","Trang trí","Decorate",()=>cozy.Decorate.Toggle(),s=>s>=SanctuaryStage.Act0B_FirstHome);
             Action("Expedition","Thám hiểm","Expedition",()=>Open(HudPage.Manage),CornerHudPolicy.ShowExpedition);
+            Action("Arena","Đấu trường","Arena",OpenArena,s=>s>=SanctuaryStage.Act1A_MeadowCompanion);
         }
 
         void Action(string name,string vi,string en,UnityEngine.Events.UnityAction run,System.Func<SanctuaryStage,bool> shown)
