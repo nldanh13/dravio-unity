@@ -20,7 +20,7 @@ namespace Dravio
     /// </summary>
     public sealed class JourneyBanner : MonoBehaviour
     {
-        static readonly Color Ink=new Color(.075f,.20f,.23f,.94f);
+        static readonly Color Ink=new Color(.18f,.118f,.075f,.94f); // DravioPalette.WoodDeep, same family as the drawer
         static readonly Color Ivory=new Color(.96f,.91f,.79f);
         static readonly Color Muted=new Color(.72f,.70f,.62f);
         static readonly Color Gold=new Color(.99f,.80f,.46f);

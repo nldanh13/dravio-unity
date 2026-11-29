@@ -60,7 +60,7 @@ namespace Dravio
                 var shader=Shader.Find("Sprites/Default");
                 if(shader!=null)buildMaterial=new Material(shader){renderQueue=3100};
             }
-            gridObject=MeshObject("Build grid",GridMesh());
+            gridObject=InDiorama()?null:MeshObject("Build grid",GridMesh());
             selected=null;grabbed=null;
             ShowFootprint();
         }

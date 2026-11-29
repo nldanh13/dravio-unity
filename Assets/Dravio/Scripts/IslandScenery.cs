@@ -47,8 +47,41 @@ namespace Dravio
             if(data!=null)Apply();
         }
 
+        // Diorama 3D: the diorama already has the island, the sea and real buildings. The building plates point at
+        // its landmarks (Phase1Layout.json positions; LM_* objects when found) and nothing of the 2D island is built.
+        static readonly (string id,string landmark,float x,float y,float z,float height)[] DioramaHomes=
+        {
+            ("hatchery","LM_DragonNest",-4.5f,0f,-4f,1.4f),
+            ("research","LM_GreenhouseTower",-14.5f,2.2f,7.5f,10.5f),
+            ("store","LM_SanctuaryCottage",16.5f,.4f,6f,6.5f),
+            ("codex","LM_SunArchway",4f,.2f,11f,8f),
+        };
+        bool diorama;
+
+        void ApplyDiorama()
+        {
+            diorama=true;
+            root=new GameObject("Island scenery (3D landmarks)");
+            Layout=IslandLayout.Default();
+            var all=Object.FindObjectsByType<Transform>(FindObjectsInactive.Include);
+            foreach(var home in DioramaHomes)
+            {
+                var b=IslandLayout.Item(home.id);
+                if(b==null)continue;
+                var p=new Vector3(home.x,home.y,home.z);
+                foreach(var t in all)if(t!=null && t.name==home.landmark){p=t.position;break;}
+                var go=new GameObject("Building "+b.Id);
+                go.transform.SetParent(root.transform,false);
+                go.transform.position=p;
+                buildings[b.Id]=go;
+                Placed.Add((b,p+Vector3.up*(home.height+.25f)));
+            }
+        }
+
         void Apply()
         {
+            if(DioramaPresentationConfig.UseAnchorCamera(IslandCamera.ModeFor(Camera.main))){ApplyDiorama();return;}
+            diorama=false;
             root=new GameObject("Island scenery (U6.5)");
             var island=Resources.Load<GameObject>("IslandScenery/SM_ISLAND_Origin");
             if(island!=null)Instantiate(island,Vector3.zero,Quaternion.identity,root.transform).name="SM_ISLAND_Origin";
@@ -91,6 +124,7 @@ namespace Dravio
         /// <summary>Shows the building at a cell (lift &gt; 0 while it is being dragged); the layout is unchanged.</summary>
         public void Preview(IslandBuilding b,(int x,int z) cell,float lift)
         {
+            if(diorama)return;
             if(!buildings.TryGetValue(b.Id,out var go) || go==null)return;
             IslandLayout.Centre(b,cell,out float x,out float z);
             go.transform.position=new Vector3(x,Ground(x,z)+lift,z);
@@ -100,6 +134,7 @@ namespace Dravio
         /// <summary>The building under a screen ray, if any.</summary>
         public IslandBuilding Pick(Ray ray)
         {
+            if(diorama)return null; // diorama buildings are part of the world: they do not move
             if(!Physics.Raycast(ray,out var hit,500f,1<<PickLayer,QueryTriggerInteraction.Collide))return null;
             foreach(var kv in buildings)
                 if(kv.Value!=null && hit.transform.IsChildOf(kv.Value.transform))
@@ -177,6 +212,7 @@ namespace Dravio
         /// <summary>Props a building stands on are hidden (the building replaces them); re-run after every move.</summary>
         void RefreshBuildingProps()
         {
+            if(diorama)return;
             foreach(var r in hiddenByBuildings)if(r!=null)r.enabled=true;
             hiddenByBuildings.Clear();
             if(root==null)return;
