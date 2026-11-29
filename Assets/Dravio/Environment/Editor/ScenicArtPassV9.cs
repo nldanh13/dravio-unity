@@ -260,7 +260,7 @@ namespace Dravio.EnvironmentArt.EditorTools
             {color=profile.Add<ColorAdjustments>(true);AssetDatabase.AddObjectToAsset(color,profile);}
             if(!profile.TryGet<Bloom>(out var bloom))
             {bloom=profile.Add<Bloom>(true);AssetDatabase.AddObjectToAsset(bloom,profile);}
-            color.active=true;color.contrast.Override(10f);color.saturation.Override(14f);
+            color.active=true;color.contrast.Override(10f);color.saturation.Override(4f);color.postExposure.Override(-.05f);
             bloom.active=true;bloom.intensity.Override(.50f);
             EditorUtility.SetDirty(color);EditorUtility.SetDirty(bloom);EditorUtility.SetDirty(profile);
             Undo.RecordObject(volume,"Scenic global volume");volume.sharedProfile=profile;
@@ -307,6 +307,7 @@ namespace Dravio.EnvironmentArt.EditorTools
                 }
                 changed=RefineScenicV10(scene,meadow,ocean,ruins)||changed;
                 changed=ApplyVisualPolishV11(scene,meadow,ocean,ruins)||changed;
+                changed=ApplyMatteV12(scene)||changed;
                 if(changed){AssetDatabase.SaveAssets();EditorSceneManager.MarkSceneDirty(scene);}
                 Undo.CollapseUndoOperations(undo);return changed;
             }

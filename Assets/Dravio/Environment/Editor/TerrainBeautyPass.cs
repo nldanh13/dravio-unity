@@ -68,7 +68,7 @@ namespace Dravio.EnvironmentArt.EditorTools
             if(m==null){m=new Material(shader);AssetDatabase.CreateAsset(m,path);}
             m.SetTexture("_BaseMap",tex);m.SetColor("_BaseColor",tint);
             m.SetColor("_TopColor",top);m.SetFloat("_MossCoverage",moss);
-            m.SetFloat("_Smoothness",.08f);m.SetFloat("_Metallic",0f);
+            m.SetFloat("_Smoothness",0f);m.SetFloat("_Metallic",0f);
             EditorUtility.SetDirty(m);return m;
         }
 

@@ -10,16 +10,16 @@ Shader "Dravio/Character/Stylized Lit"
     {
         _BaseMap ("Base Map", 2D) = "white" {}
         _BaseColor ("Tint", Color) = (1,1,1,1)
-        _ShadowTint ("Shadow Tint", Color) = (0.60,0.62,0.88,1)
+        _ShadowTint ("Shadow Tint", Color) = (0.72,0.70,0.90,1)
         _RampThreshold ("Ramp Threshold", Range(-1,1)) = 0.0
         _RampSoftness ("Ramp Softness", Range(0.01,1)) = 0.22
         _AmbientStrength ("Ambient Strength", Range(0,2)) = 1
         _AmbientFloor ("Ambient Floor", Color) = (0.26,0.26,0.30,1)
         _RimColor ("Rim Color", Color) = (1,0.84,0.62,1)
-        _RimStrength ("Rim Strength", Range(0,1)) = 0.32
+        _RimStrength ("Rim Strength", Range(0,1)) = 0.18
         _RimPower ("Rim Power", Range(1,8)) = 3
         _SpecColor2 ("Soft Highlight Color", Color) = (1,0.95,0.85,1)
-        _SpecStrength ("Soft Highlight Strength", Range(0,1)) = 0.12
+        _SpecStrength ("Soft Highlight Strength (0 = matte)", Range(0,1)) = 0
     }
 
     SubShader
@@ -63,10 +63,12 @@ Shader "Dravio/Character/Stylized Lit"
             #pragma fragment frag
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
+            #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
             #pragma multi_compile_fog
             #pragma multi_compile_instancing
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "../../Environment/Shaders/DravioToonLighting.hlsl"
 
             struct Attributes
             {
@@ -83,6 +85,7 @@ Shader "Dravio/Character/Stylized Lit"
                 float3 positionWS : TEXCOORD1;
                 half3  normalWS   : TEXCOORD2;
                 half   fogFactor  : TEXCOORD3;
+                float3 grainPos   : TEXCOORD4; // object space in metres: the brush grain rides with the dragon
                 UNITY_VERTEX_INPUT_INSTANCE_ID
                 UNITY_VERTEX_OUTPUT_STEREO
             };
@@ -95,6 +98,7 @@ Shader "Dravio/Character/Stylized Lit"
                 UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
                 float3 positionWS = TransformObjectToWorld(input.positionOS.xyz);
                 o.positionWS = positionWS;
+                o.grainPos = input.positionOS.xyz * length(float3(UNITY_MATRIX_M[0].x, UNITY_MATRIX_M[1].x, UNITY_MATRIX_M[2].x));
                 o.positionCS = TransformWorldToHClip(positionWS);
                 o.normalWS = TransformObjectToWorldNormal(input.normalOS);
                 o.uv = TRANSFORM_TEX(input.uv, _BaseMap);
@@ -108,21 +112,24 @@ Shader "Dravio/Character/Stylized Lit"
                 half4 albedo = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv) * _BaseColor;
 
                 half3 n = normalize(input.normalWS);
+                albedo.rgb *= DravioPaintGrain(input.grainPos, n);
+                half2 ao = DravioSSAO(input.positionCS);
                 float4 shadowCoord = TransformWorldToShadowCoord(input.positionWS);
                 Light light = GetMainLight(shadowCoord);
                 half ndl = dot(n, light.direction);
                 half ramp = smoothstep(_RampThreshold - _RampSoftness, _RampThreshold + _RampSoftness, ndl);
                 ramp *= light.shadowAttenuation * light.distanceAttenuation;
 
-                half3 ambient = max(SampleSH(n), _AmbientFloor.rgb * (1.0h - saturate(_DravioLiving.y))) * _AmbientStrength;
-                half3 lighting = light.color * ramp + ambient * lerp(_ShadowTint.rgb, half3(1,1,1), ramp);
+                half3 ambient = max(SampleSH(n), _AmbientFloor.rgb * (1.0h - saturate(_DravioLiving.y))) * _AmbientStrength * ao.y;
+                half3 lighting = light.color * ramp * ao.x + ambient * lerp(DravioPainterlyShadowTint(_ShadowTint.rgb), half3(1,1,1), ramp);
+                lighting = DravioMatteShade(lighting, _ShadowTint.rgb, ramp, ao.y);
 
                 half3 viewDir = SafeNormalize(GetWorldSpaceViewDir(input.positionWS));
                 half rim = pow(1.0h - saturate(dot(n, viewDir)), _RimPower) * _RimStrength * (0.35h + 0.65h * ramp);
                 half3 h = SafeNormalize(light.direction + viewDir);
                 half spec = smoothstep(0.86h, 0.94h, saturate(dot(n, h))) * _SpecStrength * ramp;
 
-                half3 color = albedo.rgb * lighting + _RimColor.rgb * rim + _SpecColor2.rgb * spec * light.color;
+                half3 color = albedo.rgb * lighting + _RimColor.rgb * (0.35h + 0.65h * albedo.rgb) * rim + _SpecColor2.rgb * spec * light.color;
                 color = MixFog(color, input.fogFactor);
                 return half4(color, 1);
             }
