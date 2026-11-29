@@ -27,6 +27,30 @@ namespace Dravio.Tests
 
         // ---------- Camera ----------
 
+        [Test] public void CompoundOverviewFitsScenePointsAndKeepsItsOwnPitch()
+        {
+            var points=new[]{new DioramaPoint(-30,-9,-22),new DioramaPoint(34,20,26),
+                new DioramaPoint(30,-8,-18),new DioramaPoint(-15,10,12)};
+            var center=new DioramaPoint(2,4,2);
+            float distance=DioramaCameraMath.FitScenePoints(points,center,16f/9f,26f,34f);
+            var rig=new DioramaCameraRig();
+            rig.FocusAt(DioramaAnchor.Overview,center,distance,0f,34f,26f);
+            Assert.That(rig.Step(1f).Pitch,Is.EqualTo(26f));
+            Assert.That(rig.Current.Distance,Is.EqualTo(distance).Within(.001f));
+            double p=26*Math.PI/180,y=DioramaCameraMath.Yaw*Math.PI/180,s=Math.Tan(34*Math.PI/360);
+            foreach(var v in points)
+            {
+                double x=v.X-rig.Current.Position.X,h=v.Y-rig.Current.Position.Y,z=v.Z-rig.Current.Position.Z;
+                double f=(x*Math.Sin(y)+z*Math.Cos(y))*Math.Cos(p)-h*Math.Sin(p);
+                double right=x*Math.Cos(y)-z*Math.Sin(y);
+                double up=(x*Math.Sin(y)+z*Math.Cos(y))*Math.Sin(p)+h*Math.Cos(p);
+                Assert.That(Math.Abs(right)/(2*f*s*16/9),Is.LessThanOrEqualTo(.441));
+                Assert.That(Math.Abs(up)/(2*f*s),Is.LessThanOrEqualTo(.401));
+            }
+            rig.Focus(DioramaAnchor.Overview,0f);
+            Assert.That(rig.Step(1f).Pitch,Is.EqualTo(DioramaCameraMath.OverviewPitch));
+        }
+
         [Test] public void AnchorsMatchSpecSection4AndTheApprovedLayout()
         {
             var anchors=Layout.GetProperty("anchors").EnumerateArray().ToList();

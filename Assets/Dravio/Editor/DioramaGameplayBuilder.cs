@@ -49,9 +49,15 @@ namespace Dravio.EditorTools
                     var existing=EditorSceneManager.OpenScene(Target,OpenSceneMode.Single);
                     try
                     {
-                        bool changed=WorldDioramaSilhouettePreviewBuilder.ApplyUploadedModels(existing);
-                        changed=TerrainBeautyPass.Apply(existing) || changed;
-                        changed=TerrainBeautyPass.ApplyScenicV9(existing,MainCamera(existing)) || changed;
+                        bool changed=false;
+                        // Do not replay old, position-dependent art passes after the layout migration.
+                        if(!SectCompoundScene.IsApplied(existing))
+                        {
+                            changed=WorldDioramaSilhouettePreviewBuilder.ApplyUploadedModels(existing);
+                            changed=TerrainBeautyPass.Apply(existing) || changed;
+                            changed=TerrainBeautyPass.ApplyScenicV9(existing,MainCamera(existing)) || changed;
+                            changed=TerrainBeautyPass.ApplySectCompoundV12(existing) || changed;
+                        }
                         if(changed && !EditorSceneManager.SaveScene(existing))
                             Debug.LogError("Could not save updated 3D game scene.");
                     }
@@ -132,7 +138,9 @@ namespace Dravio.EditorTools
                 var director=new GameObject("Sanctuary Stage Director").AddComponent<SanctuaryStageDirector>();
                 director.host=host;
                 SanctuaryVisualStageMenu.CreateVeils();
+                TerrainBeautyPass.Apply(game);
                 TerrainBeautyPass.ApplyScenicV9(game,camera);
+                TerrainBeautyPass.ApplySectCompoundV12(game);
 
                 if(!EditorSceneManager.SaveScene(game,Target)){Debug.LogError("Dravio 3D game: save failed.");return false;}
                 Debug.Log("Dravio 3D game: built "+Target+" (2D scene unchanged).");

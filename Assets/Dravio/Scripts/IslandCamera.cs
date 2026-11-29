@@ -181,6 +181,11 @@ namespace Dravio
             {
                 rigCamera=cam;view=cam;fit=null;pressed=dragging=false;pinchDistance=0f;
                 if(rig==null)rig=new DioramaCameraRig(DioramaAnchor.Overview);
+                if(SectCompoundScene.IsApplied(cam.gameObject.scene) && SanctuaryStageEvaluator.AnchorUnlocked(rig.Anchor,SanctuaryVisualStage.Effective))
+                {
+                    rig.Limits=SanctuaryStageEvaluator.Limits(SanctuaryVisualStage.Effective);
+                    FocusResolved(rig.Anchor,0f);
+                }
                 cam.nearClipPlane=DioramaCameraMath.NearClip;cam.farClipPlane=DioramaCameraMath.FarClip;
             }
             ApplyStage();
@@ -200,7 +205,7 @@ namespace Dravio
             bool first=rigStage==null;
             rigStage=stage;
             rig.Limits=SanctuaryStageEvaluator.Limits(stage);
-            if(!SanctuaryStageEvaluator.AnchorUnlocked(rig.Anchor,stage))rig.Focus(DioramaAnchor.Meadow,first?0f:DioramaCameraMath.TransitionSeconds);
+            if(!SanctuaryStageEvaluator.AnchorUnlocked(rig.Anchor,stage))FocusResolved(DioramaAnchor.Meadow,first?0f:DioramaCameraMath.TransitionSeconds);
         }
 
         /// <summary>Focus an anchor if the current stage has opened it; returns false (no move) for a locked anchor.</summary>
@@ -211,12 +216,15 @@ namespace Dravio
             return true;
         }
 
-        void FocusResolved(DioramaAnchor anchor)
+        void FocusResolved(DioramaAnchor anchor,float seconds=DioramaCameraMath.TransitionSeconds)
         {
             pressed=dragging=false;pinchDistance=0f;
-            if(anchor==DioramaAnchor.RuinedPlateau && TryRuinsFrame(out var target,out float distance,out float fov))
-                rig.FocusAt(anchor,target,distance,requestedFov:fov);
-            else rig.Focus(anchor);
+            var cam=rigCamera!=null?rigCamera:Camera.main;
+            if(SectCompoundScene.TryFrame(cam,anchor,rig.Limits,SanctuaryVisualStage.Effective,out var target,out float distance,out float fov,out float pitch))
+                rig.FocusAt(anchor,target,distance,seconds,fov,pitch);
+            else if(anchor==DioramaAnchor.RuinedPlateau && TryRuinsFrame(out target,out distance,out fov))
+                rig.FocusAt(anchor,target,distance,seconds,requestedFov:fov);
+            else rig.Focus(anchor,seconds);
         }
 
         bool TryRuinsFrame(out DioramaPoint target,out float distance,out float fov)
