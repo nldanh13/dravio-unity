@@ -42,6 +42,17 @@ namespace Dravio
         Text bookLabel;
         bool expanded;
         public RectTransform Card => card;
+
+        /// <summary>Spec 3.1: the banner as a ribbon at the top centre (corner HUD). The toast follows the same anchor.</summary>
+        public void PinTopCentre(float top)
+        {
+            foreach(var rt in new[]{card,toast})
+            {
+                if(rt==null)continue;
+                rt.anchorMin=rt.anchorMax=new Vector2(.5f,1);rt.pivot=new Vector2(.5f,1);
+            }
+            if(card!=null)card.anchoredPosition=new Vector2(0,-top);
+        }
         JourneyPrompt prompt;
         GameState promptState;
         bool lastVi=true,awayChecked;

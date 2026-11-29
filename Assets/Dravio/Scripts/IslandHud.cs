@@ -162,6 +162,7 @@ namespace Dravio
             if(zoomPad!=null)zoomPad.gameObject.SetActive(ui.Collapsed && islandCamera!=null && islandCamera.Active);
             if(buildButton!=null)buildButton.SetActive(scenery!=null && scenery.Ready);
             UpdateBuildMode();
+            ApplyCornerMode();
         }
 
         void LateUpdate()

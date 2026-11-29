@@ -40,6 +40,8 @@ namespace Dravio
         public bool Collapsed=>collapsed;
         public RectTransform Panel=>panel;
         public void SetCollapsed(bool value){if(panel==null)return;collapsed=value;ApplyVisibility();}
+        /// <summary>Switch Vietnamese ↔ English, exactly like the header's language button (used by the corner HUD's settings).</summary>
+        public void ToggleLanguage(){vi=!vi;Localize();}
         public DravioUiTheme Theme=>theme;
         private LivingSanctuaryPresentation sanctuary;
         private Text worldHint;

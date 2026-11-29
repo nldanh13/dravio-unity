@@ -85,6 +85,9 @@
     <Compile Include="SanctuaryStageTests.cs" />
     <Compile Include="../../Scripts/FoodPantryPolicy.cs" />
     <Compile Include="FoodPantryPolicyTests.cs" />
+    <Compile Include="../../Scripts/DravioUiTokens.cs" />
+    <Compile Include="../../Scripts/CornerHudPolicy.cs" />
+    <Compile Include="CornerHudPolicyTests.cs" />
     <None Include="../../Environment/Data/OriginSanctuaryLocations.json" Link="LabMaps/OriginSanctuaryLocations.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Environment/Zones/Ocean/Data/OceanLocations.json" Link="LabMaps/OceanLocations.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Environment/Zones/Sky/Data/SkyLocations.json" Link="LabMaps/SkyLocations.json" CopyToOutputDirectory="PreserveNewest" />
