@@ -165,6 +165,17 @@ namespace Dravio
         DioramaPoint goalTarget,target;
         float goalDistance,distance;
         float vx,vz,vd;
+        DioramaStageLimits limits=DioramaStageLimits.Full;
+
+        /// <summary>
+        /// Progression limits (pan box and max distance) of the current <see cref="SanctuaryStage"/>. Setting it pulls the
+        /// goal back inside at once; the SmoothDamp then eases the camera there.
+        /// </summary>
+        public DioramaStageLimits Limits
+        {
+            get=>limits;
+            set{limits=value;goalTarget=limits.Clamp(goalTarget);goalDistance=limits.ClampDistance(goalDistance);}
+        }
 
         public DioramaAnchor Anchor{get;private set;}
         public bool Travelling=>elapsed<duration;
@@ -184,7 +195,7 @@ namespace Dravio
         void Settle()
         {
             goalTarget=target=to.Target;
-            goalDistance=distance=DioramaCameraMath.ClampDistance(to.Distance);
+            goalDistance=distance=to.Distance;
             vx=vz=vd=0f;
         }
 
@@ -192,7 +203,9 @@ namespace Dravio
         {
             Anchor=anchor;
             from=Current;
-            to=DioramaCameraMath.PoseOf(anchor);
+            var pose=DioramaCameraMath.PoseOf(anchor);
+            float d=limits.ClampDistance(pose.Distance);
+            to=new DioramaCameraPose(limits.Clamp(pose.Target),d,DioramaCameraMath.PitchFor(d),pose.Yaw,pose.Fov);
             Settle();
             elapsed=0f;duration=seconds>0f?seconds:0f;
             if(duration<=0f)Current=to;
@@ -221,14 +234,14 @@ namespace Dravio
         public void Pan(float dxPixels,float dyPixels,float screenHeight)
         {
             if(Travelling)return;
-            goalTarget=DioramaCameraMath.Pan(goalTarget,dxPixels,dyPixels,screenHeight,distance,Current.Fov,Current.Pitch,to.Yaw);
+            goalTarget=limits.Clamp(DioramaCameraMath.Pan(goalTarget,dxPixels,dyPixels,screenHeight,distance,Current.Fov,Current.Pitch,to.Yaw));
         }
 
         /// <summary>Multiplies the goal distance; factor &gt; 1 zooms out. Clamped to [MinDistance, MaxDistance].</summary>
         public void ZoomBy(float factor)
         {
             if(Travelling || factor<=0f)return;
-            goalDistance=DioramaCameraMath.ClampDistance(goalDistance*factor);
+            goalDistance=limits.ClampDistance(goalDistance*factor);
         }
     }
 }
