@@ -358,7 +358,10 @@ namespace Dravio.EnvironmentArt.EditorTools
             var cloudSea=vista.transform.Find("Phase2_CloudSea");
             var route=cloudSea.Find("Sun arch rising wind");
             if(route==null) route=Child(cloudSea,"Sun arch rising wind",Vector3.zero);
-            var ribbon=route.GetComponent<LineRenderer>() ?? Undo.AddComponent<LineRenderer>(route.gameObject);
+            if (!route.TryGetComponent<LineRenderer>(out var ribbon))
+                ribbon=Undo.AddComponent<LineRenderer>(route.gameObject);
+            if (ribbon==null)
+                throw new InvalidOperationException("Could not create the Sun arch rising wind LineRenderer.");
             Undo.RecordObject(ribbon,"Extend sky route");
             ribbon.useWorldSpace=true; ribbon.positionCount=73;
             ribbon.startWidth=1.65f; ribbon.endWidth=.56f;
