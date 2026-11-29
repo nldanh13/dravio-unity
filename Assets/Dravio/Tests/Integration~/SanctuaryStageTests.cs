@@ -168,13 +168,13 @@ namespace Dravio.Tests
             var s=InitialStateFactory.Create("stage-new",1795000000000,Rng.Create(3));
             var snap=SanctuaryProgressSource.FromState(s);
             Assert.That(snap.TotalDragons,Is.EqualTo(s.Dragons.Count));
-            Assert.That(snap.SanctuaryLevel,Is.EqualTo(1),"not tracked by the Domain yet");
+            Assert.That(snap.SanctuaryLevel,Is.EqualTo(1),"U8.1 player level 1 on a new save");
             var stage=SanctuaryProgressSource.StageOf(s);
             Assert.That(stage,Is.LessThanOrEqualTo(SanctuaryStage.Act0B_FirstHome));
             // Once the Domain opens the ocean the diorama shows it, whatever the visual chain says.
             s.FindZone("ocean").Unlocked=true;
             Assert.That(SanctuaryProgressSource.StageOf(s),Is.EqualTo(SanctuaryStage.Act2A_CoastalMangrove));
-            Assert.That(SanctuaryProgressSource.Untracked,Does.Contain("SanctuaryLevel"));
+            Assert.That(SanctuaryProgressSource.Untracked,Does.Not.Contain("SanctuaryLevel"),"read from the U8.1 player level");
         }
     }
 }
