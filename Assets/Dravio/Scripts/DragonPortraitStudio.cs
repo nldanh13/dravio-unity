@@ -26,6 +26,10 @@ namespace Dravio
 
         public static Texture Portrait(string speciesId,DragonVisualStage stage)
         {
+            // Authored Hybrid 2.5D portraits take priority over off-screen model renders.
+            // Do not map the WaterAbyss concept to an unrelated canonical species.
+            var authored=Hybrid25DPortraits.ForSpecies(speciesId);
+            if(authored!=null)return authored;
             string key=speciesId+"|"+stage;
             if(cache.TryGetValue(key,out var rt) && rt!=null && rt.IsCreated())return rt;
             var manager=Object.FindFirstObjectByType<DragonVisualManager>();
