@@ -32,10 +32,22 @@ namespace Dravio
 
         public static bool Open { get; private set; }
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        static void RegisterSceneInstall()
+        {
+            shownThisLaunch=false; SkipOnce=false; Open=false; CozyOverlay.Hidden=false;
+            SceneManager.sceneLoaded -= OnSingleSceneLoaded;
+            SceneManager.sceneLoaded += OnSingleSceneLoaded;
+        }
+        static void OnSingleSceneLoaded(Scene scene, LoadSceneMode mode)
+        {
+            if(mode==LoadSceneMode.Single) Install();
+        }
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Install()
         {
-            if (SkipOnce) { SkipOnce = false; shownThisLaunch = true; return; }
+            if (SkipOnce) { SkipOnce = false; shownThisLaunch = true; Open=false; CozyOverlay.Hidden=false; return; }
             if (shownThisLaunch || FindAnyObjectByType<DravioTitleScreen>() != null) return;
             var hosts = FindObjectsByType<DravioSessionHost>(FindObjectsInactive.Exclude);
             var cam = Camera.main;
@@ -53,15 +65,16 @@ namespace Dravio
             canvas.renderMode = RenderMode.ScreenSpaceOverlay; canvas.sortingOrder = 700;
             var scaler = gameObject.AddComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; scaler.referenceResolution = new Vector2(1920, 1080);
-            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight; scaler.matchWidthOrHeight = 1f;
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight; scaler.matchWidthOrHeight = .5f;
             gameObject.AddComponent<GraphicRaycaster>();
             // Soft vignette so the island reads as a backdrop: full screen, under the notch too.
             var vignette = DravioSettingsPanel.Node("Vignette", transform); DravioSettingsPanel.Stretch(vignette);
-            vignette.gameObject.AddComponent<Image>().color = C(DravioUiTokens.BackdropDim, .28f);
+            vignette.gameObject.AddComponent<Image>().color = C(DravioUiTokens.BackdropDim, .46f);
             root = DravioSettingsPanel.Node("Title", transform); DravioSettingsPanel.Stretch(root);
             FitSafeArea();
             Open = true;
             CozyOverlay.Hidden = true;
+            HideOtherCanvases();
         }
 
         void Update()
@@ -108,22 +121,22 @@ namespace Dravio
             content = DravioSettingsPanel.Node("Content", root); DravioSettingsPanel.Stretch(content);
 
             var title = DravioSettingsPanel.Node("Logo", content);
-            DravioSettingsPanel.Pin(title, new Vector2(.5f, 1f), new Vector2(0, -150), new Vector2(1200, 220));
+            DravioSettingsPanel.Pin(title, new Vector2(.5f, 1f), new Vector2(0, -94), new Vector2(900, 148));
             var logo = title.gameObject.AddComponent<Text>();
-            logo.font = ctx.Font; logo.fontSize = 150; logo.fontStyle = FontStyle.Bold; logo.alignment = TextAnchor.MiddleCenter;
+            logo.font = ctx.Font; logo.fontSize = 112; logo.fontStyle = FontStyle.Bold; logo.alignment = TextAnchor.MiddleCenter;
             logo.color = C(DravioUiTokens.SurfaceParchment); logo.text = "DRAVIO"; logo.raycastTarget = false;
             var shadow = title.gameObject.AddComponent<Outline>(); shadow.effectColor = C(DravioUiTokens.BorderWoodDark); shadow.effectDistance = new Vector2(5, -5);
             var sub = DravioSettingsPanel.Node("Tagline", content);
-            DravioSettingsPanel.Pin(sub, new Vector2(.5f, 1f), new Vector2(0, -360), new Vector2(1200, 60));
+            DravioSettingsPanel.Pin(sub, new Vector2(.5f, 1f), new Vector2(0, -246), new Vector2(900, 48));
             var tagline = sub.gameObject.AddComponent<Text>();
-            tagline.font = ctx.Font; tagline.fontSize = 30; tagline.alignment = TextAnchor.MiddleCenter; tagline.raycastTarget = false;
+            tagline.font = ctx.Font; tagline.fontSize = 28; tagline.alignment = TextAnchor.MiddleCenter; tagline.raycastTarget = false;
             tagline.color = C(DravioUiTokens.SurfaceParchment, .95f);
             tagline.text = vi ? "Khu bảo tồn rồng ấm áp" : "A cozy dragon sanctuary";
 
             var menu = DravioSettingsPanel.Panel(ctx, "Menu", content, C(DravioUiTokens.SurfaceParchment, .96f));
-            DravioSettingsPanel.Pin(menu, new Vector2(.5f, 0f), new Vector2(0, 130), new Vector2(620, 420));
+            DravioSettingsPanel.Pin(menu, new Vector2(.5f, 0f), new Vector2(0, 70), new Vector2(570, 400));
             var col = menu.gameObject.AddComponent<VerticalLayoutGroup>();
-            col.padding = new RectOffset(40, 40, 30, 30); col.spacing = 14; col.childAlignment = TextAnchor.MiddleCenter;
+            col.padding = new RectOffset(32, 32, 24, 24); col.spacing = 12; col.childAlignment = TextAnchor.MiddleCenter;
             col.childControlWidth = col.childControlHeight = true; col.childForceExpandWidth = true; col.childForceExpandHeight = false;
             var parchment = C(DravioUiTokens.SurfaceParchment); var ink = C(DravioUiTokens.TextInkPrimary);
             bool mobile = Application.isMobilePlatform, web = Application.platform == RuntimePlatform.WebGLPlayer;
@@ -201,6 +214,7 @@ namespace Dravio
 
         static void ReloadScene()
         {
+            if (!SkipOnce) shownThisLaunch=false;
             var scene = SceneManager.GetActiveScene();
             if (scene.buildIndex >= 0) SceneManager.LoadScene(scene.buildIndex);
             else SceneManager.LoadScene(scene.name);

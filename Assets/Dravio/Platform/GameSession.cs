@@ -22,6 +22,7 @@ namespace Dravio.Platform
         public Func<string> NewId { get; set; } = () => Guid.NewGuid().ToString();
         /// <summary>Trạng thái hiển thị lúc khởi động (Unity: Application.isFocused / không paused).</summary>
         public bool StartVisible { get; set; } = true;
+        public bool StartWithFirstEgg { get; set; }
         /// <summary>
         /// U2.6: luật thiên tai. Mặc định <see cref="Dravio.Domain.Catalog.DisasterRules.Production"/> (thiên tai tự nhiên TẮT tới khi ADR 0202 được duyệt).
         /// Chỉ build cân bằng / QA mới truyền bộ luật khác.
@@ -115,7 +116,9 @@ namespace Dravio.Platform
         private GameState NewGame()
         {
             string saveId = _env.NewId();
-            return InitialStateFactory.Create(saveId, _env.Clock.NowMs(), Rng.Create(Rng.HashSeed("new-save", saveId)));
+            var rng = Rng.Create(Rng.HashSeed("new-save", saveId));
+            long now = _env.Clock.NowMs();
+            return _env.StartWithFirstEgg ? InitialStateFactory.CreateFirstEgg(saveId, now, rng) : InitialStateFactory.Create(saveId, now, rng);
         }
 
         private GameState Apply(GameState state, AdvanceMode mode)

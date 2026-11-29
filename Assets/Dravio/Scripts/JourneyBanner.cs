@@ -1,10 +1,12 @@
 using System.Collections.Generic;
 using Dravio.Domain;
 using Dravio.Domain.Core;
+using Dravio.Domain.World;
 using Dravio.Domain.Progression;
 using Dravio.Platform;
 using Dravio.Platform.Unity;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 namespace Dravio
@@ -105,6 +107,17 @@ namespace Dravio
 
         /// <summary>The prompt on the card now (U6.3 dock badge and bubble highlight). Null before the first state.</summary>
         public JourneyPrompt Current=>prompt;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        static void RegisterSceneInstall()
+        {
+            SceneManager.sceneLoaded -= OnSingleSceneLoaded;
+            SceneManager.sceneLoaded += OnSingleSceneLoaded;
+        }
+        static void OnSingleSceneLoaded(Scene scene, LoadSceneMode mode)
+        {
+            if (mode == LoadSceneMode.Single) Install();
+        }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Install()
@@ -241,7 +254,7 @@ namespace Dravio
             title.text=expanded?prompt.Title(vi):"▾ "+prompt.Title(vi).Replace("\r"," ").Replace("\n"," ");
             hint.text=prompt.Hint(vi);
             accent.color=prompt.Urgent?Reward:Gold;
-            go.text=prompt.Quick==JourneyQuickAction.ResumeTutorial?(vi?"Tiếp tục":"Resume"):(vi?"Đi tới ›":"Go ›");
+            go.text=InitialStateFactory.HasFirstEgg(s)?(vi?"Ấp trứng":"Hatch") : prompt.Quick==JourneyQuickAction.ResumeTutorial?(vi?"Tiếp tục":"Resume"):(vi?"Đi tới ›":"Go ›");
             goButton.interactable=prompt.Quick==JourneyQuickAction.None || ready;
             LayoutRebuilder.MarkLayoutForRebuild(card);
             if(book.gameObject.activeSelf)FillBook();
@@ -264,6 +277,16 @@ namespace Dravio
         void Go()
         {
             if(prompt==null)return;
+            var state=host!=null?host.Session?.State:null;
+            if(InitialStateFactory.HasFirstEgg(state))
+            {
+                var session=host.Session;
+                if(session.Status!=SessionStatus.Ready || session.Hidden)return;
+                var err=session.Send(id=>new ClaimPackCommand(id,MoveTarget.Zone("origin","origin_meadow")));
+                if(err==null)ui.SetCollapsed(true);
+                else ui.SelectPage((int)HudPage.Eggs);
+                return;
+            }
             if(prompt.Quick==JourneyQuickAction.ResumeTutorial)
             {
                 var s=host!=null?host.Session:null;

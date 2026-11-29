@@ -120,6 +120,12 @@ namespace Dravio
                 return P("care.case",HudPage.Manage,"Một rồng cần được chăm sóc","A dragon needs care",
                     "Quản lý › Sức khỏe: "+CareStepVi(actionable.NextStep)+".","Manage › Health: "+CareStepEn(actionable.NextStep)+".",true);
 
+            // First egg is not the purchased tutorial Sproutling pack.
+            if(InitialStateFactory.HasFirstEgg(s))
+                return P("claim.first-egg",HudPage.Eggs,"Ấp quả trứng Emberling","Hatch your Emberling",
+                    "Chạm Tổ trứng hoặc nút Ấp trứng để chào đón bạn đồng hành đầu tiên.",
+                    "Tap the nest or Hatch to welcome your first companion.",true);
+
             // 2. Rewards that are already waiting.
             if(s.PendingPack!=null)
             {

@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using Dravio.Domain.Catalog;
 using Dravio.Domain.Core;
+using Dravio.Domain.World;
 using Dravio.Domain.Economy;
 using Dravio.Domain.Progression;
 using Dravio.Domain.Tests.Support;
@@ -14,6 +15,26 @@ namespace Dravio.Domain.Tests
     public sealed class CommandTests
     {
         private static T Single<T>(DispatchResult r) where T : DomainEvent => r.Events.OfType<T>().Single();
+
+        [Test]
+        public void FirstEggOnboardingUsesARealPendingEggAndHatchesOnlyOnce()
+        {
+            var clock=new FixedClock(T0);
+            var s=InitialStateFactory.CreateFirstEgg("first-egg-save",T0,Rng.Create(101));
+            Assert.That(GameStateValidator.Validate(s).IsValid,Is.True);
+            Assert.That(s.Dragons,Is.Empty);
+            Assert.That(s.ProductionDragonIds,Is.Empty);
+            Assert.That(s.Player.Gold.Micro,Is.EqualTo(150_000_000L));
+            Assert.That(InitialStateFactory.HasFirstEgg(s),Is.True);
+            var t=Ok(s,new ClaimPackCommand(Rid(),MoveTarget.Zone("origin","origin_meadow")),clock).State;
+            Assert.That(t.Dragons.Count,Is.EqualTo(1));
+            Assert.That(t.Dragons[0].SpeciesId,Is.EqualTo("emberling"));
+            Assert.That(t.ProductionDragonIds,Does.Contain(t.Dragons[0].Uid));
+            Assert.That(t.PendingPack,Is.Null);
+            Assert.That(t.Tutorial.StarterPackUsed,Is.False);
+            Assert.That(t.Player.Stats.TotalHatched,Is.EqualTo(1));
+            Fail(t,new ClaimPackCommand(Rid(),MoveTarget.Zone("origin","origin_meadow")),clock,DomainErrorCode.NoPendingPack);
+        }
 
         // ---- command bus ----
 

@@ -7,6 +7,7 @@ using Dravio.Domain.Sanctuary;
 using Dravio.Platform;
 using Dravio.Platform.Unity;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 namespace Dravio
@@ -74,6 +75,17 @@ namespace Dravio
         sealed class Bubble{public RectTransform rect;public Text name,stage,mark;public Image markBg;public string uid;}
         sealed class Popup{public RectTransform rect;public Text text;public string uid;public float born=-1;}
         sealed class DockButton{public IslandDock.Item item;public Image bg;public Text label;public GameObject dot;}
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        static void RegisterSceneInstall()
+        {
+            SceneManager.sceneLoaded -= OnSingleSceneLoaded;
+            SceneManager.sceneLoaded += OnSingleSceneLoaded;
+        }
+        static void OnSingleSceneLoaded(Scene scene, LoadSceneMode mode)
+        {
+            if (mode == LoadSceneMode.Single) Install();
+        }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Install()
@@ -444,6 +456,7 @@ namespace Dravio
             if(cam!=null && scenery!=null)
                 foreach(var (item,top) in scenery.Placed)
                 {
+                    if(InDiorama() && item.Page==HudPage.Research && !CornerHudPolicy.ShowGreenhouse(SanctuaryVisualStage.Effective))continue;
                     if(!ToLayer(cam,top,out var local))continue;
                     if(used>=buildingChips.Count)buildingChips.Add(MakeBuildingChip());
                     var c=buildingChips[used++];

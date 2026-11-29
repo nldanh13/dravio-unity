@@ -1,8 +1,10 @@
 using System.Collections.Generic;
 using Dravio.Domain;
+using Dravio.Domain.Core;
 using Dravio.Platform;
 using Dravio.Platform.Unity;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
@@ -54,6 +56,17 @@ namespace Dravio
         static Color Parchment=>C(DravioUiTokens.SurfaceParchment,.96f);
         static Color Ink=>C(DravioUiTokens.TextInkPrimary);
         static Color Ink2=>C(DravioUiTokens.TextInkSecondary);
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        static void RegisterSceneInstall()
+        {
+            SceneManager.sceneLoaded -= OnSingleSceneLoaded;
+            SceneManager.sceneLoaded += OnSingleSceneLoaded;
+        }
+        static void OnSingleSceneLoaded(Scene scene, LoadSceneMode mode)
+        {
+            if (mode == LoadSceneMode.Single) Install();
+        }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Install()
@@ -228,9 +241,10 @@ namespace Dravio
             row.spacing=DravioUiTokens.Gap;row.childControlWidth=row.childControlHeight=true;row.childForceExpandWidth=row.childForceExpandHeight=false;
             row.childAlignment=TextAnchor.LowerRight;
             var fit=actions.gameObject.AddComponent<ContentSizeFitter>();fit.horizontalFit=ContentSizeFitter.FitMode.PreferredSize;
-            Action("Build","Xây","Build",()=>hud.ToggleBuild(),s=>hud.CanBuild);
+            Action("Nest","Tổ trứng","Nest",()=>OpenNest(0),s=>InitialStateFactory.HasFirstEgg(host.Session?.State));
+            Action("Build","Xây","Build",()=>hud.ToggleBuild(),s=>!InitialStateFactory.HasFirstEgg(host.Session?.State) && hud.CanBuild);
             Action("Greenhouse","Nhà kính","Greenhouse",()=>OpenGreenhouse(0),CornerHudPolicy.ShowGreenhouse);
-            Action("Chronicle","Ký sự","Chronicle",()=>Open(HudPage.Guide),s=>true);
+            Action("Chronicle","Ký sự","Chronicle",()=>Open(HudPage.Guide),s=>!InitialStateFactory.HasFirstEgg(host.Session?.State));
             Action("Decorate","Trang trí","Decorate",()=>cozy.Decorate.Toggle(),s=>s>=SanctuaryStage.Act0B_FirstHome);
             Action("Expedition","Thám hiểm","Expedition",()=>Open(HudPage.Manage),CornerHudPolicy.ShowExpedition);
             Action("Arena","Đấu trường","Arena",OpenArena,s=>s>=SanctuaryStage.Act1A_MeadowCompanion);
