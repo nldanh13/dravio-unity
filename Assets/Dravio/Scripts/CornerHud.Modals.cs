@@ -260,7 +260,7 @@ namespace Dravio
             var pi=portrait.gameObject.AddComponent<Image>();pi.sprite=circle;pi.color=Color.Lerp(ElementColor(p.MainElement),C(DravioUiTokens.SurfaceParchment),.55f);
             portrait.gameObject.AddComponent<Outline>().effectColor=C(DravioUiTokens.AccentAntiqueGold);
             // Portrait of the hero model (05_Dragons_Hero) rendered once per species and stage; storybook art, then the initial, as fallbacks.
-            var stage=DragonPortraitStudio.StageOf(Lifecycle.StageOf(d));
+            var stage=DragonPortraitStudio.StageOf(DragonLevels.StageOf(DragonLevels.LevelOf(s,d.Uid)));
             var shot=DragonPortraitStudio.Portrait(d.SpeciesId,stage);
             var art=Node("Picture",portrait);Stretch(art);art.offsetMin=new Vector2(6,6);art.offsetMax=new Vector2(-6,-6);
             if(shot!=null){var raw=art.gameObject.AddComponent<RawImage>();raw.texture=shot;raw.raycastTarget=false;}

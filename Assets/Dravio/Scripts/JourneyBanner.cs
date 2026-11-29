@@ -43,6 +43,22 @@ namespace Dravio
         bool expanded;
         public RectTransform Card => card;
 
+        bool skinned;
+        /// <summary>Corner HUD look (spec 2 tokens): parchment card, wood border, ink text, instead of the dark wood plate.</summary>
+        public void ApplyParchmentSkin(Sprite rounded,Color paper,Color wood,Color ink,Color ink2,Color chapterInk)
+        {
+            if(skinned || card==null)return;
+            skinned=true;
+            var img=card.GetComponent<Image>();
+            if(img!=null){img.color=paper;if(rounded!=null){img.sprite=rounded;img.type=Image.Type.Sliced;}}
+            var edge=card.gameObject.GetComponent<Outline>();
+            if(edge==null)edge=card.gameObject.AddComponent<Outline>();
+            edge.effectColor=wood;edge.effectDistance=new Vector2(3,-3);
+            if(chapter!=null)chapter.color=chapterInk;
+            if(title!=null)title.color=ink;
+            if(hint!=null)hint.color=ink2;
+        }
+
         /// <summary>Spec 3.1: the banner as a ribbon at the top centre (corner HUD). The toast follows the same anchor.</summary>
         public void PinTopCentre(float top)
         {

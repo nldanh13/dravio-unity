@@ -20,6 +20,9 @@ namespace Dravio.EnvironmentArt.EditorTools
     {
         const string SpecPatchMarker="Phase3_SpecPatch_S11";
 
+        /// <summary>Off: the gate model has its own sun relief (see B7).</summary>
+        static readonly bool BuildSunEmblem=false;
+
         [MenuItem("Dravio/Công cụ/Worlds/Apply Spec Section 11 Patch (Phase 3.2)")]
         public static void ApplySpecSection11Patch()
         {
@@ -88,8 +91,10 @@ namespace Dravio.EnvironmentArt.EditorTools
                 report.Add($"post-processing on {post} cameras"+(hasVolume?"":" (no global Volume in the scene: Bloom needs one)"));
 
                 // ---- B7. Glowing sun emblem (#FFD966, HDR 2.0) on the arch keystone, replacing the pale blue block.
+                // Retired: the uploaded SM_ENV_Gate_Ancient gate carries its own carved gold sun, and the emissive disc read as a
+                // floating white block above it under bloom. Kept behind the flag for the old procedural arch only.
                 var archT=landmarks.Find("LM_SunArchway");
-                if(archT!=null)
+                if(archT!=null && BuildSunEmblem)
                 {
                     var near=ActiveRenderersNear(archT.position,4f).ToList();
                     if(near.Count>0)
