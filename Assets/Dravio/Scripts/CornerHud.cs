@@ -20,7 +20,7 @@ namespace Dravio
     /// The existing drawer pages are the modals: one at a time, on a soft backdrop; tap outside or ESC closes.
     /// Presentation only: reads GameState, actions reuse the existing buttons and commands. 2D scenes are untouched.
     /// </summary>
-    public sealed class CornerHud : MonoBehaviour
+    public sealed partial class CornerHud : MonoBehaviour
     {
         static readonly string[] Replaced={"Sanctuary name","Header","Field journal","Hatchery","World action feedback"};
         const float Margin=16f,Touch=DravioUiTokens.MinTouch;
@@ -74,7 +74,9 @@ namespace Dravio
             if(!on){if(root!=null)root.gameObject.SetActive(false);if(backdrop!=null)backdrop.gameObject.SetActive(false);return;}
             if(!built)Build();
             root.gameObject.SetActive(true);
-            if(Keyboard.current!=null && Keyboard.current.escapeKey.wasPressedThisFrame)
+            escHandled=false;
+            UpdateModals();
+            if(!escHandled && Keyboard.current!=null && Keyboard.current.escapeKey.wasPressedThisFrame)
             {
                 if(settings.gameObject.activeSelf)settings.gameObject.SetActive(false);
                 else if(!ui.Collapsed)ui.SetCollapsed(true);
@@ -94,9 +96,9 @@ namespace Dravio
             if(banner==null)banner=GetComponent<JourneyBanner>();
             if(banner!=null && banner.Card!=null && banner.Card.anchorMin.x!=.5f)banner.PinTopCentre(Margin);
             // Single modal: the drawer page sits on a soft backdrop just under it.
-            bool modal=!ui.Collapsed;
-            backdrop.gameObject.SetActive(modal);
-            if(modal && ui.Panel.parent==backdrop.parent)backdrop.SetSiblingIndex(Mathf.Max(0,ui.Panel.GetSiblingIndex()-1));
+            bool drawer=!ui.Collapsed;
+            backdrop.gameObject.SetActive(drawer);
+            if(drawer && ui.Panel.parent==backdrop.parent)backdrop.SetSiblingIndex(Mathf.Max(0,ui.Panel.GetSiblingIndex()-1));
         }
 
         // ---------------- build ----------------
@@ -145,7 +147,7 @@ namespace Dravio
             var n=nameText.rectTransform;n.anchorMin=new Vector2(0,0);n.anchorMax=new Vector2(1,1);
             n.offsetMin=new Vector2(82,6);n.offsetMax=new Vector2(-8,-6);
             passport=RoundButton(root,"Passport","Hộ chiếu","Passport",C(DravioUiTokens.BorderWoodDark),
-                ()=>Open(HudPage.Dragons),out _).gameObject;
+                ()=>OpenPassport(living!=null?living.SelectedUid:null),out _).gameObject;
             Pin((RectTransform)passport.transform,new Vector2(0,1),new Vector2(Margin+300+DravioUiTokens.Gap,-Margin-6),new Vector2(64,64));
         }
 
@@ -189,7 +191,11 @@ namespace Dravio
                 var bg=pill.gameObject.AddComponent<Image>();bg.sprite=rounded;bg.type=Image.Type.Sliced;
                 pill.gameObject.AddComponent<Outline>().effectColor=C(DravioUiTokens.AccentAntiqueGold,.8f);
                 var a=anchor;
-                pill.gameObject.AddComponent<Button>().onClick.AddListener(()=>FocusRealm(a));
+                pill.gameObject.AddComponent<Button>().onClick.AddListener(()=>
+                {
+                    if(CornerHudPolicy.RealmOpen(a,SanctuaryVisualStage.Effective))FocusRealm(a);
+                    else OpenVeilCard(VeilOfRealm(a));
+                });
                 pill.gameObject.AddComponent<Dravio.UI.DravioPressFeedback>();
                 var t=Label(pill,15,C(DravioUiTokens.SurfaceParchment),TextAnchor.MiddleCenter,FontStyle.Bold);
                 realms.Add((anchor,bg,t,vi,en));
@@ -249,7 +255,7 @@ namespace Dravio
             CareAction(buttonsRow,"Feed",()=>{if(feedButton!=null)feedButton.onClick.Invoke();},out feedText);
             CareAction(buttonsRow,"Pet",()=>{if(petButton!=null)petButton.onClick.Invoke();},out var petText);
             petText.text="Vuốt ve";
-            CareAction(buttonsRow,"Passport",()=>Open(HudPage.Dragons),out var passText);
+            CareAction(buttonsRow,"Passport",()=>OpenPassport(living!=null?living.SelectedUid:null),out var passText);
             passText.text="Hộ chiếu";
             careTexts=new[]{feedText,petText,passText};
             // Small corner buttons: more care (the Care page) and close.
@@ -293,7 +299,7 @@ namespace Dravio
             var s=host.Session?.State;
             bool vi=ui.Vietnamese;
             var stage=SanctuaryVisualStage.Effective;
-            bool modal=!ui.Collapsed,build=hud.BuildModeOn;
+            bool modal=!ui.Collapsed || ModalOpen,build=hud.BuildModeOn;
             // Spec 3.6: build mode keeps only the top-right resources; a modal keeps the top bar only.
             topLeft.gameObject.SetActive(!build);
             passport.SetActive(!build && CornerHudPolicy.ShowPassport(stage));
@@ -350,6 +356,7 @@ namespace Dravio
 
         void Open(HudPage page)
         {
+            CloseModal(true);
             settings.gameObject.SetActive(false);
             if(!ui.Collapsed && ui.CurrentPage==(int)page){ui.SetCollapsed(true);return;}
             ui.SelectPage((int)page);

@@ -13,10 +13,10 @@ namespace Dravio
     public static class SanctuaryProgressSource
     {
         /// <summary>
-        /// Script inputs with no Domain data yet: sanctuary level, named research (R_ANCIENT_STREAM, R_SUN_GATE,
+        /// Script inputs with no Domain data yet: named research (R_ANCIENT_STREAM, R_SUN_GATE,
         /// R_ASTRAL_CHART), resolved health events (discharged cases leave the save), saved gate clears.
         /// </summary>
-        public static readonly string[] Untracked={"SanctuaryLevel","CompletedResearchIds","ResolvedHealthEvents","ClearedGateIds (saved)"};
+        public static readonly string[] Untracked={"CompletedResearchIds","ResolvedHealthEvents","ClearedGateIds (saved)"};
 
         public static SanctuaryProgressSnapshot FromState(GameState s,IEnumerable<string> clearedGates=null)
         {
@@ -57,7 +57,8 @@ namespace Dravio
             }
             b.BuiltPlotIds=built;
             b.ClearedGateIds=clearedGates;
-            b.SanctuaryLevel=1;
+            // U8.1 player level is the sanctuary level of the progression script.
+            b.SanctuaryLevel=Dravio.Domain.Progression.PlayerLevels.LevelOf(s);
             return b.Build();
         }
 
