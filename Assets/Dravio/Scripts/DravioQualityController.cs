@@ -19,8 +19,9 @@ namespace Dravio
 
         void Start()
         {
-            int saved=PlayerPrefs.GetInt(DravioQualityTiers.PrefKey,(int)DravioQualityTier.Medium);
-            if(saved<0 || saved>2)saved=(int)DravioQualityTier.Medium;
+            int fallback=(int)DravioQualityTiers.DefaultFor(Application.isMobilePlatform,SystemInfo.systemMemorySize);
+            int saved=PlayerPrefs.GetInt(DravioQualityTiers.PrefKey,fallback);
+            if(saved<0 || saved>2)saved=fallback;
             SetTier((DravioQualityTier)saved,false);
         }
 
