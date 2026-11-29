@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using Dravio.Domain;
 using Dravio.Domain.Biology;
+using Dravio.Domain.Battle;
 using Dravio.Domain.Catalog;
 
 namespace Dravio
@@ -19,6 +20,73 @@ namespace Dravio
             /// <summary>Cozy extras: radiant dragon, gold star seal on the left page.</summary>
             public bool Radiant;
             public ElementType MainElement;
+            /// <summary>Six stats of the level system (HP/ATK/DEF/SPD/HARVEST/BOND), right page.</summary>
+            public List<(string label,string value)> Stats=new List<(string,string)>();
+            /// <summary>Four skill slots, right page: a locked slot says the level that opens it.</summary>
+            public List<SkillCard> Skills=new List<SkillCard>();
+        }
+
+        public sealed class SkillCard
+        {
+            public string Slot,Name,Detail;public bool Open,Inherited;
+        }
+
+        static readonly Dictionary<string,(string vi,string en)> SkillNames=new Dictionary<string,(string,string)>(StringComparer.Ordinal)
+        {
+            ["ember_spark"]=("Tia Lửa Nhỏ","Ember Spark"),["ember_breath"]=("Hơi Thở Than Hồng","Ember Breath"),
+            ["flame_dance"]=("Vũ Điệu Lửa","Flame Dance"),["nest_warmth"]=("Hơi Ấm Tổ Rồng","Nest Warmth"),
+            ["wing_flap"]=("Vỗ Cánh","Wing Flap"),["gentle_breeze"]=("Gió Dịu","Gentle Breeze"),
+            ["petal_storm"]=("Bão Cánh Hoa","Petal Storm"),["wind_friend"]=("Bạn Của Gió","Wind Friend"),
+            ["jade_wave"]=("Sóng Ngọc","Jade Wave"),["crystal_shield"]=("Khiên Pha Lê","Crystal Shield"),
+            ["glow_tide"]=("Thủy Triều Phát Sáng","Glow Tide"),["abundant_spring"]=("Suối Trù Phú","Abundant Spring"),
+            ["meteor_ray"]=("Tia Thiên Thạch","Meteor Ray"),["astral_vortex"]=("Xoáy Tinh Tú","Astral Vortex"),
+            ["star_rain"]=("Mưa Sao","Star Rain"),["astral_blessing"]=("Phước Lành Tinh Tú","Astral Blessing"),
+            ["vine_lash"]=("Roi Dây Leo","Vine Lash"),["thorn_bind"]=("Gai Trói","Thorn Bind"),
+            ["verdant_bloom"]=("Nở Rộ Xanh Tươi","Verdant Bloom"),["fertile_meadow"]=("Đồng Cỏ Màu Mỡ","Fertile Meadow"),
+        };
+
+        public static string SkillName(string id,bool vi)=>id!=null && SkillNames.TryGetValue(id,out var n)?(vi?n.vi:n.en):id??"";
+
+        public static string SlotName(DragonSkillSlot slot,bool vi)=>slot switch
+        {
+            DragonSkillSlot.Basic=>vi?"Cơ bản":"Basic",
+            DragonSkillSlot.Elemental=>vi?"Nguyên tố":"Elemental",
+            DragonSkillSlot.Signature=>vi?"Tuyệt kỹ":"Signature",
+            _=>vi?"Nội tại":"Passive",
+        };
+
+        public static List<(string label,string value)> Stats(GameState s,DragonState d)
+        {
+            var st=DragonStatRules.Compute(s,d);
+            return new List<(string,string)>
+            {
+                ("HP",st.MaxHp.ToString(CultureInfo.InvariantCulture)),("ATK",st.Attack.ToString(CultureInfo.InvariantCulture)),
+                ("DEF",st.Defense.ToString(CultureInfo.InvariantCulture)),("SPD",st.Speed.ToString(CultureInfo.InvariantCulture)),
+                ("HARVEST",st.HarvestPerCycle.ToString(CultureInfo.InvariantCulture)),("BOND",st.Bond+"/100"),
+            };
+        }
+
+        public static List<SkillCard> Skills(GameState s,DragonState d,bool vi)
+        {
+            var list=new List<SkillCard>();
+            var loadout=DragonSkillProgress.LoadoutOf(s,d);
+            for(int i=0;i<4;i++)
+            {
+                var slot=(DragonSkillSlot)i;
+                var c=new SkillCard{Slot=SlotName(slot,vi)};
+                if(loadout[i] is DragonSkillInstance k)
+                {
+                    c.Open=true;c.Inherited=k.IsInherited;c.Name=SkillName(k.SkillId,vi);
+                    c.Detail=(vi?"Bậc ":"Rank ")+k.Rank+(k.IsInherited?(vi?" · thừa kế":" · inherited"):"");
+                }
+                else
+                {
+                    c.Name=vi?"Chưa mở":"Locked";
+                    c.Detail=(vi?"Mở ở Lv ":"Opens at Lv ")+DragonSkillCatalog.UnlockLevel(slot);
+                }
+                list.Add(c);
+            }
+            return list;
         }
 
         /// <summary>Dragons the book can page through: everyone not released, in save order.</summary>
@@ -106,7 +174,7 @@ namespace Dravio
             string hatched=DateTimeOffset.FromUnixTimeMilliseconds(d.HatchedAtMs).UtcDateTime.ToString("dd/MM/yyyy",CultureInfo.InvariantCulture);
             p.Profile=string.Join("\n",new[]
             {
-                (vi?"Cấp ":"Level ")+lv+" · "+CornerHudPolicy.StageName(DragonLevels.StageOf(lv),vi),
+                (vi?"Cấp ":"Level ")+lv+" · "+CornerHudPolicy.GrowthLabel(s,d,vi),
                 (vi?"Nguyên tố: ":"Element: ")+p.Elements,
                 (vi?"Tính cách: ":"Personality: ")+PersonalityName(d.Personality,vi),
                 (vi?"Đột biến: ":"Mutation: ")+MutationName(d.Mutation,vi),
@@ -118,6 +186,8 @@ namespace Dravio
             if(d.Genotype!=null)foreach(var kv in d.Genotype)genes.Add(Locus(kv.Key,vi)+": "+kv.Value.First+kv.Value.Second);
             p.Genes=genes.Count>0?string.Join("\n",genes):(vi?"Chưa có dữ liệu gen":"No gene data");
             p.Lineage=Lineage(s,d,vi);
+            p.Stats=Stats(s,d);
+            p.Skills=Skills(s,d,vi);
             return p;
         }
 

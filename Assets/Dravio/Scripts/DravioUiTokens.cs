@@ -21,7 +21,7 @@ namespace Dravio
         public static readonly DravioPalette.Rgb StatusSuccess=new DravioPalette.Rgb(0x4C,0x9A,0x3F);
         public static readonly DravioPalette.Rgb StatusAstral=new DravioPalette.Rgb(0x64,0x58,0xC8);
         public static readonly DravioPalette.Rgb BackdropDim=new DravioPalette.Rgb(0x14,0x22,0x38);
-        public const float BackdropAlpha=.35f;
+        public const float BackdropAlpha=.40f;
 
         /// <summary>Spec 1.2: minimum touch target (canvas units at the 1920×1080 reference).</summary>
         public const float MinTouch=52f;

@@ -166,7 +166,8 @@ namespace Dravio
             if(s==null)return;
             greenhouseTab=tab;
             bool vi=ui.Vietnamese;
-            var panel=OpenModal("Greenhouse",new Vector2(1120,640));
+            // Research: three cards and the bottom bar, no empty band below the cards; breeding keeps the taller layout.
+            var panel=OpenModal("Greenhouse",new Vector2(1120,tab==0?470:640));
             var ink=C(DravioUiTokens.TextInkPrimary);var ink2=C(DravioUiTokens.TextInkSecondary);
             string[] tabs=vi?new[]{"Nghiên cứu","Lai tạo"}:new[]{"Research","Breeding"};
             for(int i=0;i<2;i++)
@@ -189,7 +190,14 @@ namespace Dravio
                 var c=cards[i];int k=i;
                 var col=Box(body,new Vector2(i/3f,0),new Vector2((i+1)/3f,1),new Vector2(8,120),new Vector2(-8,0));
                 Write(col,c.Branch,17,ink2,FontStyle.Bold,TextAnchor.UpperLeft,new Vector2(0,1),new Vector2(1,1),new Vector2(0,-28),new Vector2(0,0));
-                var card=Panel("Research card",col,i==researchPick?C(DravioUiTokens.SurfaceParchmentAlt):C(DravioUiTokens.SurfaceParchment));
+                bool picked=i==researchPick;
+                var card=Panel("Research card",col,picked?Color.Lerp(C(DravioUiTokens.SurfaceParchment),Color.white,.45f):C(DravioUiTokens.SurfaceParchment));
+                if(picked)
+                {
+                    // Chosen card: 4 px antique-gold border (#D9A74A) and a slightly lighter paper.
+                    var edge=card.GetComponent<Outline>();
+                    edge.effectColor=C(DravioUiTokens.AccentAntiqueGold);edge.effectDistance=new Vector2(4,-4);
+                }
                 card.anchorMin=new Vector2(0,1);card.anchorMax=new Vector2(1,1);card.offsetMin=new Vector2(0,-220);card.offsetMax=new Vector2(0,-36);
                 card.gameObject.AddComponent<Button>().onClick.AddListener(()=>{researchPick=k;OpenGreenhouse(0);});
                 Color state=c.State==GreenhousePolicy.ResearchState.Done?C(DravioUiTokens.StatusSuccess):c.State==GreenhousePolicy.ResearchState.Ready?C(DravioUiTokens.ActionTealPrimary):C(DravioUiTokens.ActionWarmDanger);
