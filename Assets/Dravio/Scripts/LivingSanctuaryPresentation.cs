@@ -182,8 +182,6 @@ namespace Dravio
         bool Ready=>active && !viewSuspended && focus && !paused && session!=null && session.Status==SessionStatus.Ready && !session.Hidden && session.State!=null;
         GameState State=>session?.State;
         DragonState Selected=>State?.FindDragon(selected);
-        /// <summary>UID of the dragon chosen by tap or the roster (null = none). Read-only for overlays such as <see cref="FoodPantryPanel"/>.</summary>
-        public string SelectedUid=>selected;
 
         public void Configure(DravioSessionHost h,SanctuaryLocationData data,DragonVisualManager visuals,
             DragonCarePreview old,SanctuaryDomainPreview domain,GameObject marker,
