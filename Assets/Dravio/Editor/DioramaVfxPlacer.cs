@@ -16,7 +16,7 @@ namespace Dravio.EditorTools
         const string Folder="Assets/Dravio/Art/VFX/";
 
         [MenuItem("Dravio/Diorama/Place 7 VFX At Landmarks")]
-        static void Place()
+        internal static void PlaceAll()
         {
             if(EditorApplication.isPlaying){EditorUtility.DisplayDialog("Dravio VFX","Stop Play mode first: objects added in Play mode are lost.","OK");return;}
             var all=Object.FindObjectsByType<Transform>(FindObjectsInactive.Include,FindObjectsSortMode.None);
@@ -48,7 +48,7 @@ namespace Dravio.EditorTools
         }
 
         [MenuItem("Dravio/Diorama/Add Island Camera To Main Camera")]
-        static void AddCamera()
+        internal static void AddIslandCamera()
         {
             if(EditorApplication.isPlaying){EditorUtility.DisplayDialog("Dravio camera","Stop Play mode first.","OK");return;}
             var cam=Camera.main;
