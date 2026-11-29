@@ -294,21 +294,20 @@ namespace Dravio.EnvironmentArt.EditorTools
             bool Run(Transform root,string id,Func<Transform,bool> step)
             {
                 var holder=root.Find(PolishMarkerV11);
-                if(holder==null)holder=Group(root,PolishMarkerV11);
-                if(holder.Find(id)!=null)return false;
-                int undo=Undo.GetCurrentGroup();
+                if(holder!=null && holder.Find(id)!=null)return false;
                 Undo.IncrementCurrentGroup();int childUndo=Undo.GetCurrentGroup();
                 try
                 {
+                    if(holder==null)holder=Group(root,PolishMarkerV11);
                     var g=Group(holder,id);
                     if(!step(g)){Undo.RevertAllDownToGroup(childUndo);return false;}
                     Undo.CollapseUndoOperations(childUndo);return true;
                 }
                 catch(Exception e){Undo.RevertAllDownToGroup(childUndo);Debug.LogWarning("[Dravio v11] "+id+": "+e.Message);return false;}
             }
-            var rock=TwoSidedCliffV8(source);
-            changed=Run(meadow,"Lotus",g=>LotusV11(scene,meadow,g,cliff,rock))||changed;
-            changed=Run(meadow,"MeadowCliffs",g=>MeadowCliffsV11(scene,meadow,g,cliff,rock))||changed;
+            // Avoid cloning/writing materials at all if both migrations already ran.
+            changed=Run(meadow,"Lotus",g=>LotusV11(scene,meadow,g,cliff,TwoSidedCliffV8(source)))||changed;
+            changed=Run(meadow,"MeadowCliffs",g=>MeadowCliffsV11(scene,meadow,g,cliff,TwoSidedCliffV8(source)))||changed;
             changed=Run(ruins,"RuinsRing",g=>RuinRingV11(scene,ruins,g,cliff,source))||changed;
             changed=Run(ocean,"Abyss",g=>AbyssV11(scene,ocean,g,source))||changed;
             changed=Run(meadow,"Pavilion",g=>PavilionV11(meadow))||changed;

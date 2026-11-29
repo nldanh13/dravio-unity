@@ -315,6 +315,9 @@ namespace Dravio.EnvironmentArt.EditorTools
             {
                 // V11 mushrooms deliberately use a local emissive material, not the ordinary display atlas.
                 if(IsV11AbyssGlow(renderer.transform))continue;
+                // Retired LODs and hidden legacy art are not display repairs. They may
+                // intentionally have different materials after the GLB cherry migration.
+                if(!renderer.enabled || !renderer.gameObject.activeInHierarchy)continue;
                 var mesh = DisplayMesh(renderer);
                 if (mesh == null) continue;
                 var source = AssetDatabase.GetAssetPath(mesh);
@@ -323,10 +326,10 @@ namespace Dravio.EnvironmentArt.EditorTools
                 ++matched;
                 if(!mesh.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.TexCoord0)) ++missingUV;
                 ids.Add(spec.Name);
-                if (ApplyDisplaySlots(renderer, mesh, DisplayMaterial(spec), preview)) ++repaired;
+                if (ApplyDisplaySlots(renderer, mesh, DisplayMaterial(spec,!preview), preview)) ++repaired;
             }
             if(preview)
-                Debug.Log($"[Dravio Art] {scene.name}: {ids.Count}/{DioramaAssetManifest.All.Count} uploaded models, {matched} mesh renderers, {repaired} material bindings repaired, {missingUV} meshes missing UV0.");
+                Debug.Log($"[Dravio Art] {scene.name}: {ids.Count}/{DioramaAssetManifest.All.Count} uploaded models, {matched} mesh renderers, {repaired} material bindings need repair (read-only), {missingUV} meshes missing UV0.");
             else if(repaired>0)
                 UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
             return repaired>0;
@@ -346,7 +349,7 @@ namespace Dravio.EnvironmentArt.EditorTools
             return null;
         }
 
-        static Material DisplayMaterial(DioramaAssetSpec spec)
+        static Material DisplayMaterial(DioramaAssetSpec spec,bool allowWrite=true)
         {
             string id=spec.Name;
             var path=$"{DioramaAssetManifest.ImportRoot}/{spec.Folder}/{id}.mat";
@@ -376,6 +379,8 @@ namespace Dravio.EnvironmentArt.EditorTools
             }
             if(material.GetTexture("_BaseMap")!=texture)
             {
+                // Play-mode diagnostics must never dirty a shared project material.
+                if(!allowWrite || EditorApplication.isPlaying)return material;
                 material.SetTexture("_BaseMap",texture);
                 EditorUtility.SetDirty(material);
                 if(!EditorApplication.isPlaying)AssetDatabase.SaveAssetIfDirty(material);
@@ -401,7 +406,8 @@ namespace Dravio.EnvironmentArt.EditorTools
             if(material==null || mesh.subMeshCount==0)return false;
             var slots=renderer.sharedMaterials;
             if(slots.Length==mesh.subMeshCount && slots.All(m=>m==material))return false;
-            if(!preview)Undo.RecordObject(renderer,"Apply uploaded model colours");
+            if(preview)return true; // count only, do not write runtime or persistent state
+            Undo.RecordObject(renderer,"Apply uploaded model colours");
             renderer.sharedMaterials=Enumerable.Repeat(material,mesh.subMeshCount).ToArray();
             if(!preview && PrefabUtility.IsPartOfPrefabInstance(renderer))
                 PrefabUtility.RecordPrefabInstancePropertyModifications(renderer);

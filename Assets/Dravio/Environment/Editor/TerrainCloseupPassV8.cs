@@ -130,10 +130,19 @@ namespace Dravio.EnvironmentArt.EditorTools
             if(string.IsNullOrEmpty(id))id=source.name.Replace('/','_').Replace('\\','_');
             string path=Folder+"/M_V8_CliffTwoSided_"+id+".mat";
             var mat=AssetDatabase.LoadAssetAtPath<Material>(path);
-            if(mat==null){mat=new Material(source);AssetDatabase.CreateAsset(mat,path);}
-            else{mat.shader=source.shader;mat.CopyPropertiesFromMaterial(source);}
-            if(mat.HasProperty("_Cull"))mat.SetFloat("_Cull",(float)UnityEngine.Rendering.CullMode.Off);
-            EditorUtility.SetDirty(mat);return mat;
+            if(mat==null)
+            {
+                mat=new Material(source);
+                if(mat.HasProperty("_Cull"))mat.SetFloat("_Cull",(float)UnityEngine.Rendering.CullMode.Off);
+                AssetDatabase.CreateAsset(mat,path);
+            }
+            else if(mat.HasProperty("_Cull") && !Mathf.Approximately(mat.GetFloat("_Cull"),0))
+            {
+                mat.SetFloat("_Cull",(float)UnityEngine.Rendering.CullMode.Off);
+                EditorUtility.SetDirty(mat);
+            }
+            // Reuse an approved existing two-sided variant without copying its source on every call.
+            return mat;
         }
 
         static int ApplyCliffTwoSidedV8(IEnumerable<Transform> zones)

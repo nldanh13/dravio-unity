@@ -28,6 +28,8 @@ namespace Dravio.EditorTools
             if (!path.StartsWith(Root, StringComparison.Ordinal)) return;
             bool shortSfx = path.StartsWith(Root + "SFX/", StringComparison.Ordinal);
             var ai = (AudioImporter)assetImporter;
+            // Do not overwrite the sound designer's serialized settings on each refresh.
+            if (!ai.importSettingsMissing) return;
             ai.forceToMono = shortSfx;
             ai.loadInBackground = !shortSfx;
             var s = ai.defaultSampleSettings;
