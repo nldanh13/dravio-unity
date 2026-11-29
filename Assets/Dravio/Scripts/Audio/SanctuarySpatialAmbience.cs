@@ -30,10 +30,28 @@ namespace Dravio.Audio
             foreach (var s in sources) if (s != null) s.volume = gain;
         }
 
+        /// <summary>Theme packs: per-ambience clip override (null = the bank's clip). Set by SanctuaryThemeController.</summary>
+        public static System.Func<string, AudioClip> ClipOverride;
+
+        /// <summary>Re-reads the clip of every placed ambience (after a theme change), keeping its position and volume.</summary>
+        public void RefreshClips()
+        {
+            if (bank == null) return;
+            for (int i = 0; i < sources.Length; i++)
+            {
+                var src = sources[i];
+                if (src == null) continue;
+                var id = SpatialAmbienceLayout.All[i].Id;
+                var clip = ClipOverride?.Invoke(id) ?? bank.Ambience(id);
+                if (clip == null || clip == src.clip) continue;
+                src.clip = clip; src.Play();
+            }
+        }
+
         void TryPlace(int i)
         {
             var spec = SpatialAmbienceLayout.All[i];
-            var clip = bank.Ambience(spec.Id);
+            var clip = ClipOverride?.Invoke(spec.Id) ?? bank.Ambience(spec.Id);
             var landmark = GameObject.Find(spec.Landmark);
             if (clip == null || landmark == null) return;
             var go = new GameObject(spec.Id) { hideFlags = HideFlags.DontSave };

@@ -19,6 +19,10 @@
     <Compile Include="../../../Persistence/**/*.cs" />
     <Compile Include="../../../Platform/*.cs" />
     <Compile Include="../*.cs;../Support/*.cs" />
+    <!-- Theme packs: the theme choice is a player setting, never in the save (Unity: tests live in this ~ folder because
+         Scripts/Themes belongs to Assembly-CSharp, which the Persistence test assembly does not reference). -->
+    <Compile Include="../../../Scripts/Themes/ThemeSelection.cs" />
+    <Compile Include="ThemeIsolationTests.cs" />
     <!-- U2.12: trạng thái cuối hành trình ba thế giới lấy từ bộ mô phỏng của Domain.Tests (Unity: tham chiếu assembly Dravio.Domain.Tests). -->
     <Compile Include="../../Domain/Simulation/EconomySimulator.cs" />
     <Compile Include="../../Domain/Simulation/AlphaJourney.cs" />
