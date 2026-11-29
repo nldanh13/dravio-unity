@@ -37,7 +37,16 @@ namespace Dravio.EditorTools
             if(EditorApplication.isPlayingOrWillChangePlaymode){EditorUtility.DisplayDialog(Title,"Dừng Play Mode trước rồi bấm lại.","OK");return;}
             if(AssetDatabase.LoadAssetAtPath<SceneAsset>(Target)!=null)
             {
-                if(EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())EditorSceneManager.OpenScene(Target,OpenSceneMode.Single);
+                if(EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+                {
+                    var existing=EditorSceneManager.OpenScene(Target,OpenSceneMode.Single);
+                    try
+                    {
+                        if(WorldDioramaSilhouettePreviewBuilder.ApplyUploadedModels(existing) && !EditorSceneManager.SaveScene(existing))
+                            Debug.LogError("Could not save updated 3D game scene.");
+                    }
+                    catch(Exception e){Debug.LogException(e);}
+                }
                 return;
             }
             if(!Build())

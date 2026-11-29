@@ -169,6 +169,7 @@ namespace Dravio.EditorTools
                 r.shadowCastingMode=spec.CastsShadow?ShadowCastingMode.On:ShadowCastingMode.Off;
                 r.receiveShadows=true;
                 var mats=r.sharedMaterials;
+                if(mats.Length==0)mats=new Material[1];
                 for(int i=0;i<mats.Length;i++)
                 {
                     var src=mats[i];
@@ -182,6 +183,14 @@ namespace Dravio.EditorTools
                         if(albedo!=null && m.HasProperty("_BaseMap"))m.SetTexture("_BaseMap",albedo);
                         if(albedo==null && m.HasProperty("_BaseColor"))
                             m.SetColor("_BaseColor",src.HasProperty("_BaseColor")?src.GetColor("_BaseColor"):src.HasProperty("_Color")?src.GetColor("_Color"):Color.white);
+                    }
+                    // Prepared display meshes ship a separate albedo from the original GLB.
+                    var baked=AssetDatabase.LoadAssetAtPath<Texture2D>($"{DioramaAssetManifest.ImportRoot}/{spec.Folder}/{spec.Name}_BaseColor.jpg");
+                    if(baked!=null)
+                    {
+                        if(m.HasProperty("_BaseMap")) m.SetTexture("_BaseMap",baked);
+                        else if(m.HasProperty("_MainTex")) m.SetTexture("_MainTex",baked);
+                        if(m.HasProperty("_BaseColor")) m.SetColor("_BaseColor",Color.white);
                     }
                     EditorUtility.SetDirty(m);
                     mats[i]=m;

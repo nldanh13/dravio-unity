@@ -45,7 +45,8 @@ namespace Dravio.EnvironmentArt.EditorTools
                 Dravio.EditorTools.DioramaVfxPlacer.PlaceAll();
                 Dravio.EditorTools.DioramaVfxPlacer.AddIslandCamera();
                 var scene=SceneManager.GetActiveScene();
-                if(scene.isDirty)EditorSceneManager.SaveScene(scene);
+                ApplyUploadedModels(scene);
+                if(scene.isDirty && !EditorSceneManager.SaveScene(scene))return false;
                 return true;
             }
             catch(Exception e)
