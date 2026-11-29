@@ -54,6 +54,39 @@ namespace Dravio.Tests
             Assert.That(DioramaCameraMath.SmoothTime,Is.EqualTo(.14f));
         }
 
+        [Test] public void Act6OverviewFramesLandmarksAndPlotsBetweenHudBars()
+        {
+            var rig=new DioramaCameraRig(DioramaAnchor.Meadow)
+                {Limits=SanctuaryStageEvaluator.Limits(SanctuaryStage.Act6_RuinsAndFullView)};
+            rig.Focus(DioramaAnchor.Overview,0f);
+            var pose=rig.Step(0f);
+            double pitch=pose.Pitch*Math.PI/180, yaw=pose.Yaw*Math.PI/180;
+            double slope=Math.Tan(pose.Fov*Math.PI/360);
+            var layout=Layout;
+            foreach(var entry in layout.GetProperty("landmarks").EnumerateArray().Concat(layout.GetProperty("plots").EnumerateArray()))
+            {
+                var position=entry.GetProperty("position");var size=entry.GetProperty("size");
+                double rotation=F(entry,"yaw")*Math.PI/180;
+                foreach(int side in new[]{-1,1})
+                foreach(int top in new[]{0,1})
+                foreach(int end in new[]{-1,1})
+                {
+                    double dx=side*F(size,"x")/2,dz=end*F(size,"z")/2;
+                    double x=F(position,"x")+dx*Math.Cos(rotation)+dz*Math.Sin(rotation)-pose.Position.X;
+                    double y=F(position,"y")+top*F(size,"y")-pose.Position.Y;
+                    double z=F(position,"z")-dx*Math.Sin(rotation)+dz*Math.Cos(rotation)-pose.Position.Z;
+                    double forwardXZ=x*Math.Sin(yaw)+z*Math.Cos(yaw);
+                    double depth=forwardXZ*Math.Cos(pitch)-y*Math.Sin(pitch);
+                    double screenX=.5+(x*Math.Cos(yaw)-z*Math.Sin(yaw))/(2*depth*slope*16/9);
+                    double screenY=.5+(forwardXZ*Math.Sin(pitch)+y*Math.Cos(pitch))/(2*depth*slope);
+                    var id=entry.GetProperty("id").GetString();
+                    Assert.That(depth,Is.InRange((double)DioramaCameraMath.NearClip,(double)DioramaCameraMath.FarClip),id);
+                    Assert.That(screenX,Is.InRange(.05,.95),id);
+                    Assert.That(screenY,Is.InRange(.12,.85),id);
+                }
+            }
+        }
+
         [Test] public void PoseLooksAtTheTargetFromTheAnchorDistance()
         {
             foreach(var id in DioramaCameraMath.All)
