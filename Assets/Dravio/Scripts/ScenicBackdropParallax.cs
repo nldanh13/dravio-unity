@@ -43,7 +43,7 @@ namespace Dravio
             var delta=look-reference;
             // Bias the cover toward the upper/right part of the painting, preserving the stars.
             float x=Mathf.Clamp((1-cx)*.70f+Vector3.Dot(delta,cam.transform.right)/Mathf.Max(1,worldH*aspect)*parallax,0,1-cx);
-            float y=Mathf.Clamp((1-cy)*.88f+Vector3.Dot(delta,cam.transform.up)/worldH*parallax,0,1-cy);
+            float y=Mathf.Clamp((1-cy)*.88f+Vector3.Dot(delta,cam.transform.up)/worldH*.022f,0,1-cy);
             surface.GetPropertyBlock(properties);
             properties.SetVector("_Crop",new Vector4(cx,cy,x,y));
             surface.SetPropertyBlock(properties);

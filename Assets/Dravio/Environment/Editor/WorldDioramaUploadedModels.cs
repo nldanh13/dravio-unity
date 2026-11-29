@@ -313,6 +313,8 @@ namespace Dravio.EnvironmentArt.EditorTools
             foreach (var root in scene.GetRootGameObjects())
             foreach (var renderer in root.GetComponentsInChildren<Renderer>(true))
             {
+                // V11 mushrooms deliberately use a local emissive material, not the ordinary display atlas.
+                if(IsV11AbyssGlow(renderer.transform))continue;
                 var mesh = DisplayMesh(renderer);
                 if (mesh == null) continue;
                 var source = AssetDatabase.GetAssetPath(mesh);
@@ -328,6 +330,12 @@ namespace Dravio.EnvironmentArt.EditorTools
             else if(repaired>0)
                 UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
             return repaired>0;
+        }
+
+        static bool IsV11AbyssGlow(Transform t)
+        {
+            for(;t!=null;t=t.parent)if(t.name=="V11_AbyssMushrooms")return true;
+            return false;
         }
 
         static Mesh DisplayMesh(Renderer renderer)

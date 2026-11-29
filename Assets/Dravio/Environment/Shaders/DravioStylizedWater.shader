@@ -17,6 +17,7 @@ Shader "Dravio/Diorama/SG_Dravio_StylizedWater"
     {
         _BaseMap ("Base Map", 2D) = "white" {}
         _BaseColor ("Tint", Color) = (1,1,1,1)
+        _AbyssTone ("Deep abyss palette", Range(0,1)) = 0
         [NoScaleOffset] _EmissionMap ("Emission Map", 2D) = "black" {}
         [HDR] _EmissionColor ("Emission Color", Color) = (0,0,0,1)
         _EmissionPulse ("Emission Pulse", Range(0,1)) = 0.35
@@ -59,6 +60,7 @@ Shader "Dravio/Diorama/SG_Dravio_StylizedWater"
         CBUFFER_START(UnityPerMaterial)
             float4 _BaseMap_ST;
             half4 _BaseColor;
+            half _AbyssTone;
             half4 _EmissionColor;
             half _EmissionPulse;
             half _PulseSpeed;
@@ -200,7 +202,9 @@ Shader "Dravio/Diorama/SG_Dravio_StylizedWater"
                 half shore=clearBed*(1-smoothstep(.05,.42+.09*waveA,depth));
                 half3 color = water * max(lighting,half3(.52,.55,.58));
                 color = MixFog(color, input.fogFactor);
-                return half4(lerp(color,half3(.74,.92,.88),shore*(.22h+.36h*foam)),lerp(.68,1,saturate(depth/2)));
+                half3 normalWater=lerp(color,half3(.74,.92,.88),shore*(.22h+.36h*foam));
+                half3 abyss=_BaseColor.rgb*lerp(.88h,1.32h,band)+half3(.012h,.025h,.044h)*foam;
+                return half4(lerp(normalWater,abyss,_AbyssTone),lerp(lerp(.68,1,saturate(depth/2)),.99h,_AbyssTone));
             }
             ENDHLSL
         }

@@ -100,8 +100,8 @@ namespace Dravio
             {
                 banner.ApplyParchmentSkin(rounded,Parchment,C(DravioUiTokens.BorderWoodDark),Ink,Ink2,C(DravioUiTokens.BorderWoodLight));
                 // Both expanded and compact cards share the same top edge below resources.
-                float top=Margin+Mathf.Max(topLeft.rect.height,topRight.rect.height)+12f;
-                if(banner.Card.anchorMin.x!=.5f || Mathf.Abs(banner.Card.anchoredPosition.y+top)>.5f)banner.PinTopCentre(top);
+                float top=Margin+topRight.rect.height+8f;
+                if(banner.Card.anchorMin.x!=1f || Mathf.Abs(banner.Card.anchoredPosition.y+top)>.5f)banner.PinUnderResources(top,Margin);
             }
             // Single modal: the drawer page sits on a soft backdrop just under it.
             bool drawer=!ui.Collapsed;

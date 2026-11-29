@@ -305,6 +305,7 @@ namespace Dravio.EnvironmentArt.EditorTools
                     }
                 }
                 changed=RefineScenicV10(scene,meadow,ocean,ruins)||changed;
+                changed=ApplyVisualPolishV11(scene,meadow,ocean,ruins)||changed;
                 if(changed){AssetDatabase.SaveAssets();EditorSceneManager.MarkSceneDirty(scene);}
                 Undo.CollapseUndoOperations(undo);return changed;
             }
