@@ -37,7 +37,8 @@ namespace Dravio.Tests
                 var t=a.GetProperty("target");var pose=DioramaCameraMath.PoseOf(id);
                 Assert.That((pose.Target.X,pose.Target.Y,pose.Target.Z),Is.EqualTo((F(t,"x"),F(t,"y"),F(t,"z"))),id.ToString());
                 Assert.That(pose.Distance,Is.EqualTo(F(a,"distance")),id.ToString());
-                float specFov=id==DioramaAnchor.Overview?30f:id==DioramaAnchor.Meadow?26f:28f;
+                float specFov=id==DioramaAnchor.Overview?34f:id==DioramaAnchor.Meadow?26f:28f;
+                Assert.That(pose.Pitch,Is.EqualTo(id==DioramaAnchor.Overview?F(a,"pitch"):F(Layout,"pitch")));
                 Assert.That(pose.Fov,Is.EqualTo(specFov),$"{id} FOV (spec 4)");
                 Assert.That(pose.Fov,Is.InRange(DioramaCameraMath.MinFov,DioramaCameraMath.MaxFov));
                 Assert.That(DioramaCameraMath.InBounds(pose.Target),Is.True,$"{id} target inside pan bounds");
@@ -87,6 +88,19 @@ namespace Dravio.Tests
             }
         }
 
+        [Test] public void ScenicOverviewPitchPersistsAfterFocusPanAndZoom()
+        {
+            var rig=new DioramaCameraRig(DioramaAnchor.Meadow);
+            rig.Focus(DioramaAnchor.Overview,0f);
+            Assert.That(rig.Step(0f).Pitch,Is.EqualTo(23.5f));
+            Assert.That(rig.Current.Distance,Is.EqualTo(148f));
+            rig.Pan(70,30,1080);rig.ZoomBy(.9f);
+            for(int i=0;i<120;i++)rig.Step(1f/60f);
+            Assert.That(rig.Current.Pitch,Is.EqualTo(23.5f));
+            rig.Focus(DioramaAnchor.Meadow,0f);
+            Assert.That(rig.Step(0f).Pitch,Is.EqualTo(35.5f));
+        }
+
         [Test] public void PoseLooksAtTheTargetFromTheAnchorDistance()
         {
             foreach(var id in DioramaCameraMath.All)
@@ -97,6 +111,20 @@ namespace Dravio.Tests
                 Assert.That(p.Y,Is.GreaterThan(pose.Target.Y),"camera sits above and looks down");
                 Assert.That(f.X*f.X+f.Y*f.Y+f.Z*f.Z,Is.EqualTo(1f).Within(1e-5f));
             }
+        }
+
+        [Test] public void ScenicCameraEaseAndInterpolationStayWithinEndpointBounds()
+        {
+            var a=DioramaCameraMath.PoseOf(DioramaAnchor.Overview);
+            var b=DioramaCameraMath.PoseOf(DioramaAnchor.SkyAstral);
+            for(int i=0;i<=10000;i++)
+            {
+                float u=DioramaCameraMath.Ease(i/10000f);
+                Assert.That(u,Is.InRange(0f,1f));
+                Assert.That(DioramaCameraPose.Lerp(a,b,u).Fov,Is.InRange(28f,34f));
+            }
+            Assert.That(DioramaCameraPose.Lerp(a,b,1f).Fov,Is.EqualTo(b.Fov));
+            Assert.That(DioramaCameraPose.Lerp(a,b,1f).Pitch,Is.EqualTo(b.Pitch));
         }
 
         [Test] public void FocusTravelsSmoothlyAndSettlesExactlyOnTheAnchor()
@@ -110,7 +138,7 @@ namespace Dravio.Tests
             for(int i=0;i<200 && rig.Travelling;i++)
             {
                 var pose=rig.Step(1f/60f);
-                Assert.That(pose.Fov,Is.InRange(28f,30f),"FOV blends 30° → 28°");
+                Assert.That(pose.Fov,Is.InRange(28f,34f),"FOV blends 34° → 28°");
                 double travelled=Dist(start,pose.Position);
                 Assert.That(travelled,Is.GreaterThanOrEqualTo(prev-1e-3),"monotonic, no overshoot");
                 maxStep=Math.Max(maxStep,travelled-prev);prev=travelled;
@@ -120,6 +148,43 @@ namespace Dravio.Tests
             Assert.That(maxStep,Is.LessThan(total*.04),"no frame jumps more than 4% of the trip at 60 fps");
             Assert.That(DioramaCameraMath.Ease(0f),Is.EqualTo(0f));Assert.That(DioramaCameraMath.Ease(1f),Is.EqualTo(1f));
             Assert.That(DioramaCameraMath.Ease(.01f),Is.LessThan(.001f),"eases in");
+        }
+
+        [Test] public void RuinsFocusUsesTranslatedSceneBoundsAndResetsPanAndZoom()
+        {
+            var rig=new DioramaCameraRig(DioramaAnchor.Overview);
+            // Representative bounds after the Zone 4 reframe, including the taller gate.
+            var lo=new DioramaPoint(35,-9,-16);var hi=new DioramaPoint(55,7,2);
+            var center=rig.Limits.Clamp(new DioramaPoint(45,-1,-7));
+            float fov=DioramaCameraMath.RuinsFitFov(lo,hi,center,16f/9f);
+            float d=DioramaCameraMath.RuinsFitDistance(lo,hi,center,16f/9f,fov);
+            Assert.That(fov,Is.EqualTo(34f));
+            Assert.That(d,Is.InRange(80f,83f));
+            Assert.That(rig.Limits.ClampDistance(d,DioramaAnchor.RuinedPlateau),Is.EqualTo(d));
+            Assert.That(SanctuaryStageEvaluator.Limits(SanctuaryStage.Act6_RuinsAndFullView).ClampDistance(d,DioramaAnchor.RuinedPlateau),Is.EqualTo(d));
+            Assert.That(SanctuaryStageEvaluator.Limits(SanctuaryStage.Act0_FirstEgg).ClampDistance(d,DioramaAnchor.RuinedPlateau),Is.EqualTo(28f));
+            rig.FocusAt(DioramaAnchor.RuinedPlateau,center,d,0f,fov);
+            var pose=rig.Step(0f);
+            Assert.That(Dist(pose.Target,center),Is.LessThan(1e-3));
+            Assert.That(pose.Target.Z,Is.EqualTo(-7f));
+            Assert.That(pose.Distance,Is.EqualTo(d).Within(1e-3));
+            double pitch=pose.Pitch*Math.PI/180,yaw=pose.Yaw*Math.PI/180,slope=Math.Tan(pose.Fov*Math.PI/360);
+            foreach(float xx in new[]{lo.X,hi.X})foreach(float yy in new[]{lo.Y,hi.Y})foreach(float zz in new[]{lo.Z,hi.Z})
+            {
+                double x=xx-pose.Position.X,y=yy-pose.Position.Y,z=zz-pose.Position.Z;
+                double forwardXZ=x*Math.Sin(yaw)+z*Math.Cos(yaw);
+                double depth=forwardXZ*Math.Cos(pitch)-y*Math.Sin(pitch);
+                double sx=.5+(x*Math.Cos(yaw)-z*Math.Sin(yaw))/(2*depth*slope*16/9);
+                double sy=.5+(forwardXZ*Math.Sin(pitch)+y*Math.Cos(pitch))/(2*depth*slope);
+                Assert.That(sx,Is.InRange(.0999,.9001));
+                Assert.That(sy,Is.InRange(.1799,.8201));
+            }
+            rig.Pan(160,20,1080);rig.ZoomBy(.8f);
+            rig.FocusAt(DioramaAnchor.RuinedPlateau,center,d,0f,fov);
+            Assert.That(Dist(rig.Step(0f).Target,center),Is.LessThan(1e-3));
+            Assert.That(rig.Zoom,Is.EqualTo(1f));
+            rig.Focus(DioramaAnchor.Meadow,0f);
+            Assert.That(Dist(rig.Step(0f).Target,DioramaCameraMath.TargetOf(DioramaAnchor.Meadow)),Is.LessThan(1e-3));
         }
 
         [Test] public void RefocusMidFlightStartsFromTheCurrentPose()

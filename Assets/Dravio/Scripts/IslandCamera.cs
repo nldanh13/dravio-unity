@@ -55,7 +55,7 @@ namespace Dravio
         public void FocusAnchor(DioramaAnchor anchor)
         {
             if(rig==null)rig=new DioramaCameraRig(DioramaAnchor.Overview);
-            rig.Focus(anchor);
+            FocusResolved(anchor);
         }
 
         /// <summary>Focus the anchor that frames a sanctuary zone ("origin", "ocean", "sky", "ruins").</summary>
@@ -207,7 +207,54 @@ namespace Dravio
         public bool TryFocus(DioramaAnchor anchor)
         {
             if(rig==null || !SanctuaryStageEvaluator.AnchorUnlocked(anchor,SanctuaryVisualStage.Effective))return false;
-            rig.Focus(anchor);
+            FocusResolved(anchor);
+            return true;
+        }
+
+        void FocusResolved(DioramaAnchor anchor)
+        {
+            pressed=dragging=false;pinchDistance=0f;
+            if(anchor==DioramaAnchor.RuinedPlateau && TryRuinsFrame(out var target,out float distance,out float fov))
+                rig.FocusAt(anchor,target,distance,requestedFov:fov);
+            else rig.Focus(anchor);
+        }
+
+        bool TryRuinsFrame(out DioramaPoint target,out float distance,out float fov)
+        {
+            target=default;distance=0;fov=DioramaCameraMath.Fov;
+            var cam=rigCamera!=null?rigCamera:Camera.main;
+            if(cam==null || cam.orthographic || !cam.gameObject.scene.IsValid())return false;
+            var root=cam.gameObject.scene.GetRootGameObjects().FirstOrDefault(g=>g.name=="06_Zone4_RuinedPlateau");
+            if(root==null)return false;
+            // The preview builder translates Zone 4 after the authored layout is loaded.
+            // Resolve world-space geometry in the playable scene, not the obsolete layout coordinates.
+            var cap=root.transform.Find("Ruined_Plateau");
+            if(cap==null)return false;
+            var core=root.transform.Find("TerrainBeautySeams_v5/V5_Closed_Ruined_Plateau");
+            var gate=root.transform.Find("LM_RuinedGates");
+            if(gate==null)gate=root.transform.Find("Landmarks/LM_RuinedGates");
+            Bounds bounds=default;bool found=false;
+            void Include(Transform t,bool visibleOnly)
+            {
+                if(t==null)return;
+                foreach(var r in t.GetComponentsInChildren<Renderer>(true))
+                {
+                    if(visibleOnly && (!r.enabled || !r.gameObject.activeInHierarchy))continue;
+                    var b=r.bounds;
+                    if(b.size.sqrMagnitude<.001f)continue;
+                    if(!found){bounds=b;found=true;}else bounds.Encapsulate(b);
+                }
+            }
+            Include(core,true);
+            if(!found)Include(cap,false); // original cap is retained even when its renderer is disabled
+            Include(gate,true);
+            if(!found)return false;
+            var center=bounds.center;
+            target=rig.Limits.Clamp(new DioramaPoint(center.x,center.y,center.z));
+            var lo=bounds.min;var hi=bounds.max;
+            var min=new DioramaPoint(lo.x,lo.y,lo.z);var max=new DioramaPoint(hi.x,hi.y,hi.z);
+            fov=DioramaCameraMath.RuinsFitFov(min,max,target,cam.aspect);
+            distance=DioramaCameraMath.RuinsFitDistance(min,max,target,cam.aspect,fov);
             return true;
         }
 
