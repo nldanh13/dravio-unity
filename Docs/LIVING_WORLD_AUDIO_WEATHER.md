@@ -92,7 +92,7 @@ All 51 other SFX, the 5 ambience loops and the 2 weather beds are now edits of r
 | `SFX_UI_WoodClick_D` | `wood_01.ogg` | rubberduck · [80-cc0-rpg-sfx](https://opengameart.org/content/80-cc0-rpg-sfx) |
 | `SFX_Veil_Dissolve` | `sfx100v2_air_01.ogg` | rubberduck · [100-cc0-sfx-2](https://opengameart.org/content/100-cc0-sfx-2) |
 
-Only the 4 music stems are still procedural and listed in `PLACEHOLDERS.txt` (they need a composer, see below). Regenerating into this directory preserves existing WAVs removed from the list.
+**One-track music:** drop a single track (ideally 1:45–2:15, ending in a gentle fade; see `Docs/DRAVIO_AI_AUDIO_PROMPTS.md` 1A) at `Music/Music_Main.wav` and rebuild the bank; `AdaptiveSanctuaryMusic` then plays only that track at a steady level (2 s fade-in, no zone crossfade), rests 3 s after each play-through and starts again, and ignores the stems. Without it, the 4 stems below are used. Only the 4 music stems are still procedural and listed in `PLACEHOLDERS.txt` (they need a composer, see below). Regenerating into this directory preserves existing WAVs removed from the list.
 
 - **Composer**: 4 stems, 84 BPM, 8 bars (or a multiple), G major / E minor pentatonic, same length, sample-accurate loop, rest on bar 8. Meadow (ocarina, acoustic guitar, harp), Aquatic (crystal bells, marimba, underwater pad), Sky (celesta, harp, small wind chimes), Ruined (warm cello, ancient wind, calm not scary). Mastered so the full mix sits near -14 LUFS with -1 dBTP peaks.
 - **Sound designer**: the 24 SFX in the spec table (3–4 variants for the spammable ones, under 2 s each), 5 ambience loops and 2 weather beds (sunshower on tiles, breeze through leaves).

@@ -6,6 +6,7 @@ namespace Dravio.Audio
     /// Spec §1.2: four phase-locked stems started together with AudioSource.PlayScheduled on the DSP clock, then
     /// only their volumes move (1.8 s crossfade) with the diorama camera's look-at target, plus 4–6 s breaths
     /// after each phrase. Stems never restart, so a pan can never knock them off the beat.
+    /// One-track mode: when the bank has Music/Music_Main.wav, only that track plays at a steady level, with a 3 s rest between play-throughs.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class AdaptiveSanctuaryMusic : MonoBehaviour
@@ -20,6 +21,8 @@ namespace Dravio.Audio
         readonly AudioSource[] sources = new AudioSource[4];
         readonly StemCrossfader fader = new StemCrossfader();
         readonly MusicBreathSchedule breath = new MusicBreathSchedule();
+        AudioSource main;
+        double firstDsp = -1;
         double startDsp = -1;
         bool started, snapped;
 
@@ -30,6 +33,20 @@ namespace Dravio.Audio
         {
             if (bank == null) bank = SanctuaryAudioBank.Load();
             if (bank == null) { Debug.LogWarning("[Dravio] AdaptiveSanctuaryMusic: no SanctuaryAudioBank."); enabled = false; return; }
+            if (bank.mainTheme != null)
+            {
+                // One-track mode: a single looping theme at a steady level.
+                var go = new GameObject(AdaptiveMusicMix.MainThemeClip) { hideFlags = HideFlags.DontSave };
+                go.transform.SetParent(transform, false);
+                main = go.AddComponent<AudioSource>();
+                main.playOnAwake = false; main.loop = false; main.spatialBlend = 0f; main.priority = 0; main.volume = 0f;
+                main.clip = bank.mainTheme;
+                main.outputAudioMixerGroup = DravioAudioMixerBridge.GroupOf(AudioBus.Music);
+                startDsp = firstDsp = AudioSettings.dspTime + .5;
+                main.PlayScheduled(startDsp);
+                started = true;
+                return;
+            }
             int ready = 0;
             foreach (var s in AdaptiveMusicMix.All)
             {
@@ -65,6 +82,17 @@ namespace Dravio.Audio
         void Update()
         {
             if (!started) return;
+            if (main != null)
+            {
+                // Short fade-in on the first start, then a steady level that follows the Music bus.
+                double now = AudioSettings.dspTime;
+                float fadeIn = Mathf.Clamp01((float)(now - firstDsp) / 2f);
+                main.volume = fadeIn * musicLevel * DravioAudioMixerBridge.GainOf(AudioBus.Music);
+                // Play-through, 3 s rest, play again: scheduled on the DSP clock half a second ahead.
+                double next = AdaptiveMusicMix.NextMainThemeStart(startDsp, main.clip.samples / (double)main.clip.frequency);
+                if (now >= next - .5) { startDsp = next; main.PlayScheduled(next); }
+                return;
+            }
             TryLookAt(out float x, out float z);
             if (!snapped) { fader.Snap(x, z); snapped = true; }
             else fader.Step(x, z, Time.unscaledDeltaTime);

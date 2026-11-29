@@ -14,6 +14,15 @@ namespace Dravio.Audio
     /// </summary>
     public static class AdaptiveMusicMix
     {
+        /// <summary>
+        /// One-track mode: Music/Music_Main.wav. When the bank has it, it plays alone at a steady level (no zone
+        /// crossfade) and the four stems are not used. After each play-through the music rests for
+        /// <see cref="MainThemeRestSeconds"/> (negative space for waterfalls, leaves and dragon calls), then starts again.
+        /// </summary>
+        public const string MainThemeClip = "Music_Main";
+        public const float MainThemeRestSeconds = 3f;
+        /// <summary>Next start on the DSP clock: end of this play-through plus the rest.</summary>
+        public static double NextMainThemeStart(double startDsp, double clipSeconds) => startDsp + clipSeconds + MainThemeRestSeconds;
         public const int Bpm = 84;
         public const int BeatsPerBar = 4;
         public const int BarsPerPhrase = 8;

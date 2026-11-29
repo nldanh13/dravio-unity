@@ -79,7 +79,7 @@ namespace UnityEngine
         public static Color fogColor { get; set; }
         public static float fogDensity { get; set; }
     }
-    public class AudioClip : Object { public int samples => 0; }
+    public class AudioClip : Object { public int samples => 0; public int frequency => 44100; }
     public enum AudioRolloffMode { Logarithmic, Linear, Custom }
     public sealed class AudioSource : Behaviour
     {
