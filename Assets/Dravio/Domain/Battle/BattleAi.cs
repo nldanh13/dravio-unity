@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Dravio.Domain.Core;
 
@@ -6,21 +7,19 @@ namespace Dravio.Domain.Battle
     /// <summary>Ba mức AI của đối thủ PvE (và sau này của đội phòng thủ khi đi raid).</summary>
     public enum BattleAiLevel
     {
-        /// <summary>Chọn ngẫu nhiên một đòn tấn công hợp lệ.</summary>
+        /// <summary>Chọn ngẫu nhiên một lựa chọn hợp lệ, ưu tiên đòn gây sát thương.</summary>
         Rookie,
-        /// <summary>Tham lam: đòn có sát thương dự kiến cao nhất (tự biết chọn hệ khắc).</summary>
+        /// <summary>Tham lam: lựa chọn có điểm dự kiến cao nhất (sát thương, hồi, khiên, hiệu ứng).</summary>
         Adept,
-        /// <summary>Như Adept, thêm: ưu tiên hạ gục, tự hồi khi sắp gục, che chắn khi đồng đội yếu.</summary>
+        /// <summary>Như Adept, thêm ưu tiên hạ gục và chỉ tính phần sát thương thực sự gây được.</summary>
         Master,
     }
 
     /// <summary>AI tất định: cùng trạng thái + cùng RNG cho cùng lựa chọn. Chỉ đọc session.</summary>
     public static class BattleAi
     {
-        /// <summary>Master tự hồi khi sức bền dưới ngưỡng này (%).</summary>
-        public const int SelfHealBelowPercent = 35;
-        /// <summary>Master che chắn khi ít nhất 2 rồng cùng đội còn sức và có rồng dưới ngưỡng này (%).</summary>
-        public const int ShieldAllyBelowPercent = 50;
+        /// <summary>Chỉ hồi / tạo khiên cho đồng đội dưới ngưỡng sức bền này (%).</summary>
+        public const int SupportBelowPercent = 60;
         private const int KoBonus = 100_000;
 
         public static BattleChoice Choose(BattleSession s, BattleUnit u, BattleAiLevel level, IRng rng)
@@ -30,58 +29,57 @@ namespace Dravio.Domain.Battle
             {
                 var attacks = new List<BattleChoice>();
                 foreach (BattleChoice c in legal)
-                {
-                    BattleSkills.TryGet(c.SkillId, out BattleSkill sk);
-                    if (sk.Effect == SkillEffect.Damage) attacks.Add(c);
-                }
+                    if (u.Spec.TryGetSkill(c.SkillId, out DragonSkillInstance k) && k.Definition.PowerPercent > 0) attacks.Add(c);
                 return rng.PickUniform(attacks.Count > 0 ? attacks : legal);
             }
 
-            if (level == BattleAiLevel.Master)
-            {
-                if (u.Stamina * 100 < u.MaxStamina * SelfHealBelowPercent && u.CooldownOf(BattleSkills.Curl.Id) == 0 && Has(legal, BattleSkills.Curl.Id))
-                    return new BattleChoice(BattleSkills.Curl.Id);
-                if (Has(legal, BattleSkills.Bulwark.Id))
-                {
-                    int standing = 0; bool weak = false;
-                    foreach (BattleUnit a in s.Team(u.Side))
-                    {
-                        if (!a.IsStanding) continue;
-                        standing++;
-                        if (a.Stamina * 100 < a.MaxStamina * ShieldAllyBelowPercent) weak = true;
-                    }
-                    if (standing >= 2 && weak) return new BattleChoice(BattleSkills.Bulwark.Id);
-                }
-            }
-
-            BattleChoice best = default;
-            long bestScore = -1;
+            BattleChoice best = legal[0];
+            long bestScore = long.MinValue;
             foreach (BattleChoice c in legal)
             {
-                BattleSkills.TryGet(c.SkillId, out BattleSkill sk);
-                if (sk.Effect != SkillEffect.Damage) continue;
-                long score = 0;
-                foreach (BattleUnit t in s.Opponents(u))
-                {
-                    if (!t.IsStanding || (sk.Target == SkillTarget.OneEnemy && t.Slot != c.TargetSlot)) continue;
-                    int dmg = BattleSession.ExpectedDamage(u, sk, t);
-                    if (level == BattleAiLevel.Master)
-                    {
-                        // Chỉ tính phần sát thương thực sự gây được, cộng thưởng lớn nếu hạ gục.
-                        score += System.Math.Min(dmg, t.Stamina) + (dmg >= t.Stamina ? KoBonus : 0);
-                    }
-                    else score += dmg;
-                }
-                // Hòa điểm: giữ lựa chọn đầu tiên (thứ tự kỹ năng rồi ô) để tất định.
+                long score = Score(s, u, c, level == BattleAiLevel.Master);
+                // Hòa điểm: giữ lựa chọn đầu tiên (thứ tự ô kỹ năng rồi ô mục tiêu) để tất định.
                 if (score > bestScore) { bestScore = score; best = c; }
             }
-            return bestScore >= 0 ? best : legal[0];
+            return best;
         }
 
-        private static bool Has(List<BattleChoice> legal, string skillId)
+        /// <summary>Điểm dự kiến của một lựa chọn, đơn vị ~ sức bền.</summary>
+        internal static long Score(BattleSession s, BattleUnit u, BattleChoice c, bool master)
         {
-            foreach (BattleChoice c in legal) if (c.SkillId == skillId) return true;
-            return false;
+            u.Spec.TryGetSkill(c.SkillId, out DragonSkillInstance skill);
+            DragonSkillDefinition d = skill.Definition;
+            long score = 0;
+            if (d.PowerPercent > 0)
+            {
+                foreach (BattleUnit t in s.Opponents(u))
+                {
+                    if (!t.IsStanding || (d.TargetMode == SkillTargetMode.SingleEnemy && t.Slot != c.TargetSlot)) continue;
+                    int dmg = BattleSession.ExpectedDamage(u, skill, t);
+                    int effective = Math.Max(0, dmg - t.ShieldAmount);
+                    if (master) score += Math.Min(effective, t.Stamina) + (effective >= t.Stamina ? KoBonus : 0);
+                    else score += dmg;
+                    if (d.EnemyStatus == StatusEffectType.WarmBurn) score += u.Attack * StatusRules.WarmBurnAttackPercent / 100 * StatusRules.DefaultDuration;
+                    if (d.EnemyStatus == StatusEffectType.Undertow && !t.Has(StatusEffectType.Undertow)) score += t.Spec.Stats.Speed / 4;
+                }
+            }
+            if (d.TargetMode == SkillTargetMode.SingleAlly)
+            {
+                BattleUnit t = s.Allies(u)[c.TargetSlot];
+                bool low = t.Stamina * 100 < t.MaxStamina * SupportBelowPercent;
+                if (d.TargetCleanse) foreach (ActiveStatus st in t.Statuses) if (StatusRules.IsDebuff(st.Type)) { score += 20; break; }
+                if (d.TargetHealPercent > 0 && low) score += Math.Min(t.MaxStamina - t.Stamina, t.MaxStamina * d.TargetHealPercent / 100);
+                if (d.TargetShieldPercent > 0 && low) score += Math.Max(0, u.MaxStamina * d.TargetShieldPercent / 100 - t.ShieldAmount);
+            }
+            foreach (BattleUnit a in s.Allies(u))
+            {
+                if (!a.IsStanding) continue;
+                if (d.AllAlliesHealPercent > 0) score += Math.Min(a.MaxStamina - a.Stamina, a.MaxStamina * d.AllAlliesHealPercent / 100);
+                if (d.AllAlliesStatus == StatusEffectType.Tailwind && !a.Has(StatusEffectType.Tailwind)) score += a.Spec.Stats.Defense / 3;
+                if (d.AlliesCooldownReduce > 0 && !ReferenceEquals(a, u) && a.HasAnyCooldown) score += 15;
+            }
+            if (d.SelfStatus == StatusEffectType.EmberFocus && !u.Has(StatusEffectType.EmberFocus)) score += u.Spec.Stats.Attack * StatusRules.EmberFocusAttackPercent / 100;
+            return score;
         }
     }
 }

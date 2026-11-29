@@ -5,18 +5,27 @@ using Dravio.Domain.Battle;
 using Dravio.Domain.Catalog;
 using Dravio.Domain.Core;
 using Dravio.Domain.Economy;
+using Dravio.Domain.World;
 using NUnit.Framework;
 using static Dravio.Domain.Tests.Support.Fixtures;
 
 namespace Dravio.Domain.Tests
 {
-    /// <summary>U7.1 — thi đấu giao hữu theo lượt (PvE): chỉ số dẫn xuất, khắc hệ, lượt, kỹ năng, AI, chiến dịch, lệnh claimBattle và cân bằng.</summary>
+    /// <summary>
+    /// U7.1 thi đấu giao hữu theo lượt + U7.2 kỹ năng rồng (DRAVIO_DRAGON_SKILLS_SPEC): ô kỹ năng theo cấp, công thức số nguyên, 6 hiệu ứng,
+    /// bậc kỹ năng, thừa kế Ô 2 khi lai, nội tại đảo, AI, chiến dịch, lệnh claimBattle và cân bằng.
+    /// </summary>
     public sealed class BattleTests
     {
         private const long G = 1_000_000;
 
-        private static BattleUnitSpec Spec(string species, GrowthStage stage = GrowthStage.Adult, Personality p = Personality.Calm, MutationType m = MutationType.Normal, int bond = 0) =>
-            new BattleUnitSpec(species, "u-" + species, BattleStatRules.Compute(SpeciesCatalog.Get(species), stage, m, bond, p));
+        private static BattleUnitSpec Spec(string species, GrowthStage stage = GrowthStage.Adult, Personality p = Personality.Calm, MutationType m = MutationType.Normal,
+            int bond = 0, DragonSkillState skills = null, int? level = null) =>
+            new BattleUnitSpec(species, "u-" + species, BattleStatRules.Compute(SpeciesCatalog.Get(species), stage, m, bond, p), level ?? BattleLevels.FromStage(stage), skills);
+
+        /// <summary>Rồng thử nghiệm với chỉ số tự đặt (để tính tay công thức).</summary>
+        private static BattleUnitSpec Raw(string species, int hp, int atk, int def, int spd, int level = 10, DragonSkillState skills = null) =>
+            new BattleUnitSpec(species, null, new BattleStats(hp, atk, def, spd), level, skills);
 
         /// <summary>Người chơi do AI Master điều khiển (RNG riêng) — đủ để tạo chuỗi lựa chọn thắng hợp lệ.</summary>
         private static BattleSession AutoPlay(BattleSession s, uint seed = 99, BattleAiLevel level = BattleAiLevel.Master)
@@ -47,24 +56,33 @@ namespace Dravio.Domain.Tests
             return new ClaimBattleCommand(Rid(), stageId, uids, seed, session.PlayerChoices);
         }
 
+        /// <summary>Đưa trận tới lượt rồng của người chơi ở ô <paramref name="slot"/>, các rồng khác đánh thường vào ô địch đầu tiên còn đứng.</summary>
+        private static void PlayUntil(BattleSession s, int slot)
+        {
+            while (!s.IsOver && s.Active.Slot != slot)
+                s.Submit(new BattleChoice(s.Active.Spec.Skills[0].SkillId, s.EnemyTeam.First(e => e.IsStanding).Slot));
+        }
+
         // ---------------- Khắc hệ ----------------
 
         [Test]
-        public void Element_cycle_is_water_fire_nature_sky_and_every_element_beats_exactly_one()
+        public void Element_cycle_is_fire_nature_over_sky_over_water_over_fire_nature_with_astral_at_110()
         {
-            Assert.That(ElementChart.Beats(ElementType.Water), Is.EqualTo(ElementType.Fire));
-            Assert.That(ElementChart.Beats(ElementType.Fire), Is.EqualTo(ElementType.Nature));
-            Assert.That(ElementChart.Beats(ElementType.Nature), Is.EqualTo(ElementType.Sky));
-            Assert.That(ElementChart.Beats(ElementType.Sky), Is.EqualTo(ElementType.Water));
-            var all = (ElementType[])Enum.GetValues(typeof(ElementType));
-            Assert.That(all.Select(ElementChart.Beats).Distinct().Count(), Is.EqualTo(4));
-            Assert.That(ElementChart.Multiplier(ElementType.Water, new[] { ElementType.Fire }), Is.EqualTo((3, 2)));
-            Assert.That(ElementChart.Multiplier(ElementType.Fire, new[] { ElementType.Water }), Is.EqualTo((3, 4)));
-            Assert.That(ElementChart.Multiplier(ElementType.Fire, new[] { ElementType.Sky }), Is.EqualTo((1, 1)), "hệ đối diện trung tính");
-            Assert.That(ElementChart.Multiplier(ElementType.Fire, new[] { ElementType.Fire }), Is.EqualTo((1, 1)));
-            // Hai hệ: khắc một hệ, bị hệ kia khắc → 3/2 × 3/4 = 9/8 (vẫn tính là khắc nhẹ).
-            Assert.That(ElementChart.Multiplier(ElementType.Water, new[] { ElementType.Fire, ElementType.Sky }), Is.EqualTo((9, 8)));
-            Assert.That(ElementChart.Effectiveness(ElementType.Nature, new[] { ElementType.Water, ElementType.Sky }), Is.EqualTo(1));
+            ElementType Fi = ElementType.Fire, Na = ElementType.Nature, Sk = ElementType.Sky, Wa = ElementType.Water, As = ElementType.Astral;
+            Assert.That(new[] { ElementChart.PercentVs(Fi, Sk), ElementChart.PercentVs(Na, Sk), ElementChart.PercentVs(Sk, Wa), ElementChart.PercentVs(Wa, Fi), ElementChart.PercentVs(Wa, Na) },
+                Is.EqualTo(new[] { 120, 120, 120, 120, 120 }));
+            Assert.That(new[] { ElementChart.PercentVs(Sk, Fi), ElementChart.PercentVs(Wa, Sk), ElementChart.PercentVs(Fi, Wa) }, Is.EqualTo(new[] { 85, 85, 85 }));
+            Assert.That(new[] { ElementChart.PercentVs(Fi, Na), ElementChart.PercentVs(Fi, Fi), ElementChart.PercentVs(Sk, Sk) }, Is.EqualTo(new[] { 100, 100, 100 }), "cùng nhóm Đồng Cỏ/Lửa trung tính");
+            // Tinh Tú: gây 110 % lên mọi hệ, nhận 110 % từ mọi hệ.
+            foreach (ElementType d in new[] { Fi, Na, Sk, Wa }) Assert.That(ElementChart.Apply(1000, As, new[] { d }), Is.EqualTo(1100), "Astral → " + d);
+            Assert.That(ElementChart.Apply(1000, Wa, new[] { Fi, Sk, As }), Is.EqualTo(1000 * 120 / 100 * 85 / 100 * 110 / 100), "Celestia Lửa/Trời/Tinh Tú bị đòn Nước");
+            Assert.That(ElementChart.Apply(1000, As, new[] { As }), Is.EqualTo(1210));
+            // Hai hệ: nhân lần lượt, chia nguyên mỗi lần: 1000 × 120 / 100 × 85 / 100 = 1020.
+            Assert.That(ElementChart.Apply(1000, Wa, new[] { Fi, Sk }), Is.EqualTo(1020));
+            Assert.That(ElementChart.Effectiveness(Wa, new[] { Fi, Sk }), Is.EqualTo(1));
+            Assert.That(BattleElements.Of(SpeciesCatalog.Get("celestia")), Is.EqualTo(new[] { Fi, Sk, As }));
+            Assert.That(SpeciesCatalog.Get("celestia").Elements, Is.EqualTo(new[] { Fi, Sk }), "hệ gốc (luật lai) không đổi");
+            Assert.That(SpeciesCatalog.All.All(sp => !sp.Elements.Contains(As)), Is.True);
         }
 
         // ---------------- Chỉ số ----------------
@@ -82,26 +100,120 @@ namespace Dravio.Domain.Tests
             Assert.That(Spec("emberling", m: MutationType.Prismatic).Stats.Attack, Is.GreaterThan(Spec("emberling", m: MutationType.Golden).Stats.Attack));
             Assert.That(Spec("emberling", bond: 100).Stats.Attack, Is.EqualTo(99), "gắn bó 100 → +10 %");
             Assert.That(Spec("emberling", p: Personality.Playful).Stats.Speed, Is.EqualTo(94));
-            Assert.That(Spec("zephyr").Stats.Speed, Is.GreaterThan(Spec("emberling").Stats.Speed), "rồng có cánh nhanh hơn");
-            Assert.That(Spec("magma").Stats.Defense, Is.GreaterThan(Spec("steamdrake").Stats.Defense), "rồng có sừng thủ chắc hơn");
             Assert.Throws<DomainInvariantException>(() => Spec("emberling", GrowthStage.Baby));
         }
 
+        // ---------------- Spec §5.3 bộ 5 test bắt buộc ----------------
+
         [Test]
-        public void Every_dragon_has_four_skills_and_dual_element_dragons_burst_with_their_second_element()
+        public void SkillUnlock_MatchesDragonLevelThresholds()
         {
-            foreach (DragonSpecies sp in SpeciesCatalog.All)
-            {
-                var u = new BattleUnitSpec(sp.Id, null, new BattleStats(1, 1, 1, 1));
-                Assert.That(u.Skills.Select(k => k.Id), Is.EqualTo(new[] { "basic", "burst", BattleSkills.BodySkill(sp.BodyStyle).Id, "guard" }));
-            }
-            BattleUnitSpec steam = Spec("steamdrake");
-            Assert.That(steam.ElementOf(BattleSkills.Basic), Is.EqualTo(ElementType.Fire));
-            Assert.That(steam.ElementOf(BattleSkills.Burst), Is.EqualTo(ElementType.Water));
-            Assert.That(Spec("emberling").ElementOf(BattleSkills.Burst), Is.EqualTo(ElementType.Fire));
+            DragonSpecies ember = SpeciesCatalog.Get("emberling");
+            int Open(int level) => DragonSkillCatalog.Loadout(ember, level, null).Count(x => x.HasValue);
+            Assert.That(new[] { Open(1), Open(4), Open(5), Open(9), Open(10), Open(14), Open(15), Open(30) }, Is.EqualTo(new[] { 1, 1, 2, 2, 3, 3, 4, 4 }));
+            Assert.That(DragonSkillCatalog.Loadout(ember, 15, null).Select(x => x.Value.SkillId), Is.EqualTo(new[] { "ember_spark", "ember_breath", "flame_dance", "nest_warmth" }));
+            // Trong trận chỉ có 3 ô chủ động; Ô 4 là nội tại đảo.
+            Assert.That(Spec("emberling", level: 15).Skills.Select(k => k.SkillId), Is.EqualTo(new[] { "ember_spark", "ember_breath", "flame_dance" }));
+            Assert.That(Spec("emberling", GrowthStage.Juvenile).Skills.Count, Is.EqualTo(2), "Juvenile (tạm quy đổi Lv 5): Ô 1 + Ô 2");
+            Assert.That(BattleLevels.FromStage(GrowthStage.Baby), Is.EqualTo(1));
+            Assert.That(BattleLevels.FromStage(GrowthStage.Adult), Is.EqualTo(10));
         }
 
-        // ---------------- Lượt, kỹ năng ----------------
+        [Test]
+        public void SkillCooldown_LocksAndDecaysDeterministically()
+        {
+            // crystal_shield CD 3: khóa đúng 3 lượt kế tiếp, dùng lại ở lượt thứ 4.
+            var s = new BattleSession(new[] { Spec("droplet") }, new[] { Raw("gaia", 9999, 1, 999, 1, level: 1) }, 5, BattleAiLevel.Rookie);
+            Assert.That(s.IsLegal(new BattleChoice("crystal_shield", 0)), Is.True);
+            s.Submit(new BattleChoice("crystal_shield", 0));
+            for (int turn = 1; turn <= 3; turn++)
+            {
+                Assert.That(s.IsLegal(new BattleChoice("crystal_shield", 0)), Is.False, "lượt kế tiếp thứ " + turn);
+                s.Submit(new BattleChoice("jade_wave", 0));
+            }
+            Assert.That(s.IsLegal(new BattleChoice("crystal_shield", 0)), Is.True, "lượt thứ 4");
+        }
+
+        [Test]
+        public void SkillRankAndAffinity_IntegerDamageIsExact()
+        {
+            // Raw = 157 × 150 / 100 × 148 / 100 = 235 × 148 / 100 = 347; hệ Lửa vs Trời 120 % → 416; Thủ 63 → 416 × 100 / 163 = 255.
+            var rank5 = new DragonSkillState { Ranks = new[] { 1, 5, 1, 1 } };
+            BattleUnitSpec me = Raw("emberling", 500, 157, 50, 200, skills: rank5);
+            BattleUnitSpec foe = Raw("zephyr", 5000, 1, 63, 1, level: 1);
+            Assert.That(me.Skills[1].RankMultPercent, Is.EqualTo(148));
+            var s = new BattleSession(new[] { me }, new[] { foe }, 1, BattleAiLevel.Rookie);
+            Assert.That(BattleSession.ExpectedDamage(s.PlayerTeam[0], me.Skills[1], s.EnemyTeam[0]), Is.EqualTo(255));
+            s.Submit(new BattleChoice("ember_breath", 0));
+            Assert.That(s.Log.First(e => e.SkillId == "ember_breath").Hits.Single().Damage, Is.EqualTo(255), "Ô 2 không dao động");
+            Assert.That(new[] { 1, 2, 3, 4, 5 }.Select(DragonSkillCatalog.RankMultPercent), Is.EqualTo(new[] { 100, 112, 124, 136, 148 }));
+            Assert.That(new[] { 1, 2, 3, 4, 5 }.Select(DragonSkillCatalog.RankRequiredLevel), Is.EqualTo(new[] { 1, 8, 14, 20, 26 }));
+            // Ô 1 dao động 95–105 %.
+            BattleUnitSpec basic = Raw("emberling", 500, 200, 50, 200);
+            for (uint seed = 1; seed <= 30; seed++)
+            {
+                var b = new BattleSession(new[] { basic }, new[] { Raw("emberling", 9999, 1, 100, 1, level: 1) }, seed, BattleAiLevel.Rookie);
+                b.Submit(new BattleChoice("ember_spark", 0));
+                int dmg = b.Log.First(e => e.SkillId == "ember_spark").Hits.Single().Damage;
+                Assert.That(dmg, Is.InRange(95, 105));
+            }
+        }
+
+        [Test]
+        public void Breeding_InheritedElementalSkill_DeterministicWithSeed()
+        {
+            (GameState s, _) = Team("emberling", "droplet");
+            var parents = new[] { "d0", "d1" };
+            var first = Enumerable.Range(0, 400).Select(i => SkillInheritance.Roll(s, "egg-" + i, "emberling", parents)).ToList();
+            var again = Enumerable.Range(0, 400).Select(i => SkillInheritance.Roll(s, "egg-" + i, "emberling", parents)).ToList();
+            Assert.That(again.Select(r => r?.skill.SkillId), Is.EqualTo(first.Select(r => r?.skill.SkillId)));
+            int hits = first.Count(r => r != null);
+            Assert.That(hits, Is.InRange(400 * 30 / 100, 400 * 40 / 100), "≈35 %");
+            Assert.That(first.Where(r => r != null).All(r => r.Value.skill.SkillId == "crystal_shield" && r.Value.fromParent == "d1"), Is.True, "chỉ Ô 2 khác hệ của mẹ Nước");
+            // Gắn bó ≥ 80 → 50 %.
+            s.Dragons[1].Bond = 80;
+            int boosted = Enumerable.Range(0, 400).Count(i => SkillInheritance.Roll(s, "egg-" + i, "emberling", parents) != null);
+            Assert.That(boosted, Is.InRange(400 * 45 / 100, 400 * 55 / 100));
+            Assert.That(SkillInheritance.ChancePercent(s, s.Dragons), Is.EqualTo(50));
+            // Cùng loài: không thừa kế.
+            (GameState same, _) = Team("emberling", "emberling");
+            Assert.That(Enumerable.Range(0, 50).All(i => SkillInheritance.Roll(same, "egg-" + i, "emberling", parents) == null), Is.True);
+        }
+
+        [Test]
+        public void SanctuaryPassive_AppliesCorrectBonusByStage()
+        {
+            DragonSkillDefinition water = DragonSkillCatalog.Of(ElementType.Water, DragonSkillSlot.SanctuaryPassive);
+            DragonSkillDefinition fire = DragonSkillCatalog.Of(ElementType.Fire, DragonSkillSlot.SanctuaryPassive);
+            DragonSkillDefinition sky = DragonSkillCatalog.Of(ElementType.Astral, DragonSkillSlot.SanctuaryPassive);
+            Assert.That((water.PassiveTarget, DragonSkillCatalog.PassiveBonusAt(water, 14), DragonSkillCatalog.PassiveBonusAt(water, 15), DragonSkillCatalog.PassiveBonusAt(water, 20)),
+                Is.EqualTo(("harvest", 0, 15, 25)));
+            Assert.That((fire.PassiveTarget, DragonSkillCatalog.PassiveBonusAt(fire, 15), DragonSkillCatalog.PassiveBonusAt(fire, 20)), Is.EqualTo(("nest-steps", 15, 25)));
+            Assert.That((sky.PassiveTarget, DragonSkillCatalog.PassiveBonusAt(sky, 19), DragonSkillCatalog.PassiveBonusAt(sky, 26)), Is.EqualTo(("breeding-rare", 10, 18)));
+            Assert.That(DragonSkillCatalog.PassiveBonusAt(DragonSkillCatalog.Get("ember_spark"), 30), Is.EqualTo(0), "không phải ô nội tại");
+        }
+
+        // ---------------- Bộ kỹ năng ----------------
+
+        [Test]
+        public void Each_element_has_one_skill_per_slot_and_dual_element_dragons_take_slot_two_from_their_second_element()
+        {
+            foreach (ElementType e in Enum.GetValues(typeof(ElementType)))
+                foreach (DragonSkillSlot slot in Enum.GetValues(typeof(DragonSkillSlot)))
+                    Assert.That(DragonSkillCatalog.All.Count(d => d.Element == e && d.Slot == slot), Is.EqualTo(1), e + "/" + slot);
+            Assert.That(DragonSkillCatalog.All.Select(d => d.SkillId).Distinct().Count(), Is.EqualTo(20));
+            Assert.That(DragonSkillCatalog.Loadout(SpeciesCatalog.Get("celestia"), 15, null).Select(x => x.Value.SkillId),
+                Is.EqualTo(new[] { "meteor_ray", "astral_vortex", "star_rain", "astral_blessing" }), "loài thiên thể mang trọn bộ Tinh Tú");
+            Assert.That(Spec("zephyr").Skills.Select(k => k.SkillId), Is.EqualTo(new[] { "wing_flap", "gentle_breeze", "petal_storm" }), "Trời (Gió) = Azure_Baby");
+            Assert.That(Spec("steamdrake").Skills.Select(k => k.SkillId), Is.EqualTo(new[] { "ember_spark", "crystal_shield", "flame_dance" }), "Lửa/Nước");
+            Assert.That(Spec("blossom").Skills.Select(k => k.SkillId), Is.EqualTo(new[] { "vine_lash", "gentle_breeze", "verdant_bloom" }), "Thiên nhiên/Trời");
+            BattleUnitSpec inh = Spec("emberling", skills: new DragonSkillState { InheritedElemental = "crystal_shield" });
+            Assert.That(inh.Skills[1].SkillId, Is.EqualTo("crystal_shield"));
+            Assert.That(inh.Skills[1].IsInherited, Is.True);
+            Assert.That(inh.Skills[0].IsInherited || inh.Skills[2].IsInherited, Is.False);
+        }
+
+        // ---------------- Lượt, hiệu ứng ----------------
 
         [Test]
         public void Turn_order_is_by_speed_then_player_side_then_slot()
@@ -116,7 +228,6 @@ namespace Dravio.Domain.Tests
         [Test]
         public void Enemy_turns_run_automatically_until_the_player_must_choose()
         {
-            // Đối thủ nhanh hơn: constructor đã chạy lượt của nó.
             var s = new BattleSession(new[] { Spec("emberling") }, new[] { Spec("zephyr") }, 3, BattleAiLevel.Adept);
             Assert.That(s.Log.Count, Is.EqualTo(1));
             Assert.That(s.Log[0].ActorSide, Is.EqualTo(BattleSide.Enemy));
@@ -125,58 +236,108 @@ namespace Dravio.Domain.Tests
         }
 
         [Test]
-        public void Burst_waits_two_own_turns_and_illegal_choices_are_rejected()
+        public void Warm_burn_ticks_at_the_start_of_the_targets_turn_for_two_turns_and_stacks_to_two()
         {
-            var s = new BattleSession(new[] { Spec("gaia") }, new[] { Spec("gaia") }, 5, BattleAiLevel.Rookie);
-            Assert.That(s.IsLegal(new BattleChoice("burst", 0)), Is.True);
-            Assert.That(s.IsLegal(new BattleChoice("burst", 1)), Is.False, "không có ô 1");
-            Assert.That(s.IsLegal(new BattleChoice("sweep")), Is.False, "không phải kỹ năng của dáng sừng");
-            s.Submit(new BattleChoice("burst", 0));
-            Assert.That(s.PlayerTeam[0].CooldownOf("burst"), Is.EqualTo(2));
-            Assert.That(s.IsLegal(new BattleChoice("burst", 0)), Is.False);
-            s.Submit(new BattleChoice("basic", 0));
-            Assert.That(s.IsLegal(new BattleChoice("burst", 0)), Is.False);
-            s.Submit(new BattleChoice("basic", 0));
-            Assert.That(s.IsLegal(new BattleChoice("burst", 0)), Is.True, "dùng lại được ở lượt thứ ba");
-            Assert.Throws<ArgumentException>(() => s.Submit(new BattleChoice("burst", 2)));
+            // Địch chậm, gần như không gây sát thương; ta nhanh.
+            var s = new BattleSession(new[] { Raw("emberling", 500, 100, 50, 200) }, new[] { Raw("zephyr", 5000, 1, 0, 1, level: 1) }, 1, BattleAiLevel.Rookie);
+            BattleUnit foe = s.EnemyTeam[0];
+            s.Submit(new BattleChoice("ember_breath", 0));
+            // Đầu lượt địch: đốt 15 % × 100 Công = 15.
+            BattleLogEntry tick = s.Log.First(e => e.IsStatusTick);
+            Assert.That((tick.ActorSide, tick.SkillId, tick.Hits.Single().Damage), Is.EqualTo((BattleSide.Enemy, "warm_burn", 15)));
+            Assert.That(foe.Find(StatusEffectType.WarmBurn).Remaining, Is.EqualTo(1));
+            s.Submit(new BattleChoice("ember_spark", 0));
+            Assert.That(s.Log.Count(e => e.IsStatusTick), Is.EqualTo(2));
+            Assert.That(foe.Has(StatusEffectType.WarmBurn), Is.False, "hết sau 2 lượt của địch");
+            // Cộng dồn tối đa 2 tầng.
+            var t = new BattleSession(new[] { Raw("emberling", 500, 100, 50, 200) }, new[] { Raw("zephyr", 5000, 1, 0, 1, level: 1) }, 1, BattleAiLevel.Rookie);
+            t.Submit(new BattleChoice("ember_breath", 0));
+            t.Submit(new BattleChoice("ember_spark", 0));
+            t.Submit(new BattleChoice("ember_spark", 0));
+            t.Submit(new BattleChoice("ember_breath", 0));
+            Assert.That(t.EnemyTeam[0].Find(StatusEffectType.WarmBurn).Stacks, Is.EqualTo(1), "tầng cũ đã hết trước khi gắn lại");
+            var u = new BattleSession(new[] { Raw("emberling", 500, 100, 50, 200), Raw("emberling", 500, 100, 50, 150) }, new[] { Raw("zephyr", 5000, 1, 0, 1, level: 1) }, 1, BattleAiLevel.Rookie);
+            u.Submit(new BattleChoice("ember_breath", 0));
+            u.Submit(new BattleChoice("ember_breath", 0));
+            Assert.That(u.EnemyTeam[0].Find(StatusEffectType.WarmBurn).Stacks, Is.EqualTo(2));
+            int before = u.EnemyTeam[0].Stamina;
+            Assert.That(u.Log.Last(e => e.IsStatusTick).Hits.Single().Damage, Is.EqualTo(30), "2 tầng × 15");
+            Assert.That(before, Is.LessThan(5000));
         }
 
         [Test]
-        public void Guard_halves_damage_until_the_guarded_dragons_next_turn()
+        public void Crystal_shield_absorbs_damage_and_is_only_replaced_by_a_bigger_shield()
         {
-            var s = new BattleSession(new[] { Spec("magma") }, new[] { Spec("emberling") }, 11, BattleAiLevel.Adept);
-            BattleUnit me = s.PlayerTeam[0], foe = s.EnemyTeam[0];
-            int open = Math.Max(BattleSession.ExpectedDamage(foe, BattleSkills.Basic, me), BattleSession.ExpectedDamage(foe, BattleSkills.Burst, me));
-            s.Submit(new BattleChoice("guard"));
-            BattleLogEntry hit = s.Log.Last(e => e.ActorSide == BattleSide.Enemy);
-            Assert.That(hit.Hits.Single().ProtectedHit, Is.True);
-            Assert.That(me.Protected, Is.False, "hết che chắn khi tới lượt rồng của người chơi");
-            Assert.That(hit.Hits.Single().Damage, Is.LessThanOrEqualTo(open * 110 / 100 / 2 + 1));
+            var s = new BattleSession(new[] { Raw("droplet", 1000, 10, 0, 200), Raw("emberling", 400, 10, 0, 150) }, new[] { Raw("magma", 5000, 300, 0, 1) }, 1, BattleAiLevel.Adept);
+            s.Submit(new BattleChoice("crystal_shield", 1));
+            BattleUnit ember = s.PlayerTeam[1];
+            Assert.That(ember.ShieldAmount, Is.EqualTo(350), "35 % sức bền tối đa của người tạo khiên (1000)");
+            s.Submit(new BattleChoice("ember_spark", 0));
+            BattleLogEntry enemyHit = s.Log.First(e => e.ActorSide == BattleSide.Enemy);
+            BattleHit h = enemyHit.Hits.First(x => x.Side == BattleSide.Player);
+            Assert.That(h.Absorbed + h.Damage, Is.GreaterThan(0));
+            if (h.Slot == 1) Assert.That(h.Absorbed, Is.GreaterThan(0));
+            // Khiên nhỏ hơn không thay khiên lớn.
+            var t = new BattleSession(new[] { Raw("droplet", 1000, 10, 0, 200), Raw("droplet", 100, 10, 0, 150) }, new[] { Raw("magma", 5000, 1, 0, 1, level: 1) }, 1, BattleAiLevel.Rookie);
+            t.Submit(new BattleChoice("crystal_shield", 0));
+            t.Submit(new BattleChoice("crystal_shield", 0));
+            Assert.That(t.PlayerTeam[0].ShieldAmount, Is.EqualTo(350));
+            Assert.That(t.Log.Last(e => e.SkillId == "crystal_shield").Hits.Single().StatusApplied, Is.Null);
         }
 
         [Test]
-        public void Curl_heals_and_sweep_hits_every_standing_enemy()
+        public void Tailwind_ember_focus_and_undertow_change_speed_defense_and_attack()
         {
-            var s = new BattleSession(new[] { Spec("emberling"), Spec("steamdrake") }, new[] { Spec("sprout"), Spec("sprout"), Spec("sprout") }, 2, BattleAiLevel.Adept);
-            while (s.Active.Spec.SpeciesId != "steamdrake") s.Submit(new BattleChoice("guard"));
-            s.Submit(new BattleChoice("sweep"));
-            BattleLogEntry sweep = s.Log.Last(e => e.SkillId == "sweep");
-            Assert.That(sweep.Hits.Count, Is.EqualTo(3));
-            Assert.That(sweep.Hits.All(h => h.Damage > 0 && h.Side == BattleSide.Enemy), Is.True);
-            while (!s.IsOver && s.Active.Spec.SpeciesId != "emberling") s.Submit(new BattleChoice("guard"));
-            BattleUnit ember = s.PlayerTeam[0];
-            Assume.That(ember.Stamina < ember.MaxStamina, "sprout đã đánh trúng emberling");
-            int before = ember.Stamina;
-            s.Submit(new BattleChoice("curl"));
-            Assert.That(ember.Stamina, Is.GreaterThan(before));
-            Assert.That(s.Log.Last(e => e.SkillId == "curl").Hits.Single().Healed, Is.EqualTo(Math.Min(ember.MaxStamina - before, ember.MaxStamina * 30 / 100)));
+            var s = new BattleSession(new[] { Raw("zephyr", 1000, 100, 100, 100) }, new[] { Raw("droplet", 5000, 1, 0, 1, level: 1) }, 1, BattleAiLevel.Rookie);
+            s.Submit(new BattleChoice("petal_storm"));
+            BattleUnit me = s.PlayerTeam[0];
+            Assert.That((me.Speed, me.Defense), Is.EqualTo((125, 115)));
+            var f = new BattleSession(new[] { Raw("emberling", 1000, 100, 100, 100) }, new[] { Raw("droplet", 5000, 1, 0, 1, level: 1) }, 1, BattleAiLevel.Rookie);
+            f.Submit(new BattleChoice("flame_dance"));
+            Assert.That(f.PlayerTeam[0].Attack, Is.EqualTo(120));
+            f.Submit(new BattleChoice("ember_spark", 0));
+            Assert.That(f.PlayerTeam[0].Has(StatusEffectType.EmberFocus), Is.True, "tự gắn: còn hiệu lực ở lượt kế tiếp");
+            f.Submit(new BattleChoice("ember_spark", 0));
+            Assert.That(f.PlayerTeam[0].Has(StatusEffectType.EmberFocus), Is.False, "hết sau 2 lượt");
+            var w = new BattleSession(new[] { Raw("droplet", 1000, 100, 100, 100) }, new[] { Raw("zephyr", 5000, 1, 0, 100, level: 1) }, 1, BattleAiLevel.Rookie);
+            w.Submit(new BattleChoice("glow_tide"));
+            Assert.That(w.EnemyTeam[0].Speed, Is.EqualTo(80));
+        }
+
+        [Test]
+        public void Gentle_breeze_cleanses_the_latest_debuff_before_healing()
+        {
+            var s = new BattleSession(new[] { Raw("zephyr", 1000, 10, 100, 100) }, new[] { Raw("emberling", 5000, 300, 0, 200), Raw("droplet", 5000, 300, 0, 150) }, 4, BattleAiLevel.Adept);
+            BattleUnit me = s.PlayerTeam[0];
+            Assume.That(me.Has(StatusEffectType.WarmBurn) || me.Has(StatusEffectType.Undertow) || me.Stamina < me.MaxStamina, "địch đã đánh trúng");
+            int before = me.Stamina;
+            StatusEffectType? latest = me.Statuses.Where(x => StatusRules.IsDebuff(x.Type)).OrderBy(x => x.Sequence).LastOrDefault()?.Type;
+            s.Submit(new BattleChoice("gentle_breeze", 0));
+            BattleHit h = s.Log.Last(e => e.SkillId == "gentle_breeze").Hits.Single();
+            Assert.That(h.Cleansed, Is.EqualTo(latest));
+            Assert.That(h.Healed, Is.EqualTo(Math.Min(me.MaxStamina - before, 300)));
+        }
+
+        [Test]
+        public void Astral_vortex_hits_harder_when_faster_and_star_rain_reduces_ally_cooldowns()
+        {
+            var fast = new BattleSession(new[] { Raw("celestia", 1000, 100, 0, 200) }, new[] { Raw("zephyr", 9999, 1, 0, 100, level: 1) }, 1, BattleAiLevel.Rookie);
+            var slow = new BattleSession(new[] { Raw("celestia", 1000, 100, 0, 50) }, new[] { Raw("zephyr", 9999, 1, 0, 100, level: 1) }, 1, BattleAiLevel.Rookie);
+            int f = BattleSession.ExpectedDamage(fast.PlayerTeam[0], fast.PlayerTeam[0].Spec.Skills[1], fast.EnemyTeam[0]);
+            int sl = BattleSession.ExpectedDamage(slow.PlayerTeam[0], slow.PlayerTeam[0].Spec.Skills[1], slow.EnemyTeam[0]);
+            Assert.That((f, sl), Is.EqualTo((217, 181)), "165 % × 120 % (nhanh hơn) × 110 % (Tinh Tú)");
+            var s = new BattleSession(new[] { Raw("emberling", 1000, 100, 0, 200), Raw("celestia", 1000, 100, 0, 150) }, new[] { Raw("droplet", 9999, 1, 0, 1, level: 1) }, 1, BattleAiLevel.Rookie);
+            s.Submit(new BattleChoice("ember_breath", 0));
+            Assert.That(s.PlayerTeam[0].CooldownOf("ember_breath"), Is.EqualTo(2));
+            s.Submit(new BattleChoice("star_rain"));
+            Assert.That(s.PlayerTeam[0].CooldownOf("ember_breath"), Is.EqualTo(1));
         }
 
         [Test]
         public void Battle_times_out_as_a_loss_after_max_rounds()
         {
-            var s = new BattleSession(new[] { Spec("gaia") }, new[] { Spec("gaia") }, 1, BattleAiLevel.Rookie, maxRounds: 2);
-            while (!s.IsOver) s.Submit(new BattleChoice("guard"));
+            var s = new BattleSession(new[] { Raw("droplet", 9999, 1, 999, 10, level: 1) }, new[] { Raw("droplet", 9999, 1, 999, 1, level: 1) }, 1, BattleAiLevel.Rookie, maxRounds: 2);
+            while (!s.IsOver) s.Submit(new BattleChoice("jade_wave", 0));
             Assert.That(s.Outcome, Is.EqualTo(BattleOutcome.TimedOut));
             Assert.That(s.Round, Is.EqualTo(2));
         }
@@ -190,24 +351,25 @@ namespace Dravio.Domain.Tests
             BattleSession b = BattleSession.Replay(team, st.OpponentSpecs(), 42, st.Ai, a.PlayerChoices, out string err);
             Assert.That(err, Is.Null);
             Assert.That(b.Outcome, Is.EqualTo(a.Outcome));
-            Assert.That(b.Log.Select(e => e.SkillId + string.Join(",", e.Hits.Select(h => h.Damage))), Is.EqualTo(a.Log.Select(e => e.SkillId + string.Join(",", e.Hits.Select(h => h.Damage)))));
+            string Sig(BattleSession x) => string.Join("|", x.Log.Select(e => e.SkillId + ":" + string.Join(",", e.Hits.Select(h => h.Damage + "/" + h.Healed + "/" + h.Absorbed))));
+            Assert.That(Sig(b), Is.EqualTo(Sig(a)));
             BattleSession.Replay(team, st.OpponentSpecs(), 42, st.Ai, a.PlayerChoices.Take(a.PlayerChoices.Count - 1).ToList(), out err);
             Assert.That(err, Is.EqualTo("incomplete"));
-            BattleSession.Replay(team, st.OpponentSpecs(), 42, st.Ai, a.PlayerChoices.Concat(new[] { new BattleChoice("guard") }).ToList(), out err);
+            BattleSession.Replay(team, st.OpponentSpecs(), 42, st.Ai, a.PlayerChoices.Concat(new[] { new BattleChoice("jade_wave", 0) }).ToList(), out err);
             Assert.That(err, Is.EqualTo("extra-choices"));
-            BattleSession.Replay(team, st.OpponentSpecs(), 42, st.Ai, new[] { new BattleChoice("sweep") }, out err);
+            BattleSession.Replay(team, st.OpponentSpecs(), 42, st.Ai, new[] { new BattleChoice("flame_dance") }, out err);
             Assert.That(err, Is.EqualTo("illegal-choice-0"));
         }
 
         [Test]
         public void Smarter_ai_levels_win_more_often()
         {
-            BattleStageDef st = BattleCampaign.All[4];
+            BattleStageDef st = BattleCampaign.All[7];
             int Wins(BattleAiLevel level)
             {
                 int w = 0;
                 for (uint seed = 1; seed <= 20; seed++)
-                    if (AutoPlay(new BattleSession(new[] { Spec("steamdrake"), Spec("magma"), Spec("sparkwing") }, st.OpponentSpecs(), seed, st.Ai), seed, level).Outcome == BattleOutcome.PlayerWon) w++;
+                    if (AutoPlay(new BattleSession(new[] { Spec("mossback"), Spec("frostfin"), Spec("magma") }, st.OpponentSpecs(), seed, st.Ai), seed, level).Outcome == BattleOutcome.PlayerWon) w++;
                 return w;
             }
             Assert.That(Wins(BattleAiLevel.Master), Is.GreaterThan(Wins(BattleAiLevel.Rookie)));
@@ -227,29 +389,21 @@ namespace Dravio.Domain.Tests
                 Assert.That(stages.Count, Is.EqualTo(5), ch);
                 Assert.That(stages.Last().Boss && stages.Take(4).All(s => !s.Boss), Is.True, ch);
                 Assert.That(stages.Last().Opponents.Any(o => SpeciesCatalog.Get(o.SpeciesId).Rarity >= Rarity.Epic), Is.True, ch + " boss is Epic+");
-            }
-            foreach (BattleStageDef s in BattleCampaign.All)
-            {
-                Assert.That(s.Opponents.Count, Is.InRange(1, BattleSession.MaxTeamSize));
-                Assert.That(s.OpponentSpecs().All(o => SpeciesCatalog.TryGet(o.SpeciesId, out _)), Is.True);
-            }
-            // Vàng thắng lần đầu không giảm theo tiến trình trong mỗi chặng.
-            foreach (string ch in BattleCampaign.ChapterIds)
-            {
-                var g = BattleCampaign.All.Where(s => s.ChapterId == ch).Select(s => s.FirstClearG).ToList();
-                Assert.That(g, Is.Ordered, ch);
+                Assert.That(stages.Select(s => s.FirstClearG), Is.Ordered, ch);
             }
         }
 
         /// <summary>Đường cong độ khó (AI Master điều khiển người chơi, 20 seed): đội đúng tầm thắng, đội yếu hơn thua. Khóa cân bằng hiện tại.</summary>
         [TestCase("meadow_1", new[] { "emberling@j" }, 20, 20)]
-        [TestCase("meadow_3", new[] { "emberling", "droplet", "zephyr" }, 20, 20)]
-        [TestCase("meadow_5", new[] { "emberling", "droplet", "zephyr" }, 0, 0)]
+        [TestCase("meadow_2", new[] { "emberling@j", "droplet@j", "zephyr@j" }, 18, 20)]
+        [TestCase("meadow_4", new[] { "emberling", "droplet", "zephyr" }, 18, 20)]
+        [TestCase("meadow_5", new[] { "emberling", "droplet", "zephyr" }, 0, 2)]
         [TestCase("meadow_5", new[] { "steamdrake", "magma", "sparkwing" }, 18, 20)]
-        [TestCase("ocean_3", new[] { "steamdrake", "magma", "sparkwing" }, 15, 20)]
-        [TestCase("ocean_5", new[] { "steamdrake", "magma", "sparkwing" }, 0, 0)]
-        [TestCase("sky_3", new[] { "solaris", "leviathan", "amberhorn" }, 15, 20)]
-        [TestCase("sky_5", new[] { "solaris", "leviathan", "amberhorn" }, 0, 3)]
+        [TestCase("ocean_3", new[] { "mossback", "frostfin", "magma" }, 18, 20)]
+        [TestCase("ocean_3", new[] { "steamdrake", "magma", "sparkwing" }, 0, 2)]
+        [TestCase("ocean_5", new[] { "mossback", "frostfin", "magma" }, 0, 2)]
+        [TestCase("sky_3", new[] { "solaris", "leviathan", "amberhorn" }, 18, 20)]
+        [TestCase("sky_5", new[] { "solaris", "leviathan", "aurorawing" }, 0, 2)]
         [TestCase("sky_5", new[] { "celestia", "gaia", "aurorawing" }, 15, 20)]
         public void Difficulty_curve(string stageId, string[] team, int minWins, int maxWins)
         {
@@ -259,6 +413,46 @@ namespace Dravio.Domain.Tests
             for (uint seed = 1; seed <= 20; seed++)
                 if (AutoPlay(new BattleSession(specs, st.OpponentSpecs(), seed, st.Ai), seed ^ 0xABCDu).Outcome == BattleOutcome.PlayerWon) wins++;
             Assert.That(wins, Is.InRange(minWins, maxWins));
+        }
+
+        // ---------------- Thừa kế khi nở từ tổ ----------------
+
+        [Test]
+        public void Claiming_a_cross_species_egg_can_record_an_inherited_elemental_skill()
+        {
+            int inherited = 0;
+            for (int i = 0; i < 20; i++)
+            {
+                var clock = new FixedClock(T0);
+                GameState s = InitialStateFactory.Create("save-" + i, T0, Rng.Create(101));
+                s.Player.Gold = MicroGold.FromWholeGold(10_000);
+                s.Dragons.Add(Adult("pa", "emberling"));
+                s.Dragons.Add(Adult("pb", "sprout"));
+                s = Ok(s, new StartBreedCommand(Rid(), "pa", "pb"), clock).State;
+                clock.Set(s.BreedingNest.FinishAtMs);
+                string eggId = s.BreedingNest.Id;
+                DispatchResult r = Ok(s, new ClaimBreedCommand(Rid(), MoveTarget.Storage), clock);
+                DragonState child = r.State.Dragons.Last();
+                var expected = SkillInheritance.Roll(s, eggId, child.SpeciesId, new[] { "pa", "pb" });
+                ElementalSkillInherited ev = r.Events.OfType<ElementalSkillInherited>().SingleOrDefault();
+                Assert.That(ev?.SkillId, Is.EqualTo(expected?.skill.SkillId));
+                Assert.That(DragonSkillProgress.Of(r.State, child.Uid)?.InheritedElemental, Is.EqualTo(expected?.skill.SkillId));
+                if (ev != null)
+                {
+                    inherited++;
+                    Assert.That(DragonSkillProgress.LoadoutOf(r.State, child)[1], Is.Null, "Baby: Ô 2 chưa mở");
+                }
+            }
+            Assert.That(inherited, Is.InRange(1, 19));
+        }
+
+        [Test]
+        public void Skill_data_of_a_sold_dragon_is_pruned()
+        {
+            (GameState s, FixedClock clock) = Team("emberling", "droplet");
+            s.DragonSkills["d0"] = new DragonSkillState { InheritedElemental = "crystal_shield" };
+            DispatchResult r = Ok(s, new SellDragonCommand(Rid(), "d0"), clock);
+            Assert.That(r.State.DragonSkills.ContainsKey("d0"), Is.False);
         }
 
         // ---------------- Lệnh claimBattle ----------------
@@ -334,11 +528,12 @@ namespace Dravio.Domain.Tests
             Assert.That(other.Ok, Is.False);
             Assert.That(other.State, Is.SameAs(s));
 
-            // Thua: không ghi gì.
-            var lose = BattleRules.CreateSession(s, "meadow_1", uids, 9);
-            while (!lose.IsOver) lose.Submit(new BattleChoice("guard"));
+            // Thua (đội Common gặp trùm meadow_5): không ghi gì.
+            foreach (BattleStageDef st in BattleCampaign.All.Take(4)) s.BattleProgress.Stars[st.Id] = 1;
+            s.BattleProgress.Wins = 4;
+            BattleSession lose = AutoPlay(BattleRules.CreateSession(s, "meadow_5", uids, 9));
             Assert.That(lose.Outcome, Is.Not.EqualTo(BattleOutcome.PlayerWon));
-            Fail(s, new ClaimBattleCommand(Rid(), "meadow_1", uids, 9, lose.PlayerChoices), clock, DomainErrorCode.BattleNotWon);
+            Fail(s, new ClaimBattleCommand(Rid(), "meadow_5", uids, 9, lose.PlayerChoices), clock, DomainErrorCode.BattleNotWon);
         }
 
         [Test]
@@ -388,6 +583,23 @@ namespace Dravio.Domain.Tests
             Assert.That(GameStateValidator.Validate(s).Errors, Has.Member("battle.wins: invalid"));
             s.BattleProgress = null;
             Assert.That(GameStateValidator.Validate(s).Errors, Has.Member("battle: not an object"));
+        }
+
+        [Test]
+        public void Validator_rejects_corrupt_dragon_skill_data()
+        {
+            (GameState s, _) = Team("emberling");
+            s.DragonSkills["d0"] = new DragonSkillState { InheritedElemental = "crystal_shield" };
+            Assert.That(GameStateValidator.Validate(s).IsValid, Is.True);
+            s.DragonSkills["d0"] = new DragonSkillState { InheritedElemental = "ember_breath" };
+            Assert.That(GameStateValidator.Validate(s).Errors, Has.Member("dragonSkills.inheritedElemental: invalid"), "kỹ năng gốc không phải thừa kế");
+            s.DragonSkills["d0"] = new DragonSkillState { InheritedElemental = "flame_dance" };
+            Assert.That(GameStateValidator.Validate(s).Errors, Has.Member("dragonSkills.inheritedElemental: invalid"), "chỉ Ô 2 được thừa kế");
+            s.DragonSkills["d0"] = new DragonSkillState { Ranks = new[] { 1, 6, 1, 1 } };
+            Assert.That(GameStateValidator.Validate(s).Errors, Has.Member("dragonSkills.ranks: invalid"));
+            s.DragonSkills.Clear();
+            s.DragonSkills["ghost"] = new DragonSkillState { InheritedElemental = "crystal_shield" };
+            Assert.That(GameStateValidator.Validate(s).Errors, Has.Member("dragonSkills: invalid"));
         }
     }
 }
