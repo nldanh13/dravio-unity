@@ -25,11 +25,74 @@ Everything is added at runtime by `LivingWorldBootstrap` to any scene that has a
 4. **Dravio > Audio > Build Living World Audio Bank** (creates `Resources/Dravio/SanctuaryAudioBank.asset`; logs anything missing).
 5. Play the diorama scene and run the acceptance checks below. Commit the mixer, bank and generated `.meta` files.
 
-## Placeholder audio (needs a composer and a sound designer)
+## Audio sources (music still needs a composer)
 
 The three quest-claim variations and the player level-up cue use a mono edit of MatthewWong’s [Ding recording](https://freesound.org/people/MatthewWong/sounds/361564/), with separate pitch, timing and release envelopes. [Upstream credit and CC0 license declaration](https://github.com/godotengine/godot-demo-projects/blob/281a99f02178db944bcddef39aa694e3bfbe354a/audio/audio_effects/README.md#sound-effects).
 
-The remaining 62 procedural clips are listed in `PLACEHOLDERS.txt`. Regenerating into this directory preserves existing WAVs removed from the list.
+All 51 other SFX, the 5 ambience loops and the 2 weather beds are now edits of recorded CC0 sounds from OpenGameArt (every pack below was checked to carry only the CC0 1.0 license). Each file was converted to mono 22.05 kHz 16-bit, trimmed to its onset, kept under 2 s (SFX) with a short fade, matched to the RMS level of the procedural clip it replaces (so the mix balance stays) and limited to −1 dBFS. Ambience and weather are 16 s loops with a 1 s equal-power crossfade from tail to head (seamless). Credit is not required by CC0; it is kept here as a courtesy.
+
+| Clip | Source file (pitch shift) | Author · pack |
+|---|---|---|
+| `AMB_AquaticCascades` | `loop_water_01.ogg` | rubberduck · [40-cc0-water-splash-slime-sfx](https://opengameart.org/content/40-cc0-water-splash-slime-sfx) |
+| `AMB_CherryLeaves` | `park_ambience_birds.wav` | Thimras · [park-ambiences](https://opengameart.org/content/park-ambiences) |
+| `AMB_CrystalHum` | `ambient_01.ogg` (−5 st) + `item_gem_01..04.ogg` (−5…−9 st) with soft echoes | rubberduck · [30-cc0-sfx-loops](https://opengameart.org/content/30-cc0-sfx-loops), [80-cc0-rpg-sfx](https://opengameart.org/content/80-cc0-rpg-sfx) |
+| `AMB_LotusWaterfall` | `park_ambience_river.wav` | Thimras · [park-ambiences](https://opengameart.org/content/park-ambiences) |
+| `AMB_Weather_PetalBreeze` | `park_ambience_wind.wav` | Thimras · [park-ambiences](https://opengameart.org/content/park-ambiences) |
+| `AMB_Weather_Sunshower` | `amb_rain_loop_1.wav` | Kresiek The Furry · [amb-rain-loop-1](https://opengameart.org/content/amb-rain-loop-1) |
+| `AMB_WindmillCreak` | `park_ambience_wind.wav` + `creak1/2/3.ogg` (−5 st) every 3–4 s | Thimras · [park-ambiences](https://opengameart.org/content/park-ambiences), Kenney · [50-rpg-sound-effects](https://opengameart.org/content/50-rpg-sound-effects) |
+| `SFX_Dragon_Eat_A` | `eat_01.ogg` | rubberduck · [80-cc0-creature-sfx](https://opengameart.org/content/80-cc0-creature-sfx) |
+| `SFX_Dragon_Eat_B` | `eat_02.ogg` | rubberduck · [80-cc0-creature-sfx](https://opengameart.org/content/80-cc0-creature-sfx) |
+| `SFX_Dragon_Eat_C` | `eat_03.ogg` | rubberduck · [80-cc0-creature-sfx](https://opengameart.org/content/80-cc0-creature-sfx) |
+| `SFX_Dragon_Eat_D` | `eat_04.ogg` | rubberduck · [80-cc0-creature-sfx](https://opengameart.org/content/80-cc0-creature-sfx) |
+| `SFX_Dragon_EmberPuff_A` | `spell_fire_01.ogg` | rubberduck · [80-cc0-rpg-sfx](https://opengameart.org/content/80-cc0-rpg-sfx) |
+| `SFX_Dragon_EmberPuff_B` | `spell_fire_02.ogg` | rubberduck · [80-cc0-rpg-sfx](https://opengameart.org/content/80-cc0-rpg-sfx) |
+| `SFX_Dragon_EmberPuff_C` | `spell_fire_03.ogg` | rubberduck · [80-cc0-rpg-sfx](https://opengameart.org/content/80-cc0-rpg-sfx) |
+| `SFX_Dragon_Greet_A` | `cute_01.ogg` | rubberduck · [80-cc0-creature-sfx](https://opengameart.org/content/80-cc0-creature-sfx) |
+| `SFX_Dragon_Greet_B` | `cute_02.ogg` | rubberduck · [80-cc0-creature-sfx](https://opengameart.org/content/80-cc0-creature-sfx) |
+| `SFX_Dragon_Greet_C` | `cute_03.ogg` | rubberduck · [80-cc0-creature-sfx](https://opengameart.org/content/80-cc0-creature-sfx) |
+| `SFX_Dragon_LevelUp` | `Rise03.aif` | wobbleboxx · [level-up-power-up-coin-get-13-sounds](https://opengameart.org/content/level-up-power-up-coin-get-13-sounds) |
+| `SFX_Dragon_PetPurr_A` | `cat_purractive_loop.wav` (-3 st) | Kerzoven · [cat-purr-meow](https://opengameart.org/content/cat-purr-meow) |
+| `SFX_Dragon_PetPurr_B` | `cat_purractive_loop.wav` (-3 st) | Kerzoven · [cat-purr-meow](https://opengameart.org/content/cat-purr-meow) |
+| `SFX_Dragon_PetPurr_C` | `cat_mewpurr.wav` (-3 st) | Kerzoven · [cat-purr-meow](https://opengameart.org/content/cat-purr-meow) |
+| `SFX_Dragon_PetPurr_D` | `cat_mewpurr2.wav` (-3 st) | Kerzoven · [cat-purr-meow](https://opengameart.org/content/cat-purr-meow) |
+| `SFX_Dragon_Splash_A` | `splash_01.ogg` | rubberduck · [40-cc0-water-splash-slime-sfx](https://opengameart.org/content/40-cc0-water-splash-slime-sfx) |
+| `SFX_Dragon_Splash_B` | `splash_02.ogg` | rubberduck · [40-cc0-water-splash-slime-sfx](https://opengameart.org/content/40-cc0-water-splash-slime-sfx) |
+| `SFX_Dragon_Splash_C` | `splash_03.ogg` | rubberduck · [40-cc0-water-splash-slime-sfx](https://opengameart.org/content/40-cc0-water-splash-slime-sfx) |
+| `SFX_Egg_Hatch` | `wood_cracking_01/02/03.ogg` (+4 st) + `cute_04.ogg` (+2 st), layered | rubberduck · [100-cc0-metal-and-wood-sfx](https://opengameart.org/content/100-cc0-metal-and-wood-sfx), [80-cc0-creature-sfx](https://opengameart.org/content/80-cc0-creature-sfx) |
+| `SFX_Egg_Wiggle_A` | `item_wood_01.ogg` | rubberduck · [80-cc0-rpg-sfx](https://opengameart.org/content/80-cc0-rpg-sfx) |
+| `SFX_Egg_Wiggle_B` | `item_wood_02.ogg` | rubberduck · [80-cc0-rpg-sfx](https://opengameart.org/content/80-cc0-rpg-sfx) |
+| `SFX_Egg_Wiggle_C` | `item_wood_03.ogg` | rubberduck · [80-cc0-rpg-sfx](https://opengameart.org/content/80-cc0-rpg-sfx) |
+| `SFX_Habitat_Build` | `wood_hammer_01.ogg` | rubberduck · [100-cc0-metal-and-wood-sfx](https://opengameart.org/content/100-cc0-metal-and-wood-sfx) |
+| `SFX_Habitat_Upgrade` | `confirmation_002.ogg` | Kenney · [interface-sounds](https://opengameart.org/content/interface-sounds) |
+| `SFX_Harvest_Pop_A` | `pop1.wav` | EZduzziteh · [pop-sounds-0](https://opengameart.org/content/pop-sounds-0) |
+| `SFX_Harvest_Pop_B` | `pop2.wav` | EZduzziteh · [pop-sounds-0](https://opengameart.org/content/pop-sounds-0) |
+| `SFX_Harvest_Pop_C` | `pop3.wav` | EZduzziteh · [pop-sounds-0](https://opengameart.org/content/pop-sounds-0) |
+| `SFX_Harvest_Pop_D` | `pop4.wav` | EZduzziteh · [pop-sounds-0](https://opengameart.org/content/pop-sounds-0) |
+| `SFX_Plot_Select_A` | `select_001.ogg` | Kenney · [interface-sounds](https://opengameart.org/content/interface-sounds) |
+| `SFX_Plot_Select_B` | `select_002.ogg` | Kenney · [interface-sounds](https://opengameart.org/content/interface-sounds) |
+| `SFX_Plot_Select_C` | `select_003.ogg` | Kenney · [interface-sounds](https://opengameart.org/content/interface-sounds) |
+| `SFX_Skill_Astral` | `Cure5.wav` | Someoneman · [cure-magic](https://opengameart.org/content/cure-magic) |
+| `SFX_Skill_Basic_A` | `sfx100v2_air_02.ogg` | rubberduck · [100-cc0-sfx-2](https://opengameart.org/content/100-cc0-sfx-2) |
+| `SFX_Skill_Basic_B` | `sfx100v2_air_03.ogg` | rubberduck · [100-cc0-sfx-2](https://opengameart.org/content/100-cc0-sfx-2) |
+| `SFX_Skill_Basic_C` | `spell_01.ogg` | rubberduck · [80-cc0-rpg-sfx](https://opengameart.org/content/80-cc0-rpg-sfx) |
+| `SFX_Skill_Basic_D` | `spell_02.ogg` | rubberduck · [80-cc0-rpg-sfx](https://opengameart.org/content/80-cc0-rpg-sfx) |
+| `SFX_Skill_Heal` | `Cure1.wav` | Someoneman · [cure-magic](https://opengameart.org/content/cure-magic) |
+| `SFX_Skill_Shield` | `item_gem_02.ogg` | rubberduck · [80-cc0-rpg-sfx](https://opengameart.org/content/80-cc0-rpg-sfx) |
+| `SFX_SunGate_Awaken` | `gong_01.ogg` | rubberduck · [100-cc0-sfx](https://opengameart.org/content/100-cc0-sfx) |
+| `SFX_UI_LockedTap_A` | `lock_01.ogg` | rubberduck · [80-cc0-rpg-sfx](https://opengameart.org/content/80-cc0-rpg-sfx) |
+| `SFX_UI_LockedTap_B` | `lock_02.ogg` | rubberduck · [80-cc0-rpg-sfx](https://opengameart.org/content/80-cc0-rpg-sfx) |
+| `SFX_UI_LockedTap_C` | `lock_03.ogg` | rubberduck · [80-cc0-rpg-sfx](https://opengameart.org/content/80-cc0-rpg-sfx) |
+| `SFX_UI_ModalOpen` | `bookOpen.ogg` | Kenney · [50-rpg-sound-effects](https://opengameart.org/content/50-rpg-sound-effects) |
+| `SFX_UI_PageFlip_A` | `bookFlip1.ogg` | Kenney · [50-rpg-sound-effects](https://opengameart.org/content/50-rpg-sound-effects) |
+| `SFX_UI_PageFlip_B` | `bookFlip2.ogg` | Kenney · [50-rpg-sound-effects](https://opengameart.org/content/50-rpg-sound-effects) |
+| `SFX_UI_PageFlip_C` | `bookFlip3.ogg` | Kenney · [50-rpg-sound-effects](https://opengameart.org/content/50-rpg-sound-effects) |
+| `SFX_UI_WoodClick_A` | `wooden_01.ogg` | rubberduck · [100-cc0-sfx](https://opengameart.org/content/100-cc0-sfx) |
+| `SFX_UI_WoodClick_B` | `wooden_02.ogg` | rubberduck · [100-cc0-sfx](https://opengameart.org/content/100-cc0-sfx) |
+| `SFX_UI_WoodClick_C` | `wooden_03.ogg` | rubberduck · [100-cc0-sfx](https://opengameart.org/content/100-cc0-sfx) |
+| `SFX_UI_WoodClick_D` | `wood_01.ogg` | rubberduck · [80-cc0-rpg-sfx](https://opengameart.org/content/80-cc0-rpg-sfx) |
+| `SFX_Veil_Dissolve` | `sfx100v2_air_01.ogg` | rubberduck · [100-cc0-sfx-2](https://opengameart.org/content/100-cc0-sfx-2) |
+
+Only the 4 music stems are still procedural and listed in `PLACEHOLDERS.txt` (they need a composer, see below). Regenerating into this directory preserves existing WAVs removed from the list.
 
 - **Composer**: 4 stems, 84 BPM, 8 bars (or a multiple), G major / E minor pentatonic, same length, sample-accurate loop, rest on bar 8. Meadow (ocarina, acoustic guitar, harp), Aquatic (crystal bells, marimba, underwater pad), Sky (celesta, harp, small wind chimes), Ruined (warm cello, ancient wind, calm not scary). Mastered so the full mix sits near -14 LUFS with -1 dBTP peaks.
 - **Sound designer**: the 24 SFX in the spec table (3–4 variants for the spammable ones, under 2 s each), 5 ambience loops and 2 weather beds (sunshower on tiles, breeze through leaves).
