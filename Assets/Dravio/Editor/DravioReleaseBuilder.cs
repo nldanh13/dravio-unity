@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using Dravio.Platform.Unity;
 using UnityEditor;
+using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -42,6 +43,21 @@ namespace Dravio.EditorTools
             if (scenes.Select(s => s.path + s.enabled).SequenceEqual(EditorBuildSettings.scenes.Select(s => s.path + s.enabled))) return;
             EditorBuildSettings.scenes = scenes;
             Debug.Log("[Dravio] Build scenes: " + string.Join(", ", wanted) + " (3D game first).");
+        }
+
+        public const string AppIconPath = "Assets/Dravio/Art/AppIcon/Dravio_AppIcon_1024.png";
+
+        /// <summary>App identity kept in code: the default icon for every platform (placeholder until the final art).</summary>
+        [MenuItem("Dravio/Công cụ/Release/Apply App Icon", priority = 30)]
+        public static void ApplyAppIdentity()
+        {
+            var icon = AssetDatabase.LoadAssetAtPath<Texture2D>(AppIconPath);
+            if (icon == null) { Debug.LogWarning("[Dravio] App icon missing: " + AppIconPath); return; }
+            var current = PlayerSettings.GetIcons(NamedBuildTarget.Unknown, IconKind.Any);
+            if (current != null && current.Length > 0 && current[0] == icon) return;
+            PlayerSettings.SetIcons(NamedBuildTarget.Unknown, new[] { icon }, IconKind.Any);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[Dravio] App icon set: " + AppIconPath);
         }
 
         [MenuItem("Dravio/Công cụ/Release/Build 3D Game (Android APK)", priority = 10)]
@@ -87,6 +103,7 @@ namespace Dravio.EditorTools
                 if (!DioramaGameplayBuilder.EnsureBuilt()) { Debug.LogError("[Dravio] Build stopped: the 3D game scene could not be built (see Console)."); return false; }
                 EditorUtility.DisplayProgressBar(Title, "Âm thanh", .3f);
                 LivingWorldAudioBuilder.BuildBank();
+                ApplyAppIdentity();
                 EditorUtility.DisplayProgressBar(Title, "Kiểm tra scene", .4f);
                 var problem = ValidateGameScene();
                 if (problem != null) { Debug.LogError("[Dravio] Build stopped: " + problem); return false; }
