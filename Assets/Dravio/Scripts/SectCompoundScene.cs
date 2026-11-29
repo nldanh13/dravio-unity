@@ -12,6 +12,8 @@ namespace Dravio
     {
         public const string Marker="SectCompoundLayout_v12";
         public const string FusionMarker="TerrainFusion_v14";
+        public const string ReadabilityMarker="WorldReadability_v15";
+        public const string LivingCourtMarker="LivingCourt_v16";
         public static readonly string[] Zones={"03_Zone1_OriginMeadow","04_Zone2_AquaticAbyss","05_Zone3_SkyAstral","06_Zone4_RuinedPlateau"};
         public static Transform Root(Scene scene,string name)=>scene.IsValid() && scene.isLoaded?
             scene.GetRootGameObjects().FirstOrDefault(g=>g.name==name)?.transform:null;
@@ -44,6 +46,9 @@ namespace Dravio
                 new[]{"Ruined_Plateau"}};
             bool fusion=Root(cam.gameObject.scene,Zones[0])?.Find(FusionMarker)!=null;
             bool tight=anchor==DioramaAnchor.Overview && fusion;
+            bool readable=Root(cam.gameObject.scene,Zones[0])?.Find(ReadabilityMarker)!=null;
+            if(readable && anchor!=DioramaAnchor.Overview)
+                pitch=anchor==DioramaAnchor.AquaticAbyss?38f:36f;
             var points=new List<Vector3>();
             void Add(Bounds b)
             {
@@ -107,13 +112,14 @@ namespace Dravio
                     foreach(Transform t in zone)if(t.name.StartsWith("PLOT_M",StringComparison.Ordinal))Renderers(t,false);
                     Renderers(zone.Find("HabitatPlots_PREVIEW_ONLY"),true);
                 }
-                if(tight)
+                if(tight || (readable && anchor==DioramaAnchor.Meadow))
                 {
                     // Include the new visible rock spines, connected stairs and dressing, not
                     // the transparent seam clouds or hidden obsolete geometry.
                     var added=zone.Find(FusionMarker);
                     if(added!=null)foreach(Transform child in added)
                         if(child.name!="RuinsSeamMist" && child.name!="LotusFlow")Renderers(child,true);
+                    if(tight)Renderers(zone.Find(ReadabilityMarker),true);
                     if(z==0)
                     {
                         var v12=zone.Find(Marker);
@@ -131,10 +137,12 @@ namespace Dravio
             // A small downward target bias raises the compound within the image.
             // Fit again after bias, so no gate or plateau can be cropped merely to hit a zoom percentage.
             if(tight)center-=up*.55f;
+            // In play, preserve more free viewport for the resource and action HUD.
+            // Photo and Zen keep the scenic overview rather than forcing the steeper local pitch.
             target=limits.Clamp(new DioramaPoint(center.x,center.y,center.z));
             float aspect=Mathf.Max(.1f,cam.aspect);
             fov=anchor==DioramaAnchor.Overview?34f:28f;
-            float w=tight?.91f:anchor==DioramaAnchor.Overview?.88f:.84f,h=tight?.86f:anchor==DioramaAnchor.Overview?.80f:.72f;
+            float w=tight?.89f:anchor==DioramaAnchor.Overview?.88f:.84f,h=tight?.84f:anchor==DioramaAnchor.Overview?.80f:.72f;
             var corners=points.Select(v=>new DioramaPoint(v.x,v.y,v.z)).ToArray();
             distance=DioramaCameraMath.FitScenePoints(corners,target,aspect,pitch,fov,w,h);
             if(distance>limits.ClampDistance(distance,anchor)+.01f && fov<34f)

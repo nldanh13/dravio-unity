@@ -351,8 +351,9 @@ namespace Dravio
             foreach(var r in realms)
             {
                 bool open=CornerHudPolicy.RealmOpen(r.anchor,stage);
-                r.bg.color=open?C(DravioUiTokens.BorderWoodDark):C(DravioUiTokens.SurfaceLocked);
-                r.label.color=open?C(DravioUiTokens.SurfaceParchment):Ink2;
+                bool current=open && hud.Camera3D!=null && hud.Camera3D.InDiorama && hud.Camera3D.Anchor==r.anchor;
+                r.bg.color=current?C(DravioUiTokens.ActionUnlockGold):open?C(DravioUiTokens.BorderWoodDark):C(DravioUiTokens.SurfaceLocked);
+                r.label.color=current?Ink2:open?C(DravioUiTokens.SurfaceParchment):Ink2;
                 r.label.text=(vi?r.vi:r.en)+(open?"":(vi?" · mây":" · cloud"));
             }
             foreach(var b in buttons)
@@ -403,7 +404,19 @@ namespace Dravio
             var cam=hud.Camera3D;
             bool vi=ui.Vietnamese;
             if(cam==null || !cam.TryFocus(a))
+            {
                 Hint("Mây còn che vùng này: hoàn thành điều kiện để vén mây","Clouds still cover this realm: meet its requirements first");
+                return;
+            }
+            // Short orientation hints describe existing activities, not promised new mechanics.
+            switch(a)
+            {
+                case DioramaAnchor.Meadow:Hint("Sân Rồng · chăm sóc, ấp trứng, Nhà kính","Dragon courtyard · care, hatch, greenhouse");break;
+                case DioramaAnchor.AquaticAbyss:Hint("Thủy Vực · Bãi Cát → San Hô → Vực Pha Lê","Aquatic · coast → reef → crystal abyss");break;
+                case DioramaAnchor.SkyAstral:Hint("Tầng Gió · Cối Xay → Đảo Đôi → Tinh Tú","Sky · windmill → twins → astral portal");break;
+                case DioramaAnchor.RuinedPlateau:Hint("Phế Tích · dấu tích cổ xưa","Ruins · ancient remains");break;
+                default:Hint("Sân Rồng ở giữa · Thủy Vực trái · Tinh Tú sau phải","Courtyard centre · aquatic left · astral upper right");break;
+            }
         }
 
         void Hint(string vi,string en)
