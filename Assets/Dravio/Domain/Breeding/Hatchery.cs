@@ -263,9 +263,12 @@ namespace Dravio.Domain.Breeding
         {
             DomainErrorCode? err = CheckClaimBreed(s, target, nowMs);
             if (err != null) return err;
-            DragonState child = HatchFromNest(s, s.BreedingNest, nowMs);
+            BreedingEgg egg = s.BreedingNest;
+            DragonState child = HatchFromNest(s, egg, nowMs);
             if (target.Kind == LocationKind.Zone) child.Location = DragonLocation.Zone(target.ZoneId, target.HabitatId);
             s.Dragons.Add(child);
+            // U7.2: có thể thừa kế kỹ năng Ô 2 của bố / mẹ khác loài (RNG riêng theo trứng, không đổi kết quả lai cũ).
+            Battle.SkillInheritance.OnHatched(s, egg, child, events);
             s.BreedingNest = null;
             s.Player.Stats.TotalHatched += 1;
             s.Player.Stats.TotalBred += 1;

@@ -1,0 +1,23 @@
+<!--
+  Type-check (dotnet build) of the Living World MonoBehaviours against hand-written UnityEngine and game stubs
+  (Stubs.cs). NOT a Unity compile: it proves the new files are consistent C# 9 against the API surface they use.
+    dotnet build "Assets/Dravio/Tests/Integration~/LivingWorldTypeCheck/Dravio.LivingWorld.TypeCheck.csproj"
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <DefineConstants>$(DefineConstants);UNITY_EDITOR</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../../Domain/**/*.cs" />
+    <Compile Include="../../../Scripts/Audio/*.cs" />
+    <Compile Include="../../../Scripts/LivingWorld/*.cs" />
+    <Compile Include="../../../Scripts/DioramaCameraMath.cs" />
+    <Compile Include="Stubs.cs" />
+  </ItemGroup>
+</Project>
