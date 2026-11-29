@@ -118,7 +118,8 @@ namespace Dravio
                 float top=Margin+topRight.rect.height+8f;
                 if(banner.Card.anchorMin.x!=1f || Mathf.Abs(banner.Card.anchoredPosition.y+top)>.5f)banner.PinUnderResources(top,Margin);
                 // Hide the journey ribbon when the old drawer is open: do not cover its title.
-                if(!ui.Collapsed || ModalOpen)banner.Card.gameObject.SetActive(false);
+                bool showRibbon=ui.Collapsed && !ModalOpen && banner.Current!=null;
+                if(banner.Card.gameObject.activeSelf!=showRibbon)banner.Card.gameObject.SetActive(showRibbon);
             }
             // Single modal: the drawer page sits on a soft backdrop just under it.
             bool drawer=!ui.Collapsed;

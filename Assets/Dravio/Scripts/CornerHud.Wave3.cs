@@ -252,6 +252,8 @@ namespace Dravio
             heart.raycastTarget=false;
             string forecast=parents.Count<2?(vi?"Cần ít nhất hai rồng trưởng thành, đang rảnh. Rồng lớn dần theo thời gian.":"You need two idle adult dragons. Dragons grow over time.")
                 :GreenhousePolicy.Forecast(s,parentA,parentB,NowMs,vi);
+            if(parentA!=null && parentB!=null && parentA!=parentB && Dravio.Domain.Breeding.Hatchery.CheckStartBreed(s,parentA,parentB,NowMs) is DomainErrorCode reason)
+                forecast+="\n"+GreenhousePolicy.Reason(reason,vi);
             var box=Panel("Forecast",body,C(DravioUiTokens.SurfaceParchment));
             box.anchorMin=new Vector2(.2f,0);box.anchorMax=new Vector2(.8f,0);box.offsetMin=new Vector2(0,90);box.offsetMax=new Vector2(0,290);
             Write(box,(vi?"Dự báo di truyền\n":"Genetic forecast\n")+forecast,17,ink,FontStyle.Normal,TextAnchor.UpperLeft,new Vector2(0,0),new Vector2(1,1),new Vector2(16,10),new Vector2(-16,-10));
@@ -261,7 +263,7 @@ namespace Dravio
                 if(Send(x=>new StartBreedCommand(x,a,b))){Hint("Trứng mới đã vào Tổ trứng","A new egg is in the nest");OpenNest(0);}
             });
             Pin((RectTransform)breed.transform,new Vector2(.5f,0),new Vector2(0,20),new Vector2(260,Touch));
-            breed.interactable=parentA!=null && parentB!=null && parentA!=parentB && Dravio.Domain.Breeding.Hatchery.Preview(s,parentA,parentB,NowMs,out var blocked)!=null && !blocked.HasValue;
+            breed.interactable=parentA!=null && parentB!=null && parentA!=parentB && Dravio.Domain.Breeding.Hatchery.CheckStartBreed(s,parentA,parentB,NowMs)==null;
         }
 
         void PickParent(int side,List<string> parents,int delta)

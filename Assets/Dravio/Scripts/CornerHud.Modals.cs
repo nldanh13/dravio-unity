@@ -263,9 +263,9 @@ namespace Dravio
             var stage=DragonPortraitStudio.StageOf(DragonLevels.StageOf(DragonLevels.LevelOf(s,d.Uid)));
             var shot=DragonPortraitStudio.Portrait(d.SpeciesId,stage);
             var art=Node("Picture",portrait);Stretch(art);art.offsetMin=new Vector2(6,6);art.offsetMax=new Vector2(-6,-6);
-            if(SanctuaryIllustration.Art(d.SpeciesId) is Sprite story)
+            if(shot!=null){var raw=art.gameObject.AddComponent<RawImage>();raw.texture=shot;raw.raycastTarget=false;}
+            else if(SanctuaryIllustration.Art(d.SpeciesId) is Sprite story)
             {var img=art.gameObject.AddComponent<Image>();img.sprite=story;img.preserveAspect=true;img.raycastTarget=false;}
-            else if(shot!=null){var raw=art.gameObject.AddComponent<RawImage>();raw.texture=shot;raw.raycastTarget=false;}
             else
             {
                 pi.color=ElementColor(p.MainElement);

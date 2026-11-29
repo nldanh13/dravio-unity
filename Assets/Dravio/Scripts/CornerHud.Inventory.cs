@@ -37,10 +37,10 @@ namespace Dravio
         }
         void DrawDragonArt(RectTransform parent,GameState state,DragonState d)
         {
-            var story=SanctuaryIllustration.Art(d.SpeciesId);
-            if(story!=null){var img=parent.gameObject.AddComponent<Image>();img.sprite=story;img.preserveAspect=true;img.raycastTarget=false;return;}
             var shot=DragonPortraitStudio.Portrait(d.SpeciesId,DragonPortraitStudio.StageOf(DragonLevels.StageOf(DragonLevels.LevelOf(state,d.Uid))));
             if(shot!=null){var raw=parent.gameObject.AddComponent<RawImage>();raw.texture=shot;raw.raycastTarget=false;return;}
+            var story=SanctuaryIllustration.Art(d.SpeciesId);
+            if(story!=null){var img=parent.gameObject.AddComponent<Image>();img.sprite=story;img.preserveAspect=true;img.raycastTarget=false;return;}
             var fallback=parent.gameObject.AddComponent<Image>();GameplayAssetArt.SetIcon(fallback,"dragons");
         }
         void OpenInventory(int filter,int page)
@@ -100,9 +100,8 @@ namespace Dravio
                 {
                     var target=MoveTarget.Zone(zone.Id,h);
                     var err=Zones.CheckMove(s,d,target);
-                    int free=zone.Unlocked?Mathf.Max(0,HabitatTiers.ZoneCapacity(s,zone)-Zones.ZoneOccupancy(s,zone.Id)):0;
-                    string name=h;
-                    if(HabitatCatalog.TryGet(h,out var profile))name=vi?profile.DisplayNameVi:profile.DisplayNameEn;
+                    int free=zone.Unlocked?Mathf.Max(0,HabitatTiers.ZoneCapacity(s,zone)-Zones.ZoneOccupancy(s,zone.Id)+(d.Location.Kind==LocationKind.Zone && d.Location.ZoneId==zone.Id?1:0)):0;
+                    string name=ResearchDiscoveryView.HabitatName(h,vi);
                     float y=-94-n*58;n++;
                     InventoryButton(panel,name+" · "+(vi?"Trống ":"Free ")+free+(err.HasValue?" · "+MoveReason(err.Value,vi):""),24,y,852,50,
                         ()=>{if(Send(id=>new MoveDragonCommand(id,uid,target))){CloseModal(false);hud.Camera3D?.TryFocus(DioramaPresentationConfig.AnchorForZone(target.ZoneId));living?.SelectResident(uid);Hint("Đã đưa rồng vào sinh cảnh","Dragon placed in habitat");}},!err.HasValue);
