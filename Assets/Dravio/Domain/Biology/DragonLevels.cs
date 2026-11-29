@@ -5,8 +5,9 @@ using Dravio.Domain.Progression;
 namespace Dravio.Domain.Biology
 {
     /// <summary>
-    /// U8.1: giai đoạn theo CẤP rồng (Lv 1–30). Khác <see cref="GrowthStage"/> (Baby/Juvenile/Adult theo thời gian XP),
-    /// vốn vẫn điều khiển vàng, lai tạo và chỉ số chiến đấu U7.1. Hai thang chạy song song cho tới khi chủ dự án chọn thang chính.
+    /// U8.1: giai đoạn theo CẤP rồng (Lv 1–30). Phân vai với <see cref="GrowthStage"/> (Baby/Juvenile/Adult theo thời gian XP), chốt ở U8.2:
+    /// GrowthStage điều khiển các luật gốc TS (vàng, giá bán, lai tạo, thành tựu trưởng thành); cấp rồng điều khiển 6 chỉ số, chiến đấu
+    /// (ra sân từ Lv 5, ô kỹ năng), nhiệm vụ và tỷ lệ mô hình.
     /// </summary>
     public enum DragonLevelStage { Baby, Juvenile, Adult, Elder }
 
@@ -53,13 +54,18 @@ namespace Dravio.Domain.Biology
         /// Một nấc cho ăn. Trả true nếu nhận nấc (false khi đã chạm trần). Đủ 4 nấc → lên cấp, nấc về 0.
         /// Ở trần, rồng giữ tối đa 3 nấc để nấc cuối chờ người chơi lên cấp.
         /// </summary>
-        public static bool ApplyFeedStep(DragonLevelState d, int cap, out bool leveledUp)
+        public static bool CanTakeStep(DragonLevelState d, int cap)
         {
-            leveledUp = false;
             if (d == null) throw new ArgumentNullException(nameof(d));
             int limit = Math.Min(MaxLevel, cap);
             if (d.Level >= limit && d.FeedStep >= FeedStepsPerLevel - 1) return false;
-            if (d.Level >= MaxLevel) return false;
+            return d.Level < MaxLevel;
+        }
+
+        public static bool ApplyFeedStep(DragonLevelState d, int cap, out bool leveledUp)
+        {
+            leveledUp = false;
+            if (!CanTakeStep(d, cap)) return false;
             d.FeedStep++;
             if (d.FeedStep >= FeedStepsPerLevel)
             {
@@ -126,8 +132,8 @@ namespace Dravio.Domain.Biology
         public static readonly DragonStatProfile AzureBaby = new DragonStatProfile("Azure_Baby", 95, 11, 22, 3, 14, 2, 26, 4, 14, 3);
         public static readonly DragonStatProfile WaterAbyss = new DragonStatProfile("Water_Abyss", 145, 17, 20, 3, 24, 4, 15, 2, 18, 4);
         public static readonly DragonStatProfile SkyAstral = new DragonStatProfile("Sky_Astral", 110, 13, 32, 5, 15, 2, 28, 4, 22, 5);
-        /// <summary>Không có trong spec: dòng Thiên nhiên (đề xuất, bền và sản lượng khá). Cần chủ dự án duyệt.</summary>
-        public static readonly DragonStatProfile VerdantProposed = new DragonStatProfile("Verdant_Proposed", 130, 15, 21, 3, 20, 3, 16, 2, 16, 4);
+        /// <summary>Dòng Thiên nhiên (bổ sung bảng 4.3, U8.2): bền và sản lượng khá, nằm giữa Emberling và Abyss.</summary>
+        public static readonly DragonStatProfile VerdantNature = new DragonStatProfile("Verdant_Nature", 130, 15, 21, 3, 20, 3, 16, 2, 16, 4);
 
         public const int BondBonusThreshold = 80;
         public const int BondHarvestPercent = 115;
@@ -154,7 +160,7 @@ namespace Dravio.Domain.Biology
                 case ElementType.Fire: return EmberlingRed;
                 case ElementType.Sky: return AzureBaby;
                 case ElementType.Water: return WaterAbyss;
-                default: return VerdantProposed;
+                default: return VerdantNature;
             }
         }
 

@@ -41,6 +41,26 @@ namespace Dravio.Domain.Core
         internal override bool IsWellFormed() => IsId(HabitatId);
     }
 
+    /// <summary>U8.2: đổi vàng lấy thức ăn ở sạp chợ (<see cref="Progression.FoodRules"/>), <see cref="Packs"/> gói một lần.</summary>
+    public sealed class BuyFoodCommand : GameCommand
+    {
+        public BuyFoodCommand(string requestId, int packs) : base(requestId) { Packs = packs; }
+        public int Packs { get; }
+        public override string Type => "buyFood";
+        internal override bool IsWellFormed() => Packs >= 1 && Packs <= Progression.FoodRules.MaxPacksPerOrder;
+    }
+
+    public sealed class FoodPurchased : DomainEvent
+    {
+        public FoodPurchased(int packs, long goldMicro, long food, long foodTotal) { Packs = packs; GoldMicro = goldMicro; Food = food; FoodTotal = foodTotal; }
+        public override string Type => "foodPurchased";
+        public int Packs { get; }
+        public long GoldMicro { get; }
+        public long Food { get; }
+        /// <summary>Kho thức ăn sau khi mua.</summary>
+        public long FoodTotal { get; }
+    }
+
     /// <summary>XP người chơi tăng. FromLevel &lt; ToLevel khi lên cấp (có thể nhiều cấp một lần).</summary>
     public sealed class PlayerXpGained : DomainEvent
     {
@@ -60,13 +80,18 @@ namespace Dravio.Domain.Core
         public bool LeveledUp => ToLevel > FromLevel;
     }
 
-    /// <summary>Rồng nhận một nấc cho ăn. Capped = true khi đã chạm trần cấp (không nhận nấc).</summary>
+    /// <summary>
+    /// Rồng nhận một nấc cho ăn. Capped = true khi đã chạm trần cấp; OutOfFood = true khi kho thiếu thức ăn (U8.2).
+    /// Hai trường hợp đó không nhận nấc và không tốn thức ăn.
+    /// </summary>
     public sealed class DragonFeedStep : DomainEvent
     {
-        public DragonFeedStep(string dragonUid, int level, int feedStep, bool leveledUp, bool capped)
+        public DragonFeedStep(string dragonUid, int level, int feedStep, bool leveledUp, bool capped, long foodSpent = 0, bool outOfFood = false)
         {
-            DragonUid = dragonUid; Level = level; FeedStep = feedStep; LeveledUp = leveledUp; Capped = capped;
+            DragonUid = dragonUid; Level = level; FeedStep = feedStep; LeveledUp = leveledUp; Capped = capped; FoodSpent = foodSpent; OutOfFood = outOfFood;
         }
+        public long FoodSpent { get; }
+        public bool OutOfFood { get; }
         public override string Type => "dragonFeedStep";
         public string DragonUid { get; }
         public int Level { get; }

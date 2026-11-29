@@ -89,8 +89,13 @@ namespace Dravio.Domain.Progression
             PlayerProgress p = s.PlayerProgress;
             DragonLevelState d = p.DragonOf(uid);
             if (d == null) { d = new DragonLevelState(); p.Dragons[uid] = d; }
-            bool took = DragonLevels.ApplyFeedStep(d, DragonLevels.CapOf(s), out bool up);
-            events.Add(new DragonFeedStep(uid, d.Level, d.FeedStep, up, !took));
+            int cap = DragonLevels.CapOf(s);
+            if (!DragonLevels.CanTakeStep(d, cap)) { events.Add(new DragonFeedStep(uid, d.Level, d.FeedStep, false, true)); return; }
+            long cost = DragonLevels.FoodPerStep(d.Level);
+            if (p.Food < cost) { events.Add(new DragonFeedStep(uid, d.Level, d.FeedStep, false, false, 0, outOfFood: true)); return; }
+            DragonLevels.ApplyFeedStep(d, cap, out bool up);
+            p.Food -= cost;
+            events.Add(new DragonFeedStep(uid, d.Level, d.FeedStep, up, false, cost));
         }
 
         /// <summary>Cộng XP người chơi và phát playerXpGained (lên nhiều cấp một lần, XP dư giữ nguyên vì chỉ lưu tổng).</summary>

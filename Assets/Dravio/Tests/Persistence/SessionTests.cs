@@ -425,7 +425,7 @@ namespace Dravio.Persistence.Tests
             Assert.That(s.Send(id => new PetCommand(id, uid)).Code, Is.EqualTo(DomainErrorCode.PetCooldown));
             rig.Run(30_000);
             DragonState d = SaveFile.Parse(store.Get(SaveSlot.Main)).Save.State.Dragons[0];
-            Assert.That((d.Nickname, d.Bond), Is.EqualTo(("Ember", 1)));
+            Assert.That((d.Nickname, d.Bond), Is.EqualTo(("Ember", Dravio.Domain.Catalog.CareRules.CozyPetBond)));
         }
 
         [Test]

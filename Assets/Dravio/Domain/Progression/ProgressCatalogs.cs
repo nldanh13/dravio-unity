@@ -2,9 +2,47 @@ using System;
 using System.Collections.Generic;
 using Dravio.Domain.Biology;
 using Dravio.Domain.Catalog;
+using Dravio.Domain.Core;
+using Dravio.Domain.Economy;
 
 namespace Dravio.Domain.Progression
 {
+    /// <summary>
+    /// U8.2: kho thức ăn (DRAVIO_ECONOMY_AND_OFFLINE_SPEC mục 1–2). Mỗi nấc cho ăn tốn <see cref="Biology.DragonLevels.FoodPerStep"/>;
+    /// hết thức ăn thì rồng vẫn ăn (vàng, XP thời gian, bond theo luật cũ) nhưng không lên nấc. Thức ăn chỉ điều khiển cấp rồng.
+    /// </summary>
+    public static class FoodRules
+    {
+        /// <summary>Gói khởi đầu: đủ để Emberling Lv 1 ăn 4 nấc (4 × 10) lên Lv 2 mà không phải chờ.</summary>
+        public const long StarterFood = 60;
+        /// <summary>Sạp chợ đổi vàng lấy thức ăn: 10 G → 15 thức ăn mỗi gói, tỷ lệ cố định để không bao giờ kẹt.</summary>
+        public const long PackPriceG = 10;
+        public const long PackFood = 15;
+        public const int MaxPacksPerOrder = 100;
+
+        public static long FoodOf(GameState s) => s?.PlayerProgress?.Food ?? StarterFood;
+
+        public static DomainErrorCode? CheckBuy(GameState s, int packs)
+        {
+            if (packs < 1 || packs > MaxPacksPerOrder) return DomainErrorCode.InvalidCommand;
+            if (s.Player.Gold < MicroGold.FromWholeGold(PackPriceG * packs)) return DomainErrorCode.NotEnoughGold;
+            return null;
+        }
+
+        public static DomainErrorCode? ApplyBuy(GameState s, int packs, List<DomainEvent> events)
+        {
+            DomainErrorCode? err = CheckBuy(s, packs);
+            if (err != null) return err;
+            if (s.PlayerProgress == null) s.PlayerProgress = new PlayerProgress();
+            MicroGold price = MicroGold.FromWholeGold(PackPriceG * packs);
+            long food = PackFood * packs;
+            s.Player.Gold = s.Player.Gold - price;
+            s.PlayerProgress.Food = checked(s.PlayerProgress.Food + food);
+            events.Add(new FoodPurchased(packs, price.Micro, food, s.PlayerProgress.Food));
+            return null;
+        }
+    }
+
     /// <summary>U8.1: bậc habitat Tier 1 → 3 (mục 5.1). Bậc lưu theo habitatId trong <see cref="PlayerProgress.HabitatTiers"/>.</summary>
     public static class HabitatTiers
     {
@@ -13,8 +51,30 @@ namespace Dravio.Domain.Progression
         /// <summary>Cấp người chơi cần để lên bậc <paramref name="tier"/>.</summary>
         public static int RequiredPlayerLevel(int tier) => tier <= 1 ? 1 : tier == 2 ? PlayerLevels.HabitatTier2Level : PlayerLevels.HabitatTier3Level;
 
-        /// <summary>Số rồng tối đa theo spec (1 / 2 / 3). CHƯA áp vào sức chứa zone (5 chỗ/zone của ADR 0003).</summary>
+        /// <summary>Số rồng tối đa theo spec (1 / 2 / 3). Áp vào zone qua <see cref="ExtraZoneSlots"/>: mỗi bậc trên 1 thêm 1 chỗ.</summary>
         public static int DragonSlots(int tier) => Math.Max(1, Math.Min(MaxTier, tier));
+
+        /// <summary>
+        /// Chỗ cộng thêm cho zone: Σ (bậc − 1) trên các habitat đã mở của zone. Zone giữ sức chứa gốc 5 (ADR 0003, lưu trong save);
+        /// sức chứa hiệu lực = gốc + phần này. Save không có bậc → 0, nên luật TS không đổi.
+        /// </summary>
+        public static int ExtraZoneSlots(GameState s, ZoneState zone)
+        {
+            if (zone?.UnlockedHabitatIds == null || s?.PlayerProgress == null || s.PlayerProgress.HabitatTiers.Count == 0) return 0;
+            int extra = 0;
+            foreach (string h in zone.UnlockedHabitatIds) extra += DragonSlots(s.PlayerProgress.HabitatTierOf(h)) - 1;
+            return extra;
+        }
+
+        /// <summary>Sức chứa hiệu lực của zone (gốc + <see cref="ExtraZoneSlots"/>).</summary>
+        public static int ZoneCapacity(GameState s, ZoneState zone) => zone == null ? 0 : zone.Capacity + ExtraZoneSlots(s, zone);
+
+        /// <summary>Bậc habitat nơi rồng đang ở (ngoài zone = 1).</summary>
+        public static int TierOf(GameState s, DragonState d) =>
+            d?.Location != null && d.Location.Kind == LocationKind.Zone && s?.PlayerProgress != null ? s.PlayerProgress.HabitatTierOf(d.Location.HabitatId) : 1;
+
+        /// <summary>Tốc độ sinh vàng theo bậc, phần trăm: 100 / 115 / 130 (cùng bảng với <see cref="HarvestPercent"/>).</summary>
+        public static int GoldPercent(int tier) => HarvestPercent(tier);
 
         /// <summary>Kho chứa, phần trăm: 100 / 220 / 400.</summary>
         public static int StoragePercent(int tier) => tier >= 3 ? 400 : tier == 2 ? 220 : 100;
@@ -26,8 +86,7 @@ namespace Dravio.Domain.Progression
         public static int EffectiveHarvest(GameState s, DragonState d)
         {
             int baseHarvest = DragonStatRules.Compute(s, d).HarvestPerCycle;
-            int tier = d.Location?.Kind == LocationKind.Zone ? s.PlayerProgress.HabitatTierOf(d.Location.HabitatId) : 1;
-            return baseHarvest * HarvestPercent(tier) / 100;
+            return baseHarvest * HarvestPercent(TierOf(s, d)) / 100;
         }
 
         public static bool IsUnlockedHabitat(GameState s, string habitatId)

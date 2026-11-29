@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Dravio.Domain.Battle;
+using Dravio.Domain.Biology;
 using Dravio.Domain.Catalog;
 using Dravio.Domain.Core;
 using Dravio.Domain.Economy;
@@ -19,9 +20,13 @@ namespace Dravio.Domain.Tests
     {
         private const long G = 1_000_000;
 
-        private static BattleUnitSpec Spec(string species, GrowthStage stage = GrowthStage.Adult, Personality p = Personality.Calm, MutationType m = MutationType.Normal,
-            int bond = 0, DragonSkillState skills = null, int? level = null) =>
-            new BattleUnitSpec(species, "u-" + species, BattleStatRules.Compute(SpeciesCatalog.Get(species), stage, m, bond, p), level ?? BattleLevels.FromStage(stage), skills);
+        /// <summary>Rồng người chơi ở cấp <paramref name="level"/> (U8.2: chỉ số trận theo cấp rồng 1–30).</summary>
+        private static BattleUnitSpec Spec(string species, int level = 10, Personality p = Personality.Calm, MutationType m = MutationType.Normal,
+            DragonSkillState skills = null) =>
+            new BattleUnitSpec(species, "u-" + species, BattleStatRules.Compute(SpeciesCatalog.Get(species), level, m, p), level, skills);
+
+        /// <summary>Cấp mặc định của đội thử nghiệm: đủ ra sân và đủ mở Ô 3.</summary>
+        private const int TeamLevel = 10;
 
         /// <summary>Rồng thử nghiệm với chỉ số tự đặt (để tính tay công thức).</summary>
         private static BattleUnitSpec Raw(string species, int hp, int atk, int def, int spd, int level = 10, DragonSkillState skills = null) =>
@@ -40,7 +45,13 @@ namespace Dravio.Domain.Tests
             (GameState s, FixedClock clock) = NewGame();
             s.Dragons.Clear();
             s.ProductionDragonIds.Clear();
-            for (int i = 0; i < species.Length; i++) s.Dragons.Add(Adult("d" + i, species[i]));
+            for (int i = 0; i < species.Length; i++)
+            {
+                s.Dragons.Add(Adult("d" + i, species[i]));
+                s.PlayerProgress.Dragons["d" + i] = new Dravio.Domain.Progression.DragonLevelState { Level = TeamLevel };
+            }
+            // Player Lv 4 cho trần cấp rồng 10.
+            s.PlayerProgress.TotalXp = Dravio.Domain.Progression.PlayerLevels.TotalXpForLevel(4);
             // Đã nhận thưởng trưởng thành: tránh +100 G làm lệch các phép so vàng.
             s.UnlockedAchievements.Add("ACH_FIRST_ADULT"); s.ClaimedAchievements.Add("ACH_FIRST_ADULT");
             Assert.That(GameStateValidator.Validate(s).IsValid, Is.True, GameStateValidator.Validate(s).ToString());
@@ -88,19 +99,23 @@ namespace Dravio.Domain.Tests
         // ---------------- Chỉ số ----------------
 
         [Test]
-        public void Stats_scale_with_rarity_stage_mutation_bond_and_personality()
+        public void Stats_come_from_dragon_level_rarity_mutation_and_personality()
         {
-            BattleStats adult = Spec("emberling").Stats;
-            BattleStats juv = Spec("emberling", GrowthStage.Juvenile).Stats;
-            Assert.That(adult, Is.EqualTo(new BattleStats(360, 90, 105, 90)), "Common tròn, Calm +5 % Thủ");
-            Assert.That(juv.Stamina, Is.EqualTo(adult.Stamina * 3 / 4));
-            Assert.That(Spec("gaia").Stats.Stamina, Is.GreaterThan(Spec("leviathan").Stats.Stamina));
-            Assert.That(Spec("leviathan").Stats.Stamina, Is.GreaterThan(Spec("mossback").Stats.Stamina));
-            Assert.That(Spec("mossback").Stats.Stamina, Is.GreaterThan(Spec("droplet").Stats.Stamina));
-            Assert.That(Spec("emberling", m: MutationType.Prismatic).Stats.Attack, Is.GreaterThan(Spec("emberling", m: MutationType.Golden).Stats.Attack));
-            Assert.That(Spec("emberling", bond: 100).Stats.Attack, Is.EqualTo(99), "gắn bó 100 → +10 %");
-            Assert.That(Spec("emberling", p: Personality.Playful).Stats.Speed, Is.EqualTo(94));
-            Assert.Throws<DomainInvariantException>(() => Spec("emberling", GrowthStage.Baby));
+            // Emberling Lv 10 (Common, dòng Emberling_Red): HP 120+9×14, ATK 26+9×4, DEF 16+9×2 (Calm +5 %), SPD 18+9×2.
+            BattleStats lv10 = Spec("emberling").Stats;
+            Assert.That(lv10, Is.EqualTo(new BattleStats(246, 62, 35, 36)));
+            DragonStatsSnapshot six = DragonStatRules.Compute(SpeciesCatalog.Get("emberling"), 10, 0, 0);
+            Assert.That((lv10.Stamina, lv10.Attack, lv10.Speed), Is.EqualTo((six.MaxHp, six.Attack, six.Speed)), "sức bền = HP của 6 chỉ số");
+            Assert.That(Spec("emberling", 5).Stats.Stamina, Is.EqualTo(120 + 4 * 14));
+            Assert.That(Spec("emberling", 20).Stats.Attack, Is.GreaterThan(lv10.Attack));
+            // Độ hiếm nhân phần tăng theo cấp: Legendary > Epic > Rare > Common ở cùng cấp và dòng.
+            Assert.That(Spec("leviathan").Stats.Stamina, Is.GreaterThan(Spec("mossback").Stats.Stamina), "cùng dòng Nước: Epic > Rare");
+            Assert.That(Spec("mossback").Stats.Stamina, Is.GreaterThan(Spec("droplet").Stats.Stamina), "Rare > Common");
+            Assert.That(Spec("gaia").Stats.Attack, Is.GreaterThan(Spec("leviathan").Stats.Attack), "Huyền thoại dùng dòng Tinh Tú (công cao)");
+            Assert.That(Spec("emberling", m: MutationType.Prismatic).Stats.Attack, Is.EqualTo(62 * 112 / 100));
+            Assert.That(Spec("emberling", m: MutationType.Golden).Stats.Attack, Is.EqualTo(62 * 108 / 100));
+            Assert.That(Spec("emberling", p: Personality.Playful).Stats.Speed, Is.EqualTo(36 * 105 / 100));
+            Assert.Throws<DomainInvariantException>(() => Spec("emberling", BattleStatRules.MinLevel - 1));
         }
 
         // ---------------- Spec §5.3 bộ 5 test bắt buộc ----------------
@@ -114,9 +129,10 @@ namespace Dravio.Domain.Tests
             Assert.That(DragonSkillCatalog.Loadout(ember, 15, null).Select(x => x.Value.SkillId), Is.EqualTo(new[] { "ember_spark", "ember_breath", "flame_dance", "nest_warmth" }));
             // Trong trận chỉ có 3 ô chủ động; Ô 4 là nội tại đảo.
             Assert.That(Spec("emberling", level: 15).Skills.Select(k => k.SkillId), Is.EqualTo(new[] { "ember_spark", "ember_breath", "flame_dance" }));
-            Assert.That(Spec("emberling", GrowthStage.Juvenile).Skills.Count, Is.EqualTo(2), "Juvenile (tạm quy đổi Lv 5): Ô 1 + Ô 2");
-            Assert.That(BattleLevels.FromStage(GrowthStage.Baby), Is.EqualTo(1));
-            Assert.That(BattleLevels.FromStage(GrowthStage.Adult), Is.EqualTo(10));
+            Assert.That(Spec("emberling", 5).Skills.Count, Is.EqualTo(2), "Lv 5: Ô 1 + Ô 2");
+            (GameState s, _) = Team("emberling");
+            s.PlayerProgress.Dragons["d0"].Level = 7;
+            Assert.That(BattleLevels.LevelOf(s, s.Dragons[0]), Is.EqualTo(7), "cấp trận = cấp rồng U8.1");
         }
 
         [Test]
@@ -365,11 +381,12 @@ namespace Dravio.Domain.Tests
         public void Smarter_ai_levels_win_more_often()
         {
             BattleStageDef st = BattleCampaign.All[7];
+            int Lv = BattleCampaign.OpponentLevel(st.Index);
             int Wins(BattleAiLevel level)
             {
                 int w = 0;
                 for (uint seed = 1; seed <= 20; seed++)
-                    if (AutoPlay(new BattleSession(new[] { Spec("mossback"), Spec("frostfin"), Spec("magma") }, st.OpponentSpecs(), seed, st.Ai), seed, level).Outcome == BattleOutcome.PlayerWon) w++;
+                    if (AutoPlay(new BattleSession(new[] { Spec("mossback", Lv), Spec("frostfin", Lv), Spec("magma", Lv) }, st.OpponentSpecs(), seed, st.Ai), seed, level).Outcome == BattleOutcome.PlayerWon) w++;
                 return w;
             }
             Assert.That(Wins(BattleAiLevel.Master), Is.GreaterThan(Wins(BattleAiLevel.Rookie)));
@@ -402,13 +419,16 @@ namespace Dravio.Domain.Tests
         [TestCase("ocean_3", new[] { "mossback", "frostfin", "magma" }, 18, 20)]
         [TestCase("ocean_3", new[] { "steamdrake", "magma", "sparkwing" }, 0, 2)]
         [TestCase("ocean_5", new[] { "mossback", "frostfin", "magma" }, 0, 2)]
+        [TestCase("ocean_5", new[] { "leviathan", "amberhorn", "aurorawing" }, 18, 20)]
+        [TestCase("ocean_5", new[] { "droplet", "sprout", "zephyr" }, 0, 2)]
         [TestCase("sky_3", new[] { "solaris", "leviathan", "amberhorn" }, 18, 20)]
         [TestCase("sky_5", new[] { "solaris", "leviathan", "aurorawing" }, 0, 2)]
         [TestCase("sky_5", new[] { "celestia", "gaia", "aurorawing" }, 15, 20)]
         public void Difficulty_curve(string stageId, string[] team, int minWins, int maxWins)
         {
             BattleCampaign.TryGet(stageId, out BattleStageDef st);
-            var specs = team.Select(t => t.EndsWith("@j") ? Spec(t.Substring(0, t.Length - 2), GrowthStage.Juvenile) : Spec(t)).ToArray();
+            // Đội đúng tầm cùng cấp với đối thủ của màn; "@j" = rồng mới ra sân (Lv 5).
+            var specs = team.Select(t => t.EndsWith("@j") ? Spec(t.Substring(0, t.Length - 2), BattleStatRules.MinLevel) : Spec(t, BattleCampaign.OpponentLevel(st.Index))).ToArray();
             int wins = 0;
             for (uint seed = 1; seed <= 20; seed++)
                 if (AutoPlay(new BattleSession(specs, st.OpponentSpecs(), seed, st.Ai), seed ^ 0xABCDu).Outcome == BattleOutcome.PlayerWon) wins++;
@@ -514,6 +534,8 @@ namespace Dravio.Domain.Tests
         public void Claim_is_rejected_for_bad_stage_team_or_replay_without_changing_state()
         {
             (GameState s, FixedClock clock) = Team("emberling", "droplet");
+            // Rồng mới ra sân (Lv 5) để trận meadow_1 đủ dài cho phép thử phát lại sai đội.
+            foreach (var lv in s.PlayerProgress.Dragons.Values) lv.Level = BattleStatRules.MinLevel;
             string[] uids = Uids(s);
             Fail(s, new ClaimBattleCommand(Rid(), "nowhere", uids, 1, new BattleChoice[0]), clock, DomainErrorCode.UnknownBattleStage);
             Fail(s, new ClaimBattleCommand(Rid(), "meadow_2", uids, 1, new BattleChoice[0]), clock, DomainErrorCode.BattleStageLocked);
@@ -537,10 +559,10 @@ namespace Dravio.Domain.Tests
         }
 
         [Test]
-        public void Baby_busy_and_unwell_dragons_cannot_battle()
+        public void Low_level_busy_and_unwell_dragons_cannot_battle()
         {
             (GameState s, FixedClock clock) = Team("emberling", "droplet", "zephyr");
-            s.Dragons[0].XpSec = 0;
+            s.PlayerProgress.Dragons["d0"].Level = BattleStatRules.MinLevel - 1;
             Assert.That(BattleRules.CheckStart(s, "meadow_1", new[] { "d0" }).Code, Is.EqualTo(DomainErrorCode.DragonUnsuited));
             s.Dragons[1].Vitals.Health = BattleRewardRules.MinHealth - 1;
             Assert.That(BattleRules.CheckStart(s, "meadow_1", new[] { "d1" }).Code, Is.EqualTo(DomainErrorCode.VitalsBelowThreshold));
@@ -550,18 +572,23 @@ namespace Dravio.Domain.Tests
         }
 
         [Test]
-        public void Baby_that_grew_up_by_now_can_claim_after_time_is_settled()
+        public void A_dragon_fed_up_to_level_5_can_battle()
         {
             (GameState s, FixedClock clock) = Team("emberling");
-            DragonState d = s.Dragons[0];
-            d.XpSec = 0;
-            d.Location = DragonLocation.Zone("origin", "origin_meadow");
-            // 105 s đến Juvenile (35 % của 5 phút); chơi xong trận sau 10 phút.
+            s.PlayerProgress.Dragons["d0"] = new Dravio.Domain.Progression.DragonLevelState { Level = 4, FeedStep = 3 };
+            Assert.That(BattleRules.CheckStart(s, "meadow_1", new[] { "d0" }).Code, Is.EqualTo(DomainErrorCode.DragonUnsuited));
+            // Thời gian không làm lên cấp (khác U7.1): chỉ cho ăn.
             clock.Set(clock.NowMs() + 10 * 60 * 1000);
-            GameState grown = CommandDispatcher.Dispatch(s, Online(), clock).State;
-            ClaimBattleCommand claim = Claim(grown, "meadow_1", new[] { "d0" });
-            DispatchResult r = CommandDispatcher.Dispatch(s, new ClaimBattleCommand(Rid(), claim.StageId, claim.DragonUids, claim.Seed, claim.Choices), clock);
-            Assert.That(r.Ok, Is.True, r.Error?.ToString());
+            s = Ok(s, Online(), clock).State;
+            Assert.That(BattleRules.CheckStart(s, "meadow_1", new[] { "d0" }), Is.Not.Null);
+            s.Dragons[0].Location = DragonLocation.Zone("origin", "origin_meadow");
+            s.Dragons[0].LastFeedXpAtMs = null;
+            s = Ok(s, Feed(), clock).State;
+            s = Ok(s, new ConsumeFoodCommand(Rid(), s.Food.Drops[s.Food.Drops.Count - 1].Id, "d0"), clock).State;
+            Assert.That(Dravio.Domain.Biology.DragonLevels.LevelOf(s, "d0"), Is.EqualTo(5));
+            Assert.That(BattleRules.CheckStart(s, "meadow_1", new[] { "d0" }), Is.Null);
+            DispatchResult r = Ok(s, Claim(s, "meadow_1", new[] { "d0" }), clock);
+            Assert.That(r.State.BattleProgress.StarsOf("meadow_1"), Is.GreaterThan(0));
         }
 
         [Test]

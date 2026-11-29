@@ -82,7 +82,7 @@ namespace Dravio.Domain.Tests
             yield return C("clock_high_water_behind", s => s.Clock = new ClockState(s.Clock.LastProcessedAtMs, s.Clock.LastProcessedAtMs - 1));
             yield return C("remainder_out_of_range", s => s.Player.GoldRemainder = 4000);
             yield return C("pity_out_of_range", s => s.Player.PityCount = 200);
-            yield return C("bond_daily_above_cap", s => Ember(s).BondDaily = 11);
+            yield return C("bond_daily_above_cap", s => Ember(s).BondDaily = CareRules.CozyBondDailyCap + 1);
             yield return C("bad_bond_day", s => Ember(s).BondDay = "24/11/2026");
             yield return C("null_location", s => Ember(s).Location = null);
             yield return C("care_without_case", s => Ember(s).Location = DragonLocation.Care(""));

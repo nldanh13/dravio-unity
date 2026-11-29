@@ -125,10 +125,10 @@ namespace Dravio.Domain.Tests
             // Không có kiểu lệnh nào để UI tự khai báo khám phá/hoàn thành: 13 lệnh công khai của bản TS + 4 lệnh mới của U2.5 + 6 lệnh của U2.7 + 3 lệnh của U2.8 + 6 lệnh chăm sóc / trú ẩn của U2.6
             // + 2 lệnh của U2.10 (xây dự án Sanctuary, quan sát rồng — quan sát vẫn do BehaviorEngine quyết định, UI không tự khai báo phát hiện)
             // + 1 lệnh của U7.1 (nhận kết quả thi đấu: domain phát lại trận, UI không tự khai báo thắng)
-            // + 4 lệnh của U8.1 (nhận sao thành tựu, nhiệm vụ chương, nhiệm vụ ngày, nâng bậc habitat — domain tự kiểm điều kiện)
+            // + 4 lệnh của U8.1 (nhận sao thành tựu, nhiệm vụ chương, nhiệm vụ ngày, nâng bậc habitat — domain tự kiểm điều kiện) + đổi vàng lấy thức ăn (U8.2)
             // (không có lệnh tự tạo thiên tai hay tự khai báo hồi phục — GDD tr. 9).
             var commandTypes = typeof(GameCommand).Assembly.GetTypes().Where(t => t.IsSubclassOf(typeof(GameCommand)) && !t.IsAbstract).Select(t => t.Name).OrderBy(x => x, StringComparer.Ordinal).ToArray();
-            Assert.That(commandTypes, Is.EqualTo(new[] { "AdvanceTimeCommand", "AssessCaseCommand", "BuildSanctuaryProjectCommand", "BulkSellCommand", "BuyDecorationCommand", "BuyPackCommand", "BuyTutorialPackCommand", "BuyUpgradeCommand", "ClaimBattleCommand",
+            Assert.That(commandTypes, Is.EqualTo(new[] { "AdvanceTimeCommand", "AssessCaseCommand", "BuildSanctuaryProjectCommand", "BulkSellCommand", "BuyDecorationCommand", "BuyFoodCommand", "BuyPackCommand", "BuyTutorialPackCommand", "BuyUpgradeCommand", "ClaimBattleCommand",
                 "ClaimBreedCommand", "ClaimDailyTaskCommand", "ClaimExpeditionCommand", "ClaimPackCommand", "ClaimStarAchievementCommand", "ClaimStoryMilestoneCommand", "CompleteQuestCommand", "ConsumeFoodCommand", "DischargeDragonCommand", "FeedCommand", "LockDragonCommand", "MoveDragonCommand",
                 "MoveToShelterCommand", "ObserveDragonCommand", "PetCommand", "RenameDragonCommand", "ReviewCaseCommand",
                 "SellDragonCommand", "SetCarePlanCommand", "SetProductionSlotCommand", "SetTutorialStatusCommand", "StartBreedCommand", "StartCareCommand", "StartExpeditionCommand", "SurveyHabitatCommand", "TapEggCommand",
