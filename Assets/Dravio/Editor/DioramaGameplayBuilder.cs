@@ -35,6 +35,13 @@ namespace Dravio.EditorTools
         static void OpenGame()
         {
             if(EditorApplication.isPlayingOrWillChangePlaymode){EditorUtility.DisplayDialog(Title,"Dừng Play Mode trước rồi bấm lại.","OK");return;}
+            // Fresh checkouts do not contain the generated audio bank. Build it once,
+            // without replacing any user-authored bank or invoking private mixer APIs.
+            if(AssetDatabase.LoadAssetAtPath<Dravio.Audio.SanctuaryAudioBank>(LivingWorldAudioBuilder.BankPath)==null)
+            {
+                try { LivingWorldAudioBuilder.BuildBank(); }
+                catch(Exception e){Debug.LogWarning("[Dravio Audio] Could not build the audio bank: "+e.Message);}
+            }
             if(AssetDatabase.LoadAssetAtPath<SceneAsset>(Target)!=null)
             {
                 if(EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
