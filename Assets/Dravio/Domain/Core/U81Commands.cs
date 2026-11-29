@@ -41,6 +41,23 @@ namespace Dravio.Domain.Core
         internal override bool IsWellFormed() => IsId(HabitatId);
     }
 
+    /// <summary>U8.3: hoàn thành một nghiên cứu có tên ở Nhà kính (<see cref="Progression.ResearchCatalog"/>), trả bằng vàng.</summary>
+    public sealed class CompleteResearchCommand : GameCommand
+    {
+        public CompleteResearchCommand(string requestId, string researchId) : base(requestId) { ResearchId = researchId; }
+        public string ResearchId { get; }
+        public override string Type => "completeResearch";
+        internal override bool IsWellFormed() => IsId(ResearchId);
+    }
+
+    public sealed class ResearchCompleted : DomainEvent
+    {
+        public ResearchCompleted(string researchId, long goldMicro) { ResearchId = researchId; GoldMicro = goldMicro; }
+        public override string Type => "researchCompleted";
+        public string ResearchId { get; }
+        public long GoldMicro { get; }
+    }
+
     /// <summary>U8.2: đổi vàng lấy thức ăn ở sạp chợ (<see cref="Progression.FoodRules"/>), <see cref="Packs"/> gói một lần.</summary>
     public sealed class BuyFoodCommand : GameCommand
     {

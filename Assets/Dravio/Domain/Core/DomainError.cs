@@ -128,6 +128,10 @@ namespace Dravio.Domain.Core
         [WireName("daily-task-not-ready")] DailyTaskNotReady,
         [WireName("habitat-tier-maxed")] HabitatTierMaxed,
         [WireName("player-level-too-low")] PlayerLevelTooLow,
+        // U8.3: named greenhouse research
+        [WireName("unknown-research")] UnknownResearch,
+        [WireName("research-done")] ResearchDone,
+        [WireName("research-locked")] ResearchLocked,
     }
 
     /// <summary>Lỗi nghiệp vụ trả về từ dispatch. Không phải exception: lệnh bị từ chối là luồng bình thường.</summary>

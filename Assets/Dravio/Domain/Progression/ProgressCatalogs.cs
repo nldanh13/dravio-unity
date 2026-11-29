@@ -43,6 +43,57 @@ namespace Dravio.Domain.Progression
         }
     }
 
+    /// <summary>One named greenhouse research (U8.3).</summary>
+    public sealed class ResearchDef
+    {
+        internal ResearchDef(string id,string branch,string nameVi,string nameEn,long costG,int minLevel,string requires,string unlockVi,string unlockEn)
+        {
+            Id=id;Branch=branch;NameVi=nameVi;NameEn=nameEn;CostG=costG;MinLevel=minLevel;Requires=requires;UnlockVi=unlockVi;UnlockEn=unlockEn;
+        }
+        public string Id { get; }
+        /// <summary>"meadow" / "aquatic" / "sky" (the three rows of the greenhouse research tab).</summary>
+        public string Branch { get; }
+        public string NameVi { get; }
+        public string NameEn { get; }
+        public long CostG { get; }
+        public int MinLevel { get; }
+        /// <summary>Research that must be done first, or null.</summary>
+        public string Requires { get; }
+        public string UnlockVi { get; }
+        public string UnlockEn { get; }
+    }
+
+    /// <summary>
+    /// U8.3: the named research of the progression script (R_ANCIENT_STREAM, R_SUN_GATE, R_ASTRAL_CHART) with the
+    /// economy spec costs (400 / 1,800 / 4,200, paid in gold; relic shards do not exist yet). Instant on purchase.
+    /// Minimum player level = the stage before the one it opens (Act1B 3, Act3 7, Act4B 11). Stored in playerProgress.
+    /// </summary>
+    public static class ResearchCatalog
+    {
+        public static readonly IReadOnlyList<ResearchDef> All = Array.AsReadOnly(new[]
+        {
+            new ResearchDef("R_ANCIENT_STREAM","meadow","Dòng Chảy Cổ Đại","Ancient Stream",400,3,null,"Mở khóa: Bờ Cát Thủy Vực","Unlocks: the aquatic sand shore"),
+            new ResearchDef("R_SUN_GATE","aquatic","Cộng Hưởng Cổng Mặt Trời","Sun Gate Resonance",1800,7,"R_ANCIENT_STREAM","Mở khóa: Cổng Mặt Trời & Đảo Cối Xay","Unlocks: the Sun Gate and windmill isle"),
+            new ResearchDef("R_ASTRAL_CHART","sky","Bản Đồ Tinh Tú","Astral Chart",4200,11,"R_SUN_GATE","Mở khóa: Cổng Tinh Tú","Unlocks: the astral portal"),
+        });
+
+        public static ResearchDef Get(string id){foreach(var r in All)if(r.Id==id)return r;return null;}
+
+        public static bool IsDone(GameState s,string id)=>s?.PlayerProgress?.ResearchDone?.Contains(id)==true;
+
+        /// <summary>Why this research cannot start now (null = it can).</summary>
+        public static DomainErrorCode? Check(GameState s,string id)
+        {
+            ResearchDef def=Get(id);
+            if(def==null)return DomainErrorCode.UnknownResearch;
+            if(IsDone(s,id))return DomainErrorCode.ResearchDone;
+            if(def.Requires!=null && !IsDone(s,def.Requires))return DomainErrorCode.ResearchLocked;
+            if(PlayerLevels.LevelOf(s)<def.MinLevel)return DomainErrorCode.PlayerLevelTooLow;
+            if(s.Player.Gold<MicroGold.FromWholeGold(def.CostG))return DomainErrorCode.NotEnoughGold;
+            return null;
+        }
+    }
+
     /// <summary>U8.1: bậc habitat Tier 1 → 3 (mục 5.1). Bậc lưu theo habitatId trong <see cref="PlayerProgress.HabitatTiers"/>.</summary>
     public static class HabitatTiers
     {

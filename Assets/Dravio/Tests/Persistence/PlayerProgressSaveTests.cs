@@ -117,5 +117,19 @@ namespace Dravio.Persistence.Tests
             Assert.That(Read("\"xp\":1234", "\"xp\":1234,\"food\":-3").errors, Has.Some.StartsWith("playerProgress.food"));
             Assert.That(Read("\"xp\":1234", "\"xp\":1234,\"bondRules\":\"x\"").errors, Has.Some.StartsWith("playerProgress.bondRules"));
         }
+
+        [Test]
+        public void Research_done_round_trips_in_catalog_order_and_drops_unknown_ids()
+        {
+            GameState s = Played();
+            s.PlayerProgress.ResearchDone.Add("R_ANCIENT_STREAM");
+            string text = JsonWriter.Stringify(GameStateJson.ToJson(s));
+            Assert.That(text, Does.Contain("\"researchDone\":[\"R_ANCIENT_STREAM\"]"));
+            var errors = new List<string>();
+            GameState back = GameStateJson.FromJson((JsonObject)JsonParser.Parse(text.Replace("[\"R_ANCIENT_STREAM\"]", "[\"R_GONE\",\"R_ANCIENT_STREAM\"]")), errors);
+            Assert.That(errors, Is.Empty);
+            Assert.That(back.PlayerProgress.ResearchDone, Is.EqualTo(new[] { "R_ANCIENT_STREAM" }));
+            Assert.That(JsonWriter.Stringify(GameStateJson.ToJson(Played())), Does.Not.Contain("researchDone"));
+        }
     }
 }
