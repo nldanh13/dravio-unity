@@ -295,7 +295,9 @@ namespace Dravio.Platform
             cmd is StartExpeditionCommand || cmd is ClaimExpeditionCommand || cmd is UnlockZoneCommand || cmd is CompleteQuestCommand || cmd is BuildSanctuaryProjectCommand ||
             // U2.6: trú ẩn và mọi bước chăm sóc (mốc bắt đầu / kế hoạch / lượng giá / xuất viện là dữ liệu chốt).
             cmd is MoveToShelterCommand || cmd is AssessCaseCommand || cmd is SetCarePlanCommand || cmd is StartCareCommand || cmd is ReviewCaseCommand ||
-            cmd is DischargeDragonCommand;
+            cmd is DischargeDragonCommand ||
+            // U8.2: đổi vàng lấy thức ăn ở sạp chợ.
+            cmd is BuyFoodCommand;
 
         public string ExportText() => _manager != null && State != null ? _manager.ExportText(State) : null;
 
