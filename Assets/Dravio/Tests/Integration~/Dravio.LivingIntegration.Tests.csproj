@@ -69,6 +69,20 @@
     <Compile Include="../../Scripts/DioramaPresentationConfig.cs" />
     <Compile Include="../../Scripts/DioramaVfxPresets.cs" />
     <Compile Include="DioramaIntegrationTests.cs" />
+    <Compile Include="../../Scripts/Audio/DravioAudioBuses.cs" />
+    <Compile Include="../../Scripts/Audio/AdaptiveMusicMix.cs" />
+    <Compile Include="../../Scripts/Audio/SanctuarySfxCatalog.cs" />
+    <Compile Include="../../Scripts/Audio/LivingWorldAudioLayout.cs" />
+    <Compile Include="../../Scripts/LivingWorld/SanctuaryWeatherPolicy.cs" />
+    <Compile Include="../../Scripts/LivingWorld/DragonLifeStates.cs" />
+    <Compile Include="LivingWorldAudioTests.cs" />
+    <Compile Include="LivingWorldBehaviorTests.cs" />
+    <Compile Include="../../Scripts/DioramaAssetManifest.cs" />
+    <Compile Include="../../Scripts/DravioQualityTiers.cs" />
+    <Compile Include="DioramaImportQualityTests.cs" />
+    <Compile Include="../../Scripts/SanctuaryStageEvaluator.cs" />
+    <Compile Include="../../Scripts/SanctuaryProgressSource.cs" />
+    <Compile Include="SanctuaryStageTests.cs" />
     <None Include="../../Environment/Data/OriginSanctuaryLocations.json" Link="LabMaps/OriginSanctuaryLocations.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Environment/Zones/Ocean/Data/OceanLocations.json" Link="LabMaps/OceanLocations.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Environment/Zones/Sky/Data/SkyLocations.json" Link="LabMaps/SkyLocations.json" CopyToOutputDirectory="PreserveNewest" />

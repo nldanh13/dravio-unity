@@ -378,4 +378,14 @@ namespace Dravio.Domain.Core
         public int Rounds { get; }
         public IReadOnlyList<KeyValuePair<string, int>> Bond { get; }
     }
+
+    /// <summary>U7.2: rồng con nở từ tổ đã thừa kế kỹ năng Ô 2 của bố hoặc mẹ.</summary>
+    public sealed class ElementalSkillInherited : DomainEvent
+    {
+        public ElementalSkillInherited(string dragonUid, string skillId, string fromParentUid) { DragonUid = dragonUid; SkillId = skillId; FromParentUid = fromParentUid; }
+        public override string Type => "elementalSkillInherited";
+        public string DragonUid { get; }
+        public string SkillId { get; }
+        public string FromParentUid { get; }
+    }
 }

@@ -73,6 +73,8 @@ namespace Dravio.Domain.Core
             ResearchRules210.Prune(working);
             // U2.11: quan hệ chỉ giữ cặp còn trong kho.
             if (working.Relations != null && !working.Relations.IsEmpty) working.Relations.Prune(working);
+            // U7.2: dữ liệu kỹ năng chỉ giữ rồng còn trong kho.
+            Battle.DragonSkillProgress.Prune(working);
             // Sau mỗi lệnh thành công: thành tựu rồi hướng dẫn, đều đọc state (không đọc thao tác UI).
             BuiltInProgressEvaluator.Instance.Evaluate(working, events);
             // U8.1: XP người chơi và nấc cho ăn từ event của chính lệnh này (cả event của thành tựu/hướng dẫn ở trên).

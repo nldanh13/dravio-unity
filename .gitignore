@@ -32,3 +32,4 @@ __pycache__/
 
 # VIS.2a HUD QA captures (Dravio > UI > QA > Capture Game View); copy approved ones into Docs
 /Screenshots/
+Captures/

@@ -17,20 +17,25 @@ namespace Dravio
         }
 
         // Parchment (text, highlights, reward fills).
-        public static readonly Rgb ParchmentLight=new Rgb(250,240,214);
+        public static readonly Rgb ParchmentLight=new Rgb(0xF7,0xEB,0xD2);   // spec 9: cream parchment #F7EBD2
         public static readonly Rgb Parchment=new Rgb(238,220,178);
         public static readonly Rgb ParchmentShadow=new Rgb(206,180,132);
 
         // Wood (button and panel bodies; dark enough for parchment text).
         public static readonly Rgb WoodLight=new Rgb(160,108,66);
-        public static readonly Rgb Wood=new Rgb(122,80,48);
+        public static readonly Rgb Wood=new Rgb(0x6E,0x47,0x2B);             // spec 9: rounded wood frame #6E472B
         public static readonly Rgb WoodDark=new Rgb(78,50,30);
         public static readonly Rgb WoodDeep=new Rgb(46,30,19);
 
         // Antique gold (rims, dividers, ornaments).
         public static readonly Rgb GoldLight=new Rgb(240,214,150);
-        public static readonly Rgb Gold=new Rgb(196,154,82);
+        public static readonly Rgb Gold=new Rgb(0xD9,0xA7,0x4A);             // spec 9: antique gold rim #D9A74A
         public static readonly Rgb GoldDark=new Rgb(122,88,42);
+
+        // Build-mode soft glow on empty plots (spec 9): warm on the islands, cyan in the abyss.
+        public static readonly Rgb BuildGlow=new Rgb(0xFF,0xE3,0x7D);
+        public static readonly Rgb BuildGlowAbyss=new Rgb(0x3A,0xF2,0xFF);
+        public static Rgb BuildGlowFor(DioramaAnchor zone)=>zone==DioramaAnchor.AquaticAbyss?BuildGlowAbyss:BuildGlow;
 
         // Ink for text on parchment.
         public static readonly Rgb Ink=new Rgb(38,26,16);

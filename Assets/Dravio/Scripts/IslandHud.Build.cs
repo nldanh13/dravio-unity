@@ -45,6 +45,7 @@ namespace Dravio
         {
             if(BuildModeOn || scenery==null || !scenery.Ready)return;
             ui.SetCollapsed(true);
+            HabitatPlots.BuildGlowOn=true; // diorama: soft glow on the open, empty plots (spec 9)
             buildOverlay=Node("Build overlay",ui.SafeRoot);
             buildOverlay.anchorMin=Vector2.zero;buildOverlay.anchorMax=Vector2.one;buildOverlay.offsetMin=buildOverlay.offsetMax=Vector2.zero;
             buildOverlay.SetSiblingIndex(layer.GetSiblingIndex()+1);
@@ -68,6 +69,7 @@ namespace Dravio
         {
             if(grabbed!=null)scenery.Preview(grabbed,scenery.Layout.Of(grabbed),0f);
             grabbed=selected=null;
+            HabitatPlots.BuildGlowOn=false;
             if(buildOverlay!=null)Destroy(buildOverlay.gameObject);
             if(buildBar!=null)Destroy(buildBar.gameObject);
             if(gridObject!=null)Destroy(gridObject);

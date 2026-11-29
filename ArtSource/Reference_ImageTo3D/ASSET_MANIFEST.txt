@@ -1,0 +1,25 @@
+DRAVIO — BO ANH THAM CHIEU CHUAN IMAGE-TO-3D (20 ASSETS)
+Huong dan: Chuyen tung anh sang .glb/.fbx (che do Stylized/Cartoon), giu ty le 1 Unity unit = 1m,
+va dua vao Assets/Dravio/Art/DioramaAssets/ trong du an dravio-unity.
+
+DANH SACH FILE & KICH THUOC CHUAN:
+- 01_Zone1_Meadow/LM_SanctuaryCottage.jpg  -->  9.5x6.5x7.5m | ~4,000 tris
+- 01_Zone1_Meadow/LM_GreenhouseTower.jpg  -->  7.0x10.5x7.0m | ~4,500 tris
+- 01_Zone1_Meadow/LM_SunArchway.jpg  -->  7.5x8.0x2.5m | ~2,500 tris
+- 01_Zone1_Meadow/LM_DragonNest.jpg  -->  4.5x1.4x4.5m | ~1,500 tris
+- 01_Zone1_Meadow/SM_Tree_CherryBlossom.jpg  -->  10.5x9.5x10.0m | ~3,500 tris
+- 01_Zone1_Meadow/SM_Tree_Meadow_A.jpg  -->  6.0x8.0x6.0m | ~2,800 tris
+- 01_Zone1_Meadow/SM_Prop_MarketStall.jpg  -->  4.0x3.5x4.0m | ~1,500 tris
+- 01_Zone1_Meadow/SM_Prop_PondPierPavilion.jpg  -->  6.0x4.0x5.0m | ~2,000 tris
+- 01_Zone1_Meadow/PF_HabitatPlot_Meadow.jpg  -->  6.5x0.6x6.5m | ~800 tris
+- 02_Zone2_AquaticAbyss/LM_MangroveDock.jpg  -->  6.5x4.5x6.5m | ~2,800 tris
+- 02_Zone2_AquaticAbyss/SM_Coral_Cluster.jpg  -->  2.5x2.2x2.5m | ~1,200 tris
+- 02_Zone2_AquaticAbyss/LM_CrystalShrine.jpg  -->  8.0x7.5x8.0m | ~2,500 tris
+- 02_Zone2_AquaticAbyss/SM_GlowMushroom_Cluster.jpg  -->  2.0x2.0x2.0m | ~1,000 tris
+- 03_Zone3_SkyAstral/SM_Prop_WindmillSail.jpg  -->  3.5x6.5x3.5m | ~1,800 tris
+- 03_Zone3_SkyAstral/SM_StoneBridge_Arch.jpg  -->  8.0x3.0x3.5m | ~1,800 tris
+- 03_Zone3_SkyAstral/LM_AstralPortal.jpg  -->  13.0x11.0x13.0m | ~4,000 tris
+- 04_Zone4_RuinedPlateau/LM_RuinedGates.jpg  -->  10.0x7.5x10.0m | ~2,800 tris
+- 05_Dragons_Hero/SK_Emberling_Red.jpg  -->  5.5m length | ~6,000-8,500 tris (Rigged)
+- 05_Dragons_Hero/SK_Dragon_AzureBaby.jpg  -->  2.2m length | ~4,500-6,500 tris (Rigged)
+- 05_Dragons_Hero/SK_Dragon_WaterAbyss.jpg  -->  4.0m length | ~5,500-7,500 tris (Rigged)

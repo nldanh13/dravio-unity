@@ -111,6 +111,23 @@ namespace Dravio
         }
 
         /// <summary>Square outline (x,z pairs, CCW seen from above) of a plot slot, inset by <paramref name="inset"/>.</summary>
+        /// <summary>Decoration a habitat plot can hold (same table as the 2D plots), or null.</summary>
+        public static string DecorationFor(string habitatId)=>habitatId switch
+        {
+            "ocean_estuary"=>"crystal_pond",
+            "ocean_reef"=>"ancient_gate",
+            "ocean_cool_pool"=>"glow_mushroom",
+            "sky_low_island"=>"sky_lantern",
+            _=>null
+        };
+
+        /// <summary>True when the plot's decoration is already built, so it is not "empty" for the build-mode glow.</summary>
+        public static bool PlotHasDecoration(string habitatId,System.Collections.Generic.ICollection<string> activeDecorations)
+        {
+            var d=DecorationFor(habitatId);
+            return d!=null && activeDecorations!=null && activeDecorations.Contains(d);
+        }
+
         public static float[] Outline(PlotSlot slot,float inset=0f)
         {
             float h=Math.Max(.1f,slot.Size*.5f-inset);
