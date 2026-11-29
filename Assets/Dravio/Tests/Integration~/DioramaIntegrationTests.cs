@@ -37,7 +37,8 @@ namespace Dravio.Tests
                 var t=a.GetProperty("target");var pose=DioramaCameraMath.PoseOf(id);
                 Assert.That((pose.Target.X,pose.Target.Y,pose.Target.Z),Is.EqualTo((F(t,"x"),F(t,"y"),F(t,"z"))),id.ToString());
                 Assert.That(pose.Distance,Is.EqualTo(F(a,"distance")),id.ToString());
-                float specFov=id==DioramaAnchor.Overview?30f:id==DioramaAnchor.Meadow?26f:28f;
+                float specFov=id==DioramaAnchor.Overview?34f:id==DioramaAnchor.Meadow?26f:28f;
+                Assert.That(pose.Pitch,Is.EqualTo(id==DioramaAnchor.Overview?F(a,"pitch"):F(Layout,"pitch")));
                 Assert.That(pose.Fov,Is.EqualTo(specFov),$"{id} FOV (spec 4)");
                 Assert.That(pose.Fov,Is.InRange(DioramaCameraMath.MinFov,DioramaCameraMath.MaxFov));
                 Assert.That(DioramaCameraMath.InBounds(pose.Target),Is.True,$"{id} target inside pan bounds");
@@ -87,6 +88,19 @@ namespace Dravio.Tests
             }
         }
 
+        [Test] public void ScenicOverviewPitchPersistsAfterFocusPanAndZoom()
+        {
+            var rig=new DioramaCameraRig(DioramaAnchor.Meadow);
+            rig.Focus(DioramaAnchor.Overview,0f);
+            Assert.That(rig.Step(0f).Pitch,Is.EqualTo(23.5f));
+            Assert.That(rig.Current.Distance,Is.EqualTo(148f));
+            rig.Pan(70,30,1080);rig.ZoomBy(.9f);
+            for(int i=0;i<120;i++)rig.Step(1f/60f);
+            Assert.That(rig.Current.Pitch,Is.EqualTo(23.5f));
+            rig.Focus(DioramaAnchor.Meadow,0f);
+            Assert.That(rig.Step(0f).Pitch,Is.EqualTo(35.5f));
+        }
+
         [Test] public void PoseLooksAtTheTargetFromTheAnchorDistance()
         {
             foreach(var id in DioramaCameraMath.All)
@@ -110,7 +124,7 @@ namespace Dravio.Tests
             for(int i=0;i<200 && rig.Travelling;i++)
             {
                 var pose=rig.Step(1f/60f);
-                Assert.That(pose.Fov,Is.InRange(28f,30f),"FOV blends 30° → 28°");
+                Assert.That(pose.Fov,Is.InRange(28f,34f),"FOV blends 34° → 28°");
                 double travelled=Dist(start,pose.Position);
                 Assert.That(travelled,Is.GreaterThanOrEqualTo(prev-1e-3),"monotonic, no overshoot");
                 maxStep=Math.Max(maxStep,travelled-prev);prev=travelled;

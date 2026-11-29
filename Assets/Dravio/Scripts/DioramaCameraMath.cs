@@ -44,7 +44,7 @@ namespace Dravio
 
     /// <summary>
     /// Static diorama camera data, DRAVIO_VISUAL_AND_WORLD_SPEC.md section 4. Anchor targets and distances also
-    /// mirror Phase1Layout.json (checked by DioramaIntegrationTests). Overview uses FOV 30°, Meadow 26°, the rest 28°.
+    /// mirror Phase1Layout.json (checked by DioramaIntegrationTests). Scenic Overview uses FOV 34° and pitch 23.5°; Meadow 26°, the rest 28°.
     /// </summary>
     public static class DioramaCameraMath
     {
@@ -52,7 +52,7 @@ namespace Dravio
         public const float Pitch=35.5f,PitchNear=29f,Yaw=-38f,NearClip=.5f,FarClip=350f;
         public const float DefaultDistance=58f,MinDistance=26f,MaxDistance=72f;
         // Full-view framing leaves room above and below the landmarks for the HUD at 16:9.
-        public const float OverviewDistance=200f,OverviewMaxDistance=220f;
+        public const float OverviewDistance=148f,OverviewMaxDistance=220f,OverviewPitch=23.5f,OverviewFov=34f;
         /// <summary>Below this distance the pitch eases from 35.5° down to 29° at MinDistance (dragon faces, cottage).</summary>
         public const float PitchLowerStart=36f;
         public const float TransitionSeconds=.9f,SmoothTime=.14f;
@@ -67,7 +67,7 @@ namespace Dravio
             DioramaAnchor.AquaticAbyss=>new DioramaPoint(-28f,-10f,-14f),
             DioramaAnchor.SkyAstral=>new DioramaPoint(32f,17f,27f),
             DioramaAnchor.RuinedPlateau=>new DioramaPoint(28f,-8f,-20f),
-            _=>new DioramaPoint(12f,1f,7f),
+            _=>new DioramaPoint(20f,10f,-4f),
         };
 
         public static float DistanceOf(DioramaAnchor a)=>a switch
@@ -81,12 +81,14 @@ namespace Dravio
 
         public static float FovOf(DioramaAnchor a)=>a switch
         {
-            DioramaAnchor.Overview=>30f,
+            DioramaAnchor.Overview=>OverviewFov,
             DioramaAnchor.Meadow=>26f,
             _=>Fov,
         };
 
-        public static DioramaCameraPose PoseOf(DioramaAnchor a)=>new DioramaCameraPose(TargetOf(a),DistanceOf(a),Pitch,Yaw,FovOf(a));
+        public static DioramaCameraPose PoseOf(DioramaAnchor a)=>new DioramaCameraPose(TargetOf(a),DistanceOf(a),a==DioramaAnchor.Overview?OverviewPitch:Pitch,Yaw,FovOf(a));
+
+        public static float PitchFor(DioramaAnchor anchor,float distance)=>anchor==DioramaAnchor.Overview?OverviewPitch:PitchFor(distance);
 
         public static float ClampDistance(float d)=>d<MinDistance?MinDistance:d>MaxDistance?MaxDistance:d;
 
@@ -207,7 +209,7 @@ namespace Dravio
             from=Current;
             var pose=DioramaCameraMath.PoseOf(anchor);
             float d=limits.ClampDistance(pose.Distance,anchor);
-            to=new DioramaCameraPose(limits.Clamp(pose.Target),d,DioramaCameraMath.PitchFor(d),pose.Yaw,pose.Fov);
+            to=new DioramaCameraPose(limits.Clamp(pose.Target),d,DioramaCameraMath.PitchFor(anchor,d),pose.Yaw,pose.Fov);
             Settle();
             elapsed=0f;duration=seconds>0f?seconds:0f;
             if(duration<=0f)Current=to;
@@ -227,7 +229,7 @@ namespace Dravio
                 DioramaCameraMath.SmoothDamp(target.X,goalTarget.X,ref vx,st,dt),goalTarget.Y,
                 DioramaCameraMath.SmoothDamp(target.Z,goalTarget.Z,ref vz,st,dt));
             distance=DioramaCameraMath.SmoothDamp(distance,goalDistance,ref vd,st,dt);
-            Current=new DioramaCameraPose(target,distance,DioramaCameraMath.PitchFor(distance),to.Yaw,
+            Current=new DioramaCameraPose(target,distance,DioramaCameraMath.PitchFor(Anchor,distance),to.Yaw,
                 DioramaCameraMath.FovFor(to.Fov,to.Distance,distance));
             return Current;
         }
