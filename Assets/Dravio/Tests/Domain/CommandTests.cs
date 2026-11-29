@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using Dravio.Domain.Catalog;
 using Dravio.Domain.Core;
+using Dravio.Domain.World;
 using Dravio.Domain.Economy;
 using Dravio.Domain.Progression;
 using Dravio.Domain.Tests.Support;

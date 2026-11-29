@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Dravio.Domain;
 using Dravio.Domain.Core;
+using Dravio.Domain.World;
 using Dravio.Domain.Progression;
 using Dravio.Platform;
 using Dravio.Platform.Unity;
