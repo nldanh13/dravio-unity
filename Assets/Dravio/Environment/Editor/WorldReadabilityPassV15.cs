@@ -159,21 +159,20 @@ namespace Dravio.EnvironmentArt.EditorTools
                 var inward=FlatV14(main.Bounds.center-p).normalized;
                 Connect(exit.id,p+inward*1.0f,true,3.4f);
             }
-            if(coreCount<6)
-            {
-                // Leave the existing loop unchanged when a replacement is incomplete.
-                // Do not stack two competing paved networks.
-                Debug.LogWarning("[Dravio v15] Only "+coreCount+"/6 building approaches clear; retained v12 paths. Failed: "+string.Join(", ",failed));
-                return false;
-            }
+            bool replaceRoads=coreCount==6;
+            var prior=replaceRoads?Array.Empty<Vector3>():PathPointsV13(meadow);
+            if(!replaceRoads)
+                Debug.LogWarning("[Dravio v15] Only "+coreCount+"/6 building approaches clear; preserved v12 road network and reserved the court. Failed: "+string.Join(", ",failed));
             var ring=new SectMesh();int n=Mathf.Max(12,Mathf.RoundToInt(radius*7));
             for(int i=0;i<n;i++)
             {
                 float angle=i*Mathf.PI*2/n;var p=cells[hub]+new Vector3(Mathf.Cos(angle)*radius,0,Mathf.Sin(angle)*radius);
-                if(main.Height(new Vector2(p.x,p.z),out float y))
+                if(main.Height(new Vector2(p.x,p.z),out float y) &&
+                    !prior.Any(q=>FlatV14(q-p).magnitude<.45f))
                 {p.y=y+.035f;ring.Stone(p,.33f,.07f,i*137.5f);}
             }
             SectSave(group,"OpenDragonCourtBorder",ring,road,created);
+            if(!replaceRoads)return true;
             // Each terrain-conforming tile has its own small grout gap. A 3-cell
             // primary band is about 2.1m wide; narrow branch tiles leave a .9m clear lane.
             SectMesh Tiles(IEnumerable<Vector2Int> keys)
@@ -208,13 +207,13 @@ namespace Dravio.EnvironmentArt.EditorTools
             return true;
         }
 
-        static void ReduceRuinsV15(Scene scene,Transform meadow,Transform ruins,Transform group,Cap main,Material slate,List<string> created)
+        static bool ReduceRuinsV15(Scene scene,Transform meadow,Transform ruins,Transform group,Cap main,Material slate,List<string> created)
         {
             // No plot IDs exist in Zone4. Reduce visual area by 19%, preserving height.
             // Preserve the gate's original dimensions while its base follows the plateau.
             var gate=SectVisual(ruins,"LM_RuinedGates");
             if(gate==null || !SectBounds(gate,out _,true))
-            {Debug.LogWarning("[Dravio v15] Ruins gate unavailable; size unchanged.");return;}
+            {Debug.LogWarning("[Dravio v15] Ruins gate unavailable; size unchanged.");return false;}
             Undo.RecordObject(ruins,"Reduce ruins foreground footprint");
             ruins.localScale=Vector3.Scale(ruins.localScale,new Vector3(.90f,1f,.90f));
             Undo.RecordObject(gate,"Preserve ruins gate size");
@@ -222,11 +221,13 @@ namespace Dravio.EnvironmentArt.EditorTools
             if(PrefabUtility.IsPartOfPrefabInstance(gate))PrefabUtility.RecordPrefabInstancePropertyModifications(gate);
             var cap=new Cap(ruins.Find("Ruined_Plateau"));
             var mesh=new SectMesh();ShoulderV14(mesh,main,cap,15.0f,6.5f);
-            SectSave(group,"RuinsJoinedFoot",mesh,slate,created);
+            if(SectSave(group,"RuinsJoinedFoot",mesh,slate,created)==null)
+                throw new InvalidDataException("No ruins connection mesh");
             var ocean=SectCompoundScene.Root(scene,SectCompoundScene.Zones[1]);
             var sky=SectCompoundScene.Root(scene,SectCompoundScene.Zones[2]);
             SectVeils(scene,new[]{"Coastal_Terrace","Reef_Terrace","Crystal_Abyss"}.Select(n=>new Cap(ocean.Find(n))).ToArray(),
                 new[]{"Windmill_Island","Twin_Island_Left","Twin_Island_Right","Astral_Island"}.Select(n=>new Cap(sky.Find(n))).ToArray(),cap);
+            return true;
         }
 
         public static bool ApplyWorldReadabilityV15(Scene scene)
@@ -264,6 +265,9 @@ namespace Dravio.EnvironmentArt.EditorTools
                 }
             }
             var main=new Cap(meadow.Find("Main_Plateau"));
+            // The camera/readability policy remains active even if no physical
+            // courtyard is available. Its section is independent of geometry.
+            changed=Run(meadow,"CameraPolicy",(g,c)=>true)||changed;
             changed=Run(meadow,"Courtyard",(g,created)=>
             {
                 var road=FusionMatV14("V15_PrimaryRoad",source,created,m=>
@@ -272,7 +276,7 @@ namespace Dravio.EnvironmentArt.EditorTools
                 {ColorV4(m,"_BaseColor",Hex("#C5B894"));SetV4(m,"_MossCoverage",.12f);SetV4(m,"_Cull",0);});
                 return CourtV15(scene,meadow,g,main,road,path,created);
             })||changed;
-            changed=Run(ruins,"SmallerFoothill",(g,c)=>{ReduceRuinsV15(scene,meadow,ruins,g,main,slate,c);return true;})||changed;
+            changed=Run(ruins,"SmallerFoothill",(g,c)=>ReduceRuinsV15(scene,meadow,ruins,g,main,slate,c))||changed;
             if(changed){AssetDatabase.SaveAssets();EditorSceneManager.MarkSceneDirty(scene);}
             return changed;
         }
@@ -281,6 +285,16 @@ namespace Dravio.EnvironmentArt.EditorTools
         // dragon controller. Every new spot must be in the same canonical habitat,
         // on the authored navigation height, and reachable from an authored spawn.
         public static bool ApplyLivingCourtV16(Scene scene)
+        {
+            try{return ApplyLivingCourtCoreV16(scene);}
+            catch(Exception ex)
+            {
+                Debug.LogWarning("[Dravio v16] Navigation validation unavailable: "+ex.Message);
+                return false;
+            }
+        }
+
+        static bool ApplyLivingCourtCoreV16(Scene scene)
         {
             if(!ReadabilitySceneV15(scene))return false;
             var meadow=SectCompoundScene.Root(scene,SectCompoundScene.Zones[0]);

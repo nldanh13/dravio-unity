@@ -221,7 +221,11 @@ namespace Dravio
             pressed=dragging=false;pinchDistance=0f;
             var cam=rigCamera!=null?rigCamera:Camera.main;
             if(SectCompoundScene.TryFrame(cam,anchor,rig.Limits,SanctuaryVisualStage.Effective,out var target,out float distance,out float fov,out float pitch))
-                rig.FocusAt(anchor,target,distance,seconds,fov,pitch);
+            {
+                bool fixedScenePitch=anchor==DioramaAnchor.Overview ||
+                    SectCompoundScene.Root(cam.gameObject.scene,SectCompoundScene.Zones[0])?.Find(SectCompoundScene.ReadabilityMarker)!=null;
+                rig.FocusAt(anchor,target,distance,seconds,fov,fixedScenePitch?(float?)pitch:null);
+            }
             else if(anchor==DioramaAnchor.RuinedPlateau && TryRuinsFrame(out target,out distance,out fov))
                 rig.FocusAt(anchor,target,distance,seconds,requestedFov:fov);
             else rig.Focus(anchor,seconds);
