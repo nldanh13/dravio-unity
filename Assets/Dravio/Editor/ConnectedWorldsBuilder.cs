@@ -101,7 +101,7 @@ namespace Dravio.Editor
             }
         }
 
-        [MenuItem("Dravio/Công cụ/Alpha/Build Android Development APK",priority=20)]
+        [MenuItem("Dravio/Công cụ/Alpha/Build Android Development APK (2D cũ)",priority=20)]
         static void BuildAlphaApk()
         {
             if(!CanLeaveCurrentScenes())return;

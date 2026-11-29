@@ -40,6 +40,7 @@ namespace Dravio.EditorTools
                 if(EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
                 {
                     var existing=EditorSceneManager.OpenScene(Target,OpenSceneMode.Single);
+                    DravioReleaseBuilder.RegisterBuildScenes();
                     try
                     {
                         if(WorldDioramaSilhouettePreviewBuilder.ApplyUploadedModels(existing) && !EditorSceneManager.SaveScene(existing))
@@ -55,8 +56,26 @@ namespace Dravio.EditorTools
                     EmberlingModelPipeline.OpenGame();
                 return;
             }
+            DravioReleaseBuilder.RegisterBuildScenes();
             if(EditorUtility.DisplayDialog(Title,"Đã dựng game trong thế giới 3D và lưu ở\n"+Target+"\nTừ giờ Open Game mở thẳng scene này.\n\nBấm Play ngay?","Play","Để sau"))
                 EditorApplication.EnterPlaymode();
+        }
+
+        /// <summary>
+        /// Release builds: makes sure <see cref="Target"/> exists and is up to date (builds it the first time, applies the
+        /// uploaded models otherwise), with no dialog. Leaves the 3D game scene open. False (with a log) on failure.
+        /// </summary>
+        internal static bool EnsureBuilt()
+        {
+            if(AssetDatabase.LoadAssetAtPath<SceneAsset>(Target)==null)return Build();
+            var scene=EditorSceneManager.OpenScene(Target,OpenSceneMode.Single);
+            try
+            {
+                if(WorldDioramaSilhouettePreviewBuilder.ApplyUploadedModels(scene) && !EditorSceneManager.SaveScene(scene))
+                {Debug.LogError("Dravio 3D game: could not save the updated scene.");return false;}
+            }
+            catch(Exception e){Debug.LogException(e);return false;}
+            return true;
         }
 
         [MenuItem("Dravio/Công cụ/Legacy Previews/Open 2D Game (old)", priority = 100)]
