@@ -1,0 +1,106 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace Dravio.EnvironmentArt.EditorTools
+{
+    public static partial class WorldDioramaSilhouettePreviewBuilder
+    {
+        // The replacement art stays inside its realm so unlock/visibility rules continue to work.
+        public static bool ApplyUploadedModels(Scene scene)
+        {
+            Transform Zone(string name)=>scene.GetRootGameObjects().First(g=>g.name==name).transform;
+            var meadow=Zone("03_Zone1_OriginMeadow");
+            const string marker="UploadedLandmarks_v1";
+            if(meadow.Find(marker)!=null)return false;
+            var ocean=Zone("04_Zone2_AquaticAbyss");
+            var sky=Zone("05_Zone3_SkyAstral");
+            var ruins=Zone("06_Zone4_RuinedPlateau");
+            var modules=meadow.Find("Phase3_Modules");
+            var finish=modules?.Find("MeadowFinish");
+            if(finish==null)throw new InvalidDataException("Missing Phase 3 layout. Use the 3D scene rebuild command with backup.");
+            var models=new Dictionary<string,GameObject>();
+            string Prefab(string id)=>DioramaAssetManifest.NormalizedFolder+"/"+id+".prefab";
+            if(DioramaAssetManifest.All.Any(s=>AssetDatabase.LoadAssetAtPath<GameObject>(Prefab(s.Name))==null))
+                Dravio.EditorTools.DravioPrefabNormalizer.NormalizeAll();
+            foreach(var spec in DioramaAssetManifest.All)
+                models.Add(spec.Name,AssetDatabase.LoadAssetAtPath<GameObject>(Prefab(spec.Name)) ?? throw new FileNotFoundException(Prefab(spec.Name)));
+
+            Undo.IncrementCurrentGroup();
+            int group=Undo.GetCurrentGroup();
+            var used=new HashSet<string>();
+            try
+            {
+                // Colliders and transforms on the old layout remain available for game and VFX bindings.
+                void Hide(Renderer r)
+                {
+                    Undo.RecordObject(r,"Swap diorama renderer"); r.enabled=false;
+                }
+                void Put(string id,Transform parent,Vector3 foot,Quaternion rotation,Vector3 limits)
+                {
+                    var go=(GameObject)PrefabUtility.InstantiatePrefab(models[id],scene);
+                    Undo.RegisterCreatedObjectUndo(go,"Place "+id);
+                    go.transform.SetParent(parent,true);
+                    var b=VisibleBounds(go);
+                    float k=Mathf.Min(limits.x/Mathf.Max(.001f,b.size.x),limits.y/Mathf.Max(.001f,b.size.y),limits.z/Mathf.Max(.001f,b.size.z));
+                    go.transform.localScale*=k;
+                    go.transform.rotation=rotation;
+                    b=VisibleBounds(go);
+                    go.transform.position+=foot-new Vector3(b.center.x,b.min.y,b.center.z);
+                    foreach(var c in go.GetComponentsInChildren<Collider>())c.enabled=false;
+                    used.Add(id);
+                }
+                void Swap(string id,Transform target,Transform parent,Vector3? envelope=null)
+                {
+                    if(target==null)throw new InvalidDataException("Missing anchor for "+id);
+                    var old=target.GetComponentsInChildren<MeshRenderer>().Where(r=>r.enabled).Cast<Renderer>()
+                        .Concat(target.GetComponentsInChildren<SkinnedMeshRenderer>().Where(r=>r.enabled)).ToArray();
+                    if(old.Length==0)throw new InvalidDataException("Missing visible geometry for "+id);
+                    var b=old[0].bounds; foreach(var r in old)b.Encapsulate(r.bounds);
+                    var foot=new Vector3(b.center.x,b.min.y,b.center.z);
+                    Put(id,parent,foot,target.rotation,envelope??b.size);
+                    foreach(var r in old)Hide(r);
+                }
+                Transform[] Instances(Transform parent,string file)=>parent.Cast<Transform>().Where(t=>t.gameObject.activeSelf &&
+                    string.Equals(Path.GetFileName(PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(t.gameObject)),file,StringComparison.Ordinal)).ToArray();
+                void SwapInstances(string id,Transform holder,string file,Transform realm)
+                {
+                    foreach(var x in Instances(holder,file))Swap(id,x,realm);
+                }
+                Transform L(Transform zone,string name)=>zone.Find("Landmarks/"+name);
+                Swap("LM_DragonNest",L(meadow,"LM_DragonNest"),meadow);
+                SwapInstances("LM_SanctuaryCottage",finish,"Diorama_CottagePainted.fbx",meadow);
+                SwapInstances("LM_GreenhouseTower",modules,"Diorama_Greenhouse.fbx",meadow);
+                SwapInstances("LM_SunArchway",modules,"SM_ENV_Gate_Ancient.prefab",meadow);
+                SwapInstances("SM_Tree_CherryBlossom",finish,"Diorama_Canopy.fbx",meadow);
+                SwapInstances("SM_Tree_Meadow_A",modules,"Diorama_Canopy.fbx",meadow);
+                Swap("SM_Prop_MarketStall",meadow.Find(SpecPatchMarker+"/SM_Prop_MarketStall"),meadow);
+                Swap("SM_Prop_PondPierPavilion",meadow.Find(SpecPatchMarker+"/LotusShoreDeck"),meadow,new Vector3(3.8f,3,3.2f));
+                foreach(Transform plot in meadow.Find("HabitatPlots_PREVIEW_ONLY"))
+                    Swap("PF_HabitatPlot_Meadow",plot,plot,new Vector3(5.8f,.6f,5.8f));
+                Swap("LM_MangroveDock",L(ocean,"LM_MangroveDock"),ocean);
+                Swap("LM_CrystalShrine",L(ocean,"LM_CrystalShrine"),ocean);
+                SwapInstances("SM_Coral_Cluster",modules,"SM_ENV_Ocean_Coral_Branch.prefab",ocean);
+                var abyss=L(ocean,"LM_CrystalShrine").position;
+                Put("SM_GlowMushroom_Cluster",ocean,abyss+new Vector3(-2,0,1),Quaternion.identity,new Vector3(2,1.8f,2));
+                Swap("LM_AstralPortal",L(sky,"LM_AstralPortal"),sky);
+                Swap("SM_Prop_WindmillSail",L(sky,"LM_WindmillOutpost"),sky,new Vector3(4,6,4));
+                Swap("SM_StoneBridge_Arch",sky.Find("Twin_Bridge_PROXY"),sky,new Vector3(5,2.2f,2.8f));
+                Swap("LM_RuinedGates",L(ruins,"LM_RuinedGates"),ruins);
+                SwapInstances("SK_Emberling_Red",modules,"EmberlingLivingVisual.prefab",meadow);
+                SwapInstances("SK_Dragon_AzureBaby",finish,"DRG_droplet_Unstaged_LODs.fbx",meadow);
+                Put("SK_Dragon_WaterAbyss",ocean,abyss+new Vector3(2.7f,0,-1),Quaternion.identity,new Vector3(3.5f,2.2f,3.5f));
+                if(used.Count!=models.Count)throw new InvalidDataException("Missing placements: "+string.Join(", ",models.Keys.Where(k=>!used.Contains(k))));
+                var done=Child(meadow,marker,Vector3.zero);
+                Undo.RegisterCreatedObjectUndo(done.gameObject,"Finish model import");
+                Undo.CollapseUndoOperations(group);
+                return true;
+            }
+            catch { Undo.RevertAllDownToGroup(group); throw; }
+        }
+    }
+}
