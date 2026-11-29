@@ -1,0 +1,9 @@
+# Final Art Pass v5 — continuous sculpted terrain
+
+PR #166, same branch. V4 screenshots revealed that recessing the V3 closure too far allowed sky to show through the optimized sculpted meshes. V5 builds a full-width sealed, layered rock core from the original cap outline (five islands), keeps the sculpted models as relief, and hides the previous V3 closure. The original gameplay caps and colliders remain intact. Astral visual terrain is expanded to the portal foot bounds plus a 0.65 m margin using a convex hull; the sculpted body is refit to the visual island, the separate V4 support is retired, and the portal is seated vertically without changing its XZ or scale. This may enlarge the visual silhouette; check Habitat clearance and appearance in Unity. The new terrain is visual only, not new traversable ground.
+
+Old exposed bedrock receives textured rock side material and UVs; the water cap material and grass from V4 remain. Named waterfall proxies are replaced with soft animated UV sheets, and the V3 flat curtain is hidden for each replacement. The shader keeps the existing wind-ribbon branch.
+
+Existing v4 scenes get a new migration marker, TerrainBeautySeams_v5. Open Game saves the upgraded scene; no ZIP is required if existing terrain assets remain.
+
+Acceptance (not run here): inspect all five islands from Overview and close-ups; check both sides and bottom seams, sculpted texture, portal base and unchanged Habitat, aquatic bedrock and all waterfalls, HUD, cloud sea, frame time; reopen twice and confirm no duplicates. Console should report 5 sealed cores, 5/5 sculpted bodies and waterfall count. No claim of visual acceptance before Unity testing.

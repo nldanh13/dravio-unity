@@ -155,7 +155,8 @@ namespace Dravio.EnvironmentArt.EditorTools
             bool changed=ApplyBase(scene);
             changed=ApplyFinish(scene) || changed;
             changed=ApplyArtV3(scene) || changed;
-            return ApplyArtV4(scene) || changed;
+            changed=ApplyArtV4(scene) || changed;
+            return ApplyArtV5(scene) || changed;
         }
 
         static bool ApplyBase(Scene scene)
@@ -1083,6 +1084,324 @@ namespace Dravio.EnvironmentArt.EditorTools
                 }
                 AssetDatabase.SaveAssets();EditorSceneManager.MarkSceneDirty(scene);Undo.CollapseUndoOperations(undo);
                 Debug.Log($"[Dravio Art] V4 sculpted restoration: {restored}/5 island bodies, {relief} ruin strata, portal support={portalSupported}. Cloud sea and HUD unchanged.");
+                return true;
+            }
+            catch{Undo.RevertAllDownToGroup(undo);throw;}
+        }
+
+        // V5: a full, irregular closed rock core, with the sculpted meshes as visible relief.
+        // Existing gameplay cap meshes and colliders are not moved or replaced by this core.
+        const string SeamMarker="TerrainBeautySeams_v5";
+
+        static List<Vector3> CapOutlineV5(Cap cap)
+        {
+            var ids=new Dictionary<Vector3Int,int>();var points=new List<Vector3>();
+            int Key(Vector3 p)
+            {
+                var k=new Vector3Int(Mathf.RoundToInt(p.x*1000),Mathf.RoundToInt(p.y*1000),Mathf.RoundToInt(p.z*1000));
+                if(!ids.TryGetValue(k,out int i)){i=points.Count;ids.Add(k,i);points.Add(p);}return i;
+            }
+            var counts=new Dictionary<(int,int),int>();
+            var edges=new Dictionary<(int,int),(int,int)>();
+            void Add(int a,int b)
+            {
+                if(a==b)return;var k=a<b?(a,b):(b,a);
+                if(counts.TryGetValue(k,out int count))counts[k]=count+1;
+                else{counts[k]=1;edges[k]=(a,b);}
+            }
+            for(int i=0;i<cap.Triangles.Length;i+=3)
+            {
+                int a=Key(cap.Vertices[cap.Triangles[i]]),b=Key(cap.Vertices[cap.Triangles[i+1]]),c=Key(cap.Vertices[cap.Triangles[i+2]]);
+                if(a==b || b==c || a==c)continue;
+                if(Vector3.Cross(points[b]-points[a],points[c]-points[a]).y<0){int tmp=b;b=c;c=tmp;}
+                Add(a,b);Add(b,c);Add(c,a);
+            }
+            var rim=counts.Where(k=>k.Value==1).Select(k=>edges[k.Key]).ToArray();
+            if(rim.Length<3 || counts.Any(k=>k.Value>2))throw new InvalidDataException("Nonmanifold cap "+cap.Filter.name);
+            var next=new Dictionary<int,int>();
+            foreach(var edge in rim)
+            {
+                if(next.ContainsKey(edge.Item1))throw new InvalidDataException("Branched cap "+cap.Filter.name);
+                next.Add(edge.Item1,edge.Item2);
+            }
+            var loop=new List<Vector3>();int start=rim[0].Item1,at=start;
+            do
+            {
+                if(loop.Count>=rim.Length || !next.TryGetValue(at,out int to))throw new InvalidDataException("Open cap "+cap.Filter.name);
+                loop.Add(points[at]);at=to;
+            }while(at!=start);
+            if(loop.Count!=rim.Length)throw new InvalidDataException("Multiple cap boundaries "+cap.Filter.name);
+            return loop;
+        }
+
+        static List<Vector3> HullV5(IEnumerable<Vector3> values,float y)
+        {
+            var pts=values.Select(p=>new Vector2(p.x,p.z)).Distinct().OrderBy(p=>p.x).ThenBy(p=>p.y).ToArray();
+            if(pts.Length<3)throw new InvalidDataException("Not enough points for Astral terrain extension");
+            float Cross(Vector2 a,Vector2 b,Vector2 c)=>(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);
+            var h=new List<Vector2>();
+            foreach(var p in pts)
+            {while(h.Count>=2 && Cross(h[h.Count-2],h[h.Count-1],p)<=0)h.RemoveAt(h.Count-1);h.Add(p);}
+            int lower=h.Count;
+            for(int i=pts.Length-2;i>=0;i--)
+            {var p=pts[i];while(h.Count>lower && Cross(h[h.Count-2],h[h.Count-1],p)<=0)h.RemoveAt(h.Count-1);h.Add(p);}
+            h.RemoveAt(h.Count-1);h.Reverse(); // clockwise XZ gives +Y top normals
+            return h.Select(p=>new Vector3(p.x,y,p.y)).ToList();
+        }
+
+        static Bounds FootBoundsV5(Transform portal)
+        {
+            var body=BoundsOf(portal.gameObject);
+            var feet=new List<Vector3>();
+            foreach(var f in portal.GetComponentsInChildren<MeshFilter>(true))
+            {
+                if(f.sharedMesh==null || !f.sharedMesh.isReadable)continue;
+                foreach(var v in f.sharedMesh.vertices)
+                {
+                    var p=f.transform.TransformPoint(v);
+                    if(p.y<=body.min.y+body.size.y*.18f)feet.Add(p);
+                }
+            }
+            if(feet.Count==0)return body;
+            var foot=new Bounds(feet[0],Vector3.zero);foreach(var p in feet)foot.Encapsulate(p);
+            return foot;
+        }
+
+        // Every side ring is continuous, the top and bottom are sealed, and the cap
+        // boundary is copied verbatim. Two submeshes separate top turf/stone and rock.
+        static void ClosedCoreV5(Transform group,string name,List<Vector3> outline,float depth,Material capMat,Material rock)
+        {
+            if(outline.Count<3 || depth<=.1f)throw new InvalidDataException("Invalid closed island "+name);
+            var dense=new List<Vector3>();
+            for(int i=0;i<outline.Count;i++)
+            {
+                var a=outline[i];var b=outline[(i+1)%outline.Count];
+                int n=Mathf.Clamp(Mathf.CeilToInt(Vector3.Distance(a,b)/1.1f),2,8);
+                for(int j=0;j<n;j++)dense.Add(Vector3.Lerp(a,b,j/(float)n));
+            }
+            // For the authored radial cap outlines the centroid is inside the polygon.
+            var center=outline.Aggregate(Vector3.zero,(sum,p)=>sum+p)/outline.Count;
+            var v=new List<Vector3>();var uv=new List<Vector2>();var side=new List<int>();var top=new List<int>();
+            float[] level={0,.055f,.19f,.23f,.40f,.46f,.64f,.71f,.86f,1};
+            float[] radius={1,1.015f,.96f,.98f,.86f,.89f,.72f,.70f,.51f,.30f};
+            float[] arc=new float[dense.Count+1];
+            for(int i=0;i<dense.Count;i++)arc[i+1]=arc[i]+Vector3.Distance(dense[i],dense[(i+1)%dense.Count]);
+            int stride=dense.Count+1;
+            Vector3 Ring(int i,int row)
+            {
+                var p=dense[i%dense.Count];
+                if(row==0)return p;
+                float t=level[row];
+                float ripple=(Mathf.PerlinNoise(p.x*.34f+row*.27f,p.z*.34f+14)-.5f)*.13f*Mathf.Sin(t*Mathf.PI);
+                float k=radius[row]+ripple;
+                float lift=(Mathf.PerlinNoise(p.x*.23f,p.z*.23f+row*.4f)-.5f)*depth*.08f*Mathf.Sin(t*Mathf.PI);
+                return new Vector3(center.x+(p.x-center.x)*k,p.y-depth*t+lift,center.z+(p.z-center.z)*k);
+            }
+            for(int row=0;row<level.Length;row++)for(int i=0;i<stride;i++)
+            {
+                var p=Ring(i,row);v.Add(group.InverseTransformPoint(p));uv.Add(new Vector2(arc[i]/3.4f,level[row]*depth/3.4f));
+                if(row>0 && i<stride-1)
+                {
+                    int a=(row-1)*stride+i,b=a+1,c=row*stride+i,d=c+1;
+                    side.AddRange(new[]{a,c,d,a,d,b});
+                }
+            }
+            // Duplicate cap vertices for a clean normal break. Geometric positions match the side rings.
+            int topStart=v.Count;
+            for(int i=0;i<dense.Count;i++)
+            {var p=Ring(i,0);v.Add(group.InverseTransformPoint(p));uv.Add(new Vector2(p.x/5.8f,p.z/5.8f));}
+            int topCenter=v.Count;v.Add(group.InverseTransformPoint(center));uv.Add(new Vector2(center.x/5.8f,center.z/5.8f));
+            int botStart=v.Count;
+            for(int i=0;i<dense.Count;i++)
+            {var p=Ring(i,level.Length-1);v.Add(group.InverseTransformPoint(p));uv.Add(new Vector2(p.x/3.4f,p.z/3.4f));}
+            int botCenter=v.Count;v.Add(group.InverseTransformPoint(center-Vector3.up*depth));uv.Add(new Vector2(center.x/3.4f,center.z/3.4f));
+            for(int i=0;i<dense.Count;i++)
+            {
+                int j=(i+1)%dense.Count;
+                top.AddRange(new[]{topCenter,topStart+i,topStart+j});
+                side.AddRange(new[]{botCenter,botStart+j,botStart+i});
+            }
+            var mesh=new Mesh{name=name};mesh.SetVertices(v);mesh.SetUVs(0,uv);mesh.subMeshCount=2;
+            mesh.SetTriangles(top,0);mesh.SetTriangles(side,1);mesh.RecalculateNormals();mesh.RecalculateBounds();
+            AssetDatabase.CreateAsset(mesh,AssetDatabase.GenerateUniqueAssetPath(Folder+"/"+name+".asset"));
+            var obj=Group(group,name);obj.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;
+            var renderer=obj.gameObject.AddComponent<MeshRenderer>();renderer.sharedMaterials=new[]{capMat,rock};renderer.receiveShadows=true;
+        }
+
+        static void TextureRockSidesV5(Cap cap,Material rock)
+        {
+            var old=cap.Filter.sharedMesh;if(old.subMeshCount<2)return;
+            var indices=old.GetTriangles(1);if(indices.Length==0)return;
+            var mats=cap.Renderer.sharedMaterials;if(mats.Length<2)return;
+            var copy=Object.Instantiate(old);copy.name=old.name+"_RockUVV5";
+            var uv=old.uv;if(uv.Length!=old.vertexCount)uv=new Vector2[old.vertexCount];
+            var top=new HashSet<int>(old.GetTriangles(0));
+            // Never overwrite UVs used by the gameplay cap or water submesh.
+            foreach(int i in indices)if(!top.Contains(i))
+            {var p=cap.Vertices[i];uv[i]=new Vector2((p.x+p.z)/5f,p.y/3.5f);}
+            copy.uv=uv;AssetDatabase.CreateAsset(copy,AssetDatabase.GenerateUniqueAssetPath(Folder+"/"+copy.name+".asset"));
+            Undo.RecordObject(cap.Filter,"V5 rock side UV");cap.Filter.sharedMesh=copy;
+            mats[1]=rock;AssignV4(cap.Renderer,mats);
+        }
+
+        static int FallsV5(Transform zone,Transform group,Material water)
+        {
+            var oldV3=zone.Find(ArtMarker);int count=0;
+            var originals=zone.GetComponentsInChildren<MeshRenderer>(true).Where(r=>
+                r.enabled && (r.name.EndsWith("Waterfall_PROXY",StringComparison.Ordinal) ||
+                (r.name.StartsWith("Cascade_",StringComparison.Ordinal) && r.name.EndsWith("_PROXY",StringComparison.Ordinal)))).ToArray();
+            foreach(var r in originals)
+            {
+                var b=r.bounds;if(b.size.y<.35f)continue;
+                var axis=b.size.x>=b.size.z?Vector3.right:Vector3.forward;
+                var across=Vector3.Cross(Vector3.up,axis);
+                float width=Mathf.Max(b.size.x,b.size.z)*1.10f;
+                var v=new List<Vector3>();var uv=new List<Vector2>();var tri=new List<int>();
+                const int rows=14,cols=6;
+                for(int row=0;row<=rows;row++)
+                {
+                    float f=row/(float)rows;
+                    var center=new Vector3(b.center.x,Mathf.Lerp(b.max.y,b.min.y,f),b.center.z)+across*(.035f+Mathf.Sin(f*Mathf.PI)*.09f);
+                    float w=width*Mathf.Lerp(.9f,1.08f,f)*(1+.035f*Mathf.Sin(f*12));
+                    for(int col=0;col<=cols;col++)
+                    {
+                        float u=col/(float)cols;
+                        var p=center+axis*((u-.5f)*w)+across*(.045f*Mathf.Sin(u*16+f*7));
+                        v.Add(group.InverseTransformPoint(p));uv.Add(new Vector2(u,1-f));
+                        if(row>0 && col>0)
+                        {
+                            int d=row*(cols+1)+col,c=d-1,a=c-(cols+1),bb=d-(cols+1);
+                            tri.AddRange(new[]{a,c,bb,bb,c,d});
+                        }
+                    }
+                }
+                var rr=SaveVisualMesh(group,"V5_Fall_"+r.name,v,uv,tri,water);
+                rr.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;rr.receiveShadows=false;
+                HideArt(r);
+                if(oldV3!=null)
+                {
+                    var backing=oldV3.Find("V3_Curtain_"+r.name);
+                    if(backing!=null)foreach(var x in backing.GetComponentsInChildren<Renderer>(true))HideArt(x);
+                }
+                count++;
+            }
+            return count;
+        }
+
+        static bool ApplyArtV5(Scene scene)
+        {
+            if(!scene.IsValid() || !scene.isLoaded || EditorApplication.isPlayingOrWillChangePlaymode)return false;
+            Transform Root(string n)=>scene.GetRootGameObjects().FirstOrDefault(g=>g.name==n)?.transform;
+            var meadow=Root("03_Zone1_OriginMeadow");var ocean=Root("04_Zone2_AquaticAbyss");var sky=Root("05_Zone3_SkyAstral");var ruins=Root("06_Zone4_RuinedPlateau");
+            if(meadow==null || ocean==null || sky==null || ruins==null ||
+               meadow.Find(SculptedMarker)==null || meadow.Find(SeamMarker)!=null)return false;
+            var shader=Shader.Find("Dravio/Diorama/SG_Dravio_StylizedSurface");
+            var flow=Shader.Find("Dravio/Diorama/SG_Dravio_WaterfallAndWind");
+            var warmTex=AssetDatabase.LoadAssetAtPath<Texture2D>(Folder+"/T_WeatheredCliff_v3.png");
+            var slateTex=AssetDatabase.LoadAssetAtPath<Texture2D>(Folder+"/T_RuinStone_v3.png");
+            var grass=AssetDatabase.LoadAssetAtPath<Material>(Folder+"/M_V4_CozyGrass.mat");
+            var ruinCap=AssetDatabase.LoadAssetAtPath<Material>(Folder+"/M_V4_RuinCap.mat");
+            if(shader==null || flow==null || warmTex==null || slateTex==null || grass==null || ruinCap==null)return false;
+            var skyV3=sky.Find(ArtMarker);var ruinV3=ruins.Find(ArtMarker);var skyV4=sky.Find(SculptedMarker);
+            var skyOld=sky.Find(Marker);var ruinOld=ruins.Find(Marker);
+            if(skyV3==null || ruinV3==null || skyV4==null || skyOld==null || ruinOld==null)return false;
+            var floating=new[]{"Windmill_Island","Twin_Island_Left","Twin_Island_Right","Astral_Island"}.Select(n=>new Cap(sky.Find(n))).ToArray();
+            var ruin=new Cap(ruins.Find("Ruined_Plateau"));
+            var caps=floating.Concat(new[]{ruin}).ToArray();
+            // Preflight exact cap topology before touching scene objects.
+            var outlines=caps.Select(CapOutlineV5).ToArray();
+            var portal=sky.Find("LM_AstralPortal");
+            if(portal==null || BoundsOf(portal.gameObject).size.y<.1f)return false;
+            var portalFoot=FootBoundsV5(portal);
+            // Grow only the visual landform to the footprint, including a margin around the stone base.
+            var astral=outlines[3];
+            float y=astral.Average(p=>p.y),margin=.65f;
+            var extension=new List<Vector3>(astral);
+            float minX=portalFoot.min.x-margin,maxX=portalFoot.max.x+margin,minZ=portalFoot.min.z-margin,maxZ=portalFoot.max.z+margin;
+            extension.AddRange(new[]{new Vector3(minX,y,minZ),new Vector3(maxX,y,minZ),new Vector3(maxX,y,maxZ),new Vector3(minX,y,maxZ)});
+            outlines[3]=HullV5(extension,y);
+            var warm=MaterialFor("V5_ContinuousRock",shader,warmTex,Hex("#DDD2BA"),Hex("#788A51"),.07f);
+            var slate=MaterialFor("V5_ContinuousSlate",shader,slateTex,Hex("#A5AEA8"),Hex("#3F5249"),.08f);
+            SetV4(warm,"_GroundDetail",.13f);SetV4(slate,"_GroundDetail",.15f);
+            string waterPath=Folder+"/M_V5_Waterfall.mat";
+            var water=AssetDatabase.LoadAssetAtPath<Material>(waterPath);
+            if(water==null){water=new Material(flow);AssetDatabase.CreateAsset(water,waterPath);}
+            water.SetColor("_BaseColor",new Color(.32f,.69f,.73f,.84f));water.SetFloat("_Ribbon",0);water.SetFloat("_Speed",.95f);EditorUtility.SetDirty(water);
+            var used=new HashSet<Transform>();int restored=0;
+            Undo.IncrementCurrentGroup();int undo=Undo.GetCurrentGroup();Undo.SetCurrentGroupName("Final Art Pass v5");
+            try
+            {
+                var mg=Group(meadow,SeamMarker);var og=Group(ocean,SeamMarker);var sg=Group(sky,SeamMarker);var rg=Group(ruins,SeamMarker);
+                for(int i=0;i<caps.Length;i++)
+                {
+                    var cap=caps[i];var rim=outlines[i];bool isRuin=i==4;bool isAstral=i==3;
+                    var parent=isRuin?rg:sg;var old=isRuin?ruinOld:skyOld;var v3=isRuin?ruinV3:skyV3;
+                    var originalOutline=CapOutlineV5(cap);
+                    var originalBounds=new Bounds(originalOutline[0],Vector3.zero);foreach(var p in originalOutline)originalBounds.Encapsulate(p);
+                    var coreBounds=new Bounds(rim[0],Vector3.zero);foreach(var p in rim)coreBounds.Encapsulate(p);
+                    var candidates=old.Cast<Transform>().Where(t=>t.name.StartsWith(Models[0],StringComparison.Ordinal) && !used.Contains(t) &&
+                        t.GetComponentsInChildren<MeshRenderer>(true).Length>0).ToArray();
+                    var sculpt=candidates.OrderBy(t=>{
+                        var b=BoundsOf(t.gameObject);
+                        return Vector2.Distance(new Vector2(b.center.x,b.center.z),new Vector2(originalBounds.center.x,originalBounds.center.z));
+                    }).FirstOrDefault();
+                    if(sculpt!=null)
+                    {
+                        var b=BoundsOf(sculpt.gameObject);
+                        if(Vector2.Distance(new Vector2(b.center.x,b.center.z),new Vector2(originalBounds.center.x,originalBounds.center.z))>Mathf.Max(originalBounds.extents.x,originalBounds.extents.z)*1.5f)sculpt=null;
+                    }
+                    var oldShell=v3.Find("V3_Shell_"+cap.Filter.name)?.GetComponent<MeshRenderer>();
+                    float depth=sculpt!=null?BoundsOf(sculpt.gameObject).size.y:Mathf.Max(2,originalBounds.max.y-cap.Vertices.Min(p=>p.y));
+                    // Make a full-width layered core; it must remain wide enough to cover holes in the imported mesh.
+                    // Keep the upper skin 8 mm below the existing cap to avoid coplanar z-fighting.
+                    ClosedCoreV5(parent,"V5_Closed_"+cap.Filter.name,rim.Select(p=>p-Vector3.up*.008f).ToList(),
+                        Mathf.Max(2f,depth*1.02f),isRuin?ruinCap:grass,isRuin?slate:warm);
+                    if(oldShell!=null)HideArt(oldShell);
+                    if(sculpt!=null)
+                    {
+                        used.Add(sculpt);
+                        if(isAstral)
+                        {
+                            // Refit the visible sculpted rock to the expanded footprint. Keep height unchanged.
+                            var b=BoundsOf(sculpt.gameObject);Undo.RecordObject(sculpt,"Integrate Astral rock extension");
+                            sculpt.localScale=Vector3.Scale(sculpt.localScale,new Vector3(coreBounds.size.x*.99f/Mathf.Max(.001f,b.size.x),1,
+                                coreBounds.size.z*.99f/Mathf.Max(.001f,b.size.z)));
+                            b=BoundsOf(sculpt.gameObject);
+                            sculpt.position+=new Vector3(coreBounds.center.x-b.center.x,y-.035f-b.max.y,coreBounds.center.z-b.center.z);
+                            if(PrefabUtility.IsPartOfPrefabInstance(sculpt))PrefabUtility.RecordPrefabInstancePropertyModifications(sculpt);
+                        }
+                        foreach(var rr in sculpt.GetComponentsInChildren<MeshRenderer>(true))ShowV4(rr);
+                        restored++;
+                    }
+                }
+                // Retire the separate V4 slab and buttresses; the expanded continuous island now supports the gate.
+                foreach(Transform t in skyV4)
+                    if(t.name=="V4_AstralRockShelf" || t.name.StartsWith(Models[1],StringComparison.Ordinal))
+                        foreach(var rr in t.GetComponentsInChildren<Renderer>(true))HideArt(rr);
+                var oldPortal=sky.Find("AstralPlacement_v3");
+                if(oldPortal!=null)foreach(var rr in oldPortal.GetComponentsInChildren<Renderer>(true))HideArt(rr);
+                // Seat the existing portal directly on the new visual top, preserving its XZ and scale.
+                var portalBody=BoundsOf(portal.gameObject);
+                Undo.RecordObject(portal,"Ground portal on integrated terrain");
+                portal.position+=Vector3.up*(y+.025f-portalBody.min.y);
+                if(PrefabUtility.IsPartOfPrefabInstance(portal))PrefabUtility.RecordPrefabInstancePropertyModifications(portal);
+
+                // The visible beige bedrock is an older terrain layer, not the sculpted cliff material.
+                TextureRockSidesV5(new Cap(meadow.Find("Main_Plateau")),warm);
+                foreach(var n in new[]{"Coastal_Terrace","Reef_Terrace","Crystal_Abyss"})
+                    TextureRockSidesV5(new Cap(ocean.Find(n)),warm);
+                foreach(var r in ocean.GetComponentsInChildren<MeshRenderer>(true).Where(r=>r.enabled && r.name=="TerraceBedrock").ToArray())
+                {
+                    var f=r.GetComponent<MeshFilter>();if(f==null || f.sharedMesh==null || !f.sharedMesh.isReadable)continue;
+                    var mesh=Object.Instantiate(f.sharedMesh);mesh.name=f.sharedMesh.name+"_BedrockV5";
+                    mesh.uv=mesh.vertices.Select(p=>{var w=f.transform.TransformPoint(p);return new Vector2((w.x+w.z)/6f,w.y/4f);}).ToArray();
+                    AssetDatabase.CreateAsset(mesh,AssetDatabase.GenerateUniqueAssetPath(Folder+"/"+mesh.name+".asset"));
+                    Undo.RecordObject(f,"Texture old bedrock");f.sharedMesh=mesh;AssignV4(r,Enumerable.Repeat(warm,r.sharedMaterials.Length).ToArray());
+                }
+
+                int falls=FallsV5(meadow,mg,water)+FallsV5(ocean,og,water)+FallsV5(sky,sg,water);
+                AssetDatabase.SaveAssets();EditorSceneManager.MarkSceneDirty(scene);Undo.CollapseUndoOperations(undo);
+                Debug.Log($"[Dravio Art] V5: 5 continuous sealed island cores, {restored}/5 sculpted bodies, integrated Astral terrain, {falls} waterfall curtains. No plot or collider changes.");
                 return true;
             }
             catch{Undo.RevertAllDownToGroup(undo);throw;}
