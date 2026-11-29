@@ -27,7 +27,7 @@ namespace Dravio
         /// <summary>Hooks the building plates of IslandHud: the hatchery and research buildings open the new modals.</summary>
         bool PageOverride(HudPage page)
         {
-            if(page==HudPage.Eggs){OpenNest(0);return true;}
+            if(TryOpenGameplayPage(page))return true;
             if(page==HudPage.Research){OpenGreenhouse(0);return true;}
             return false;
         }
@@ -54,6 +54,7 @@ namespace Dravio
             var shape=Node("Egg",left);Pin(shape,new Vector2(.5f,1),new Vector2(0,-10),new Vector2(150,190));
             var si=shape.gameObject.AddComponent<Image>();si.sprite=circle;
             si.color=egg!=null?ElementColor(egg.MainElement):C(DravioUiTokens.SurfaceLocked);
+            if(egg!=null)GameplayAssetArt.SetIcon(si,"egg",true);
             shape.gameObject.AddComponent<Outline>().effectColor=C(DravioUiTokens.AccentAntiqueGold);
             if(egg==null)
             {
@@ -84,7 +85,7 @@ namespace Dravio
                 img.color=has?(i==nestFocus?C(DravioUiTokens.ActionUnlockGold,.55f):C(DravioUiTokens.SurfaceParchmentAlt)):C(DravioUiTokens.SurfaceLocked,.5f);
                 var t=Label(slot,14,has?ink:ink2,TextAnchor.MiddleCenter,has?FontStyle.Bold:FontStyle.Italic);
                 t.text=has?eggs[i].Title+"\n"+Mathf.RoundToInt(eggs[i].Progress*100)+"%":(vi?"Trống":"Empty");
-                if(has){int k=i;slot.gameObject.AddComponent<Button>().onClick.AddListener(()=>OpenNest(k));}
+                if(has){int k=i;var b=slot.gameObject.AddComponent<Button>();b.onClick.AddListener(()=>OpenNest(k));GameplayAssetArt.ButtonIcon(b,t,"egg",true); }
             }
             var warm=Pill(right,vi?"Ủ ấm / Chăm trứng":"Warm the egg",C(DravioUiTokens.BorderWoodLight),C(DravioUiTokens.SurfaceParchment),
                 ()=>{if(Send(id=>new TapEggCommand(id)))OpenNest(nestFocus);});
@@ -102,6 +103,7 @@ namespace Dravio
                 var b=Pill(right,label,C(DravioUiTokens.BorderWoodDark),C(DravioUiTokens.SurfaceParchment),()=>{if(Send(x=>new BuyPackCommand(x,pack)))OpenNest(0);});
                 Pin((RectTransform)b.transform,new Vector2(0,1),new Vector2((n%2)*232,-342-(n/2)*58),new Vector2(220,50));
                 b.interactable=canBuy;n++;
+                GameplayAssetArt.ButtonIcon(b,b.GetComponentInChildren<Text>(true),"pack_"+pack,true);
             }
         }
 
@@ -236,9 +238,10 @@ namespace Dravio
                 ped.anchorMin=ped.anchorMax=ped.pivot=new Vector2(side==0?0:1,1);
                 ped.anchoredPosition=new Vector2(side==0?40:-40,-10);ped.sizeDelta=new Vector2(360,200);
                 var d=uid!=null?s.FindDragon(uid):null;
+                if(d!=null){var pic=Node("Parent portrait",ped);Pin(pic,new Vector2(.5f,1),new Vector2(0,-32),new Vector2(86,76));DrawDragonArt(pic,s,d);}
                 Write(ped,(vi?"Rồng ":"Dragon ")+(side+1),15,ink2,FontStyle.Bold,TextAnchor.UpperCenter,new Vector2(0,1),new Vector2(1,1),new Vector2(0,-30),new Vector2(0,-8));
                 Write(ped,d!=null?PassportPolicy.NameOf(d)+"\n"+PassportPolicy.For(s,d,vi).Elements:(vi?"Chưa chọn":"Not chosen"),20,ink,FontStyle.Bold,TextAnchor.MiddleCenter,
-                    new Vector2(0,0),new Vector2(1,1),new Vector2(60,60),new Vector2(-60,-34));
+                    new Vector2(0,0),new Vector2(1,1),new Vector2(60,42),new Vector2(-60,-112));
                 var prev=Pill(ped,"‹",C(DravioUiTokens.BorderWoodDark),C(DravioUiTokens.SurfaceParchment),()=>PickParent(sd,parents,-1));
                 Pin((RectTransform)prev.transform,new Vector2(0,0),new Vector2(10,10),new Vector2(52,Touch));
                 var next=Pill(ped,"›",C(DravioUiTokens.BorderWoodDark),C(DravioUiTokens.SurfaceParchment),()=>PickParent(sd,parents,1));
@@ -258,7 +261,7 @@ namespace Dravio
                 if(Send(x=>new StartBreedCommand(x,a,b))){Hint("Trứng mới đã vào Tổ trứng","A new egg is in the nest");OpenNest(0);}
             });
             Pin((RectTransform)breed.transform,new Vector2(.5f,0),new Vector2(0,20),new Vector2(260,Touch));
-            breed.interactable=parentA!=null && parentB!=null && parentA!=parentB;
+            breed.interactable=parentA!=null && parentB!=null && parentA!=parentB && Dravio.Domain.Breeding.Hatchery.Preview(s,parentA,parentB,NowMs,out var blocked)!=null && !blocked.HasValue;
         }
 
         void PickParent(int side,List<string> parents,int delta)

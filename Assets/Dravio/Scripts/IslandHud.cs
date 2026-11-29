@@ -345,6 +345,7 @@ namespace Dravio
             if(b.uid==null)return;
             if(islandCamera!=null && islandCamera.Dragging)return;
             if(living!=null)living.SelectResident(b.uid); // false in the legacy preview: Care already shows its one dragon
+            if(CornerMode && PageOverride!=null && PageOverride(HudPage.Care))return;
             ui.SelectPage((int)HudPage.Care);
         }
 

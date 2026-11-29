@@ -117,6 +117,8 @@ namespace Dravio
                 // Both expanded and compact cards share the same top edge below resources.
                 float top=Margin+topRight.rect.height+8f;
                 if(banner.Card.anchorMin.x!=1f || Mathf.Abs(banner.Card.anchoredPosition.y+top)>.5f)banner.PinUnderResources(top,Margin);
+                // Hide the journey ribbon when the old drawer is open: do not cover its title.
+                if(!ui.Collapsed || ModalOpen)banner.Card.gameObject.SetActive(false);
             }
             // Single modal: the drawer page sits on a soft backdrop just under it.
             bool drawer=!ui.Collapsed;
@@ -186,7 +188,7 @@ namespace Dravio
             row.childForceExpandWidth=false;row.childForceExpandHeight=true;
             Resource("Food","Thức ăn","Food",CornerHudPolicy.Food,"Mua ở Sạp chợ (Chăm sóc) · rồng cần để lên nấc","Buy at the Market (Care) · dragons need it to level up");
             Resource("Gold","Vàng","Gold",CornerHudPolicy.Gold,"Rồng trong habitat sinh vàng theo thời gian","Dragons in habitats earn gold over time");
-            Resource("Dragons","Rồng","Dragons",s=>{var (u,c)=CornerHudPolicy.Dragons(s);return u+"/"+c;},
+            Resource("Dragons","Trên đảo","On island",s=>{var (u,c)=CornerHudPolicy.Dragons(s);return u+"/"+c;},
                 "Rồng trong habitat / chỗ trống · nâng bậc habitat để thêm chỗ","Dragons in habitats / room · upgrade habitats for more");
             // Cozy extras: photo mode (C) and zen mode (Z) sit next to the settings gear.
             var photo=RoundButton(topRight,"Photo","Ảnh","Photo",C(DravioUiTokens.ActionTealPrimary),()=>cozy.Photo.Toggle(),out _);
@@ -203,7 +205,8 @@ namespace Dravio
             var chip=Node(name,topRight);
             chip.gameObject.AddComponent<LayoutElement>().flexibleWidth=1;
             var bg=chip.gameObject.AddComponent<Image>();bg.sprite=rounded;bg.type=Image.Type.Sliced;bg.color=C(DravioUiTokens.SurfaceParchmentAlt);
-            chip.gameObject.AddComponent<Button>().onClick.AddListener(()=>Hint(tipVi,tipEn));
+            var click=chip.gameObject.AddComponent<Button>();
+            click.onClick.AddListener(()=>{if(name=="Dragons")OpenInventory(0,0);else if(name=="Food")OpenMarket();else Hint(tipVi,tipEn);});
             var t=Label(chip,16,Ink,TextAnchor.MiddleCenter,FontStyle.Bold);
             resources.Add((t,value,vi,en));
         }
@@ -236,31 +239,34 @@ namespace Dravio
         void BuildActions()
         {
             actions=Node("Actions",root);
-            Pin(actions,new Vector2(1,0),new Vector2(-Margin,Margin),new Vector2(0,72));
+            Pin(actions,new Vector2(.5f,0),new Vector2(0,Margin),new Vector2(0,72));
             var row=actions.gameObject.AddComponent<HorizontalLayoutGroup>();
             row.spacing=DravioUiTokens.Gap;row.childControlWidth=row.childControlHeight=true;row.childForceExpandWidth=row.childForceExpandHeight=false;
-            row.childAlignment=TextAnchor.LowerRight;
+            row.childAlignment=TextAnchor.LowerCenter;
             var fit=actions.gameObject.AddComponent<ContentSizeFitter>();fit.horizontalFit=ContentSizeFitter.FitMode.PreferredSize;
-            Action("Nest","Tổ trứng","Nest",()=>OpenNest(0),s=>InitialStateFactory.HasFirstEgg(host.Session?.State));
-            Action("Build","Xây","Build",()=>hud.ToggleBuild(),s=>!InitialStateFactory.HasFirstEgg(host.Session?.State) && hud.CanBuild);
-            Action("Greenhouse","Nhà kính","Greenhouse",()=>OpenGreenhouse(0),CornerHudPolicy.ShowGreenhouse);
-            Action("Chronicle","Ký sự","Chronicle",()=>Open(HudPage.Guide),s=>!InitialStateFactory.HasFirstEgg(host.Session?.State));
-            Action("Decorate","Trang trí","Decorate",()=>cozy.Decorate.Toggle(),s=>s>=SanctuaryStage.Act0B_FirstHome);
-            Action("Expedition","Thám hiểm","Expedition",()=>Open(HudPage.Manage),CornerHudPolicy.ShowExpedition);
-            Action("Arena","Đấu trường","Arena",OpenArena,s=>s>=SanctuaryStage.Act1A_MeadowCompanion);
+            Action("Inventory","Kho rồng","Dragons",()=>OpenInventory(0,0),s=>true);
+            Action("Nest","Ấp trứng","Hatch",()=>OpenNest(0),s=>true);
+            Action("Breeding","Lai tạo","Breed",()=>OpenGreenhouse(1),s=>true);
+            Action("Build","Xây dựng","Build",()=>{if(hud.CanBuild)hud.ToggleBuild();else Hint("Hoàn thành hướng dẫn đầu tiên để xây dựng","Finish the introductory steps to build");},s=>true);
+            Action("Market","Cửa hàng","Market",OpenMarket,s=>true);
+            Action("Chronicle","Ký sự","Journal",()=>Open(HudPage.Guide),s=>true);
+            Action("More","Khác","More",OpenMore,s=>true);
         }
 
         void Action(string name,string vi,string en,UnityEngine.Events.UnityAction run,System.Func<SanctuaryStage,bool> shown)
         {
             var b=RoundButton(actions,name,vi,en,C(DravioUiTokens.ActionTealPrimary),run,out var label);
-            var le=b.gameObject.AddComponent<LayoutElement>();le.minWidth=le.preferredWidth=le.minHeight=le.preferredHeight=72;
+            var le=b.gameObject.AddComponent<LayoutElement>();le.minWidth=le.preferredWidth=86;le.minHeight=le.preferredHeight=72;
+            string icon=name switch{"Inventory"=>"inventory","Nest"=>"eggs","Breeding"=>"bond","Build"=>"build","Market"=>"gold","Chronicle"=>"quests",_=>"world"};
+            GameplayAssetArt.Surface((Image)b.targetGraphic,"ui_btn_primary",88,12);
+            GameplayAssetArt.ButtonIcon(b,label,icon,name=="Market",true);
             buttons.Add((b.gameObject,label,vi,en,shown));
         }
 
         void BuildCareBar()
         {
             careBar=Panel("Quick care bar",root,Parchment);
-            Pin(careBar,new Vector2(.5f,0),new Vector2(0,Margin),new Vector2(640,112));
+            Pin(careBar,new Vector2(.5f,0),new Vector2(0,Margin+84),new Vector2(640,112));
             careTitle=Label(careBar,19,Ink,TextAnchor.MiddleLeft,FontStyle.Bold);
             var title=careTitle.rectTransform;
             title.anchorMin=new Vector2(0,1);title.anchorMax=new Vector2(.5f,1);title.pivot=new Vector2(0,1);
@@ -308,6 +314,8 @@ namespace Dravio
             var b=RoundButton(parent,name,name,name,C(DravioUiTokens.ActionTealPrimary),run,out label);
             b.GetComponent<Image>().sprite=rounded;b.GetComponent<Image>().type=Image.Type.Sliced;
             label.fontSize=15;
+            GameplayAssetArt.Surface((Image)b.targetGraphic,"ui_btn_primary",88,12);
+            GameplayAssetArt.ButtonIcon(b,label,name=="Feed"?"feed":name=="Pet"?"pet":"biology",false,true);
         }
 
         void BuildSettings()
@@ -351,8 +359,8 @@ namespace Dravio
             bool modal=!ui.Collapsed || ModalOpen,build=hud.BuildModeOn;
             // Spec 3.6: build mode keeps only the top-right resources; a modal keeps the top bar only.
             topLeft.gameObject.SetActive(!build);
-            passport.SetActive(!build && CornerHudPolicy.ShowPassport(stage));
-            realmBar.gameObject.SetActive(!build && !modal && !cozy.Decorate.On && CornerHudPolicy.ShowRealmBar(stage));
+            passport.SetActive(!build && !modal && s!=null && PassportPolicy.Browsable(s).Count>0);
+            realmBar.gameObject.SetActive(false); // realm access moves into the More menu; no overlap with the main dock
             actions.gameObject.SetActive(!modal && !build && !cozy.Busy); // build mode / decoration tray carry their own Done button
             if(s==null){levelText.text="–";nameText.text=vi?"Đang mở khu bảo tồn…":"Opening the sanctuary…";careBar.gameObject.SetActive(false);return;}
 
@@ -373,7 +381,8 @@ namespace Dravio
             foreach(var b in buttons)
             {
                 b.go.SetActive(b.shown(stage));
-                b.label.text=b.go.name=="Build" && build?(vi?"Xong":"Done"):(vi?b.vi:b.en);
+                b.label.text=(vi?b.vi:b.en);
+                if(b.go.name=="Build" && !hud.CanBuild)b.label.text+=(vi?" · khóa":" · locked");
             }
             langText.text=vi?"English":"Tiếng Việt";
             moreSettingsText.text=vi?"Cài đặt khác…":"More settings…";
@@ -384,7 +393,7 @@ namespace Dravio
             string uid=living!=null?living.SelectedUid:null;
             if(uid!=dismissed && dismissed!=null && uid==null)dismissed=null;
             var d=uid!=null?s.FindDragon(uid):null;
-            bool care=d!=null && uid!=dismissed && !modal && !build;
+            bool care=d!=null && d.Location.Kind==LocationKind.Zone && uid!=dismissed && !modal && !build;
             careBar.gameObject.SetActive(care);
             if(care)
             {
@@ -480,6 +489,8 @@ namespace Dravio
         {
             var r=Node(name,parent);
             var img=r.gameObject.AddComponent<Image>();img.sprite=rounded;img.type=Image.Type.Sliced;img.color=fill;
+            // Main panels retain readable parchment fallback; use authored header/card skins where appropriate.
+            if(name=="Resources" || name=="Quick care bar")GameplayAssetArt.Surface(img,"ui_card",88,16);
             var o=r.gameObject.AddComponent<Outline>();o.effectColor=C(DravioUiTokens.BorderWoodDark);o.effectDistance=new Vector2(3,-3);
             return r;
         }

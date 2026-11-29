@@ -227,7 +227,7 @@ namespace Dravio
                 if(nest!=null)
                 {
                     var p=nest.position;
-                    rig.FocusAt(anchor,new DioramaPoint(p.x,p.y,p.z),rig.Limits.DefaultDistance,seconds,26f,32f);
+                    rig.FocusAt(anchor,new DioramaPoint(p.x,p.y,p.z),Mathf.Min(19f,rig.Limits.DefaultDistance),seconds,25f,35f);
                     return;
                 }
             }

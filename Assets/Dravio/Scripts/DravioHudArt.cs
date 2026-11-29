@@ -119,7 +119,8 @@ namespace Dravio
             rt.sizeDelta=new Vector2(21,21);
             var image=go.GetComponent<Image>();
             image.raycastTarget=false;
-            Skin(image,"icon/"+id);
+            string artId=item?"pack_"+id:id;
+            if(!GameplayAssetArt.SetIcon(image,artId,item))Skin(image,"icon/"+id);
             var effect=button.GetComponent<DravioVectorSkin>();
             if(effect!=null)effect.ConfigureIconLayout(rt,label.rectTransform);
             // The parent effect reserves space only when the button is wide enough.
