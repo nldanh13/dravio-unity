@@ -1,0 +1,95 @@
+using System.Collections.Generic;
+using Dravio.Domain;
+using Dravio.Domain.Biology;
+using Dravio.Domain.Progression;
+using Dravio.Persistence.Json;
+using Dravio.Persistence.Schema;
+using Dravio.Persistence.Tests.Support;
+using NUnit.Framework;
+
+namespace Dravio.Persistence.Tests
+{
+    /// <summary>U8.1 — khối tùy chọn "playerProgress": không nâng Schema v10, save cũ không có khối vẫn nạp được (Lv 1).</summary>
+    public sealed class PlayerProgressSaveTests
+    {
+        private static GameState Played()
+        {
+            GameState s = PFix.Fresh();
+            string uid = s.Dragons[0].Uid;
+            PlayerProgress p = s.PlayerProgress;
+            p.TotalXp = 1234;
+            p.Counters[ProgressCounters.Feeds] = 61;
+            p.Counters[ProgressCounters.Research] = 4;
+            p.AchievementStars["STAR_WARM_HANDS"] = 2;
+            p.AchievementStars["STAR_EGG_KEEPER"] = 1;
+            p.StoryClaimed.Add("STORY_01_FIRST_HEARTBEAT");
+            p.StoryClaimed.Add("STORY_02_WARM_MEAL");
+            p.Daily.Day = "2026-11-01";
+            p.Daily.TaskIds.AddRange(new[] { "DAILY_FEED_4", "DAILY_PET_2", "DAILY_OBSERVE_2" });
+            p.Daily.Baseline[ProgressCounters.Feeds] = 57;
+            p.Daily.Claimed.Add("DAILY_FEED_4");
+            p.Dragons[uid] = new DragonLevelState { Level = 9, FeedStep = 3 };
+            p.HabitatTiers["origin_meadow"] = 2;
+            s.Dragons[0].Bond = 85;
+            return s;
+        }
+
+        [Test]
+        public void SaveLoad_RoundTrip_PreservesPlayerXpQuestsAndDragonStats()
+        {
+            GameState s = Played();
+            DragonStatsSnapshot before = DragonStatRules.Compute(s, s.Dragons[0]);
+            ParseResult r = SaveFile.Parse(SaveSchema.Serialize(s, PFix.T0));
+            Assert.That(r.Ok, Is.True, r.ToString());
+            GameState back = r.Save.State;
+            Assert.That(back.SchemaVersion, Is.EqualTo(10), "không nâng Schema");
+            PlayerProgress p = back.PlayerProgress;
+            Assert.That((p.TotalXp, PlayerLevels.LevelOf(back)), Is.EqualTo((1234L, 5)));
+            Assert.That((p.Counter(ProgressCounters.Feeds), p.Counter(ProgressCounters.Research)), Is.EqualTo((61L, 4L)));
+            Assert.That((StarAchievements.StarsOf(back, "STAR_WARM_HANDS"), StarAchievements.StarsOf(back, "STAR_EGG_KEEPER")), Is.EqualTo((2, 1)));
+            Assert.That(p.StoryClaimed, Is.EqualTo(new[] { "STORY_01_FIRST_HEARTBEAT", "STORY_02_WARM_MEAL" }));
+            Assert.That((p.Daily.Day, p.Daily.TaskIds.Count, p.Daily.Claimed[0], p.Daily.Baseline[ProgressCounters.Feeds], p.Daily.ChestClaimed),
+                Is.EqualTo(("2026-11-01", 3, "DAILY_FEED_4", 57L, false)));
+            Assert.That(p.HabitatTierOf("origin_meadow"), Is.EqualTo(2));
+            Assert.That(DragonStatRules.Compute(back, back.Dragons[0]), Is.EqualTo(before));
+            Assert.That(before.Level, Is.EqualTo(9));
+            Assert.That(PFix.Canonical(back), Is.EqualTo(PFix.Canonical(SaveSchema.ToPersistedState(s))), "byte-for-byte");
+        }
+
+        [Test]
+        public void Fresh_save_has_no_block_and_old_saves_start_at_level_1()
+        {
+            GameState s = PFix.Fresh();
+            Assert.That(GameStateJson.ToJson(s).ContainsKey("playerProgress"), Is.False);
+            ParseResult r = SaveFile.Parse(SaveSchema.Serialize(s, PFix.T0));
+            Assert.That(r.Ok, Is.True, r.ToString());
+            Assert.That(r.Save.State.PlayerProgress.IsEmpty, Is.True);
+            Assert.That(PlayerLevels.LevelOf(r.Save.State), Is.EqualTo(1));
+        }
+
+        /// <summary>Đọc trạng thái đã chỉnh qua bộ đọc khối (bỏ qua checksum của lớp save, vốn đã chặn mọi sửa tay).</summary>
+        private static (GameState state, List<string> errors) Read(string from, string to)
+        {
+            string json = JsonWriter.Stringify(GameStateJson.ToJson(Played()));
+            Assert.That(json, Does.Contain(from));
+            var errors = new List<string>();
+            GameState st = GameStateJson.FromJson((JsonObject)JsonParser.Parse(json.Replace(from, to)), errors);
+            return (st, errors);
+        }
+
+        [Test]
+        public void Corrupt_block_is_rejected_and_unknown_ids_are_dropped()
+        {
+            Assert.That(Read("\"STAR_WARM_HANDS\":2", "\"STAR_WARM_HANDS\":7").errors, Has.Some.StartsWith("playerProgress"));
+            Assert.That(Read("\"level\":9", "\"level\":31").errors, Has.Some.StartsWith("playerProgress"));
+            Assert.That(Read("\"feedStep\":3", "\"feedStep\":4").errors, Has.Some.StartsWith("playerProgress"));
+            Assert.That(Read("\"xp\":1234", "\"xp\":-1").errors, Has.Some.StartsWith("playerProgress"));
+            var (renamed, errs) = Read("\"STAR_EGG_KEEPER\":1", "\"STAR_GONE\":1");
+            Assert.That(errs, Is.Empty);
+            Assert.That(renamed.PlayerProgress.AchievementStars.ContainsKey("STAR_GONE"), Is.False);
+            var (skipped, errs2) = Read("\"STORY_01_FIRST_HEARTBEAT\",", "\"STORY_99\",");
+            Assert.That(errs2, Is.Empty);
+            Assert.That(skipped.PlayerProgress.StoryClaimed, Is.Empty, "nhiệm vụ chương phải là tiền tố của catalog");
+        }
+    }
+}

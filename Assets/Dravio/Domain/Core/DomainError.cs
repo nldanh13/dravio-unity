@@ -115,6 +115,19 @@ namespace Dravio.Domain.Core
         [WireName("battle-team-invalid")] BattleTeamInvalid,
         [WireName("battle-replay-invalid")] BattleReplayInvalid,
         [WireName("battle-not-won")] BattleNotWon,
+        // ---- U8.1: cấp người chơi, nhiệm vụ, bậc habitat ----
+        [WireName("unknown-achievement")] UnknownAchievement,
+        [WireName("achievement-maxed")] AchievementMaxed,
+        [WireName("achievement-not-ready")] AchievementNotReady,
+        [WireName("unknown-milestone")] UnknownMilestone,
+        [WireName("milestone-claimed")] MilestoneClaimed,
+        [WireName("milestone-locked")] MilestoneLocked,
+        [WireName("milestone-not-ready")] MilestoneNotReady,
+        [WireName("unknown-daily-task")] UnknownDailyTask,
+        [WireName("daily-task-claimed")] DailyTaskClaimed,
+        [WireName("daily-task-not-ready")] DailyTaskNotReady,
+        [WireName("habitat-tier-maxed")] HabitatTierMaxed,
+        [WireName("player-level-too-low")] PlayerLevelTooLow,
     }
 
     /// <summary>Lỗi nghiệp vụ trả về từ dispatch. Không phải exception: lệnh bị từ chối là luồng bình thường.</summary>

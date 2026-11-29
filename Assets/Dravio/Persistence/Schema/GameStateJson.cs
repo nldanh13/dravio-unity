@@ -33,6 +33,8 @@ namespace Dravio.Persistence.Schema
             "battle",
             // U7.2: khối tùy chọn, chỉ ghi khi có rồng mang dữ liệu kỹ năng khác mặc định
             "dragonSkills",
+            // U8.1: khối tùy chọn, chỉ ghi khi có tiến trình người chơi (không nâng Schema)
+            "playerProgress",
         });
 
         /// <summary>Khóa rồng được phép đi qua import (DRAGON_KEYS). registryRef (Verified) không thuộc danh sách.</summary>
@@ -120,6 +122,7 @@ namespace Dravio.Persistence.Schema
             if (s.SchemaVersion >= 10) U211ToJson(s, o);
             BattleToJson(s, o);
             DragonSkillsToJson(s, o);
+            PlayerProgressToJson(s, o);
             o.Set("processedRequestIds", Arr(s.ProcessedRequestIds));
             o.Set("pityCount", N(p.PityCount));
             GameStats st = p.Stats;
@@ -579,6 +582,7 @@ namespace Dravio.Persistence.Schema
             if (s.SchemaVersion >= 10) U211FromJson(o, s, errors);
             BattleFromJson(o, s, errors);
             DragonSkillsFromJson(o, s, errors);
+            PlayerProgressFromJson(o, s, errors);
             return s;
         }
 
@@ -648,6 +652,99 @@ namespace Dravio.Persistence.Schema
             JsonValue day = bo.Get("replayDay");
             if (day is JsonString ds) s.BattleProgress.ReplayDay = ds.Value;
             else if (!(day is JsonNull)) errors.Add("battle.replayDay: invalid");
+        }
+
+        // ---------------- U8.1: cấp người chơi, nhiệm vụ, cấp rồng (khối tùy chọn "playerProgress") ----------------
+
+        private static JsonObject LongMap(IEnumerable<KeyValuePair<string, long>> xs) { var m = new JsonObject(); foreach (var kv in xs) m.Set(kv.Key, N(kv.Value)); return m; }
+        private static JsonObject IntMap(IEnumerable<KeyValuePair<string, int>> xs) { var m = new JsonObject(); foreach (var kv in xs) m.Set(kv.Key, N(kv.Value)); return m; }
+
+        private static void PlayerProgressToJson(GameState s, JsonObject o)
+        {
+            Dravio.Domain.Progression.PlayerProgress p = s.PlayerProgress;
+            if (p == null || p.IsEmpty) return;
+            var dragons = new JsonObject();
+            foreach (var kv in p.Dragons) dragons.Set(kv.Key, new JsonObject().Set("level", N(kv.Value.Level)).Set("feedStep", N(kv.Value.FeedStep)));
+            Dravio.Domain.Progression.DailyTasksState d = p.Daily ?? new Dravio.Domain.Progression.DailyTasksState();
+            var daily = new JsonObject().Set("day", d.Day == null ? JsonValue.Null : S(d.Day)).Set("taskIds", Arr(d.TaskIds))
+                .Set("baseline", LongMap(d.Baseline)).Set("claimed", Arr(d.Claimed)).Set("chestClaimed", JsonValue.From(d.ChestClaimed));
+            o.Set("playerProgress", new JsonObject().Set("xp", N(p.TotalXp)).Set("counters", LongMap(p.Counters)).Set("achievementStars", IntMap(p.AchievementStars))
+                .Set("story", Arr(p.StoryClaimed)).Set("daily", daily).Set("dragons", dragons).Set("habitatTiers", IntMap(p.HabitatTiers)));
+        }
+
+        /// <summary>
+        /// Thiếu khối = save cũ, bắt đầu từ Lv 1. Khối hỏng làm save bị từ chối (khối này điều khiển XP và thưởng).
+        /// ID lạ (thành tựu/nhiệm vụ đã bỏ khỏi catalog, rồng không còn) được bỏ qua để save cũ vẫn mở được khi catalog đổi.
+        /// </summary>
+        private static void PlayerProgressFromJson(JsonObject o, GameState s, List<string> errors)
+        {
+            var p = new Dravio.Domain.Progression.PlayerProgress();
+            s.PlayerProgress = p;
+            JsonValue raw = o.Get("playerProgress");
+            if (raw == null) return;
+            const string Bad = "playerProgress: invalid";
+            if (!(raw is JsonObject po)) { errors.Add(Bad); return; }
+            var rr = new Reader(errors);
+            p.TotalXp = rr.LongOr(po, "xp", "playerProgress.xp: invalid", 0);
+            if (p.TotalXp < 0) { errors.Add("playerProgress.xp: invalid"); return; }
+            bool NonNegMap(string key, Action<string, long> put, long max)
+            {
+                JsonValue v = po.Get(key);
+                if (v == null) return true;
+                if (!(v is JsonObject m)) { errors.Add("playerProgress." + key + ": invalid"); return false; }
+                foreach (var kv in m)
+                {
+                    if (!Reader.AsSafeLong(kv.Value, out long n) || n < 0 || n > max) { errors.Add("playerProgress." + key + ": invalid"); return false; }
+                    put(kv.Key, n);
+                }
+                return true;
+            }
+            if (!NonNegMap("counters", (k, n) => p.Counters[k] = n, long.MaxValue)) return;
+            if (!NonNegMap("achievementStars", (k, n) =>
+                {
+                    if (n >= 1 && Dravio.Domain.Progression.StarAchievements.Get(k) != null) p.AchievementStars[k] = (int)n;
+                }, 3)) return;
+            if (!NonNegMap("habitatTiers", (k, n) =>
+                {
+                    if (n >= 2 && Dravio.Domain.Catalog.HabitatCatalog.Contains(k)) p.HabitatTiers[k] = (int)n;
+                }, Dravio.Domain.Progression.HabitatTiers.MaxTier)) return;
+            List<string> story = rr.StrList(po, "story", "playerProgress.story: invalid") ?? new List<string>();
+            // Nhiệm vụ chương luôn là tiền tố của catalog; dừng ở ID đầu tiên không khớp.
+            var all = Dravio.Domain.Progression.StoryMilestones.All;
+            for (int i = 0; i < story.Count && i < all.Count && story[i] == all[i].Id; i++) p.StoryClaimed.Add(story[i]);
+            JsonValue dv = po.Get("dragons");
+            if (dv != null)
+            {
+                if (!(dv is JsonObject dm)) { errors.Add("playerProgress.dragons: invalid"); return; }
+                foreach (var kv in dm)
+                {
+                    if (!(kv.Value is JsonObject e)) { errors.Add("playerProgress.dragons: invalid"); return; }
+                    int level = rr.IntOr(e, "level", "playerProgress.dragons: invalid", 1);
+                    int step = rr.IntOr(e, "feedStep", "playerProgress.dragons: invalid", 0);
+                    if (level < 1 || level > Dravio.Domain.Biology.DragonLevels.MaxLevel || step < 0 || step >= Dravio.Domain.Biology.DragonLevels.FeedStepsPerLevel)
+                    { errors.Add("playerProgress.dragons: invalid"); return; }
+                    if (s.FindDragon(kv.Key) != null) p.Dragons[kv.Key] = new Dravio.Domain.Progression.DragonLevelState { Level = level, FeedStep = step };
+                }
+            }
+            JsonValue yv = po.Get("daily");
+            if (yv != null)
+            {
+                if (!(yv is JsonObject y)) { errors.Add("playerProgress.daily: invalid"); return; }
+                JsonValue day = y.Get("day");
+                if (day is JsonString ds && Dravio.Domain.Core.JsCompat.IsUtcDayPattern(ds.Value)) p.Daily.Day = ds.Value;
+                else if (!(day is JsonNull) && day != null) { errors.Add("playerProgress.daily.day: invalid"); return; }
+                foreach (string t in rr.StrList(y, "taskIds", "playerProgress.daily: invalid") ?? new List<string>())
+                    if (Dravio.Domain.Progression.DailyTasks.Get(t) != null && !p.Daily.TaskIds.Contains(t)) p.Daily.TaskIds.Add(t);
+                foreach (string t in rr.StrList(y, "claimed", "playerProgress.daily: invalid") ?? new List<string>())
+                    if (p.Daily.TaskIds.Contains(t) && !p.Daily.Claimed.Contains(t)) p.Daily.Claimed.Add(t);
+                if (y.Get("baseline") is JsonObject bm)
+                    foreach (var kv in bm)
+                    {
+                        if (!Reader.AsSafeLong(kv.Value, out long n) || n < 0) { errors.Add("playerProgress.daily: invalid"); return; }
+                        p.Daily.Baseline[kv.Key] = n;
+                    }
+                p.Daily.ChestClaimed = y.Get("chestClaimed") is JsonBool cb && cb.Value;
+            }
         }
 
         // ---------------- v10 (U2.11): nhiệm vụ phụ, bộ đếm thám hiểm, quan hệ ----------------

@@ -1,0 +1,101 @@
+using System;
+using System.Collections.Generic;
+
+namespace Dravio.Domain.Progression
+{
+    /// <summary>Cấp và nấc cho ăn của một rồng (U8.1). Rồng chưa có mục = Lv 1, nấc 0.</summary>
+    public sealed class DragonLevelState
+    {
+        /// <summary>1..<see cref="Biology.DragonLevels.MaxLevel"/>.</summary>
+        public int Level { get; set; } = 1;
+        /// <summary>0..3. Đủ 4 nấc thì lên cấp và về 0.</summary>
+        public int FeedStep { get; set; }
+
+        public DragonLevelState Clone() => (DragonLevelState)MemberwiseClone();
+    }
+
+    /// <summary>Nhiệm vụ hàng ngày của một ngày UTC (U8.1).</summary>
+    public sealed class DailyTasksState
+    {
+        /// <summary>"YYYY-MM-DD" (UTC) của bộ nhiệm vụ; null = chưa sinh lần nào.</summary>
+        public string Day { get; set; }
+        /// <summary>3 ID nhiệm vụ theo thứ tự hiển thị.</summary>
+        public List<string> TaskIds { get; set; } = new List<string>();
+        /// <summary>Bộ đếm trọn đời lúc bắt đầu ngày; tiến độ = bộ đếm hiện tại − mốc.</summary>
+        public SortedDictionary<string, long> Baseline { get; set; } = new SortedDictionary<string, long>(StringComparer.Ordinal);
+        /// <summary>ID nhiệm vụ đã nhận thưởng trong ngày.</summary>
+        public List<string> Claimed { get; set; } = new List<string>();
+        public bool ChestClaimed { get; set; }
+
+        public DailyTasksState Clone()
+        {
+            var c = (DailyTasksState)MemberwiseClone();
+            c.TaskIds = new List<string>(TaskIds);
+            c.Baseline = new SortedDictionary<string, long>(Baseline, StringComparer.Ordinal);
+            c.Claimed = new List<string>(Claimed);
+            return c;
+        }
+    }
+
+    /// <summary>
+    /// U8.1: cấp người chơi, nhiệm vụ chương, thành tựu 3 sao, nhiệm vụ ngày, cấp rồng và bậc habitat.
+    /// Khối tùy chọn của save ("playerProgress", không nâng Schema), giống khối "battle" của U7.1.
+    /// </summary>
+    public sealed class PlayerProgress
+    {
+        /// <summary>(xp) Tổng XP người chơi tích lũy. Cấp là giá trị dẫn xuất (<see cref="PlayerLevels.LevelForXp"/>).</summary>
+        public long TotalXp { get; set; }
+        /// <summary>(counters) Bộ đếm trọn đời mà save cũ chưa có (xem <see cref="ProgressCounters"/>).</summary>
+        public SortedDictionary<string, long> Counters { get; set; } = new SortedDictionary<string, long>(StringComparer.Ordinal);
+        /// <summary>(achievementStars) ID thành tựu → số sao đã nhận 1..3.</summary>
+        public SortedDictionary<string, int> AchievementStars { get; set; } = new SortedDictionary<string, int>(StringComparer.Ordinal);
+        /// <summary>(story) Nhiệm vụ chương đã nhận, theo thứ tự catalog (luôn là tiền tố của catalog).</summary>
+        public List<string> StoryClaimed { get; set; } = new List<string>();
+        public DailyTasksState Daily { get; set; } = new DailyTasksState();
+        /// <summary>(dragons) uid → cấp rồng. Chỉ giữ rồng còn trong save.</summary>
+        public SortedDictionary<string, DragonLevelState> Dragons { get; set; } = new SortedDictionary<string, DragonLevelState>(StringComparer.Ordinal);
+        /// <summary>(habitatTiers) habitatId → bậc 2..3. Không có mục = bậc 1.</summary>
+        public SortedDictionary<string, int> HabitatTiers { get; set; } = new SortedDictionary<string, int>(StringComparer.Ordinal);
+
+        public bool IsEmpty => TotalXp == 0 && Counters.Count == 0 && AchievementStars.Count == 0 && StoryClaimed.Count == 0
+            && Daily.Day == null && Dragons.Count == 0 && HabitatTiers.Count == 0;
+
+        public long Counter(string id) => Counters.TryGetValue(id, out long n) ? n : 0;
+
+        public DragonLevelState DragonOf(string uid) => uid != null && Dragons.TryGetValue(uid, out DragonLevelState d) ? d : null;
+
+        public int HabitatTierOf(string habitatId) => habitatId != null && HabitatTiers.TryGetValue(habitatId, out int t) ? t : 1;
+
+        public PlayerProgress Clone()
+        {
+            var c = (PlayerProgress)MemberwiseClone();
+            c.Counters = new SortedDictionary<string, long>(Counters, StringComparer.Ordinal);
+            c.AchievementStars = new SortedDictionary<string, int>(AchievementStars, StringComparer.Ordinal);
+            c.StoryClaimed = new List<string>(StoryClaimed);
+            c.Daily = Daily?.Clone();
+            c.Dragons = new SortedDictionary<string, DragonLevelState>(StringComparer.Ordinal);
+            foreach (var kv in Dragons) c.Dragons[kv.Key] = kv.Value.Clone();
+            c.HabitatTiers = new SortedDictionary<string, int>(HabitatTiers, StringComparer.Ordinal);
+            return c;
+        }
+    }
+
+    /// <summary>ID bộ đếm trọn đời trong <see cref="PlayerProgress.Counters"/> (đếm từ các event của lệnh).</summary>
+    public static class ProgressCounters
+    {
+        /// <summary>Phần ăn rồng đã ăn (foodConsumed).</summary>
+        public const string Feeds = "feeds";
+        /// <summary>Lần vuốt ve (dragonPetted).</summary>
+        public const string Pets = "pets";
+        /// <summary>Lần quan sát được ghi (dragonObserved).</summary>
+        public const string Observations = "observations";
+        /// <summary>Phát hiện nghiên cứu (mỗi finding của dragonObserved / nightJournalWritten = 1 nghiên cứu).</summary>
+        public const string Research = "research";
+        /// <summary>Ca chăm sóc đã xuất viện (dragonDischarged).</summary>
+        public const string Care = "care";
+        /// <summary>Rồng lai nở ra có độ hiếm Rare trở lên.</summary>
+        public const string RareBred = "rareBred";
+
+        public static readonly IReadOnlyList<string> All = Array.AsReadOnly(new[] { Care, Feeds, Observations, Pets, RareBred, Research });
+    }
+}
