@@ -191,11 +191,16 @@ Shader "Dravio/Diorama/SG_Dravio_StylizedWater"
                 half3 lighting = DravioCozyLight(n,light,_AmbientFloor.rgb,_ShadowTint.rgb,_RampThreshold,_RampSoftness,_AmbientStrength,.22h);
                 float sceneZ=LinearEyeDepth(SampleSceneDepth(GetNormalizedScreenSpaceUV(input.positionCS)),_ZBufferParams);
                 float depth=max(0,sceneZ+TransformWorldToView(p).z);
-                water=lerp(water,half3(.012,.19,.38),saturate(depth/5)*.8);
-                half shore=1-smoothstep(.05,.55+.12*waveA,depth);
+                // Suspended pools can see the sky through their floor. Treat a far-plane
+                // sample as open water and keep the ripple colours visible at full depth.
+                half clearBed = sceneZ < _ProjectionParams.z * .99;
+                half depthTint = clearBed ? saturate(depth/5) : .65h;
+                half3 deep = lerp(half3(.012,.14,.25), half3(.035,.32,.38), band);
+                water=lerp(water,deep,depthTint*.62h);
+                half shore=clearBed*(1-smoothstep(.05,.42+.09*waveA,depth));
                 half3 color = water * max(lighting,half3(.52,.55,.58));
                 color = MixFog(color, input.fogFactor);
-                return half4(lerp(color,half3(1,1,1),shore),lerp(.68,1,saturate(depth/2)));
+                return half4(lerp(color,half3(.74,.92,.88),shore*(.22h+.36h*foam)),lerp(.68,1,saturate(depth/2)));
             }
             ENDHLSL
         }

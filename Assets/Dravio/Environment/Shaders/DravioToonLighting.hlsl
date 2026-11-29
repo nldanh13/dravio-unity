@@ -47,9 +47,9 @@ half3 DravioGrassVariation(half3 albedo, float3 positionWS, half3 n, half scale,
     float v = DravioValueNoise(p) * 0.65 + DravioValueNoise(p * 2.7 + 17.3) * 0.35;
     half3 tint = lerp(cool, warm, smoothstep(0.25, 0.75, v));
     half up = smoothstep(0.55h, 0.85h, n.y);
-    // Divide by the tint's luminance so the patches shift hue without darkening the grass.
-    half3 hue = tint / max(dot(tint, half3(0.299h,0.587h,0.114h)), 0.05h);
-    half3 varied = saturate(albedo * hue);
-    return lerp(albedo, varied, saturate(strength) * up * 0.6h);
+    // Blend actual painted tones so the bright grass can also gain cooler, darker patches.
+    float brush = DravioValueNoise(positionWS.xz * .85 + 2.3 * v);
+    half3 varied = tint * lerp(.76h, .98h, smoothstep(.20, .80, brush));
+    return lerp(albedo, varied, saturate(strength * 1.45h) * up);
 }
 #endif
