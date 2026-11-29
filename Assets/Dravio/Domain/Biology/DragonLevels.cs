@@ -169,7 +169,10 @@ namespace Dravio.Domain.Biology
 
         public static int BondHarvestBonus(int bond) => bond >= BondBonusThreshold ? BondHarvestPercent : 100;
 
-        public static DragonStatsSnapshot Compute(DragonSpecies sp, int level, int feedStep, int bond)
+        public static DragonStatsSnapshot Compute(DragonSpecies sp, int level, int feedStep, int bond) => Compute(sp, level, feedStep, bond, false);
+
+        /// <summary><paramref name="radiant"/>: rồng Ánh Sắc (cozy extras) được HARVEST × 110%, các chỉ số khác giữ nguyên.</summary>
+        public static DragonStatsSnapshot Compute(DragonSpecies sp, int level, int feedStep, int bond, bool radiant)
         {
             if (level < 1 || level > DragonLevels.MaxLevel) throw new ArgumentOutOfRangeException(nameof(level));
             DragonStatProfile p = ProfileOf(sp);
@@ -178,6 +181,7 @@ namespace Dravio.Domain.Biology
             int b = Math.Max(0, Math.Min(CareRules.BondMax, bond));
             int Grow(int baseV, int growth) => baseV + n * growth * mult / 100 + GeneBonus;
             int harvest = (p.BaseHarvest + n * p.GrowthHarvest) * BondHarvestBonus(b) / 100;
+            if (radiant) harvest = harvest * Progression.RadiantRules.HarvestPercent / 100;
             return new DragonStatsSnapshot(level, feedStep, DragonLevels.StageOf(level),
                 Grow(p.BaseHp, p.GrowthHp), Grow(p.BaseAtk, p.GrowthAtk), Grow(p.BaseDef, p.GrowthDef), Grow(p.BaseSpd, p.GrowthSpd), harvest, b);
         }
@@ -186,7 +190,7 @@ namespace Dravio.Domain.Biology
         {
             if (d == null) throw new ArgumentNullException(nameof(d));
             DragonLevelState lv = s?.PlayerProgress?.DragonOf(d.Uid);
-            return Compute(SpeciesCatalog.Get(d.SpeciesId), lv?.Level ?? 1, lv?.FeedStep ?? 0, d.Bond);
+            return Compute(SpeciesCatalog.Get(d.SpeciesId), lv?.Level ?? 1, lv?.FeedStep ?? 0, d.Bond, s?.PlayerProgress != null && s.PlayerProgress.IsRadiant(d.Uid));
         }
 
         /// <summary>Sát thương sau giáp: Damage × 100 / (100 + DEF).</summary>

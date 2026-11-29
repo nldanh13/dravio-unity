@@ -175,6 +175,7 @@ namespace Dravio.LivingWorld
 
         void OnGUI()
         {
+            if (CozyOverlay.Hidden) return;
             var cam = Camera.main;
             if (cam == null || anchors.Count == 0) return;
             if (cue == null) cue = new GUIStyle(GUI.skin.label) { fontSize = Mathf.Max(14, Screen.height / 36), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };

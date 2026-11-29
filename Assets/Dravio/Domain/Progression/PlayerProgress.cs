@@ -71,13 +71,22 @@ namespace Dravio.Domain.Progression
         public List<string> ResearchDone { get; set; } = new List<string>();
         /// <summary>(bondRules) U8.2: luật gắn bó. Chỉ ghi vào save khi khác mặc định.</summary>
         public BondRuleSet BondRules { get; set; } = BondRuleSet.Cozy;
+        /// <summary>(radiant) Cozy extras: uid của rồng Ánh Sắc (<see cref="RadiantRules"/>), sắp xếp Ordinal. Chỉ giữ rồng còn trong save.</summary>
+        public List<string> Radiant { get; set; } = new List<string>();
+        /// <summary>(islandProps) Cozy extras: đồ trang trí đặt tự do trên đảo, theo thứ tự đặt (<see cref="IslandPropRules"/>).</summary>
+        public List<IslandPropPlacement> IslandProps { get; set; } = new List<IslandPropPlacement>();
+        /// <summary>(focus) Cozy extras: phiên tập trung Pomodoro (<see cref="FocusRules"/>).</summary>
+        public FocusState Focus { get; set; } = new FocusState();
 
         public bool IsEmpty => TotalXp == 0 && Counters.Count == 0 && AchievementStars.Count == 0 && StoryClaimed.Count == 0
-            && Daily.Day == null && Dragons.Count == 0 && HabitatTiers.Count == 0 && Food == FoodRules.StarterFood && BondRules == BondRuleSet.Cozy && ResearchDone.Count == 0;
+            && Daily.Day == null && Dragons.Count == 0 && HabitatTiers.Count == 0 && Food == FoodRules.StarterFood && BondRules == BondRuleSet.Cozy && ResearchDone.Count == 0
+            && Radiant.Count == 0 && IslandProps.Count == 0 && (Focus == null || Focus.IsEmpty);
 
         public long Counter(string id) => Counters.TryGetValue(id, out long n) ? n : 0;
 
         public DragonLevelState DragonOf(string uid) => uid != null && Dragons.TryGetValue(uid, out DragonLevelState d) ? d : null;
+
+        public bool IsRadiant(string uid) => uid != null && Radiant.BinarySearch(uid, StringComparer.Ordinal) >= 0;
 
         public int HabitatTierOf(string habitatId) => habitatId != null && HabitatTiers.TryGetValue(habitatId, out int t) ? t : 1;
 
@@ -92,8 +101,47 @@ namespace Dravio.Domain.Progression
             foreach (var kv in Dragons) c.Dragons[kv.Key] = kv.Value.Clone();
             c.HabitatTiers = new SortedDictionary<string, int>(HabitatTiers, StringComparer.Ordinal);
             c.ResearchDone = new List<string>(ResearchDone);
+            c.Radiant = new List<string>(Radiant);
+            c.IslandProps = new List<IslandPropPlacement>(IslandProps);
+            c.Focus = Focus?.Clone() ?? new FocusState();
             return c;
         }
+    }
+
+    /// <summary>Một món trang trí trên đảo. Tọa độ thế giới tính bằng milimét (số nguyên để tất định), xoay theo bậc 45°.</summary>
+    public readonly struct IslandPropPlacement : IEquatable<IslandPropPlacement>
+    {
+        public IslandPropPlacement(string propId, int xMm, int yMm, int zMm, int rotY)
+        {
+            PropId = propId; XMm = xMm; YMm = yMm; ZMm = zMm; RotY = rotY;
+        }
+
+        public string PropId { get; }
+        public int XMm { get; }
+        public int YMm { get; }
+        public int ZMm { get; }
+        /// <summary>0, 45, …, 315.</summary>
+        public int RotY { get; }
+
+        public bool Equals(IslandPropPlacement o) => PropId == o.PropId && XMm == o.XMm && YMm == o.YMm && ZMm == o.ZMm && RotY == o.RotY;
+        public override bool Equals(object obj) => obj is IslandPropPlacement o && Equals(o);
+        public override int GetHashCode() => (PropId ?? "").GetHashCode() ^ XMm * 31 ^ ZMm * 17 ^ RotY;
+    }
+
+    /// <summary>Phiên tập trung Pomodoro của Zen Mode. Thoát sớm chỉ xóa phiên, không phạt.</summary>
+    public sealed class FocusState
+    {
+        /// <summary>Lúc bắt đầu phiên đang chạy; null = không có phiên.</summary>
+        public long? StartedAtMs { get; set; }
+        /// <summary>"YYYY-MM-DD" (UTC) của <see cref="RewardedToday"/>.</summary>
+        public string Day { get; set; }
+        /// <summary>Số phiên đã nhận quà trong <see cref="Day"/>.</summary>
+        public int RewardedToday { get; set; }
+        /// <summary>Tổng phiên đã hoàn thành (kể cả phiên vượt giới hạn quà ngày).</summary>
+        public long Completed { get; set; }
+
+        public bool IsEmpty => StartedAtMs == null && Day == null && RewardedToday == 0 && Completed == 0;
+        public FocusState Clone() => (FocusState)MemberwiseClone();
     }
 
     /// <summary>ID bộ đếm trọn đời trong <see cref="PlayerProgress.Counters"/> (đếm từ các event của lệnh).</summary>

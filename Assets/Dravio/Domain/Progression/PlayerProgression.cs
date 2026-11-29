@@ -62,6 +62,7 @@ namespace Dravio.Domain.Progression
                         AddXp(s, isNew ? PlayerXpRewards.HatchNewSpecies : PlayerXpRewards.HatchKnownSpecies, PlayerXpSource.Hatch, e.DragonUid, events);
                         DragonState d = s.FindDragon(e.DragonUid);
                         if (d != null && d.Origin == DragonOrigin.Breed && SpeciesCatalog.Get(d.SpeciesId).Rarity >= Rarity.Rare) Bump(p, ProgressCounters.RareBred, 1);
+                        RadiantRules.OnHatched(s, d, e.Tutorial, events);
                         break;
                     }
                 }
@@ -114,6 +115,7 @@ namespace Dravio.Domain.Progression
         private static void Prune(GameState s)
         {
             PlayerProgress p = s.PlayerProgress;
+            if (p.Radiant.Count > 0) p.Radiant.RemoveAll(uid => s.FindDragon(uid) == null);
             if (p.Dragons.Count == 0) return;
             List<string> gone = null;
             foreach (string uid in p.Dragons.Keys) if (s.FindDragon(uid) == null) (gone ??= new List<string>()).Add(uid);

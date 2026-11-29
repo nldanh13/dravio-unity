@@ -132,6 +132,16 @@ namespace Dravio.Domain.Core
         [WireName("unknown-research")] UnknownResearch,
         [WireName("research-done")] ResearchDone,
         [WireName("research-locked")] ResearchLocked,
+        // Cozy extras: island props and focus sessions
+        [WireName("unknown-island-prop")] UnknownIslandProp,
+        [WireName("island-prop-locked")] IslandPropLocked,
+        [WireName("island-prop-bad-position")] IslandPropBadPosition,
+        [WireName("island-prop-cell-taken")] IslandPropCellTaken,
+        [WireName("island-prop-limit")] IslandPropLimit,
+        [WireName("island-prop-missing")] IslandPropMissing,
+        [WireName("focus-running")] FocusRunning,
+        [WireName("focus-not-running")] FocusNotRunning,
+        [WireName("focus-not-finished")] FocusNotFinished,
     }
 
     /// <summary>Lỗi nghiệp vụ trả về từ dispatch. Không phải exception: lệnh bị từ chối là luồng bình thường.</summary>

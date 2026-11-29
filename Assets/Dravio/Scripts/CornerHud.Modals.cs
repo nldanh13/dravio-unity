@@ -248,6 +248,16 @@ namespace Dravio
             var so=stamp.gameObject.AddComponent<Outline>();so.effectColor=C(DravioUiTokens.ActionWarmDanger);so.effectDistance=new Vector2(2,-2);
             var st=Label(stamp,16,C(DravioUiTokens.ActionWarmDanger),TextAnchor.MiddleCenter,FontStyle.Bold);st.text=p.Stamp.ToUpperInvariant();
             Write(left,p.Profile,17,ink,FontStyle.Normal,TextAnchor.UpperLeft,new Vector2(0,0),new Vector2(1,1),new Vector2(0,0),new Vector2(0,-150));
+            if(p.Radiant)
+            {
+                // Cozy extras: gold star seal of a radiant dragon, top-right of the left page.
+                var seal=Node("RadiantSeal",left);Pin(seal,new Vector2(1,1),new Vector2(-46,-46),new Vector2(84,84));
+                seal.localRotation=Quaternion.Euler(0,0,8);
+                var sealImg=seal.gameObject.AddComponent<Image>();sealImg.sprite=circle;sealImg.color=C(DravioUiTokens.AccentAntiqueGold);
+                seal.gameObject.AddComponent<Outline>().effectColor=new Color(1f,.957f,.722f,1f);
+                var star=Label(seal,46,new Color(1f,.957f,.722f,1f),TextAnchor.MiddleCenter,FontStyle.Bold);star.text="★";
+                Write(left,p.RadiantSeal,14,C(DravioUiTokens.AccentAntiqueGold),FontStyle.Bold,TextAnchor.UpperLeft,new Vector2(0,1),new Vector2(1,1),new Vector2(148,-150),new Vector2(0,-134));
+            }
 
             // Right page: genetics and lineage.
             Write(right,vi?"Di truyền":"Genetics",22,ink,FontStyle.Bold,TextAnchor.UpperLeft,new Vector2(0,1),new Vector2(1,1),new Vector2(0,-34),new Vector2(0,0));

@@ -262,6 +262,7 @@ namespace Dravio.LivingWorld
 
         void OnGUI()
         {
+            if (CozyOverlay.Hidden) return;
             if (care.Prompts.Count == 0 || sanctuary == null || Camera.main == null) return;
             if (bubble == null) bubble = new GUIStyle(GUI.skin.button) { fontSize = Mathf.Max(12, Screen.height / 48) };
             sanctuary.ResidentAnchors(anchors);

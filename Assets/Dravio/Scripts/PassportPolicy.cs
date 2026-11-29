@@ -15,7 +15,9 @@ namespace Dravio
     {
         public sealed class Pages
         {
-            public string Uid,Name,Species,Elements,Stamp,Profile,Genes,Lineage;
+            public string Uid,Name,Species,Elements,Stamp,Profile,Genes,Lineage,RadiantSeal;
+            /// <summary>Cozy extras: radiant dragon, gold star seal on the left page.</summary>
+            public bool Radiant;
             public ElementType MainElement;
         }
 
@@ -98,6 +100,8 @@ namespace Dravio
             p.Elements=string.Join(" / ",elements);
             p.MainElement=sp!=null && sp.Elements.Count>0?sp.Elements[0]:ElementType.Nature;
             p.Stamp=StampOf(d,vi);
+            p.Radiant=Dravio.Domain.Progression.RadiantRules.IsRadiant(s,d.Uid);
+            if(p.Radiant)p.RadiantSeal=vi?"★ Rồng Ánh Sắc · HARVEST +10%":"★ Radiant dragon · HARVEST +10%";
             int lv=DragonLevels.LevelOf(s,d.Uid);
             string hatched=DateTimeOffset.FromUnixTimeMilliseconds(d.HatchedAtMs).UtcDateTime.ToString("dd/MM/yyyy",CultureInfo.InvariantCulture);
             p.Profile=string.Join("\n",new[]
