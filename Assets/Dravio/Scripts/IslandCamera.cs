@@ -220,6 +220,17 @@ namespace Dravio
         {
             pressed=dragging=false;pinchDistance=0f;
             var cam=rigCamera!=null?rigCamera:Camera.main;
+            if(anchor==DioramaAnchor.Meadow && SanctuaryVisualStage.Effective==SanctuaryStage.Act0_FirstEgg && cam!=null)
+            {
+                var meadow=SectCompoundScene.Root(cam.gameObject.scene,SectCompoundScene.Zones[0]);
+                var nest=meadow!=null?meadow.GetComponentsInChildren<Transform>(true).FirstOrDefault(t=>t.name=="LM_DragonNest"):null;
+                if(nest!=null)
+                {
+                    var p=nest.position;
+                    rig.FocusAt(anchor,new DioramaPoint(p.x,p.y,p.z),rig.Limits.DefaultDistance,seconds,26f,32f);
+                    return;
+                }
+            }
             if(SectCompoundScene.TryFrame(cam,anchor,rig.Limits,SanctuaryVisualStage.Effective,out var target,out float distance,out float fov,out float pitch))
             {
                 bool fixedScenePitch=anchor==DioramaAnchor.Overview ||

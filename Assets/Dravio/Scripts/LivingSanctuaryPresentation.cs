@@ -161,13 +161,12 @@ namespace Dravio
         void RefreshEmberlingSkin()
         {
             if(gameObject.scene.name!="OriginDioramaGameplay")return;
-            bool hasResident=false;
             foreach(var r in residents.Values)
                 if(r.species=="emberling" && manager.TryGet(r.uid,out var visual))
-                    hasResident |= EmberlingDioramaSkin.Apply(visual);
+                    EmberlingDioramaSkin.Apply(visual);
             if(displayEmberling==null)
                 displayEmberling=GameObject.Find("03_Zone1_OriginMeadow/SK_Emberling_Red")?.transform;
-            if(displayEmberling!=null)displayEmberling.gameObject.SetActive(!hasResident);
+            if(displayEmberling!=null)displayEmberling.gameObject.SetActive(false);
         }
 #if UNITY_EDITOR
         [Tooltip("U5.4.3b: same-medium resident review, requires actual QA catalog. No live transition or player-build activation.")]
@@ -265,7 +264,7 @@ namespace Dravio
             if(!active)return;
             tapPending=false;viewSuspended=true;StopSocial("world-switch");StopFollow();
             foreach(var r in residents.Values)ReleasePoint(r);
-            if(displayEmberling!=null)displayEmberling.gameObject.SetActive(true);
+            if(displayEmberling!=null)displayEmberling.gameObject.SetActive(false);
             residents.Clear();unavailable.Clear();spatialFaults.Clear();sync.Clear();frames.Clear();
             ClearFood();interactions=null;cameraView=null;cameraFit=null;manager.viewCamera=null;
             lastState=null;
