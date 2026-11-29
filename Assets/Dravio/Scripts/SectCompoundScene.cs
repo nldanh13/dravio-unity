@@ -11,6 +11,7 @@ namespace Dravio
     public static class SectCompoundScene
     {
         public const string Marker="SectCompoundLayout_v12";
+        public const string FusionMarker="TerrainFusion_v14";
         public static readonly string[] Zones={"03_Zone1_OriginMeadow","04_Zone2_AquaticAbyss","05_Zone3_SkyAstral","06_Zone4_RuinedPlateau"};
         public static Transform Root(Scene scene,string name)=>scene.IsValid() && scene.isLoaded?
             scene.GetRootGameObjects().FirstOrDefault(g=>g.name==name)?.transform:null;
@@ -41,6 +42,8 @@ namespace Dravio
                 new[]{"Coastal_Terrace","Reef_Terrace","Crystal_Abyss"},
                 new[]{"Windmill_Island","Twin_Island_Left","Twin_Island_Right","Astral_Island"},
                 new[]{"Ruined_Plateau"}};
+            bool fusion=Root(cam.gameObject.scene,Zones[0])?.Find(FusionMarker)!=null;
+            bool tight=anchor==DioramaAnchor.Overview && fusion;
             var points=new List<Vector3>();
             void Add(Bounds b)
             {
@@ -52,7 +55,26 @@ namespace Dravio
             {
                 if(t==null)return;
                 foreach(var r in t.GetComponentsInChildren<Renderer>(true))
-                    if(!(r is LineRenderer) && !(r is ParticleSystemRenderer) && (!visible || (r.enabled && r.gameObject.activeInHierarchy)))Add(r.bounds);
+                {
+                    if(r is LineRenderer || r is ParticleSystemRenderer || (visible && (!r.enabled || !r.gameObject.activeInHierarchy)))continue;
+                    // World AABB corners include empty air around sloped tiers. For the new
+                    // Overview use readable terrain vertices, or transformed local bounds for imported art.
+                    if(tight && r is MeshRenderer && r.TryGetComponent<MeshFilter>(out var filter) && filter.sharedMesh!=null)
+                    {
+                        var mesh=filter.sharedMesh;
+                        if(mesh.isReadable && mesh.vertexCount<=25000)
+                        {
+                            foreach(var v in mesh.vertices)points.Add(filter.transform.TransformPoint(v));
+                        }
+                        else
+                        {
+                            var b=mesh.bounds;var lo=b.min;var hi=b.max;
+                            for(int i=0;i<8;i++)points.Add(filter.transform.TransformPoint(new Vector3(
+                                (i&1)==0?lo.x:hi.x,(i&2)==0?lo.y:hi.y,(i&4)==0?lo.z:hi.z)));
+                        }
+                    }
+                    else Add(r.bounds);
+                }
             }
             for(int z=0;z<Zones.Length;z++)
             {
@@ -85,6 +107,20 @@ namespace Dravio
                     foreach(Transform t in zone)if(t.name.StartsWith("PLOT_M",StringComparison.Ordinal))Renderers(t,false);
                     Renderers(zone.Find("HabitatPlots_PREVIEW_ONLY"),true);
                 }
+                if(tight)
+                {
+                    // Include the new visible rock spines, connected stairs and dressing, not
+                    // the transparent seam clouds or hidden obsolete geometry.
+                    var added=zone.Find(FusionMarker);
+                    if(added!=null)foreach(Transform child in added)
+                        if(child.name!="RuinsSeamMist" && child.name!="LotusFlow")Renderers(child,true);
+                    if(z==0)
+                    {
+                        var v12=zone.Find(Marker);
+                        if(v12!=null)foreach(Transform child in v12)
+                            if(child.name.StartsWith("SM_Tree",StringComparison.Ordinal))Renderers(child,true);
+                    }
+                }
             }
             if(points.Count==0)return false;
             var rot=Quaternion.Euler(pitch,DioramaCameraMath.Yaw,0);
@@ -92,10 +128,13 @@ namespace Dravio
             Vector3 center=Vector3.zero;
             foreach(var axis in new[]{right,up,forward})
                 center+=axis*((points.Min(v=>Vector3.Dot(v,axis))+points.Max(v=>Vector3.Dot(v,axis)))*.5f);
+            // A small downward target bias raises the compound within the image.
+            // Fit again after bias, so no gate or plateau can be cropped merely to hit a zoom percentage.
+            if(tight)center-=up*.55f;
             target=limits.Clamp(new DioramaPoint(center.x,center.y,center.z));
             float aspect=Mathf.Max(.1f,cam.aspect);
             fov=anchor==DioramaAnchor.Overview?34f:28f;
-            float w=anchor==DioramaAnchor.Overview?.88f:.84f,h=anchor==DioramaAnchor.Overview?.80f:.72f;
+            float w=tight?.91f:anchor==DioramaAnchor.Overview?.88f:.84f,h=tight?.86f:anchor==DioramaAnchor.Overview?.80f:.72f;
             var corners=points.Select(v=>new DioramaPoint(v.x,v.y,v.z)).ToArray();
             distance=DioramaCameraMath.FitScenePoints(corners,target,aspect,pitch,fov,w,h);
             if(distance>limits.ClampDistance(distance,anchor)+.01f && fov<34f)
