@@ -102,7 +102,12 @@ namespace Dravio.EditorTools
                 changed=TerrainBeautyPass.ApplySectCompoundV12(scene) || changed;
             }
             if(SectCompoundScene.IsApplied(scene))
+            {
                 changed=TerrainBeautyPass.ApplyFinalCloseupV13(scene) || changed;
+                changed=TerrainBeautyPass.ApplyTerrainFusionV14(scene) || changed;
+                changed=TerrainBeautyPass.ApplyWorldReadabilityV15(scene) || changed;
+                changed=TerrainBeautyPass.ApplyLivingCourtV16(scene) || changed;
+            }
             return changed;
         }
 

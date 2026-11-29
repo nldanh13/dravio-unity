@@ -230,6 +230,7 @@ namespace Dravio
         DioramaPoint goalTarget,target;
         float goalDistance,distance;
         float vx,vz,vd;
+        bool fixedPitch;
         DioramaStageLimits limits=DioramaStageLimits.Full;
 
         /// <summary>
@@ -273,10 +274,11 @@ namespace Dravio
         public void FocusAt(DioramaAnchor anchor,DioramaPoint target,float requestedDistance,float seconds=DioramaCameraMath.TransitionSeconds,float? requestedFov=null,float? requestedPitch=null)
         {
             Anchor=anchor;
+            fixedPitch=requestedPitch.HasValue || anchor==DioramaAnchor.Overview;
             from=Current;
             var pose=DioramaCameraMath.PoseOf(anchor);
             float d=limits.ClampDistance(requestedDistance,anchor);
-            to=new DioramaCameraPose(limits.Clamp(target),d,anchor==DioramaAnchor.Overview?(requestedPitch??DioramaCameraMath.OverviewPitch):DioramaCameraMath.PitchFor(anchor,d),pose.Yaw,Math.Max(DioramaCameraMath.MinFov,Math.Min(DioramaCameraMath.MaxFov,requestedFov??pose.Fov)));
+            to=new DioramaCameraPose(limits.Clamp(target),d,requestedPitch.HasValue?Math.Max(24f,Math.Min(38f,requestedPitch.Value)):DioramaCameraMath.PitchFor(anchor,d),pose.Yaw,Math.Max(DioramaCameraMath.MinFov,Math.Min(DioramaCameraMath.MaxFov,requestedFov??pose.Fov)));
             Settle();
             elapsed=0f;duration=seconds>0f?seconds:0f;
             if(duration<=0f)Current=to;
@@ -296,7 +298,7 @@ namespace Dravio
                 DioramaCameraMath.SmoothDamp(target.X,goalTarget.X,ref vx,st,dt),goalTarget.Y,
                 DioramaCameraMath.SmoothDamp(target.Z,goalTarget.Z,ref vz,st,dt));
             distance=DioramaCameraMath.SmoothDamp(distance,goalDistance,ref vd,st,dt);
-            Current=new DioramaCameraPose(target,distance,Anchor==DioramaAnchor.Overview?to.Pitch:DioramaCameraMath.PitchFor(Anchor,distance),to.Yaw,
+            Current=new DioramaCameraPose(target,distance,fixedPitch?to.Pitch:DioramaCameraMath.PitchFor(Anchor,distance),to.Yaw,
                 DioramaCameraMath.FovFor(to.Fov,to.Distance,distance));
             return Current;
         }

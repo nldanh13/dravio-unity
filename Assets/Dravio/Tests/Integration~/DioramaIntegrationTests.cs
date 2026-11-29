@@ -27,6 +27,19 @@ namespace Dravio.Tests
 
         // ---------- Camera ----------
 
+        [Test] public void SceneResolvedLocalPitchSurvivesPanZoomAndResetsToLegacyPreset()
+        {
+            var rig=new DioramaCameraRig();
+            rig.FocusAt(DioramaAnchor.AquaticAbyss,new DioramaPoint(-12,-3,-8),44f,0f,28f,38f);
+            Assert.That(rig.Step(0f).Pitch,Is.EqualTo(38f));
+            rig.Pan(12f,-8f,1080f);
+            rig.ZoomBy(.85f);
+            for(int i=0;i<120;i++)rig.Step(1f/60);
+            Assert.That(rig.Current.Pitch,Is.EqualTo(38f));
+            rig.Focus(DioramaAnchor.Meadow,0f);
+            Assert.That(rig.Step(0f).Pitch,Is.EqualTo(DioramaCameraMath.Pitch));
+        }
+
         [Test] public void CompoundOverviewFitsScenePointsAndKeepsItsOwnPitch()
         {
             var points=new[]{new DioramaPoint(-30,-9,-22),new DioramaPoint(34,20,26),
