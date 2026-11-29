@@ -335,22 +335,37 @@ def variant_name(sfx_id, count, i):
 
 
 def generate(out_dir):
+    manifest = os.path.join(out_dir, "PLACEHOLDERS.txt")
+    pending = set()
+    if os.path.isfile(manifest):
+        with open(manifest, encoding="utf-8") as previous:
+            pending = {line.strip() for line in previous if not line.startswith("#")}
+
+    def needs_placeholder(sub, name):
+        return name in pending or not os.path.exists(os.path.join(out_dir, sub, name + ".wav"))
+
     names = []
     for sub in ("Music", "Ambience", "Weather", "SFX"):
         os.makedirs(os.path.join(out_dir, sub), exist_ok=True)
     for i, (name, fn) in enumerate(STEMS.items()):
+        if not needs_placeholder("Music", name):
+            continue
         x = fn(np.random.default_rng(SEED + i))
         A.write_wav(os.path.join(out_dir, "Music", name + ".wav"), A.limit(A.to_rms(x, -22.0), -1.0))
         names.append(name)
     amb_n = int(AMB_SECONDS * SR)
     for i, (name, fn) in enumerate(list(AMBIENCE.items()) + list(WEATHER.items())):
         sub = "Weather" if name in WEATHER else "Ambience"
+        if not needs_placeholder(sub, name):
+            continue
         x = fn(np.random.default_rng(SEED + 100 + i), amb_n)
         A.write_wav(os.path.join(out_dir, sub, name + ".wav"), A.limit(A.to_rms(x, -26.0), -1.0))
         names.append(name)
     for j, (sfx_id, count) in enumerate(SFX):
         for i in range(count):
             clip = variant_name(sfx_id, count, i)
+            if not needs_placeholder("SFX", clip):
+                continue
             x = sfx(sfx_id, np.random.default_rng(SEED + 1000 + j * 10 + i))
             assert len(x) / SR < 2.0, clip + " must stay under 2 s"
             A.write_wav(os.path.join(out_dir, "SFX", clip + ".wav"), x)
@@ -358,7 +373,7 @@ def generate(out_dir):
     with open(os.path.join(out_dir, "PLACEHOLDERS.txt"), "w", encoding="utf-8") as f:
         f.write("# Procedural placeholders from scripts/art/audio/living_world_audio.py.\n"
                 "# Delete a line when the real file with that name replaces it, then run\n"
-                "# Dravio > Audio > Build Living World Audio Bank.\n")
+                "# Dravio > Công cụ > Audio > Build Living World Audio Bank.\n")
         for n in names:
             f.write(n + "\n")
     return names

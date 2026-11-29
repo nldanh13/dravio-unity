@@ -27,7 +27,9 @@ Everything is added at runtime by `LivingWorldBootstrap` to any scene that has a
 
 ## Placeholder audio (needs a composer and a sound designer)
 
-All 66 clips in `Assets/Dravio/Audio/LivingWorld` are procedural stand-ins from `scripts/art/audio/living_world_audio.py` and are listed in `PLACEHOLDERS.txt`. They prove timing, loudness and routing, not taste.
+The three quest-claim variations and the player level-up cue use a mono edit of MatthewWong’s [Ding recording](https://freesound.org/people/MatthewWong/sounds/361564/), with separate pitch, timing and release envelopes. [Upstream credit and CC0 license declaration](https://github.com/godotengine/godot-demo-projects/blob/281a99f02178db944bcddef39aa694e3bfbe354a/audio/audio_effects/README.md#sound-effects).
+
+The remaining 62 procedural clips are listed in `PLACEHOLDERS.txt`. Regenerating into this directory preserves existing WAVs removed from the list.
 
 - **Composer**: 4 stems, 84 BPM, 8 bars (or a multiple), G major / E minor pentatonic, same length, sample-accurate loop, rest on bar 8. Meadow (ocarina, acoustic guitar, harp), Aquatic (crystal bells, marimba, underwater pad), Sky (celesta, harp, small wind chimes), Ruined (warm cello, ancient wind, calm not scary). Mastered so the full mix sits near -14 LUFS with -1 dBTP peaks.
 - **Sound designer**: the 24 SFX in the spec table (3–4 variants for the spammable ones, under 2 s each), 5 ambience loops and 2 weather beds (sunshower on tiles, breeze through leaves).
