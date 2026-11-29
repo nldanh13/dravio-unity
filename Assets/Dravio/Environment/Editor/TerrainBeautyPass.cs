@@ -153,7 +153,8 @@ namespace Dravio.EnvironmentArt.EditorTools
         public static bool Apply(Scene scene)
         {
             bool changed=ApplyBase(scene);
-            return ApplyFinish(scene) || changed;
+            changed=ApplyFinish(scene) || changed;
+            return ApplyArtV3(scene) || changed;
         }
 
         static bool ApplyBase(Scene scene)
@@ -454,6 +455,265 @@ namespace Dravio.EnvironmentArt.EditorTools
                 Undo.CollapseUndoOperations(undo);
                 Debug.Log($"[Dravio Terrain] Finish v2: continuous terrain lips, {debris} ruin relief props, {ridgeCount} closed horizon ridges. Review camera views.");
                 return true;
+            }
+            catch{Undo.RevertAllDownToGroup(undo);throw;}
+        }
+
+        const string ArtMarker="TerrainBeautyArt_v3";
+        static Texture2D SaveArtTexture(string name,Texture2D image,int aniso)
+        {
+            string path=Folder+"/"+name+".png";
+            File.WriteAllBytes(path,image.EncodeToPNG());Object.DestroyImmediate(image);
+            AssetDatabase.ImportAsset(path,ImportAssetOptions.ForceSynchronousImport);
+            var imp=AssetImporter.GetAtPath(path) as TextureImporter;
+            imp.wrapMode=TextureWrapMode.Repeat;imp.anisoLevel=aniso;imp.sRGBTexture=true;
+            imp.mipmapEnabled=true;imp.SaveAndReimport();
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        }
+        static Texture2D SoftGrass()
+        {
+            var tex=new Texture2D(2,2,TextureFormat.RGBA32,false);
+            if(!ImageConversion.LoadImage(tex,File.ReadAllBytes(Folder+"/T_Dravio_Grass_Seamless.jpg")))
+            {Object.DestroyImmediate(tex);throw new InvalidDataException("Cannot decode grass texture");}
+            var pixels=tex.GetPixels32();
+            for(int i=0;i<pixels.Length;i++)
+            {
+                Color c=pixels[i];float l=.2126f*c.r+.7152f*c.g+.0722f*c.b;
+                c=Color.Lerp(c,new Color(l,l,l,c.a),.20f);
+                c.r*=.94f;c.g*=.96f;c.b*=.97f;pixels[i]=c;
+            }
+            tex.SetPixels32(pixels);tex.Apply();return SaveArtTexture("T_Grass_Soft_v3",tex,4);
+        }
+        static float TileNoise(float x,float y,float f,float seed)
+        {
+            return Mathf.Lerp(Mathf.Lerp(Mathf.PerlinNoise(x*f+seed,y*f),Mathf.PerlinNoise((x-1)*f+seed,y*f),x),
+                Mathf.Lerp(Mathf.PerlinNoise(x*f+seed,(y-1)*f),Mathf.PerlinNoise((x-1)*f+seed,(y-1)*f),x),y);
+        }
+        static Texture2D RockTexture(bool slate)
+        {
+            const int n=512;var tex=new Texture2D(n,n,TextureFormat.RGB24,false);
+            var pixels=new Color32[n*n];
+            var dark=Hex(slate?"#3A4648":"#685747");var light=Hex(slate?"#68716E":"#9B8970");
+            var moss=Hex(slate?"#3F5249":"#647C43");
+            for(int y=0;y<n;y++)for(int x=0;x<n;x++)
+            {
+                float u=x/(float)n,v=y/(float)n;
+                float broad=TileNoise(u,v,5,17),fine=TileNoise(u,v,31,51);
+                float strata=.5f+.5f*Mathf.Sin((v*9+TileNoise(u,v,6,8)*.6f)*2*Mathf.PI);
+                float seam=1-Mathf.SmoothStep(0,1,Mathf.Abs(TileNoise(u,v,12,31)-.5f)*35f);
+                Color c=Color.Lerp(dark,light,Mathf.Clamp01(broad*.63f+fine*.24f+strata*.13f));
+                c=Color.Lerp(c,dark,seam*.35f);
+                c=Color.Lerp(c,moss,Mathf.SmoothStep(0,1,Mathf.InverseLerp(.51f,.76f,TileNoise(u,v,7,73)))*.75f);
+                pixels[y*n+x]=c;
+            }
+            tex.SetPixels32(pixels);tex.Apply();return SaveArtTexture(slate?"T_RuinStone_v3":"T_WeatheredCliff_v3",tex,4);
+        }
+
+        // Match the original cap boundary; no collider or cap height changes.
+        static void BuildShell(Cap cap,Transform parent,Material mat,float depth,bool closeBottom)
+        {
+            var ids=new Dictionary<Vector3Int,int>();var points=new List<Vector3>();
+            int Key(Vector3 p)
+            {
+                var key=new Vector3Int(Mathf.RoundToInt(p.x*1000),Mathf.RoundToInt(p.y*1000),Mathf.RoundToInt(p.z*1000));
+                if(!ids.TryGetValue(key,out int i)){i=points.Count;ids.Add(key,i);points.Add(p);}return i;
+            }
+            var count=new Dictionary<(int,int),int>();var directed=new Dictionary<(int,int),(int,int)>();
+            var capTris=new List<int>();
+            void Edge(int a,int b)
+            {
+                if(a==b)return;var k=a<b?(a,b):(b,a);
+                if(count.TryGetValue(k,out int c))count[k]=c+1;else{count[k]=1;directed[k]=(a,b);}
+            }
+            for(int i=0;i<cap.Triangles.Length;i+=3)
+            {
+                var a=Key(cap.Vertices[cap.Triangles[i]]);var b=Key(cap.Vertices[cap.Triangles[i+1]]);var c=Key(cap.Vertices[cap.Triangles[i+2]]);
+                if(a==b || b==c || a==c)continue;
+                if(Vector3.Cross(points[b]-points[a],points[c]-points[a]).y<0){int tmp=b;b=c;c=tmp;}
+                capTris.AddRange(new[]{a,b,c});Edge(a,b);Edge(b,c);Edge(c,a);
+            }
+            var boundary=count.Where(e=>e.Value==1).Select(e=>directed[e.Key]).ToArray();
+            if(boundary.Length<3 || count.Any(e=>e.Value>2))throw new InvalidDataException("Invalid cap boundary: "+cap.Filter.name);
+            var v=new List<Vector3>();var uv=new List<Vector2>();var triangles=new List<int>();
+            var center=points.Aggregate(Vector3.zero,(s,p)=>s+p)/points.Count;
+            float[] levels=closeBottom?new[]{0f,.12f,.34f,.61f,.83f,1f}:new[]{0f,.28f,.68f,1f};
+            Vector3 Ring(int id,int row)
+            {
+                var p=points[id];float t=levels[row];
+                if(row==0)return p;
+                float taper=closeBottom?Mathf.Lerp(1,.28f,Mathf.Pow(t,1.45f)):1f+.035f*Mathf.Sin(t*Mathf.PI)-.035f*t;
+                float relief=(Mathf.PerlinNoise(p.x*.6f+row*.42f,p.z*.6f)-.5f)*.10f*Mathf.Sin(t*Mathf.PI);
+                var off=new Vector3(p.x-center.x,0,p.z-center.z)*(taper+relief);
+                return new Vector3(center.x+off.x,p.y-depth*t,center.z+off.z);
+            }
+            foreach(var edge in boundary)
+            {
+                var (a,b)=edge;float width=Vector3.Distance(points[a],points[b]);
+                float offset=Mathf.PerlinNoise(points[a].x*.13f,points[a].z*.13f)*2f;
+                int start=v.Count;
+                for(int row=0;row<levels.Length;row++)
+                {
+                    v.Add(parent.InverseTransformPoint(Ring(a,row)));v.Add(parent.InverseTransformPoint(Ring(b,row)));
+                    uv.Add(new Vector2(offset,levels[row]*depth/3));uv.Add(new Vector2(offset+width/3,levels[row]*depth/3));
+                    if(row==0)continue;int k=start+(row-1)*2;
+                    triangles.AddRange(new[]{k,k+2,k+3,k,k+3,k+1});
+                }
+            }
+            if(closeBottom)
+            {
+                int start=v.Count;
+                for(int i=0;i<points.Count;i++)
+                {var p=Ring(i,levels.Length-1);v.Add(parent.InverseTransformPoint(p));uv.Add(new Vector2(p.x/4,p.z/4));}
+                for(int i=0;i<capTris.Count;i+=3)triangles.AddRange(new[]{start+capTris[i],start+capTris[i+2],start+capTris[i+1]});
+            }
+            SaveVisualMesh(parent,"V3_Shell_"+cap.Filter.name,v,uv,triangles,mat);
+        }
+        static MeshRenderer SaveVisualMesh(Transform parent,string name,List<Vector3> v,List<Vector2> uv,List<int> tris,Material material)
+        {
+            var mesh=new Mesh{name=name};mesh.SetVertices(v);mesh.SetUVs(0,uv);mesh.SetTriangles(tris,0);
+            mesh.RecalculateNormals();mesh.RecalculateBounds();
+            AssetDatabase.CreateAsset(mesh,AssetDatabase.GenerateUniqueAssetPath(Folder+"/"+name+".asset"));
+            var obj=Group(parent,name);obj.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;
+            var r=obj.gameObject.AddComponent<MeshRenderer>();r.sharedMaterial=material;r.receiveShadows=true;return r;
+        }
+        static void PaintCap(Cap cap,Material material,float tileMetres)
+        {
+            var source=cap.Filter.sharedMesh;var mesh=Object.Instantiate(source);mesh.name=source.name+"_ArtV3";
+            mesh.uv=cap.Vertices.Select(p=>new Vector2(p.x/tileMetres,p.z/tileMetres)).ToArray();
+            AssetDatabase.CreateAsset(mesh,AssetDatabase.GenerateUniqueAssetPath(Folder+"/"+mesh.name+".asset"));
+            Undo.RecordObject(cap.Filter,"V3 cap UV");cap.Filter.sharedMesh=mesh;
+            Undo.RecordObject(cap.Renderer,"V3 cap material");var mats=cap.Renderer.sharedMaterials;mats[0]=material;cap.Renderer.sharedMaterials=mats;
+        }
+        static void HideArt(Renderer r)
+        {if(r!=null && r.enabled){Undo.RecordObject(r,"Retire overlapping V1/V2 art");r.enabled=false;}}
+        static bool ApplyArtV3(Scene scene)
+        {
+            if(!scene.IsValid() || !scene.isLoaded || EditorApplication.isPlayingOrWillChangePlaymode)return false;
+            Transform Root(string n)=>scene.GetRootGameObjects().FirstOrDefault(g=>g.name==n)?.transform;
+            var meadow=Root("03_Zone1_OriginMeadow");var ocean=Root("04_Zone2_AquaticAbyss");var sky=Root("05_Zone3_SkyAstral");
+            var ruins=Root("06_Zone4_RuinedPlateau");var vista=Root("07_Zone5_CloudSea_And_Vista");
+            if(meadow==null || ocean==null || sky==null || ruins==null || vista==null || meadow.Find(FinishMarker)==null || meadow.Find(ArtMarker)!=null)return false;
+            var shader=Shader.Find("Dravio/Diorama/SG_Dravio_StylizedSurface");
+            var cliff=AssetDatabase.LoadAssetAtPath<GameObject>(Folder+"/"+Models[1]+".obj");
+            var cliffTex=Texture(Models[1]+"_BaseColor",false);
+            if(shader==null || cliff==null || cliffTex==null || !File.Exists(Folder+"/T_Dravio_Grass_Seamless.jpg"))return false;
+            var warm=MaterialFor("V3_WarmRock",shader,RockTexture(false),Color.white,Color.white);
+            var slate=MaterialFor("V3_RuinStone",shader,RockTexture(true),Color.white,Color.white);
+            var grass=MaterialFor("V3_SoftGrass",shader,SoftGrass(),Color.white,Color.white);
+            var debrisMat=MaterialFor("V3_RuinDebris",shader,cliffTex,Hex("#79837A"),Hex("#3F5249"),.18f);
+            Undo.IncrementCurrentGroup();int undo=Undo.GetCurrentGroup();Undo.SetCurrentGroupName("Final Art Pass v3");
+            try
+            {
+                var mg=Group(meadow,ArtMarker);var og=Group(ocean,ArtMarker);var sg=Group(sky,ArtMarker);var rg=Group(ruins,ArtMarker);Group(vista,ArtMarker);
+                foreach(var zone in new[]{meadow,ocean,sky,ruins})
+                {
+                    var old=zone.Find(FinishMarker);
+                    if(old!=null)foreach(var r in old.GetComponentsInChildren<Renderer>(true))HideArt(r);
+                }
+                var main=new Cap(meadow.Find("Main_Plateau"));PaintCap(main,grass,Mathf.Max(.1f,Mathf.Max(main.Bounds.size.x,main.Bounds.size.z)/8f));
+                BuildShell(main,mg,warm,1.8f,false);
+                foreach(var n in new[]{"Coastal_Terrace","Reef_Terrace","Crystal_Abyss"})BuildShell(new Cap(ocean.Find(n)),og,warm,1.5f,false);
+                void CloseIsland(Cap cap,Transform group,Material mat)
+                {
+                    float top=cap.Triangles.Select(i=>cap.Vertices[i].y).Max();
+                    float depth=Mathf.Clamp(top-cap.Vertices.Min(p=>p.y),2.5f,28f);
+                    BuildShell(cap,group,mat,depth,true);
+                }
+                foreach(var n in new[]{"Windmill_Island","Twin_Island_Left","Twin_Island_Right","Astral_Island"})CloseIsland(new Cap(sky.Find(n)),sg,warm);
+                var ruin=new Cap(ruins.Find("Ruined_Plateau"));PaintCap(ruin,slate,5f);CloseIsland(ruin,rg,slate);
+                foreach(var zone in new[]{sky,ruins})
+                {
+                    var old=zone.Find(Marker);
+                    if(old==null)continue;
+                    foreach(Transform child in old)
+                        if(child.name.StartsWith(Models[0],StringComparison.Ordinal))
+                            foreach(var r in child.GetComponentsInChildren<Renderer>(true))HideArt(r);
+                }
+                foreach(var zone in new[]{meadow,ocean})
+                {
+                    var holder=zone.Find(Marker);if(holder==null)continue;int i=0;
+                    foreach(Transform tr in holder)
+                    {
+                        if(!tr.name.StartsWith(Models[1],StringComparison.Ordinal))continue;
+                        var before=BoundsOf(tr.gameObject);Undo.RecordObject(tr,"V3 cliff variation");
+                        tr.localScale=Vector3.Scale(tr.localScale,new Vector3(1+.12f*Mathf.Sin(i*2.39f),1+.16f*Mathf.Cos(i*1.71f),1+.10f*Mathf.Sin(i*1.9f)));
+                        tr.Rotate(0,7*Mathf.Sin(i*2.11f),0,Space.World);var after=BoundsOf(tr.gameObject);
+                        tr.position+=new Vector3(before.center.x-after.center.x,before.max.y-after.max.y,before.center.z-after.center.z);
+                        PrefabUtility.RecordPrefabInstancePropertyModifications(tr);i++;
+                    }
+                }
+                var gate=ruins.Find("LM_RuinedGates");Bounds? gb=gate!=null?BoundsOf(gate.gameObject):(Bounds?)null;
+                int placed=0;var used=new List<Vector3>();
+                for(int i=0;i<40 && placed<11;i++)
+                {
+                    float a=i*2.399963f;if(!ruin.Edge(a,out var p,out var dir))continue;
+                    float w=1.6f+.75f*(i%4);p-=dir*(w*.65f+.4f);
+                    if(!ruin.Height(new Vector2(p.x,p.z),out float y))continue;p.y=y;
+                    if(used.Any(q=>Vector3.Distance(q,p)<2.4f))continue;
+                    if(gb.HasValue){var b=gb.Value;b.Expand(new Vector3(w+1,100,w+1));if(b.Contains(p))continue;}
+                    var g=(GameObject)PrefabUtility.InstantiatePrefab(cliff,scene);Undo.RegisterCreatedObjectUndo(g,"V3 ruin rock");g.transform.SetParent(rg,true);
+                    g.transform.rotation=Quaternion.identity;var bounds=BoundsOf(g);float h=.65f+.32f*(i%4);
+                    g.transform.localScale=Vector3.Scale(g.transform.localScale,new Vector3(w/Mathf.Max(.001f,bounds.size.x),h/Mathf.Max(.001f,bounds.size.y),w*.7f/Mathf.Max(.001f,bounds.size.z)));
+                    g.transform.rotation=Quaternion.Euler(0,i*137.5f,0);bounds=BoundsOf(g);
+                    g.transform.position+=p-Vector3.up*.08f-new Vector3(bounds.center.x,bounds.min.y,bounds.center.z);
+                    foreach(var r in g.GetComponentsInChildren<MeshRenderer>(true)){r.sharedMaterials=Enumerable.Repeat(debrisMat,r.sharedMaterials.Length).ToArray();r.receiveShadows=true;PrefabUtility.RecordPrefabInstancePropertyModifications(r);}
+                    foreach(var c in g.GetComponentsInChildren<Collider>(true))c.enabled=false;
+                    used.Add(p);placed++;
+                }
+                var hills=vista.Find(FinishMarker);
+                if(hills!=null)
+                {
+                    var hazeShader=Shader.Find("Universal Render Pipeline/Unlit");Material haze=null;
+                    if(hazeShader!=null)
+                    {
+                        string path=Folder+"/M_V3_Horizon.mat";haze=AssetDatabase.LoadAssetAtPath<Material>(path);
+                        if(haze==null){haze=new Material(hazeShader);AssetDatabase.CreateAsset(haze,path);}
+                        haze.SetColor("_BaseColor",Hex("#ADC3D4"));EditorUtility.SetDirty(haze);
+                    }
+                    foreach(var r in hills.GetComponentsInChildren<MeshRenderer>(true))
+                    {
+                        var tr=r.transform;Undo.RecordObject(tr,"V3 distant horizon");Undo.RecordObject(r,"V3 atmospheric horizon");
+                        var b=r.bounds;var dir=Vector3.ProjectOnPlane(b.center-main.Bounds.center,Vector3.up).normalized;
+                        var target=b.center+dir*32+Vector3.down*(b.max.y-main.Bounds.center.y+6f);
+                        tr.localScale=Vector3.Scale(tr.localScale,new Vector3(1.15f,.72f,1.15f));tr.position+=target-r.bounds.center;
+                        if(haze!=null)r.sharedMaterial=haze;r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;r.receiveShadows=false;
+                    }
+                }
+                var flow=Shader.Find("Dravio/Diorama/SG_Dravio_WaterfallAndWind");
+                var urp=Shader.Find("Universal Render Pipeline/Unlit");
+                if(flow!=null && urp!=null)
+                {
+                    string path=Folder+"/M_V3_WaterfallCurtain.mat";
+                    var curtain=AssetDatabase.LoadAssetAtPath<Material>(path);
+                    if(curtain==null){curtain=new Material(urp);AssetDatabase.CreateAsset(curtain,path);}
+                    curtain.SetColor("_BaseColor",new Color(.24f,.65f,.73f,.64f));
+                    curtain.SetFloat("_Surface",1);curtain.SetFloat("_Blend",0);curtain.SetFloat("_SrcBlend",(float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+                    curtain.SetFloat("_DstBlend",(float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);curtain.SetFloat("_ZWrite",0);curtain.SetFloat("_Cull",0);
+                    curtain.SetOverrideTag("RenderType","Transparent");curtain.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");curtain.renderQueue=2999;EditorUtility.SetDirty(curtain);
+                    foreach(var zone in new[]{meadow,ocean,sky})
+                    foreach(var r in zone.GetComponentsInChildren<MeshRenderer>(true).Where(r=>r.enabled && r.sharedMaterial!=null && r.sharedMaterial.shader==flow &&
+                         (r.name.IndexOf("Waterfall",StringComparison.OrdinalIgnoreCase)>=0 || r.name.StartsWith("Cascade_",StringComparison.Ordinal))).ToArray())
+                    {
+                        var b=r.bounds;if(b.size.y<.5f)continue;
+                        var axis=b.size.x>=b.size.z?Vector3.right:Vector3.forward;float width=Mathf.Max(b.size.x,b.size.z)*1.25f;
+                        var parent=zone.Find(ArtMarker);var v=new List<Vector3>();var uv=new List<Vector2>();var tri=new List<int>();
+                        for(int row=0;row<=8;row++)
+                        {
+                            float f=row/8f;var c=new Vector3(b.center.x,Mathf.Lerp(b.max.y,b.min.y,f),b.center.z);
+                            float w=width*.5f*Mathf.Lerp(.88f,1f,f);
+                            v.Add(parent.InverseTransformPoint(c-axis*w));v.Add(parent.InverseTransformPoint(c+axis*w));uv.Add(new Vector2(0,1-f));uv.Add(new Vector2(1,1-f));
+                            if(row>0){int k=(row-1)*2;tri.AddRange(new[]{k,k+2,k+1,k+1,k+2,k+3});}
+                        }
+                        var backing=SaveVisualMesh(parent,"V3_Curtain_"+r.name,v,uv,tri,curtain);backing.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;backing.receiveShadows=false;
+                        string matPath=Folder+"/M_V3_Flow_"+r.sharedMaterial.name+".mat";
+                        var toned=AssetDatabase.LoadAssetAtPath<Material>(matPath);
+                        if(toned==null){toned=new Material(r.sharedMaterial);AssetDatabase.CreateAsset(toned,matPath);}
+                        toned.SetColor("_BaseColor",new Color(.22f,.59f,.68f,.48f));EditorUtility.SetDirty(toned);
+                        Undo.RecordObject(r,"V3 waterfall highlights");r.sharedMaterial=toned;
+                    }
+                }
+                AssetDatabase.SaveAssets();EditorSceneManager.MarkSceneDirty(scene);Undo.CollapseUndoOperations(undo);
+                Debug.Log($"[Dravio Art] V3: closed floating island shells, textured ruin cap, softened grass, {placed} ruin rocks, distant horizon and waterfall curtains.");return true;
             }
             catch{Undo.RevertAllDownToGroup(undo);throw;}
         }
