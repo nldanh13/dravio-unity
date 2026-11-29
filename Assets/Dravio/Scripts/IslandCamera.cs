@@ -165,8 +165,30 @@ namespace Dravio
                 if(rig==null)rig=new DioramaCameraRig(DioramaAnchor.Overview);
                 cam.nearClipPlane=DioramaCameraMath.NearClip;cam.farClipPlane=DioramaCameraMath.FarClip;
             }
+            ApplyStage();
             ReadDioramaInput();
             Apply(cam,rig.Step(Time.unscaledDeltaTime));
+        }
+
+        SanctuaryStage? rigStage;
+
+        /// <summary>Progression: pan box, max distance and open anchors follow <see cref="SanctuaryVisualStage.Effective"/>.</summary>
+        void ApplyStage()
+        {
+            var stage=SanctuaryVisualStage.Effective;
+            if(rigStage==stage)return;
+            bool first=rigStage==null;
+            rigStage=stage;
+            rig.Limits=SanctuaryStageEvaluator.Limits(stage);
+            if(!SanctuaryStageEvaluator.AnchorUnlocked(rig.Anchor,stage))rig.Focus(DioramaAnchor.Meadow,first?0f:DioramaCameraMath.TransitionSeconds);
+        }
+
+        /// <summary>Focus an anchor if the current stage has opened it; returns false (no move) for a locked anchor.</summary>
+        public bool TryFocus(DioramaAnchor anchor)
+        {
+            if(rig==null || !SanctuaryStageEvaluator.AnchorUnlocked(anchor,SanctuaryVisualStage.Effective))return false;
+            rig.Focus(anchor);
+            return true;
         }
 
         static void Apply(Camera cam,DioramaCameraPose pose)
@@ -182,11 +204,11 @@ namespace Dravio
             if(keys!=null)
             {
                 // Top-row digits and the numeric keypad both work.
-                if(keys.digit1Key.wasPressedThisFrame || keys.numpad1Key.wasPressedThisFrame)rig.Focus(DioramaAnchor.Overview);
-                else if(keys.digit2Key.wasPressedThisFrame || keys.numpad2Key.wasPressedThisFrame)rig.Focus(DioramaAnchor.Meadow);
-                else if(keys.digit3Key.wasPressedThisFrame || keys.numpad3Key.wasPressedThisFrame)rig.Focus(DioramaAnchor.AquaticAbyss);
-                else if(keys.digit4Key.wasPressedThisFrame || keys.numpad4Key.wasPressedThisFrame)rig.Focus(DioramaAnchor.SkyAstral);
-                else if(keys.digit5Key.wasPressedThisFrame || keys.numpad5Key.wasPressedThisFrame)rig.Focus(DioramaAnchor.RuinedPlateau);
+                if(keys.digit1Key.wasPressedThisFrame || keys.numpad1Key.wasPressedThisFrame)TryFocus(DioramaAnchor.Overview);
+                else if(keys.digit2Key.wasPressedThisFrame || keys.numpad2Key.wasPressedThisFrame)TryFocus(DioramaAnchor.Meadow);
+                else if(keys.digit3Key.wasPressedThisFrame || keys.numpad3Key.wasPressedThisFrame)TryFocus(DioramaAnchor.AquaticAbyss);
+                else if(keys.digit4Key.wasPressedThisFrame || keys.numpad4Key.wasPressedThisFrame)TryFocus(DioramaAnchor.SkyAstral);
+                else if(keys.digit5Key.wasPressedThisFrame || keys.numpad5Key.wasPressedThisFrame)TryFocus(DioramaAnchor.RuinedPlateau);
             }
             var whole=new Rect(0f,0f,1f,1f);
             var touch=Touchscreen.current;
@@ -248,8 +270,9 @@ namespace Dravio
             {
                 var r=new Rect(pad,pad+24f*scale+i*(h+4f*scale),w,h);
                 var a=DioramaCameraMath.All[i];
-                GUI.enabled=!(a==rig.Anchor && !rig.Travelling);
-                if(GUI.Button(r,AnchorLabels[i],style))rig.Focus(a);
+                bool open=SanctuaryStageEvaluator.AnchorUnlocked(a,SanctuaryVisualStage.Effective);
+                GUI.enabled=open && !(a==rig.Anchor && !rig.Travelling);
+                if(GUI.Button(r,open?AnchorLabels[i]:AnchorLabels[i]+" (locked)",style))TryFocus(a);
             }
             GUI.enabled=true;
             GUI.matrix=old;
