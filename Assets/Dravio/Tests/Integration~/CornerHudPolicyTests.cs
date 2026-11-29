@@ -64,10 +64,10 @@ namespace Dravio.Tests
         {
             var s=Fresh();
             var d=s.Dragons[0];
-            Assert.That(CornerHudPolicy.Title(s,d,true),Is.EqualTo("Emberling · Lv 1 · Nhỏ"));
+            Assert.That(CornerHudPolicy.Title(s,d,true),Is.EqualTo("Emberling · Lv 1 · "+CornerHudPolicy.GrowthLabel(s,d,true)));
             s.PlayerProgress.Dragons[d.Uid]=new DragonLevelState{Level=10};
             d.Nickname="Ember";
-            Assert.That(CornerHudPolicy.Title(s,d,false),Is.EqualTo("Ember · Lv 10 · Adult"));
+            Assert.That(CornerHudPolicy.Title(s,d,false),Is.EqualTo("Ember · Lv 10 · Baby"),"a level-10 hatchling is still a baby: the stage is the growth stage");
             d.Vitals.Energy=40;d.Vitals.Health=100;d.Vitals.Comfort=75;
             var bars=CornerHudPolicy.Bars(d);
             Assert.That(bars.Select(b=>b.vi),Is.EqualTo(new[]{"Năng lượng","Vui vẻ","Sức khỏe"}));

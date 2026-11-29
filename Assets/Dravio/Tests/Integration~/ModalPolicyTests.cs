@@ -68,7 +68,7 @@ namespace Dravio.Tests
             Assert.That(p.Species,Is.EqualTo("Emberling · Thường"));
             Assert.That(p.Elements,Is.EqualTo("Lửa"));
             Assert.That(p.Stamp,Is.EqualTo("Đồng Cỏ Khởi Nguyên"));
-            Assert.That(p.Profile,Does.StartWith("Cấp 1 · Nhỏ").And.Contain("Gắn bó: 0/100").And.Contain("Ngày nở: "));
+            Assert.That(p.Profile,Does.StartWith("Cấp 1 · Rồng non").And.Contain("Gắn bó: 0/100").And.Contain("Ngày nở: "));
             Assert.That(p.Genes,Does.Contain("Sắc tố: ").And.Contain("Màu mắt: "));
             Assert.That(p.Lineage,Does.StartWith("Cha mẹ: không rõ"));
 
@@ -93,6 +93,39 @@ namespace Dravio.Tests
             Assert.That(SanctuaryProgressSource.Untracked,Does.Not.Contain("CompletedResearchIds"));
             Assert.That(ResearchCatalog.All.Select(r=>r.Id),Is.EqualTo(new[]{SanctuaryStageEvaluator.ResearchAncientStream,SanctuaryStageEvaluator.ResearchSunGate,SanctuaryStageEvaluator.ResearchAstralChart}),
                 "catalog ids are the ones the progression script asks for");
+        }
+
+        [Test]
+        public void Growth_stage_reads_the_same_on_the_island_bubble_the_care_bar_and_the_passport()
+        {
+            var s=Fresh();
+            var d=s.Dragons[0];
+            var sp=Dravio.Domain.Catalog.SpeciesCatalog.Get(d.SpeciesId);
+            foreach(double share in new[]{.1,.6,1.0})
+            {
+                d.XpSec=sp.GrowthTimeSec*share;
+                string label=CornerHudPolicy.GrowthLabel(s,d,true);
+                var bubble=IslandBubble.For(s,d.Uid,null);
+                Assert.That(bubble.Stage(true),Does.StartWith(label),"island bubble");
+                Assert.That(CornerHudPolicy.Title(s,d,true),Does.EndWith(label),"quick care bar");
+                Assert.That(PassportPolicy.For(s,d,true).Profile,Does.Contain("Cấp 1 · "+label),"passport");
+            }
+            Assert.That(CornerHudPolicy.GrowthLabel(s,d,true),Is.EqualTo("Trưởng thành"));
+            s.PlayerProgress.Dragons[d.Uid]=new Dravio.Domain.Progression.DragonLevelState{Level=20};
+            Assert.That(CornerHudPolicy.GrowthLabel(s,d,true),Is.EqualTo("Lão luyện"));
+        }
+
+        [Test]
+        public void Passport_lists_six_stats_and_four_skill_slots()
+        {
+            var s=Fresh();
+            var d=s.Dragons[0];
+            var p=PassportPolicy.For(s,d,true);
+            Assert.That(p.Stats.ConvertAll(x=>x.label),Is.EqualTo(new[]{"HP","ATK","DEF","SPD","HARVEST","BOND"}));
+            Assert.That(p.Skills.Count,Is.EqualTo(4));
+            Assert.That((p.Skills[0].Open,p.Skills[0].Slot),Is.EqualTo((true,"Cơ bản")));
+            Assert.That(p.Skills[0].Name,Is.Not.Empty.And.Not.EqualTo("ember_spark"),"Vietnamese skill name");
+            Assert.That((p.Skills[3].Open,p.Skills[3].Detail),Is.EqualTo((false,"Mở ở Lv 15")));
         }
     }
 }

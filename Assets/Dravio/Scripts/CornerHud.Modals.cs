@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Dravio.Domain;
+using Dravio.Domain.Biology;
 using Dravio.Domain.Core;
 using Dravio.Domain.World;
 using UnityEngine;
@@ -14,10 +15,16 @@ namespace Dravio
     public sealed partial class CornerHud
     {
         const float OpenSeconds=.22f,CloseSeconds=.14f;
+        /// <summary>Modal cards use at most 74% of the screen height (and 94% of its width), so the top HUD bar stays clear.</summary>
+        const float MaxHeightShare=.74f,MaxWidthShare=.94f;
+        /// <summary>Own sorting layer of the modal: backdrop and card above every HUD element of the shared canvas, the hint above them.</summary>
+        const int ModalSortingOrder=300,HintSortingOrder=310;
 
         sealed class Modal
         {
             public RectTransform root,panel;public CanvasGroup group;public float startedAt;public bool closing;
+            /// <summary>Uniform scale that keeps the card within <see cref="MaxHeightShare"/> of the screen height.</summary>
+            public float fit=1f;
         }
         Modal modal,closingModal;
         Vector2 pressAt;bool pressed;
@@ -35,11 +42,18 @@ namespace Dravio
             settings.gameObject.SetActive(false);
             var m=new Modal();
             m.root=Node(name,ui.SafeRoot);Stretch(m.root);m.root.SetAsLastSibling();
+            // A nested canvas with its own sorting: the dim backdrop (#142238, 40%) covers the whole HUD, the card sits on it.
+            var layer=m.root.gameObject.AddComponent<Canvas>();layer.overrideSorting=true;layer.sortingOrder=ModalSortingOrder;
+            m.root.gameObject.AddComponent<GraphicRaycaster>();
             m.group=m.root.gameObject.AddComponent<CanvasGroup>();m.group.alpha=0;
             var dim=m.root.gameObject.AddComponent<Image>();dim.color=C(DravioUiTokens.BackdropDim,DravioUiTokens.BackdropAlpha);
             m.root.gameObject.AddComponent<Button>().onClick.AddListener(()=>CloseModal(false));
             m.panel=Panel("Panel",m.root,C(DravioUiTokens.SurfaceParchment));
             Pin(m.panel,new Vector2(.5f,.5f),Vector2.zero,size);
+            var area=ui.SafeRoot.rect;
+            if(area.height>1f && area.width>1f)
+                m.fit=Mathf.Min(1f,MaxHeightShare*area.height/size.y,MaxWidthShare*area.width/size.x);
+            KeepHintOnTop();
             m.panel.gameObject.AddComponent<Button>().transition=Selectable.Transition.None; // taps on the card do not close it
             var close=RoundButton(m.panel,"Close","Đóng","Close",C(DravioUiTokens.ActionWarmDanger),()=>CloseModal(false),out var cl);
             ((Image)close.targetGraphic).sprite=rounded;((Image)close.targetGraphic).type=Image.Type.Sliced;
@@ -49,6 +63,13 @@ namespace Dravio
             modal=m;
             Animate(m);
             return m.panel;
+        }
+
+        /// <summary>Error / info hints shown while a modal is open must not hide under its backdrop.</summary>
+        void KeepHintOnTop()
+        {
+            if(hintPlate==null || hintPlate.GetComponent<Canvas>()!=null)return;
+            var c=hintPlate.gameObject.AddComponent<Canvas>();c.overrideSorting=true;c.sortingOrder=HintSortingOrder;
         }
 
         void CloseModal(bool instant)
@@ -71,13 +92,13 @@ namespace Dravio
             {
                 float k=Mathf.Clamp01(t/OpenSeconds);
                 m.group.alpha=k;
-                m.panel.localScale=Vector3.one*Mathf.LerpUnclamped(.92f,1f,EaseOutBack(k));
+                m.panel.localScale=Vector3.one*(m.fit*Mathf.LerpUnclamped(.92f,1f,EaseOutBack(k)));
             }
             else
             {
                 float k=Mathf.Clamp01(t/CloseSeconds);
                 m.group.alpha=1f-k;
-                m.panel.localScale=Vector3.one*Mathf.Lerp(1f,.95f,k*k);
+                m.panel.localScale=Vector3.one*(m.fit*Mathf.Lerp(1f,.95f,k*k));
                 if(k>=1f){Destroy(m.root.gameObject);if(closingModal==m)closingModal=null;}
             }
         }
@@ -236,10 +257,21 @@ namespace Dravio
 
             // Left page: portrait, name, stamp, profile.
             var portrait=Node("Portrait",left);Pin(portrait,new Vector2(0,1),new Vector2(0,0),new Vector2(132,132));
-            var pi=portrait.gameObject.AddComponent<Image>();pi.sprite=circle;pi.color=ElementColor(p.MainElement);
+            var pi=portrait.gameObject.AddComponent<Image>();pi.sprite=circle;pi.color=Color.Lerp(ElementColor(p.MainElement),C(DravioUiTokens.SurfaceParchment),.55f);
             portrait.gameObject.AddComponent<Outline>().effectColor=C(DravioUiTokens.AccentAntiqueGold);
-            var initial=Label(portrait,56,C(DravioUiTokens.SurfaceParchment),TextAnchor.MiddleCenter,FontStyle.Bold);
-            initial.text=p.Name.Substring(0,1).ToUpperInvariant();
+            // Portrait of the hero model (05_Dragons_Hero) rendered once per species and stage; storybook art, then the initial, as fallbacks.
+            var stage=DragonPortraitStudio.StageOf(Lifecycle.StageOf(d));
+            var shot=DragonPortraitStudio.Portrait(d.SpeciesId,stage);
+            var art=Node("Picture",portrait);Stretch(art);art.offsetMin=new Vector2(6,6);art.offsetMax=new Vector2(-6,-6);
+            if(shot!=null){var raw=art.gameObject.AddComponent<RawImage>();raw.texture=shot;raw.raycastTarget=false;}
+            else if(SanctuaryIllustration.Art(d.SpeciesId) is Sprite story)
+            {var img=art.gameObject.AddComponent<Image>();img.sprite=story;img.preserveAspect=true;img.raycastTarget=false;}
+            else
+            {
+                pi.color=ElementColor(p.MainElement);
+                var initial=Label(portrait,56,C(DravioUiTokens.SurfaceParchment),TextAnchor.MiddleCenter,FontStyle.Bold);
+                initial.text=p.Name.Substring(0,1).ToUpperInvariant();
+            }
             Write(left,p.Name,28,ink,FontStyle.Bold,TextAnchor.UpperLeft,new Vector2(0,1),new Vector2(1,1),new Vector2(148,-50),new Vector2(0,0));
             Write(left,p.Species,16,ink2,FontStyle.Normal,TextAnchor.UpperLeft,new Vector2(0,1),new Vector2(1,1),new Vector2(148,-80),new Vector2(0,-50));
             var stamp=Node("Stamp",left);Pin(stamp,new Vector2(0,1),new Vector2(150,-92),new Vector2(250,40));
@@ -259,11 +291,38 @@ namespace Dravio
                 Write(left,p.RadiantSeal,14,C(DravioUiTokens.AccentAntiqueGold),FontStyle.Bold,TextAnchor.UpperLeft,new Vector2(0,1),new Vector2(1,1),new Vector2(148,-150),new Vector2(0,-134));
             }
 
-            // Right page: genetics and lineage.
-            Write(right,vi?"Di truyền":"Genetics",22,ink,FontStyle.Bold,TextAnchor.UpperLeft,new Vector2(0,1),new Vector2(1,1),new Vector2(0,-34),new Vector2(0,0));
-            Write(right,p.Genes,17,ink,FontStyle.Normal,TextAnchor.UpperLeft,new Vector2(0,1),new Vector2(1,1),new Vector2(0,-150),new Vector2(0,-40));
-            Write(right,vi?"Phả hệ":"Lineage",22,ink,FontStyle.Bold,TextAnchor.UpperLeft,new Vector2(0,1),new Vector2(1,1),new Vector2(0,-190),new Vector2(0,-156));
-            Write(right,p.Lineage,16,ink,FontStyle.Normal,TextAnchor.UpperLeft,new Vector2(0,0),new Vector2(1,1),new Vector2(0,0),new Vector2(0,-196));
+            // Right page, top half: genetics and lineage (compact).
+            Write(right,vi?"Di truyền":"Genetics",20,ink,FontStyle.Bold,TextAnchor.UpperLeft,new Vector2(0,1),new Vector2(1,1),new Vector2(0,-28),new Vector2(0,0));
+            Write(right,p.Genes,15,ink,FontStyle.Normal,TextAnchor.UpperLeft,new Vector2(0,1),new Vector2(1,1),new Vector2(0,-96),new Vector2(0,-30));
+            Write(right,vi?"Phả hệ":"Lineage",20,ink,FontStyle.Bold,TextAnchor.UpperLeft,new Vector2(0,1),new Vector2(1,1),new Vector2(0,-128),new Vector2(0,-100));
+            Write(right,p.Lineage,14,ink,FontStyle.Normal,TextAnchor.UpperLeft,new Vector2(0,1),new Vector2(1,1),new Vector2(0,-212),new Vector2(0,-130));
+
+            // Right page, bottom half: the six stats (3 × 2 chips) and the four skill slots.
+            Write(right,vi?"Chỉ số":"Stats",18,ink,FontStyle.Bold,TextAnchor.LowerLeft,new Vector2(0,0),new Vector2(1,0),new Vector2(0,196),new Vector2(0,220));
+            for(int i=0;i<p.Stats.Count;i++)
+            {
+                var (label,value)=p.Stats[i];
+                int col=i%3,row=i/3;
+                var chip=Node("Stat "+label,right);
+                chip.anchorMin=new Vector2(col/3f,0);chip.anchorMax=new Vector2((col+1)/3f,0);chip.pivot=new Vector2(.5f,0);
+                chip.offsetMin=new Vector2(col==0?0:4,152-row*40);chip.offsetMax=new Vector2(col==2?0:-4,188-row*40);
+                var ci=chip.gameObject.AddComponent<Image>();ci.sprite=rounded;ci.type=Image.Type.Sliced;ci.color=C(DravioUiTokens.SurfaceParchmentAlt);
+                var ct=Label(chip,15,ink,TextAnchor.MiddleCenter,FontStyle.Bold);ct.text=label+"  "+value;
+            }
+            Write(right,vi?"Kỹ năng":"Skills",18,ink,FontStyle.Bold,TextAnchor.LowerLeft,new Vector2(0,0),new Vector2(1,0),new Vector2(0,88),new Vector2(0,110));
+            for(int i=0;i<p.Skills.Count;i++)
+            {
+                var k=p.Skills[i];
+                var card=Node("Skill "+i,right);
+                card.anchorMin=new Vector2(i/4f,0);card.anchorMax=new Vector2((i+1)/4f,0);card.pivot=new Vector2(.5f,0);
+                card.offsetMin=new Vector2(i==0?0:4,0);card.offsetMax=new Vector2(i==3?0:-4,84);
+                var bg=card.gameObject.AddComponent<Image>();bg.sprite=rounded;bg.type=Image.Type.Sliced;
+                bg.color=k.Open?C(DravioUiTokens.BorderWoodDark):C(DravioUiTokens.SurfaceLocked);
+                var fg=k.Open?C(DravioUiTokens.SurfaceParchment):ink2;
+                Write(card,k.Slot,12,k.Open?C(DravioUiTokens.AccentAntiqueGold):ink2,FontStyle.Bold,TextAnchor.UpperCenter,new Vector2(0,1),new Vector2(1,1),new Vector2(4,-22),new Vector2(-4,-4));
+                Write(card,k.Name,14,fg,FontStyle.Bold,TextAnchor.MiddleCenter,new Vector2(0,0),new Vector2(1,1),new Vector2(4,20),new Vector2(-4,-22));
+                Write(card,k.Detail,12,fg,FontStyle.Normal,TextAnchor.LowerCenter,new Vector2(0,0),new Vector2(1,0),new Vector2(4,4),new Vector2(-4,22));
+            }
 
             // Footer: page arrows, go to the dragon, full roster page (rename, move, observe).
             var prev=Pill(panel,"‹",C(DravioUiTokens.BorderWoodDark),C(DravioUiTokens.SurfaceParchment),()=>OpenPassport(PassportPolicy.Step(uids,passportUid,-1)));
