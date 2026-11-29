@@ -214,7 +214,7 @@ namespace Dravio
                 var mouse=Mouse.current;
                 if(mouse==null){pressed=dragging=false;return;}
                 point=mouse.position.ReadValue();
-                down=mouse.leftButton.isPressed;
+                down=mouse.leftButton.isPressed || mouse.middleButton.isPressed; // spec 4: left or middle drag pans
                 float scroll=mouse.scroll.ReadValue().y;
                 if(!Mathf.Approximately(scroll,0f) && OnWorld(point,whole))
                     rig.ZoomBy(Mathf.Exp(-Mathf.Clamp(IslandViewMath.WheelNotches(scroll),-3f,3f)*.2f));

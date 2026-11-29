@@ -24,10 +24,12 @@ namespace Dravio.EditorTools
             int placed=0,skipped=0;
             foreach(var preset in DioramaVfxPresets.All)
             {
-                if(all.Any(t=>t!=null && t.name==preset.Prefab)){skipped++;continue;}
                 var prefab=AssetDatabase.LoadAssetAtPath<GameObject>(Folder+preset.Prefab+".prefab");
                 if(prefab==null){Debug.LogError($"Dravio VFX: missing prefab {Folder}{preset.Prefab}.prefab");continue;}
-                var landmark=all.FirstOrDefault(t=>t.name==preset.Landmark);
+                // Already placed: same name, or an instance of this prefab asset (renamed prefabs keep their GUID).
+                if(all.Any(t=>t!=null && (t.name==preset.Prefab || PrefabUtility.GetCorrespondingObjectFromSource(t.gameObject)==prefab))){skipped++;continue;}
+                var landmark=all.FirstOrDefault(t=>t.name==preset.Landmark)
+                    ?? all.FirstOrDefault(t=>t!=null && preset.AltTargets.Any(n=>t.name.StartsWith(n,System.StringComparison.Ordinal)));
                 Vector3 basePoint;
                 if(landmark!=null)basePoint=landmark.position;
                 else
