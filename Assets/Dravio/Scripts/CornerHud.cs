@@ -298,18 +298,33 @@ namespace Dravio
         void BuildSettings()
         {
             settings=Panel("Settings",root,Parchment);
-            Pin(settings,new Vector2(1,1),new Vector2(-Margin,-Margin-64),new Vector2(260,120));
+            Pin(settings,new Vector2(1,1),new Vector2(-Margin,-Margin-64),new Vector2(260,176));
             var col=settings.gameObject.AddComponent<VerticalLayoutGroup>();
             col.padding=new RectOffset(14,14,12,12);col.spacing=8;col.childControlWidth=col.childControlHeight=true;col.childForceExpandWidth=true;col.childForceExpandHeight=false;
             var lang=RoundButton(settings,"Language","English","Tiếng Việt",C(DravioUiTokens.ActionTealPrimary),()=>ui.ToggleLanguage(),out langText);
             lang.GetComponent<Image>().sprite=rounded;lang.GetComponent<Image>().type=Image.Type.Sliced;
             lang.gameObject.AddComponent<LayoutElement>().preferredHeight=Touch;
+            // Full settings card: volume, graphics, language, new game (DravioSettingsPanel), on the cozy overlay canvas.
+            var more=RoundButton(settings,"More settings","Cài đặt khác…","More settings…",C(DravioUiTokens.BorderWoodDark),OpenFullSettings,out moreSettingsText);
+            more.GetComponent<Image>().sprite=rounded;more.GetComponent<Image>().type=Image.Type.Sliced;
+            more.gameObject.AddComponent<LayoutElement>().preferredHeight=44;
             var closeSettings=RoundButton(settings,"Close settings","Đóng","Close",C(DravioUiTokens.BorderWoodLight),()=>settings.gameObject.SetActive(false),out closeSettingsText);
             closeSettings.GetComponent<Image>().sprite=rounded;closeSettings.GetComponent<Image>().type=Image.Type.Sliced;
             closeSettings.gameObject.AddComponent<LayoutElement>().preferredHeight=44;
             settings.gameObject.SetActive(false);
         }
-        Text langText,closeSettingsText;
+        Text langText,closeSettingsText,moreSettingsText;
+
+        void OpenFullSettings()
+        {
+            settings.gameObject.SetActive(false);
+            DravioSettingsPanel.Open(new DravioSettingsPanel.Context
+            {
+                Parent=cozy.Root,Font=font,Rounded=rounded,Circle=circle,Host=host,Ui=ui,
+                OnNewGame=()=>{DravioTitleScreen.SkipOnce=true;var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+                    if(sc.buildIndex>=0)UnityEngine.SceneManagement.SceneManager.LoadScene(sc.buildIndex);else UnityEngine.SceneManagement.SceneManager.LoadScene(sc.name);},
+            });
+        }
 
         // ---------------- refresh ----------------
 
@@ -345,6 +360,7 @@ namespace Dravio
                 b.label.text=b.go.name=="Build" && build?(vi?"Xong":"Done"):(vi?b.vi:b.en);
             }
             langText.text=vi?"English":"Tiếng Việt";
+            moreSettingsText.text=vi?"Cài đặt khác…":"More settings…";
             closeSettingsText.text=vi?"Đóng":"Close";
             moreText.text=vi?"Thêm":"More";
 

@@ -92,7 +92,7 @@ namespace Dravio
             if(Screen.safeArea!=lastSafe)ApplySafeArea();
             if(toast.gameObject.activeSelf && Time.unscaledTime>toastUntil)toast.gameObject.SetActive(false);
             var keys=Keyboard.current;
-            if(keys==null || Typing())return;
+            if(keys==null || Typing() || DravioTitleScreen.Open)return;
             if(keys.cKey.wasPressedThisFrame){if(Session.Mode==CozyViewMode.Photo)Photo.Exit();else if(!Session.Active)Photo.Enter();}
             else if(keys.zKey.wasPressedThisFrame){if(Session.Mode==CozyViewMode.Zen)Zen.Exit();else if(!Session.Active)Zen.Enter();}
             else if(keys.escapeKey.wasPressedThisFrame)
