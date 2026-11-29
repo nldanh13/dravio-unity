@@ -173,8 +173,8 @@ Shader "Dravio/Diorama/SG_Dravio_StylizedWater"
                 #endif
 
 
-                // Opaque water proxy: world-space flow on walls and broad ripples on caps.
-                // No depth texture, refraction or transparent sorting.
+                // Water proxy: world-space flow on walls and broad ripples on caps.
+                // Scene depth drives tint and alpha; no refraction grab.
                 half3 n = normalize(input.normalWS);
                 float3 p = input.positionWS;
                 half vertical = 1.0h - abs(n.y);
@@ -204,7 +204,10 @@ Shader "Dravio/Diorama/SG_Dravio_StylizedWater"
                 color = MixFog(color, input.fogFactor);
                 half3 normalWater=lerp(color,half3(.74,.92,.88),shore*(.22h+.36h*foam));
                 half3 abyss=_BaseColor.rgb*lerp(.88h,1.32h,band)+half3(.012h,.025h,.044h)*foam;
-                return half4(lerp(normalWater,abyss,_AbyssTone),lerp(lerp(.68,1,saturate(depth/2)),.99h,_AbyssTone));
+                // Clear painted pond: 0.55 alpha at the shore so the stone/sand bed shows through,
+                // easing to 0.92 in the deep middle (scene depth below the surface, metres).
+                half clarity = clearBed ? lerp(.55h,.92h,smoothstep(0,1.6,depth)) : .92h;
+                return half4(lerp(normalWater,abyss,_AbyssTone),lerp(clarity,.99h,_AbyssTone));
             }
             ENDHLSL
         }

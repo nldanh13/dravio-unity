@@ -22,14 +22,14 @@ Shader "Dravio/Diorama/Stylized Foliage"
         _EmissionPulse ("Emission Pulse", Range(0,1)) = 0.35
         _PulseSpeed ("Pulse Speed", Float) = 1.3
 
-        _ShadowTint ("Shadow Tint", Color) = (0.62,0.66,0.86,1)
+        _ShadowTint ("Shadow Tint", Color) = (0.72,0.70,0.90,1)
         _RampThreshold ("Ramp Threshold", Range(-1,1)) = 0.05
         _RampSoftness ("Ramp Softness", Range(0.01,1)) = 0.48
         _AmbientStrength ("Ambient Strength", Range(0,2)) = 1
         _AmbientFloor ("Ambient Floor", Color) = (0.24,0.26,0.30,1)
         _VertexAO ("Vertex AO Strength", Range(0,1)) = 0
         _RimColor ("Rim Color", Color) = (1,0.92,0.74,1)
-        _RimStrength ("Rim Strength", Range(0,1)) = 0.12
+        _RimStrength ("Rim Strength", Range(0,1)) = 0.04
 
         _WindStrength ("Wind Strength (x vertex A)", Range(0,0.5)) = 0
         _WindSpeed ("Wind Speed", Float) = 1.6
@@ -117,6 +117,7 @@ Shader "Dravio/Diorama/Stylized Foliage"
             #pragma shader_feature_local _ALPHATEST_ON
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
+            #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
             #pragma multi_compile_fog
             #pragma multi_compile_instancing
 
@@ -172,11 +173,12 @@ Shader "Dravio/Diorama/Stylized Foliage"
                 half3 n = normalize(input.normalWS);
                 albedo.rgb *= lerp(half3(1,1,1),input.color.rgb,_VertexAO);
                 albedo.rgb *= DravioBrush(input.positionWS,_GroundDetail);
+                albedo.rgb *= DravioPaintGrain(input.positionWS,n);
                 Light light = GetMainLight(TransformWorldToShadowCoord(input.positionWS));
-                half3 lighting = DravioCozyLight(n,light,_AmbientFloor.rgb,_ShadowTint.rgb,_RampThreshold,_RampSoftness,_AmbientStrength,.38h);
+                half3 lighting = DravioCozyLightAO(n,light,_AmbientFloor.rgb,_ShadowTint.rgb,_RampThreshold,_RampSoftness,_AmbientStrength,.38h,DravioSSAO(input.positionCS));
                 half3 viewDir = SafeNormalize(GetWorldSpaceViewDir(input.positionWS));
                 half rim = pow(1.0h-saturate(dot(n,viewDir)),3.0h)*_RimStrength;
-                half3 color = albedo.rgb * lighting + _RimColor.rgb * rim * light.shadowAttenuation;
+                half3 color = albedo.rgb * lighting + _RimColor.rgb * (0.35h + 0.65h * albedo.rgb) * rim * light.shadowAttenuation;
                 half backlight = saturate(-dot(n,light.direction)) * _LeafTransmission;
                 color += albedo.rgb * light.color * backlight * light.shadowAttenuation;
                 color += SAMPLE_TEXTURE2D(_EmissionMap,sampler_EmissionMap,input.uv).rgb * _EmissionColor.rgb;
