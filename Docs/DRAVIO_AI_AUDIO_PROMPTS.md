@@ -5,7 +5,7 @@ Tài liệu này cung cấp **prompt tiếng Anh tối ưu** cho **Suno / Udio**
 ## Quy tắc kỹ thuật bắt buộc (Nếu sai game sẽ KHÔNG nạp được)
 
 1. **Định dạng bắt buộc là `.wav` (KHÔNG dùng `.ogg`):** Mọi file âm thanh đều phải lưu đuôi `.wav` (stereo, `44.1 kHz` đều được — Unity tự động nén khi import).
-2. **Chỉ còn 4 bản nhạc nền (`Stem_*.wav`) là bản tạm:** Toàn bộ `SFX`, `Ambience` và `Weather` đều đã có bản thu thật trong PR #157 & #163. Các prompt ở Mục 2 và Mục 3 chỉ dùng khi bạn muốn thay thế bằng bản thu hay hơn.
+2. **Chỉ còn nhạc nền là bản tạm** — cách đơn giản là 1 file `Music_Main.wav` (mục 1A); 4 lớp `Stem_*.wav` (mục 1B) là tùy chọn nâng cao: Toàn bộ `SFX`, `Ambience` và `Weather` đều đã có bản thu thật trong PR #157 & #163. Các prompt ở Mục 2 và Mục 3 chỉ dùng khi bạn muốn thay thế bằng bản thu hay hơn.
 3. **4 bản nhạc nền phải có độ dài BẰNG NHAU CHÍNH XÁC và lặp khít (Seamless Loop):** Vì game phát chồng cả 4 lớp cùng lúc để crossfade mượt, bạn cần cắt 4 file `Stem_*.wav` về **cùng số mẫu/độ dài chính xác từng mili-giây** (ví dụ đúng `32` hoặc `64` nhịp ở `84 BPM`), thêm fade đầu/cuối cực ngắn (`0.05–0.10s`) nếu cần để không bị tiếng "tách" khi lặp.
 4. **Quy ước hậu tố biến thể là `_A`, `_B`, `_C`, `_D`:** Tuyệt đối **không dùng `_01`, `_02`**.
 5. **Mọi file SFX bắt buộc dài DƯỚI `2.0 giây` (`< 2.0s`):** Có unit test kiểm tra giới hạn này — nếu `Veil_Dissolve`, `SunGate_Awaken` hoặc `UI_PlayerLevelUp` dài hơn `2.0s`, hãy cắt gọn về khoảng **`1.85s – 1.95s`**.
@@ -16,7 +16,27 @@ Tài liệu này cung cấp **prompt tiếng Anh tối ưu** cho **Suno / Udio**
 
 ---
 
-## 1. Bốn lớp Nhạc nền Thích ứng (`Music/` — CẦN THAY BẢN TẠM)
+## 1A. Cách đơn giản: chỉ 1 file nhạc nền (`Music/Music_Main.wav`) — KHUYÊN DÙNG
+
+Chỉ cần **một** file `Assets/Dravio/Audio/LivingWorld/Music/Music_Main.wav`. Khi bank có file này, game phát duy nhất bản đó với âm lượng đều (fade-in 2 s lúc vào game), **hết bài thì nghỉ đúng 3 giây rồi phát lại** (`AdaptiveMusicMix.MainThemeRestSeconds`), và bỏ qua 4 lớp `Stem_*`. Vì có quãng nghỉ nên **không cần lặp khít**: cuối bài cứ fade-out tự nhiên 1–2 s. Chép file xong chạy **Build Living World Audio Bank** (không cần sửa `PLACEHOLDERS.txt`).
+
+### 5 nguyên tắc nhạc nền cozy (cách các game cozy hàng đầu làm)
+
+Nhạc game không "tranh sân khấu" mà làm nền ôm lấy tiếng tương tác:
+
+1. **Khoảng thở (negative space):** chỉ 2–3 nhạc cụ mộc (sáo gỗ ocarina, guitar acoustic, đàn hạc), có quãng lắng giữa các câu nhạc để nhường chỗ cho tiếng thác, lá cây, tiếng rồng.
+2. **Ngũ cung, tiết tấu đều:** `G major pentatonic` (không bán âm gắt), `75–88 BPM` (Dravio dùng **84 BPM**) để nghe 2 giờ vẫn thư thái; không có "điệp khúc" cao trào kiểu pop.
+3. **Không tranh dải tần với SFX:** tiếng nút gỗ, thu hoạch, rồng kêu ở dải trung-cao, thác nước ở dải cao → **không trống/bộ gõ, không bass dập nặng, không tiếng kim loại chói**.
+4. **Độ dài điểm vàng `1:45 – 2:15`:** dưới 1 phút lặp quá nhanh gây nhàm; trên 3 phút AI hay "lạc đề" (đổi nhịp, đẩy cao trào cuối bài). Ở 84 BPM, 40 ô nhịp ≈ 1:54 — cắt ở ranh giới ô nhịp, cộng quãng nghỉ 3 s của game.
+5. **Năng lượng đều từ đầu đến cuối (flat-ish dynamics):** không bùng nổ hoành tráng giữa bài, để người chơi không bị phân tâm khi đọc Hộ chiếu hay lai tạo rồng.
+
+| File đích (`Music/`) | Công cụ gợi ý | Prompt tiếng Anh (Copy-Paste trực tiếp) |
+| :--- | :--- | :--- |
+| `Music_Main.wav` | Suno / Udio (bật `Instrumental`) | `Cozy fantasy dragon sanctuary game background music, Studio Ghibli inspired, only three warm acoustic instruments: soft wooden ocarina melody, gentle fingerstyle acoustic guitar, light harp arpeggios, 84 BPM, G major pentatonic, sparse arrangement with long breathing pauses between phrases, steady calm energy from start to finish, no build-up, no climax, no drums, no percussion, no heavy bass, no metallic or harsh sounds, soft mid-low register, warm intimate clean mix, instrumental only, no vocals, 2 minutes, gentle fade-out ending` |
+
+**Mẹo chọn bản:** tạo 3–4 lần, chọn bản đều nhất (không có đoạn to vọt). Nghe thử cùng tiếng thác/lá cây trong game: nếu nhạc che mất tiếng nút gỗ hay tiếng rồng thì bản đó quá dày. Cắt về `1:45–2:15` ở cuối một câu nhạc, fade-out 1–2 s, lưu **`.wav`**.
+
+## 1B. (Nâng cao) Bốn lớp Nhạc nền Thích ứng (`Music/Stem_*` — chỉ dùng khi KHÔNG có `Music_Main.wav`)
 
 Đặt vào `Assets/Dravio/Audio/LivingWorld/Music/`. Giữ chung **`84 BPM, G major pentatonic, instrumental only, no vocals, no drums`** để cả 4 lớp hòa âm khớp nhau khi crossfade, và cắt về **đúng 1 độ dài bằng nhau tuyệt đối**.
 
