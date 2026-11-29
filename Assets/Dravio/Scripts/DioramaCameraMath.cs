@@ -37,9 +37,16 @@ namespace Dravio
             get{var f=Forward;return new DioramaPoint(Target.X-f.X*Distance,Target.Y-f.Y*Distance,Target.Z-f.Z*Distance);}
         }
 
-        public static DioramaCameraPose Lerp(DioramaCameraPose a,DioramaCameraPose b,float t)=>new DioramaCameraPose(
-            DioramaPoint.Lerp(a.Target,b.Target,t),a.Distance+(b.Distance-a.Distance)*t,
-            a.Pitch+(b.Pitch-a.Pitch)*t,a.Yaw+(b.Yaw-a.Yaw)*t,a.Fov+(b.Fov-a.Fov)*t);
+        public static DioramaCameraPose Lerp(DioramaCameraPose a,DioramaCameraPose b,float t)
+        {
+            if(t<=0f)return a;
+            if(t>=1f)return b;
+            // Bound each interpolation against float rounding at the ends of travel.
+            float Blend(float x,float y)=>Math.Max(Math.Min(x,y),Math.Min(Math.Max(x,y),x+(y-x)*t));
+            return new DioramaCameraPose(
+                new DioramaPoint(Blend(a.Target.X,b.Target.X),Blend(a.Target.Y,b.Target.Y),Blend(a.Target.Z,b.Target.Z)),
+                Blend(a.Distance,b.Distance),Blend(a.Pitch,b.Pitch),Blend(a.Yaw,b.Yaw),Blend(a.Fov,b.Fov));
+        }
     }
 
     /// <summary>
@@ -130,8 +137,11 @@ namespace Dravio
         /// <summary>Ease-in-out (smootherstep): zero velocity and acceleration at both ends.</summary>
         public static float Ease(float t)
         {
-            t=t<0?0:t>1?1:t;
-            return t*t*t*(t*(t*6f-15f)+10f);
+            if(t<=0f)return 0f;
+            if(t>=1f)return 1f;
+            // Evaluate in double precision: float cancellation near t=1 can overshoot.
+            double x=t;
+            return (float)Math.Max(0d,Math.Min(1d,x*x*x*(x*(x*6d-15d)+10d)));
         }
 
         public static DioramaPoint ClampTarget(DioramaPoint p)=>new DioramaPoint(

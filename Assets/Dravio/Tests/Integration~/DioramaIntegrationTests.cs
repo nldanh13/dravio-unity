@@ -113,6 +113,20 @@ namespace Dravio.Tests
             }
         }
 
+        [Test] public void ScenicCameraEaseAndInterpolationStayWithinEndpointBounds()
+        {
+            var a=DioramaCameraMath.PoseOf(DioramaAnchor.Overview);
+            var b=DioramaCameraMath.PoseOf(DioramaAnchor.SkyAstral);
+            for(int i=0;i<=10000;i++)
+            {
+                float u=DioramaCameraMath.Ease(i/10000f);
+                Assert.That(u,Is.InRange(0f,1f));
+                Assert.That(DioramaCameraPose.Lerp(a,b,u).Fov,Is.InRange(28f,34f));
+            }
+            Assert.That(DioramaCameraPose.Lerp(a,b,1f).Fov,Is.EqualTo(b.Fov));
+            Assert.That(DioramaCameraPose.Lerp(a,b,1f).Pitch,Is.EqualTo(b.Pitch));
+        }
+
         [Test] public void FocusTravelsSmoothlyAndSettlesExactlyOnTheAnchor()
         {
             var rig=new DioramaCameraRig(DioramaAnchor.Overview);
