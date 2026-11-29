@@ -1,6 +1,6 @@
 # Procedural placeholders from scripts/art/audio/living_world_audio.py.
 # Delete a line when the real file with that name replaces it, then run
-# Dravio > Audio > Build Living World Audio Bank.
+# Dravio > Công cụ > Audio > Build Living World Audio Bank.
 Stem_Meadow
 Stem_AquaticAbyss
 Stem_SkyAstral
@@ -60,10 +60,6 @@ SFX_UI_PageFlip_A
 SFX_UI_PageFlip_B
 SFX_UI_PageFlip_C
 SFX_UI_ModalOpen
-SFX_UI_QuestClaim_A
-SFX_UI_QuestClaim_B
-SFX_UI_QuestClaim_C
-SFX_UI_PlayerLevelUp
 SFX_UI_LockedTap_A
 SFX_UI_LockedTap_B
 SFX_UI_LockedTap_C
