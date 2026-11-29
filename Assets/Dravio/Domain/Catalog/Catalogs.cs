@@ -126,8 +126,13 @@ namespace Dravio.Domain.Catalog
         public const int FoodMaxBase = 5;
         public const long PetCooldownMs = 30_000;
         public const int BondMax = 100;
-        /// <summary>Vuốt ve +1, ăn hợp lệ +1, tối đa +10 / ngày UTC / rồng.</summary>
+        /// <summary>Luật TS: vuốt ve +1, ăn hợp lệ +1, tối đa +10 / ngày UTC / rồng.</summary>
         public const int BondDailyCap = 10;
+        /// <summary>U8.2 (luật Cozy): vuốt ve +5, ăn hợp lệ +3.</summary>
+        public const int CozyPetBond = 5;
+        public const int CozyFeedBond = 3;
+        /// <summary>U8.2: trần bond nhận được mỗi ngày UTC mỗi rồng theo luật Cozy (6 lần vuốt ve, hoặc 10 bữa ăn).</summary>
+        public const int CozyBondDailyCap = 30;
         /// <summary>Tên rồng 1–24 grapheme sau khi trim (ADR 0004).</summary>
         public const int NicknameMaxGraphemes = 24;
         /// <summary>Số requestId gần nhất được nhớ để chống xử lý trùng.</summary>

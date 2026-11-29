@@ -39,7 +39,7 @@ These need a Domain change (rules, saves, golden parity) and belong in a Domain 
 
 - PetalBreeze -10 % expedition time and CozySunshower +10 % HARVEST. The controller only reports them (`ProposedExpeditionTimeMultiplier`, `ProposedHarvestMultiplier`).
 - `ResolvedHealthEvents` for the Act 3 unlock. The Domain has no such counter; mist care is counted for the session only (`SanctuaryWeatherController.ResolvedMistCare`).
-- "+5 Bond" per pet. The Domain gives +1 per pet with a daily cap of 10; the layer keeps Domain rules.
+- "+5 Bond" per pet. Since U8.2 the Domain gives +5 per pet and +3 per meal (daily cap 30); the layer keeps Domain rules.
 - "Act 2B" gating for CloudMist. The Domain has no acts; the proxy is "two or more zones unlocked".
 
 Needs art or animation that does not exist yet: rainbow over the waterfall, blue mist sheet at the island edge, golden level-up pillar and spin, food fruit arc into the mouth, butterfly chase path. The cues show text labels until VFX land.

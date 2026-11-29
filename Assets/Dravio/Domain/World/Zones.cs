@@ -90,7 +90,7 @@ namespace Dravio.Domain.World
             ZoneState zone = state.FindZone(zoneId);
             HabitatResult result = Suitability.ForSpecies(dragon.SpeciesId, habitatId);
             bool sameZone = dragon.Location.Kind == LocationKind.Zone && dragon.Location.ZoneId == zoneId;
-            int freeSlots = zone != null ? zone.Capacity - ZoneOccupancy(state, zoneId) + (sameZone ? 1 : 0) : 0;
+            int freeSlots = zone != null ? Progression.HabitatTiers.ZoneCapacity(state, zone) - ZoneOccupancy(state, zoneId) + (sameZone ? 1 : 0) : 0;
             DomainErrorCode? b = BusyReason(dragon);
             if (b == null && (zone == null || !zone.Unlocked)) b = DomainErrorCode.ZoneLocked;
             else if (b == null && !zone.UnlockedHabitatIds.Contains(habitatId)) b = DomainErrorCode.HabitatLocked;

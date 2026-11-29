@@ -180,6 +180,8 @@ namespace Dravio.Domain.Core
                 case ClaimStoryMilestoneCommand c: return SettleThen(s, nowMs, events, () => null, () => PlayerProgression.ClaimStory(s, c.MilestoneId, events));
                 case ClaimDailyTaskCommand c: return ToError(PlayerProgression.ClaimDaily(s, c.TaskId, events));
                 case UpgradeHabitatTierCommand c: return ToError(PlayerProgression.UpgradeHabitatTier(s, c.HabitatId, events));
+                // ---- U8.2: sạp chợ đổi vàng lấy thức ăn. Quyết toán trước để vàng vừa sinh được tính ----
+                case BuyFoodCommand c: return SettleThen(s, nowMs, events, () => FoodRules.CheckBuy(s, c.Packs), () => FoodRules.ApplyBuy(s, c.Packs, events));
                 default:
                     // Không có kiểu lệnh tự khai báo hoàn thành/khám phá (recordDiscovery, completeTutorial, grantHabitatUnlock…).
                     return new DomainError(DomainErrorCode.InvalidCommand, "unsupported command type " + cmd.Type);
@@ -279,7 +281,8 @@ namespace Dravio.Domain.Core
                 bool expSplit = expDoneAt.HasValue && Expeditions.IsTraveller(s, d);
                 bool split = nestSplit || expSplit;
                 long firstMs = nestSplit ? Pre(nestDoneAt) : expSplit ? Pre(expDoneAt) : elapsedMs;
-                GrowthResult r = Lifecycle.AdvanceDragon(d, firstMs, Placement.IsProducing(s, d), mode, remainder);
+                int tierPct = Progression.HabitatTiers.GoldPercent(Progression.HabitatTiers.TierOf(s, d));
+                GrowthResult r = Lifecycle.AdvanceDragon(d, firstMs, Placement.IsProducing(s, d), mode, remainder, tierPct);
                 remainder = r.Remainder;
                 gold = checked(gold + r.GoldMicro);
                 var changes = new List<StageChange>(r.StageChanges);
@@ -288,7 +291,7 @@ namespace Dravio.Domain.Core
                 {
                     d.Activity = DragonActivity.Idle;
                     releasedParents.Add(d);
-                    GrowthResult r2 = Lifecycle.AdvanceDragon(d, elapsedMs - firstMs, Placement.IsProducing(s, d), mode, remainder);
+                    GrowthResult r2 = Lifecycle.AdvanceDragon(d, elapsedMs - firstMs, Placement.IsProducing(s, d), mode, remainder, tierPct);
                     remainder = r2.Remainder;
                     gold = checked(gold + r2.GoldMicro);
                     changes.AddRange(r2.StageChanges);
@@ -397,10 +400,10 @@ namespace Dravio.Domain.Core
             int bondBefore = dragon.Bond;
             dragon.XpSec = grown.xpMs / 1000.0;
             dragon.LastFeedXpAtMs = nowMs;
-            int gained = BondRules.GainBond(dragon, nowMs);
+            int gained = BondRules.GainBond(s, dragon, nowMs, BondGainKind.Feed);
             events.Add(new FoodConsumed(drop.Id, dragon.Uid, xpSec, drop.TargetDragonUid));
             foreach (StageChange sc in grown.stageChanges) events.Add(new StageChanged(dragon.Uid, sc.From, sc.To));
-            if (gained == 1) events.Add(new BondChanged(dragon.Uid, bondBefore, dragon.Bond, BondSource.Feed));
+            if (gained > 0) events.Add(new BondChanged(dragon.Uid, bondBefore, dragon.Bond, BondSource.Feed));
             s.Food.Drops.RemoveAll(f => f.Id == drop.Id);
             return null;
         }
@@ -414,9 +417,9 @@ namespace Dravio.Domain.Core
                 return new DomainError(DomainErrorCode.PetCooldown);
             int before = dragon.Bond;
             dragon.LastPetAtMs = nowMs;
-            int gained = BondRules.GainBond(dragon, nowMs);
+            int gained = BondRules.GainBond(s, dragon, nowMs, BondGainKind.Pet);
             events.Add(new DragonPetted(dragon.Uid));
-            if (gained == 1) events.Add(new BondChanged(dragon.Uid, before, dragon.Bond, BondSource.Pet));
+            if (gained > 0) events.Add(new BondChanged(dragon.Uid, before, dragon.Bond, BondSource.Pet));
             return null;
         }
 

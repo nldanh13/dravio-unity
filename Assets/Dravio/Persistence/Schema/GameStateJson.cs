@@ -668,8 +668,12 @@ namespace Dravio.Persistence.Schema
             Dravio.Domain.Progression.DailyTasksState d = p.Daily ?? new Dravio.Domain.Progression.DailyTasksState();
             var daily = new JsonObject().Set("day", d.Day == null ? JsonValue.Null : S(d.Day)).Set("taskIds", Arr(d.TaskIds))
                 .Set("baseline", LongMap(d.Baseline)).Set("claimed", Arr(d.Claimed)).Set("chestClaimed", JsonValue.From(d.ChestClaimed));
-            o.Set("playerProgress", new JsonObject().Set("xp", N(p.TotalXp)).Set("counters", LongMap(p.Counters)).Set("achievementStars", IntMap(p.AchievementStars))
-                .Set("story", Arr(p.StoryClaimed)).Set("daily", daily).Set("dragons", dragons).Set("habitatTiers", IntMap(p.HabitatTiers)));
+            var po = new JsonObject().Set("xp", N(p.TotalXp)).Set("counters", LongMap(p.Counters)).Set("achievementStars", IntMap(p.AchievementStars))
+                .Set("story", Arr(p.StoryClaimed)).Set("daily", daily).Set("dragons", dragons).Set("habitatTiers", IntMap(p.HabitatTiers));
+            // U8.2: chỉ ghi khi khác mặc định, để save không có hai trường này vẫn đọc ra đúng mặc định (gói 60 thức ăn, luật Cozy).
+            if (p.Food != Dravio.Domain.Progression.FoodRules.StarterFood) po.Set("food", N(p.Food));
+            if (p.BondRules == Dravio.Domain.Progression.BondRuleSet.TypeScript) po.Set("bondRules", S("ts"));
+            o.Set("playerProgress", po);
         }
 
         /// <summary>
@@ -687,6 +691,15 @@ namespace Dravio.Persistence.Schema
             var rr = new Reader(errors);
             p.TotalXp = rr.LongOr(po, "xp", "playerProgress.xp: invalid", 0);
             if (p.TotalXp < 0) { errors.Add("playerProgress.xp: invalid"); return; }
+            JsonValue fv = po.Get("food");
+            if (fv != null)
+            {
+                if (!Reader.AsSafeLong(fv, out long food) || food < 0) { errors.Add("playerProgress.food: invalid"); return; }
+                p.Food = food;
+            }
+            JsonValue br = po.Get("bondRules");
+            if (br is JsonString bs && bs.Value == "ts") p.BondRules = Dravio.Domain.Progression.BondRuleSet.TypeScript;
+            else if (br != null) { errors.Add("playerProgress.bondRules: invalid"); return; }
             bool NonNegMap(string key, Action<string, long> put, long max)
             {
                 JsonValue v = po.Get(key);

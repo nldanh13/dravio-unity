@@ -4,6 +4,7 @@ using Dravio.Domain.Biology;
 using Dravio.Domain.Catalog;
 using Dravio.Domain.Core;
 using Dravio.Domain.Progression;
+using Dravio.Domain.World;
 using NUnit.Framework;
 using static Dravio.Domain.Tests.Support.Fixtures;
 
@@ -259,6 +260,80 @@ namespace Dravio.Domain.Tests
             s.PlayerProgress.Dragons["buddy"] = new DragonLevelState { Level = 7, FeedStep = 1 };
             s = Ok(s, new SellDragonCommand(Rid(), "buddy"), clock).State;
             Assert.That(s.PlayerProgress.DragonOf("buddy"), Is.Null);
+        }
+
+        // ---------------- U8.2: kho thức ăn, sạp chợ, bậc habitat cho sức chứa và vàng ----------------
+
+        [Test]
+        public void Food_StarterPackLevelsEmberlingToLv2_ThenRunsOutWithoutBlockingTheMeal()
+        {
+            var (s, clock) = NewGame();
+            string uid = Ember(s).Uid;
+            Assert.That(FoodRules.FoodOf(s), Is.EqualTo(FoodRules.StarterFood));
+            for (int i = 0; i < 4; i++) s = FeedEmber(s, clock);
+            Assert.That((DragonLevels.LevelOf(s, uid), s.PlayerProgress.Food), Is.EqualTo((2, 60 - 4 * DragonLevels.FoodPerStep(1))), "4 nấc × 10 ở Lv 1");
+            s = FeedEmber(s, clock);
+            Assert.That((DragonLevels.FeedStepOf(s, uid), s.PlayerProgress.Food), Is.EqualTo((1, 20 - DragonLevels.FoodPerStep(2))));
+
+            // Còn 5 < 15: rồng vẫn ăn (lệnh thành công, có XP thời gian và bond) nhưng không lên nấc, không tốn thức ăn.
+            int bond = Ember(s).Bond;
+            DispatchResult r = Ok(FeedEmberPrepared(s, clock, out GameCommand eat), eat, clock);
+            DragonFeedStep step = r.Events.OfType<DragonFeedStep>().Single();
+            Assert.That((step.OutOfFood, step.Capped, step.FoodSpent, step.FeedStep), Is.EqualTo((true, false, 0L, 1)));
+            Assert.That(r.State.PlayerProgress.Food, Is.EqualTo(5));
+            Assert.That(Ember(r.State).Bond, Is.GreaterThan(bond));
+            Assert.That(r.Events.OfType<FoodConsumed>().Count(), Is.EqualTo(1));
+        }
+
+        [Test]
+        public void Market_sells_15_food_for_10_gold_per_pack_and_rejects_bad_orders()
+        {
+            var (s, clock) = NewGame();
+            long gold = s.Player.Gold.Micro;
+            DispatchResult r = Ok(s, new BuyFoodCommand(Rid(), 3), clock);
+            FoodPurchased e = r.Events.OfType<FoodPurchased>().Single();
+            Assert.That((e.Packs, e.Food, e.FoodTotal, e.GoldMicro), Is.EqualTo((3, 45L, FoodRules.StarterFood + 45, 30_000_000L)));
+            Assert.That(r.State.Player.Gold.Micro, Is.EqualTo(gold - 30_000_000L));
+            Fail(s, new BuyFoodCommand(Rid(), 0), clock, DomainErrorCode.InvalidCommand);
+            Fail(s, new BuyFoodCommand(Rid(), FoodRules.MaxPacksPerOrder + 1), clock, DomainErrorCode.InvalidCommand);
+            Fail(s, new BuyFoodCommand(Rid(), 16), clock, DomainErrorCode.NotEnoughGold); // 160 G > 150 G khởi đầu
+        }
+
+        [Test]
+        public void Habitat_tier_adds_one_zone_slot_per_tier_above_1()
+        {
+            var (s, clock) = NewGame();
+            for (int i = 0; i < 4; i++) s.Dragons.Add(Adult("z" + i, "emberling", d => d.Location = DragonLocation.Zone("origin", "origin_meadow")));
+            s.Dragons.Add(Adult("sixth", "sprout"));
+            ZoneState origin = s.FindZone("origin");
+            Assert.That(HabitatTiers.ZoneCapacity(s, origin), Is.EqualTo(WorldCatalog.P0ZoneCapacity));
+            var move = MoveTarget.Zone("origin", "origin_meadow");
+            Fail(s, new MoveDragonCommand(Rid(), "sixth", move), clock, DomainErrorCode.ZoneFull);
+
+            s.PlayerProgress.TotalXp = PlayerLevels.TotalXpForLevel(5);
+            s = Ok(s, new UpgradeHabitatTierCommand(Rid(), "origin_meadow"), clock).State;
+            Assert.That(HabitatTiers.ZoneCapacity(s, s.FindZone("origin")), Is.EqualTo(WorldCatalog.P0ZoneCapacity + 1));
+            Assert.That(s.FindZone("origin").Capacity, Is.EqualTo(WorldCatalog.P0ZoneCapacity), "sức chứa gốc trong save không đổi");
+            s = Ok(s, new MoveDragonCommand(Rid(), "sixth", move), clock).State;
+            Assert.That(Dravio.Domain.World.Zones.ZoneOccupancy(s, "origin"), Is.EqualTo(6));
+        }
+
+        [Test]
+        public void Habitat_tier_raises_gold_rate_by_15_and_30_percent()
+        {
+            DragonState d = Adult("g", "emberling");
+            const long hour = 3_600_000;
+            long g100 = Lifecycle.AdvanceDragon(d, hour, producing: true, AdvanceMode.Online, 0).GoldMicro;
+            long g115 = Lifecycle.AdvanceDragon(d, hour, producing: true, AdvanceMode.Online, 0, ratePercent: HabitatTiers.GoldPercent(2)).GoldMicro;
+            long g130 = Lifecycle.AdvanceDragon(d, hour, producing: true, AdvanceMode.Online, 0, ratePercent: HabitatTiers.GoldPercent(3)).GoldMicro;
+            Assert.That(g100, Is.GreaterThan(0));
+            Assert.That(g115, Is.EqualTo(g100 * 115 / 100).Within(1));
+            Assert.That(g130, Is.EqualTo(g100 * 130 / 100).Within(1));
+
+            // Rồng ngoài zone (kho) luôn bậc 1.
+            var (s, _) = NewGame();
+            s.PlayerProgress.HabitatTiers["origin_meadow"] = 3;
+            Assert.That(HabitatTiers.TierOf(s, Adult("st", "sprout")), Is.EqualTo(1));
         }
     }
 }

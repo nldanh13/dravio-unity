@@ -37,6 +37,15 @@ namespace Dravio.Domain.Progression
         }
     }
 
+    /// <summary>Bộ luật gắn bó. <see cref="Cozy"/> là luật của game (U8.2); <see cref="TypeScript"/> chỉ để phát lại golden vector TS.</summary>
+    public enum BondRuleSet
+    {
+        /// <summary>Vuốt ve +5, cho ăn +3, tối đa <see cref="Catalog.CareRules.CozyBondDailyCap"/> / ngày UTC / rồng.</summary>
+        Cozy,
+        /// <summary>Luật gốc TS @ b33ec7a: +1 mỗi lần, tối đa 10 / ngày.</summary>
+        TypeScript,
+    }
+
     /// <summary>
     /// U8.1: cấp người chơi, nhiệm vụ chương, thành tựu 3 sao, nhiệm vụ ngày, cấp rồng và bậc habitat.
     /// Khối tùy chọn của save ("playerProgress", không nâng Schema), giống khối "battle" của U7.1.
@@ -56,9 +65,13 @@ namespace Dravio.Domain.Progression
         public SortedDictionary<string, DragonLevelState> Dragons { get; set; } = new SortedDictionary<string, DragonLevelState>(StringComparer.Ordinal);
         /// <summary>(habitatTiers) habitatId → bậc 2..3. Không có mục = bậc 1.</summary>
         public SortedDictionary<string, int> HabitatTiers { get; set; } = new SortedDictionary<string, int>(StringComparer.Ordinal);
+        /// <summary>(food) U8.2: kho thức ăn để rồng lên nấc. Save chưa có trường này nhận gói khởi đầu <see cref="FoodRules.StarterFood"/>.</summary>
+        public long Food { get; set; } = FoodRules.StarterFood;
+        /// <summary>(bondRules) U8.2: luật gắn bó. Chỉ ghi vào save khi khác mặc định.</summary>
+        public BondRuleSet BondRules { get; set; } = BondRuleSet.Cozy;
 
         public bool IsEmpty => TotalXp == 0 && Counters.Count == 0 && AchievementStars.Count == 0 && StoryClaimed.Count == 0
-            && Daily.Day == null && Dragons.Count == 0 && HabitatTiers.Count == 0;
+            && Daily.Day == null && Dragons.Count == 0 && HabitatTiers.Count == 0 && Food == FoodRules.StarterFood && BondRules == BondRuleSet.Cozy;
 
         public long Counter(string id) => Counters.TryGetValue(id, out long n) ? n : 0;
 

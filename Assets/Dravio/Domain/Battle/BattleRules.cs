@@ -78,8 +78,7 @@ namespace Dravio.Domain.Battle
             if (d.Activity != DragonActivity.Idle || d.Location.Kind == LocationKind.Care || d.Location.Kind == LocationKind.Shelter)
                 return new DomainError(DomainErrorCode.DragonBusy, d.Uid);
             if (s.OpenCaseOf(d.Uid) != null) return new DomainError(DomainErrorCode.DragonBusy, d.Uid + ": " + Health.HealthChecks.NoOpenCase);
-            DragonSpecies sp = SpeciesCatalog.Get(d.SpeciesId);
-            if (EconomyRates.GrowthStageOf(d.XpSec, sp) == GrowthStage.Baby) return new DomainError(DomainErrorCode.DragonUnsuited, d.Uid + ": baby");
+            if (BattleLevels.LevelOf(s, d) < BattleStatRules.MinLevel) return new DomainError(DomainErrorCode.DragonUnsuited, d.Uid + ": level<" + BattleStatRules.MinLevel);
             if (d.Vitals == null || d.Vitals.Health < BattleRewardRules.MinHealth)
                 return new DomainError(DomainErrorCode.VitalsBelowThreshold, d.Uid + ": health>=" + BattleRewardRules.MinHealth);
             return null;
@@ -159,7 +158,7 @@ namespace Dravio.Domain.Battle
             {
                 DragonState d = s.FindDragon(uid);
                 int gained = 0;
-                for (int i = 0; i < BattleRewardRules.BondPerWin; i++) gained += BondRules.GainBond(d, nowMs);
+                for (int i = 0; i < BattleRewardRules.BondPerWin; i++) gained += BondRules.GainBond(s, d, nowMs, BondGainKind.Battle);
                 bond.Add(new KeyValuePair<string, int>(uid, gained));
             }
             events.Add(new BattleWon(stage.Id, stars, reward.FirstClear, MicroGold.FromWholeGold(reward.GoldG).Micro, session.Round, bond.AsReadOnly()));

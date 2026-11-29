@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Dravio.Domain.Biology;
 using Dravio.Domain.Catalog;
 using Dravio.Domain.Core;
 using Dravio.Domain.Economy;
@@ -96,37 +97,15 @@ namespace Dravio.Domain.Battle
         }
     }
 
-    /// <summary>Công thức chỉ số. Mọi bảng là hằng số công khai để UI / test đọc, không suy diễn lại.</summary>
+    /// <summary>
+    /// Công thức chỉ số trận đấu (U8.2): lấy HP/ATK/DEF/SPD từ 6 chỉ số theo CẤP rồng (<see cref="DragonStatRules"/>, Lv 1–30, độ hiếm),
+    /// rồi cộng đột biến và tính cách. Sức bền = HP. Rồng ra sân từ Lv <see cref="MinLevel"/> (giai đoạn cấp Juvenile).
+    /// Gắn bó không cộng vào chỉ số trận (chỉ vào HARVEST), như spec 6 chỉ số.
+    /// </summary>
     public static class BattleStatRules
     {
-        /// <summary>Ngân sách chỉ số theo độ hiếm (Adult, Normal, gắn bó 0).</summary>
-        public static int RarityBudget(Rarity r)
-        {
-            switch (r)
-            {
-                case Rarity.Common: return 100;
-                case Rarity.Rare: return 125;
-                case Rarity.Epic: return 155;
-                default: return 190;
-            }
-        }
-
-        /// <summary>Phân bổ theo dáng, % của ngân sách: (sức bền, công, thủ, tốc). Sức bền nhân thêm <see cref="StaminaScale"/>.</summary>
-        public static (int hp, int atk, int def, int spd) BodyProfile(BodyStyle b)
-        {
-            switch (b)
-            {
-                case BodyStyle.Round: return (120, 90, 100, 90);
-                case BodyStyle.Serpent: return (100, 120, 90, 100);
-                case BodyStyle.Winged: return (90, 105, 85, 125);
-                default: return (105, 105, 120, 75); // Horned
-            }
-        }
-
-        public const int StaminaScale = 3;
-
-        /// <summary>% theo giai đoạn. Baby không thi đấu (0).</summary>
-        public static int StagePercent(GrowthStage s) => s == GrowthStage.Adult ? 100 : s == GrowthStage.Juvenile ? 75 : 0;
+        /// <summary>Cấp tối thiểu để ra sân: Juvenile theo cấp (<see cref="DragonLevels.JuvenileLevel"/>).</summary>
+        public const int MinLevel = DragonLevels.JuvenileLevel;
 
         /// <summary>% cộng thêm theo đột biến.</summary>
         public static int MutationBonusPercent(MutationType m)
@@ -140,41 +119,32 @@ namespace Dravio.Domain.Battle
             }
         }
 
-        /// <summary>Gắn bó 0–100 → +0…+10 %.</summary>
-        public static int BondBonusPercent(int bond) => Math.Max(0, Math.Min(CareRules.BondMax, bond)) / 10;
-
         /// <summary>Tính cách lệch nhẹ một chỉ số (+5 %).</summary>
         public const int PersonalityBonusPercent = 5;
 
         /// <summary>
-        /// Chỉ số của một rồng. <paramref name="powerPercent"/> = 100 cho rồng của người chơi; màn PvE dùng để chỉnh độ khó đối thủ.
+        /// Chỉ số của một rồng ở cấp <paramref name="level"/>. <paramref name="powerPercent"/> = 100 cho rồng của người chơi; màn PvE dùng để chỉnh độ khó.
         /// </summary>
-        public static BattleStats Compute(DragonSpecies species, GrowthStage stage, MutationType mutation, int bond, Personality personality, int powerPercent = 100)
+        public static BattleStats Compute(DragonSpecies species, int level, MutationType mutation, Personality personality, int powerPercent = 100)
         {
             if (species == null) throw new ArgumentNullException(nameof(species));
-            int stagePct = StagePercent(stage);
-            if (stagePct == 0) throw new DomainInvariantException("Baby dragons do not battle");
-            long budget = RarityBudget(species.Rarity);
-            (int hp, int atk, int def, int spd) p = BodyProfile(species.BodyStyle);
-            // tổng hệ số (phần vạn nhân phần trăm): budget × stage% × (100 + đột biến + gắn bó)% × power%
-            long scale = (long)stagePct * (100 + MutationBonusPercent(mutation) + BondBonusPercent(bond)) * powerPercent; // ×1e6
-            int Stat(int profilePct, bool boosted, int extra = 1)
+            if (level < MinLevel) throw new DomainInvariantException("Dragons below Lv " + MinLevel + " do not battle");
+            DragonStatsSnapshot b = DragonStatRules.Compute(species, level, 0, 0);
+            long scale = (long)(100 + MutationBonusPercent(mutation)) * powerPercent; // phần vạn
+            int Stat(int v, bool boosted)
             {
-                long v = budget * profilePct * extra * scale / 100L / 1_000_000L;
-                if (boosted) v = v * (100 + PersonalityBonusPercent) / 100;
-                return (int)Math.Max(1, v);
+                long x = v * scale / 10_000L;
+                if (boosted) x = x * (100 + PersonalityBonusPercent) / 100;
+                return (int)Math.Max(1, x);
             }
             return new BattleStats(
-                Stat(p.hp, personality == Personality.Shy, StaminaScale),
-                Stat(p.atk, personality == Personality.Curious),
-                Stat(p.def, personality == Personality.Calm),
-                Stat(p.spd, personality == Personality.Playful));
+                Stat(b.MaxHp, personality == Personality.Shy),
+                Stat(b.Attack, personality == Personality.Curious),
+                Stat(b.Defense, personality == Personality.Calm),
+                Stat(b.Speed, personality == Personality.Playful));
         }
 
-        public static BattleStats Compute(DragonState d)
-        {
-            DragonSpecies sp = SpeciesCatalog.Get(d.SpeciesId);
-            return Compute(sp, EconomyRates.GrowthStageOf(d.XpSec, sp), d.Mutation, d.Bond, d.Personality);
-        }
+        public static BattleStats Compute(GameState s, DragonState d) =>
+            Compute(SpeciesCatalog.Get(d.SpeciesId), DragonLevels.LevelOf(s, d.Uid), d.Mutation, d.Personality);
     }
 }

@@ -128,7 +128,7 @@ namespace Dravio.Domain.Core
             if (!WireNames.IsDefined(d.Personality)) errors.Add(path + ".personality: invalid");
             if (d.Bond < 0 || d.Bond > CareRules.BondMax) errors.Add(path + ".bond: out of range");
             if (d.BondDay != null && !JsCompat.IsUtcDayPattern(d.BondDay)) errors.Add(path + ".bondDay: invalid");
-            if (d.BondDaily.HasValue && (d.BondDaily.Value < 0 || d.BondDaily.Value > CareRules.BondDailyCap)) errors.Add(path + ".bondDaily: out of range");
+            if (d.BondDaily.HasValue && (d.BondDaily.Value < 0 || d.BondDaily.Value > Math.Max(CareRules.BondDailyCap, CareRules.CozyBondDailyCap))) errors.Add(path + ".bondDaily: out of range");
             if (d.LastFeedXpAtMs.HasValue && !(IsInt(d.LastFeedXpAtMs.Value) && d.LastFeedXpAtMs.Value >= 0)) errors.Add(path + ".lastFeedXpAtMs: invalid");
             if (d.LastPetAtMs.HasValue && !(IsInt(d.LastPetAtMs.Value) && d.LastPetAtMs.Value >= 0)) errors.Add(path + ".lastPetAtMs: invalid");
             if (!(IsInt(d.BreedCooldownUntilMs) && d.BreedCooldownUntilMs >= 0)) errors.Add(path + ".breedCooldownUntilMs: invalid");
@@ -203,7 +203,8 @@ namespace Dravio.Domain.Core
                 int count = 0;
                 foreach (DragonState d in s.Dragons)
                     if (d?.Location != null && d.Location.Kind == LocationKind.Zone && d.Location.ZoneId == z.Id) count++;
-                if (count > z.Capacity) errors.Add("zones." + z.Id + ": " + count + " dragons exceed capacity " + z.Capacity);
+                int cap = Progression.HabitatTiers.ZoneCapacity(s, z);
+                if (count > cap) errors.Add("zones." + z.Id + ": " + count + " dragons exceed capacity " + cap);
             }
             // Rồng đặt trong zone phải ở zone + microhabitat đã mở và hợp sinh học (suitability ≥ 50).
             for (int i = 0; i < s.Dragons.Count; i++)

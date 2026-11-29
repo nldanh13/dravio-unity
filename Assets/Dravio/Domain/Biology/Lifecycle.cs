@@ -87,8 +87,9 @@ namespace Dravio.Domain.Biology
         /// <summary>
         /// Tiến hóa một rồng thêm dtMs. <paramref name="producing"/> = rồng ở slot sản xuất hợp lệ suốt khoảng.
         /// Vàng = Σ rate(stage) × ms × num, chia REMAINDER_SCALE, phần dư chuyển sang lần sau.
+        /// <paramref name="ratePercent"/> (U8.2): hệ số bậc habitat 100 / 115 / 130, nhân vào rate trước; 100 = đúng luật TS.
         /// </summary>
-        public static GrowthResult AdvanceDragon(DragonState dragon, long dtMs, bool producing, AdvanceMode mode, long remainder)
+        public static GrowthResult AdvanceDragon(DragonState dragon, long dtMs, bool producing, AdvanceMode mode, long remainder, int ratePercent = 100)
         {
             DragonSpecies species = SpeciesCatalog.Get(dragon.SpeciesId);
             long startXp = XpMsOf(dragon);
@@ -101,6 +102,7 @@ namespace Dravio.Domain.Biology
                 foreach (GrowthSegment seg in segments)
                 {
                     long rate = EconomyRates.RateMicroGPerSec(species, seg.Stage, dragon.Mutation);
+                    if (ratePercent != 100) rate = checked(rate * ratePercent / 100);
                     long scaled = checked(rate * seg.DurationMs * num + rem);
                     long whole = scaled / RemainderScale;
                     goldMicro = checked(goldMicro + whole);
@@ -147,23 +149,48 @@ namespace Dravio.Domain.Biology
         }
     }
 
-    /// <summary>Gắn bó (src/engine/biology/bond.ts): +1, trần 10 / ngày UTC / rồng và 100 tuyệt đối, không bao giờ giảm.</summary>
+    /// <summary>Gốc của một lần nhận gắn bó.</summary>
+    public enum BondGainKind { Pet, Feed, Battle }
+
+    /// <summary>
+    /// Gắn bó. Luật TS (src/engine/biology/bond.ts): +1, trần 10 / ngày UTC / rồng và 100 tuyệt đối, không bao giờ giảm.
+    /// U8.2 (luật Cozy, mặc định của game): vuốt ve +5, cho ăn +3, thắng trận +1 mỗi lần, trần 30 / ngày. bondDaily đếm số điểm đã nhận.
+    /// </summary>
     public static class BondRules
     {
-        /// <summary>Cập nhật rồng tại chỗ; trả số bond thực nhận (0 hoặc 1). Luôn ghi bondDay/bondDaily như bản TS.</summary>
-        public static int GainBond(DragonState dragon, long nowMs)
+        public static Progression.BondRuleSet RuleSetOf(GameState s) => s?.PlayerProgress?.BondRules ?? Progression.BondRuleSet.Cozy;
+
+        public static int AmountFor(GameState s, BondGainKind kind)
+        {
+            if (RuleSetOf(s) == Progression.BondRuleSet.TypeScript || kind == BondGainKind.Battle) return 1;
+            return kind == BondGainKind.Pet ? CareRules.CozyPetBond : CareRules.CozyFeedBond;
+        }
+
+        public static int DailyCapFor(GameState s) =>
+            RuleSetOf(s) == Progression.BondRuleSet.TypeScript ? CareRules.BondDailyCap : CareRules.CozyBondDailyCap;
+
+        /// <summary>Nhận gắn bó theo luật của save.</summary>
+        public static int GainBond(GameState s, DragonState dragon, long nowMs, BondGainKind kind) =>
+            GainBond(dragon, nowMs, AmountFor(s, kind), DailyCapFor(s));
+
+        /// <summary>
+        /// Cập nhật rồng tại chỗ; trả số bond thực nhận (0..amount, chặn theo trần ngày và 100). Luôn ghi bondDay/bondDaily như bản TS.
+        /// Mặc định (+1, trần 10) đúng bản TS.
+        /// </summary>
+        public static int GainBond(DragonState dragon, long nowMs, int amount = 1, int dailyCap = CareRules.BondDailyCap)
         {
             string day = JsCompat.UtcDay(nowMs);
             int daily = dragon.BondDay == day ? (dragon.BondDaily ?? 0) : 0;
             dragon.BondDay = day;
-            if (daily >= CareRules.BondDailyCap || dragon.Bond >= CareRules.BondMax)
+            if (daily >= dailyCap || dragon.Bond >= CareRules.BondMax)
             {
                 dragon.BondDaily = daily;
                 return 0;
             }
-            dragon.Bond += 1;
-            dragon.BondDaily = daily + 1;
-            return 1;
+            int gained = Math.Min(amount, Math.Min(dailyCap - daily, CareRules.BondMax - dragon.Bond));
+            dragon.Bond += gained;
+            dragon.BondDaily = daily + gained;
+            return gained;
         }
     }
 }

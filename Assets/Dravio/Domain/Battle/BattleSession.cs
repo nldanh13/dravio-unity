@@ -49,7 +49,7 @@ namespace Dravio.Domain.Battle
         }
 
         public static BattleUnitSpec FromDragon(GameState s, DragonState d) =>
-            new BattleUnitSpec(d.SpeciesId, d.Uid, BattleStatRules.Compute(d), BattleLevels.LevelOf(s, d), DragonSkillProgress.Of(s, d.Uid));
+            new BattleUnitSpec(d.SpeciesId, d.Uid, BattleStatRules.Compute(s, d), BattleLevels.LevelOf(s, d), DragonSkillProgress.Of(s, d.Uid));
     }
 
     /// <summary>Một hiệu ứng đang có trên rồng. Thời lượng đếm theo lượt của chính rồng mang hiệu ứng.</summary>

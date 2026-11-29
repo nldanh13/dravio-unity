@@ -3,6 +3,7 @@ using System.Linq;
 using Dravio.Domain.Catalog;
 using Dravio.Domain.Core;
 using Dravio.Domain.Economy;
+using Dravio.Domain.Progression;
 using Dravio.Domain.Tests.Support;
 using NUnit.Framework;
 using static Dravio.Domain.Tests.Support.Fixtures;
@@ -290,7 +291,7 @@ namespace Dravio.Domain.Tests
         }
 
         [Test]
-        public void S01_first_meal_gives_8s_XP_and_1_bond_no_gold_XP_at_most_once_per_8s()
+        public void S01_first_meal_gives_8s_XP_and_3_bond_no_gold_XP_at_most_once_per_8s()
         {
             var (state, clock) = NewGame();
             state = Ok(state, Feed(), clock).State;
@@ -298,7 +299,7 @@ namespace Dravio.Domain.Tests
             string uid = Ember(state).Uid;
             DispatchResult r = Ok(state, new ConsumeFoodCommand(Rid(), food1, uid), clock);
             Assert.That(Ember(r.State).XpSec, Is.EqualTo(8));
-            Assert.That(Ember(r.State).Bond, Is.EqualTo(1));
+            Assert.That(Ember(r.State).Bond, Is.EqualTo(CareRules.CozyFeedBond), "U8.2: cho ăn +3");
             Assert.That(r.State.Player.Gold, Is.EqualTo(state.Player.Gold));
             Assert.That(r.State.Food.Drops, Is.Empty);
             Assert.That(r.Events.Select(e => e.Type), Is.EqualTo(new[] { "timeAdvanced", "foodConsumed", "bondChanged", "dragonFeedStep" }));
@@ -364,28 +365,45 @@ namespace Dravio.Domain.Tests
         // ---- pet and bond ----
 
         [Test]
-        public void Pet_gives_1_bond_with_30s_cooldown()
+        public void Pet_gives_5_bond_with_30s_cooldown()
         {
             var (state, clock) = NewGame();
             string uid = Ember(state).Uid;
             state = Ok(state, new PetCommand(Rid(), uid), clock).State;
-            Assert.That(Ember(state).Bond, Is.EqualTo(1));
+            Assert.That(Ember(state).Bond, Is.EqualTo(CareRules.CozyPetBond), "U8.2: vuốt ve +5");
             clock.Advance(29_999);
             Fail(state, new PetCommand(Rid(), uid), clock, DomainErrorCode.PetCooldown);
             clock.Advance(1);
-            Assert.That(Ember(Ok(state, new PetCommand(Rid(), uid), clock).State).Bond, Is.EqualTo(2));
+            Assert.That(Ember(Ok(state, new PetCommand(Rid(), uid), clock).State).Bond, Is.EqualTo(10));
         }
 
         [Test]
-        public void Bond_gains_cap_at_10_per_UTC_day_reset_next_day_never_exceed_100()
+        public void TypeScript_bond_rules_still_give_1_per_pet_capped_at_10_per_day()
         {
             var (state, clock) = NewGame();
+            state.PlayerProgress.BondRules = BondRuleSet.TypeScript;
             string uid = Ember(state).Uid;
             for (int i = 0; i < 12; i++) { state = Ok(state, new PetCommand(Rid(), uid), clock).State; clock.Advance(30_000); }
             Assert.That(Ember(state).Bond, Is.EqualTo(10));
+            Assert.That(Ember(state).BondDaily, Is.EqualTo(10));
+        }
+
+        [Test]
+        public void Bond_gains_cap_at_30_per_UTC_day_reset_next_day_never_exceed_100()
+        {
+            var (state, clock) = NewGame();
+            string uid = Ember(state).Uid;
+            for (int i = 0; i < 8; i++) { state = Ok(state, new PetCommand(Rid(), uid), clock).State; clock.Advance(30_000); }
+            Assert.That(Ember(state).Bond, Is.EqualTo(CareRules.CozyBondDailyCap), "6 lần × 5 = 30, lần 7–8 không thêm");
             clock.Set(new DateTimeOffset(2026, 11, 25, 0, 0, 1, TimeSpan.Zero).ToUnixTimeMilliseconds());
             state = Ok(state, new PetCommand(Rid(), uid), clock).State;
-            Assert.That(Ember(state).Bond, Is.EqualTo(11));
+            Assert.That(Ember(state).Bond, Is.EqualTo(35));
+            Ember(state).Bond = 98; Ember(state).BondDaily = 0;
+            clock.Advance(30_000);
+            DispatchResult near = Ok(state, new PetCommand(Rid(), uid), clock);
+            Assert.That(Ember(near.State).Bond, Is.EqualTo(100), "chặn ở 100: chỉ nhận 2");
+            Assert.That(near.Events.OfType<BondChanged>().Single().To, Is.EqualTo(100));
+            state = near.State;
             Ember(state).Bond = 100; Ember(state).BondDaily = 0;
             clock.Advance(30_000);
             DispatchResult r = Ok(state, new PetCommand(Rid(), uid), clock);
@@ -413,7 +431,7 @@ namespace Dravio.Domain.Tests
             state.Dragons.Add(Adult("rel", "sprout", d => d.Location = DragonLocation.Released));
             state.Dragons.Add(Adult("sto", "sprout"));
             Fail(state, new PetCommand(Rid(), "rel"), clock, DomainErrorCode.DragonUnavailable);
-            Assert.That(Ok(state, new PetCommand(Rid(), "sto"), clock).State.FindDragon("sto").Bond, Is.EqualTo(1));
+            Assert.That(Ok(state, new PetCommand(Rid(), "sto"), clock).State.FindDragon("sto").Bond, Is.EqualTo(CareRules.CozyPetBond));
         }
 
         // ---- renameDragon ----

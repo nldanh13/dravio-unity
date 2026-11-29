@@ -91,5 +91,31 @@ namespace Dravio.Persistence.Tests
             Assert.That(errs2, Is.Empty);
             Assert.That(skipped.PlayerProgress.StoryClaimed, Is.Empty, "nhiệm vụ chương phải là tiền tố của catalog");
         }
+
+        [Test]
+        public void Food_and_bond_rules_round_trip_and_default_when_absent()
+        {
+            GameState s = Played();
+            s.PlayerProgress.Food = 7;
+            s.PlayerProgress.BondRules = BondRuleSet.TypeScript;
+            JsonObject json = GameStateJson.ToJson(s);
+            string text = JsonWriter.Stringify(json);
+            Assert.That(text, Does.Contain("\"food\":7").And.Contain("\"bondRules\":\"ts\""));
+            var errors = new List<string>();
+            GameState back = GameStateJson.FromJson((JsonObject)JsonParser.Parse(text), errors);
+            Assert.That(errors, Is.Empty);
+            Assert.That((back.PlayerProgress.Food, back.PlayerProgress.BondRules), Is.EqualTo((7L, BondRuleSet.TypeScript)));
+
+            // Save U8.1 (không có hai trường): nhận gói khởi đầu 60 và luật Cozy.
+            string old = JsonWriter.Stringify(GameStateJson.ToJson(Played()));
+            var oldBlock = (JsonObject)GameStateJson.ToJson(Played()).Get("playerProgress");
+            Assert.That(oldBlock.Get("food") == null && oldBlock.Get("bondRules") == null, Is.True, "mặc định không ghi");
+            GameState oldBack = GameStateJson.FromJson((JsonObject)JsonParser.Parse(old), errors);
+            Assert.That(errors, Is.Empty);
+            Assert.That((oldBack.PlayerProgress.Food, oldBack.PlayerProgress.BondRules), Is.EqualTo((FoodRules.StarterFood, BondRuleSet.Cozy)));
+
+            Assert.That(Read("\"xp\":1234", "\"xp\":1234,\"food\":-3").errors, Has.Some.StartsWith("playerProgress.food"));
+            Assert.That(Read("\"xp\":1234", "\"xp\":1234,\"bondRules\":\"x\"").errors, Has.Some.StartsWith("playerProgress.bondRules"));
+        }
     }
 }

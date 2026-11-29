@@ -216,7 +216,7 @@ namespace Dravio.Domain.Queries
                 Uid = d.Uid, SpeciesId = d.SpeciesId, Stage = stage, Mutation = d.Mutation, Status = StatusOf(s, d),
                 ZoneId = d.Location.ZoneId, HabitatId = d.Location.HabitatId, Producing = producing, Locked = d.Locked,
                 Suitability = d.Location.Kind == LocationKind.Zone && d.Location.HabitatId != null ? Dravio.Domain.Biology.Suitability.ForSpecies(d.SpeciesId, d.Location.HabitatId).Score : (int?)null,
-                RateMicroGPerSec = producing ? EconomyRates.RateMicroGPerSec(sp, stage, d.Mutation) : 0,
+                RateMicroGPerSec = producing ? EconomyRates.RateMicroGPerSec(sp, stage, d.Mutation) * Progression.HabitatTiers.GoldPercent(Progression.HabitatTiers.TierOf(s, d)) / 100 : 0,
             };
         }
 
@@ -248,7 +248,7 @@ namespace Dravio.Domain.Queries
                 foreach (WorldEdge e in WorldGraph.EdgesOf(zoneId)) edges.Add(new KeyValuePair<string, bool>(e.Id, Travel.FindRoute(s, e.A, e.B, e.Requires) != null));
                 list.Add(new ZoneOverview
                 {
-                    ZoneId = zoneId, Realm = z?.Realm ?? Realm.Land, Unlocked = z?.Unlocked ?? false, Capacity = z?.Capacity ?? 0, Occupancy = Zones.ZoneOccupancy(s, zoneId),
+                    ZoneId = zoneId, Realm = z?.Realm ?? Realm.Land, Unlocked = z?.Unlocked ?? false, Capacity = Progression.HabitatTiers.ZoneCapacity(s, z), Occupancy = Zones.ZoneOccupancy(s, zoneId),
                     Habitats = habitats, Decorations = z?.DecorationIds ?? new List<string>(), ActiveDecorations = z?.ActiveDecorationIds ?? new List<string>(), Edges = edges,
                 });
             }

@@ -262,6 +262,8 @@ namespace Dravio.Domain.Tests.Support
                 s.PendingPack = new PendingPack { Id = (string)p["id"], PackId = (string)p["packId"], SpeciesId = (string)p["speciesId"], Genotype = GenotypeFromJson(p["genotype"]), Mutation = E<MutationType>(p["mutation"]), CreatedAtMs = L(p["createdAtMs"]), Tutorial = (bool)p["tutorial"] };
             if (Get(o, "unlockedAchievements") is List<object>) s.UnlockedAchievements = Strs(o["unlockedAchievements"]);
             if (Get(o, "claimedAchievements") is List<object>) s.ClaimedAchievements = Strs(o["claimedAchievements"]);
+            // Golden vector là bản TS: phát lại theo luật gắn bó TS (+1, trần 10). Game dùng luật Cozy (U8.2).
+            s.PlayerProgress.BondRules = Dravio.Domain.Progression.BondRuleSet.TypeScript;
             return s;
         }
 
