@@ -156,9 +156,14 @@ namespace Dravio.Tests
             // Representative bounds after the Zone 4 reframe, including the taller gate.
             var lo=new DioramaPoint(35,-9,-16);var hi=new DioramaPoint(55,7,2);
             var center=rig.Limits.Clamp(new DioramaPoint(45,-1,-7));
-            float d=DioramaCameraMath.RuinsFitDistance(lo,hi,center,16f/9f);
-            Assert.That(d,Is.InRange(36f,72f));
-            rig.FocusAt(DioramaAnchor.RuinedPlateau,center,d,0f);
+            float fov=DioramaCameraMath.RuinsFitFov(lo,hi,center,16f/9f);
+            float d=DioramaCameraMath.RuinsFitDistance(lo,hi,center,16f/9f,fov);
+            Assert.That(fov,Is.EqualTo(34f));
+            Assert.That(d,Is.InRange(80f,83f));
+            Assert.That(rig.Limits.ClampDistance(d,DioramaAnchor.RuinedPlateau),Is.EqualTo(d));
+            Assert.That(SanctuaryStageEvaluator.Limits(SanctuaryStage.Act6_RuinsAndFullView).ClampDistance(d,DioramaAnchor.RuinedPlateau),Is.EqualTo(d));
+            Assert.That(SanctuaryStageEvaluator.Limits(SanctuaryStage.Act0_FirstEgg).ClampDistance(d,DioramaAnchor.RuinedPlateau),Is.EqualTo(28f));
+            rig.FocusAt(DioramaAnchor.RuinedPlateau,center,d,0f,fov);
             var pose=rig.Step(0f);
             Assert.That(Dist(pose.Target,center),Is.LessThan(1e-3));
             Assert.That(pose.Target.Z,Is.EqualTo(-7f));
@@ -175,7 +180,7 @@ namespace Dravio.Tests
                 Assert.That(sy,Is.InRange(.1799,.8201));
             }
             rig.Pan(160,20,1080);rig.ZoomBy(.8f);
-            rig.FocusAt(DioramaAnchor.RuinedPlateau,center,d,0f);
+            rig.FocusAt(DioramaAnchor.RuinedPlateau,center,d,0f,fov);
             Assert.That(Dist(rig.Step(0f).Target,center),Is.LessThan(1e-3));
             Assert.That(rig.Zoom,Is.EqualTo(1f));
             rig.Focus(DioramaAnchor.Meadow,0f);

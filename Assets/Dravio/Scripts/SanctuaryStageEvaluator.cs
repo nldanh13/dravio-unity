@@ -65,16 +65,16 @@ namespace Dravio
     public readonly struct DioramaStageLimits
     {
         public readonly float MinX,MaxX,MinZ,MaxZ,MaxDistance,DefaultDistance;
-        readonly float overviewMaxDistance;
-        public DioramaStageLimits(float minX,float maxX,float minZ,float maxZ,float maxDistance,float defaultDistance,float? overviewMaxDistance=null)
-        {MinX=minX;MaxX=maxX;MinZ=minZ;MaxZ=maxZ;MaxDistance=maxDistance;DefaultDistance=defaultDistance;this.overviewMaxDistance=overviewMaxDistance??maxDistance;}
+        readonly float overviewMaxDistance,ruinsMaxDistance;
+        public DioramaStageLimits(float minX,float maxX,float minZ,float maxZ,float maxDistance,float defaultDistance,float? overviewMaxDistance=null,float? ruinsMaxDistance=null)
+        {MinX=minX;MaxX=maxX;MinZ=minZ;MaxZ=maxZ;MaxDistance=maxDistance;DefaultDistance=defaultDistance;this.overviewMaxDistance=overviewMaxDistance??maxDistance;this.ruinsMaxDistance=ruinsMaxDistance??maxDistance;}
         /// <summary>No stage limits: the section 4 bounds and distances.</summary>
         public static DioramaStageLimits Full=>new DioramaStageLimits(DioramaCameraMath.BoundsMinX,DioramaCameraMath.BoundsMaxX,
-            DioramaCameraMath.BoundsMinZ,DioramaCameraMath.BoundsMaxZ,DioramaCameraMath.MaxDistance,DioramaCameraMath.DefaultDistance,DioramaCameraMath.OverviewMaxDistance);
+            DioramaCameraMath.BoundsMinZ,DioramaCameraMath.BoundsMaxZ,DioramaCameraMath.MaxDistance,DioramaCameraMath.DefaultDistance,DioramaCameraMath.OverviewMaxDistance,DioramaCameraMath.RuinsMaxDistance);
         public DioramaPoint Clamp(DioramaPoint p)=>new DioramaPoint(p.X<MinX?MinX:p.X>MaxX?MaxX:p.X,p.Y,p.Z<MinZ?MinZ:p.Z>MaxZ?MaxZ:p.Z);
         public float ClampDistance(float d,DioramaAnchor anchor=DioramaAnchor.Meadow)
         {
-            float cap=anchor==DioramaAnchor.Overview?overviewMaxDistance:MaxDistance;
+            float cap=anchor==DioramaAnchor.Overview?overviewMaxDistance:anchor==DioramaAnchor.RuinedPlateau?ruinsMaxDistance:MaxDistance;
             float max=Math.Max(cap,DioramaCameraMath.MinDistance);
             return d<DioramaCameraMath.MinDistance?DioramaCameraMath.MinDistance:d>max?max:d;
         }
@@ -191,7 +191,7 @@ namespace Dravio
             SanctuaryStage.Act4A_SunGateWindmill=>new DioramaStageLimits(-36f,28f,-26f,24f,56f,50f),
             SanctuaryStage.Act4B_TwinSkyIslands=>new DioramaStageLimits(-36f,38f,-26f,32f,60f,54f),
             SanctuaryStage.Act5_AstralPortal=>new DioramaStageLimits(-36f,44f,-26f,36f,64f,58f),
-            _=>new DioramaStageLimits(-38f,44f,-26f,36f,70f,64f,DioramaCameraMath.OverviewMaxDistance),                                       // full Overview
+            _=>new DioramaStageLimits(-38f,44f,-26f,36f,70f,64f,DioramaCameraMath.OverviewMaxDistance,DioramaCameraMath.RuinsMaxDistance),                                       // full Overview
         };
 
         /// <summary>Camera anchors the player may jump to at a stage. Overview opens last (Act6).</summary>
