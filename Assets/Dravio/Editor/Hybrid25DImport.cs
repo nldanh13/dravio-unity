@@ -17,6 +17,7 @@ namespace Dravio.EditorTools
         internal const string Root="Assets/Dravio/Art/Sprites25D/";
         internal const string PortraitGroup="04_Dragon_Portraits_UI_PNG/";
         internal const string PortraitTarget=PortraitGroup+"Resources/Hybrid25D/Portraits/";
+        internal const string BackdropSource="00_WorldMaps/T_Dravio_ScenicBackdrop_16x9.jpg";
         static readonly string[] Files={
             "00_WorldMaps/T_Dravio_Grass_Seamless.jpg",
             "00_WorldMaps/T_Dravio_ScenicBackdrop_16x9.jpg",
@@ -49,7 +50,7 @@ namespace Dravio.EditorTools
             "04_Dragon_Portraits_UI_PNG/UI_Portrait_Emberling_Red.png",
         };
         internal static string Target(string relative)=>Root+(relative.StartsWith(PortraitGroup,StringComparison.Ordinal)
-            ?PortraitTarget+Path.GetFileName(relative):relative);
+            ?PortraitTarget+Path.GetFileName(relative):relative==BackdropSource?"00_WorldMaps/Resources/Hybrid25D/Backdrop/"+Path.GetFileName(relative):relative);
 
         [MenuItem("Dravio/Công cụ/Hybrid 2.5D/Import SpritePack ZIP",priority=10)]
         static void Import()
@@ -132,10 +133,39 @@ namespace Dravio.EditorTools
             Add(sample.transform,"01_Buildings_Core_PNG/BLD_DragonNest.png",.44f,.47f,1.85f);
             Add(sample.transform,"02_Habitats_And_Landmarks_PNG/HAB_Meadow_Lv1.png",.51f,.53f,3.0f);
             Add(sample.transform,"03_Nature_And_SetDressing_PNG/SM_Foliage_EdgeClump.png",.48f,.42f,1.4f);
+            var light=new GameObject("Review key light").AddComponent<Light>();light.type=LightType.Directional;
+            light.transform.rotation=Quaternion.Euler(45,-35,0);light.intensity=1.2f;
+            RenderSettings.ambientLight=new Color(.65f,.65f,.65f);
+            var models=new GameObject("3D hero art - static review");
+            AddHero(scene,models.transform,"SK_Emberling_Red",.465f,.485f,1.7f);
+            AddHero(scene,models.transform,"SK_Dragon_AzureBaby",.50f,.455f,1.45f);
+            AddHero(scene,models.transform,"SK_Dragon_WaterAbyss",.225f,.205f,2.2f);
             Directory.CreateDirectory(Path.GetDirectoryName(ReviewScene));
             if(!EditorSceneManager.SaveScene(scene,ReviewScene)){Debug.LogError("Hybrid review scene was not saved.");return;}
             Selection.activeGameObject=sample;
-            Debug.Log("[Dravio Hybrid 2.5D] Review only: no session host, save, 3D resident manager, placement grid or build registration.");
+            Debug.Log("[Dravio Hybrid 2.5D] Review only: static 3D hero previews only; no session host, save, resident manager, placement grid or build registration.");
+        }
+
+        // Static art only: used for scale and camera angle comparison, never as an owned dragon.
+        static void AddHero(Scene scene,Transform parent,string name,float u,float v,float width)
+        {
+            var prefab=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Dravio/Art/DioramaAssets/Prefabs_Normalized/"+name+".prefab");
+            if(prefab==null){Debug.LogWarning("Missing normalized hero: "+name);return;}
+            var holder=new GameObject(name+" (preview only)");holder.transform.SetParent(parent,false);
+            var hero=(GameObject)PrefabUtility.InstantiatePrefab(prefab,scene);
+            hero.transform.SetParent(holder.transform,false);
+            hero.transform.localPosition=Vector3.zero;hero.transform.localRotation=Quaternion.Euler(-35f,35f,0);
+            foreach(var mb in hero.GetComponentsInChildren<MonoBehaviour>(true))mb.enabled=false;
+            foreach(var an in hero.GetComponentsInChildren<Animator>(true))an.enabled=false;
+            foreach(var col in hero.GetComponentsInChildren<Collider>(true))col.enabled=false;
+            foreach(var lod in hero.GetComponentsInChildren<LODGroup>(true))lod.ForceLOD(0);
+            var renderers=hero.GetComponentsInChildren<Renderer>(false);
+            if(renderers.Length==0){UnityEngine.Object.DestroyImmediate(holder);return;}
+            var bounds=renderers[0].bounds;foreach(var r in renderers)bounds.Encapsulate(r.bounds);
+            if(bounds.size.x<=.001f){UnityEngine.Object.DestroyImmediate(holder);return;}
+            float scale=width/bounds.size.x;holder.transform.localScale=Vector3.one*scale;
+            var foot=new Vector3(bounds.center.x,bounds.min.y,bounds.center.z)*scale;
+            holder.transform.position=new Vector3((u-.5f)*48f,(v-.5f)*27f,-1.5f)-foot;
         }
 
         static void Add(Transform parent,string relative,float u,float v,float width)
