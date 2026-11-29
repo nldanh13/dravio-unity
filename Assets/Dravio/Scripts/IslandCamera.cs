@@ -214,14 +214,14 @@ namespace Dravio
         void FocusResolved(DioramaAnchor anchor)
         {
             pressed=dragging=false;pinchDistance=0f;
-            if(anchor==DioramaAnchor.RuinedPlateau && TryRuinsFrame(out var target,out float distance))
-                rig.FocusAt(anchor,target,distance);
+            if(anchor==DioramaAnchor.RuinedPlateau && TryRuinsFrame(out var target,out float distance,out float fov))
+                rig.FocusAt(anchor,target,distance,requestedFov:fov);
             else rig.Focus(anchor);
         }
 
-        bool TryRuinsFrame(out DioramaPoint target,out float distance)
+        bool TryRuinsFrame(out DioramaPoint target,out float distance,out float fov)
         {
-            target=default;distance=0;
+            target=default;distance=0;fov=DioramaCameraMath.Fov;
             var cam=rigCamera!=null?rigCamera:Camera.main;
             if(cam==null || cam.orthographic || !cam.gameObject.scene.IsValid())return false;
             var root=cam.gameObject.scene.GetRootGameObjects().FirstOrDefault(g=>g.name=="06_Zone4_RuinedPlateau");
@@ -252,8 +252,9 @@ namespace Dravio
             var center=bounds.center;
             target=rig.Limits.Clamp(new DioramaPoint(center.x,center.y,center.z));
             var lo=bounds.min;var hi=bounds.max;
-            distance=DioramaCameraMath.RuinsFitDistance(new DioramaPoint(lo.x,lo.y,lo.z),
-                new DioramaPoint(hi.x,hi.y,hi.z),target,cam.aspect);
+            var min=new DioramaPoint(lo.x,lo.y,lo.z);var max=new DioramaPoint(hi.x,hi.y,hi.z);
+            fov=DioramaCameraMath.RuinsFitFov(min,max,target,cam.aspect);
+            distance=DioramaCameraMath.RuinsFitDistance(min,max,target,cam.aspect,fov);
             return true;
         }
 

@@ -19,6 +19,9 @@ namespace Dravio.EditorTools
             if(!path.StartsWith(DioramaAssetManifest.ImportRoot+"/",System.StringComparison.Ordinal) ||
                path.StartsWith(DioramaAssetManifest.NormalizedFolder+"/",System.StringComparison.Ordinal))return;
             if(!(assetImporter is ModelImporter importer))return; // .glb needs glTFast, which brings its own importer
+            // Defaults are for a new import only. Existing .meta is the authoritative,
+            // versioned art configuration, including deliberately chosen compression and rigs.
+            if(!importer.importSettingsMissing)return;
             importer.globalScale=1f;
             importer.useFileScale=true;
             importer.importCameras=false;

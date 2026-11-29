@@ -84,7 +84,8 @@ namespace Dravio.EnvironmentArt.EditorTools
             }
             var shader=Shader.Find("Dravio/Diorama/Scenic Backdrop Unlit");
             if(shader==null)return false;
-            Directory.CreateDirectory(ScenicFolderV9);AssetDatabase.Refresh();
+            // The successfully loaded texture already proves that this Assets folder exists.
+            // Avoid a global import refresh every time an unchanged game scene is opened.
             string path=ScenicFolderV9+"/M_Dravio_ScenicBackdrop.mat";
             var mat=AssetDatabase.LoadAssetAtPath<Material>(path);
             if(mat==null){mat=new Material(shader);AssetDatabase.CreateAsset(mat,path);}
@@ -123,7 +124,7 @@ namespace Dravio.EnvironmentArt.EditorTools
                 foreach(var r in t.GetComponentsInChildren<MeshRenderer>(true))
                     if(r.enabled){HideArt(r);changed=true;}
             }
-            driver.RefreshBackdrop();
+            if(changed)driver.RefreshBackdrop();
             if(changed)Debug.Log("[Dravio Scenic] Backdrop bound; 6.5% bounded cover parallax, unlit/no fog.");
             return changed;
         }
