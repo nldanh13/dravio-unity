@@ -5,7 +5,7 @@ namespace Dravio.EnvironmentArt
     /// <summary>
     /// Fireflies, light dust and pond rings driven by the time of day, plus two small
     /// burst systems for interaction feedback. The particle systems themselves are built
-    /// by the editor tool (Dravio > Environment > 7); this component only sets rates
+    /// by the editor tool (Dravio > Công cụ > Environment > 7); this component only sets rates
     /// and counts. Budget at High: 36 + 14 fireflies, 48 dust motes, 8 rings, bursts of
     /// up to 16. Medium and Low scale counts by 0.65 and 0.35.
     /// </summary>

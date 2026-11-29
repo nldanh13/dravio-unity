@@ -14,8 +14,8 @@ namespace Dravio.EditorTools
     /// Living World audio (spec §1, §2, §5):
     /// - Import rules for Assets/Dravio/Audio/LivingWorld: Music/Ambience/Weather = Streaming + Vorbis 70%,
     ///   SFX = Decompress On Load + ADPCM.
-    /// - Dravio > Audio > Create DravioMasterMixer: Master + 5 child groups, exposed Vol_* and Duck_Music.
-    /// - Dravio > Audio > Build Living World Audio Bank: Resources/Dravio/SanctuaryAudioBank.asset filled by file name.
+    /// - Dravio > Công cụ > Audio > Create DravioMasterMixer: Master + 5 child groups, exposed Vol_* and Duck_Music.
+    /// - Dravio > Công cụ > Audio > Build Living World Audio Bank: Resources/Dravio/SanctuaryAudioBank.asset filled by file name.
     /// A sound designer replaces WAV files under the same names and runs the bank build again.
     /// </summary>
     public sealed class LivingWorldAudioImport : AssetPostprocessor
@@ -45,7 +45,7 @@ namespace Dravio.EditorTools
         public const string BankPath = "Assets/Dravio/Resources/Dravio/SanctuaryAudioBank.asset";
         const string Root = LivingWorldAudioImport.Root;
 
-        [MenuItem("Dravio/Audio/Build Living World Audio Bank")]
+        [MenuItem("Dravio/Công cụ/Audio/Build Living World Audio Bank")]
         public static void BuildBank()
         {
             placeholders = null;
@@ -55,7 +55,7 @@ namespace Dravio.EditorTools
             var missing = new List<string>();
 
             bank.mixer = AssetDatabase.LoadAssetAtPath<AudioMixer>(MixerPath);
-            if (bank.mixer == null) missing.Add(MixerPath + " (run Dravio > Audio > Create DravioMasterMixer)");
+            if (bank.mixer == null) missing.Add(MixerPath + " (run Dravio > Công cụ > Audio > Create DravioMasterMixer)");
 
             bank.stems = new AudioClip[4];
             foreach (var s in AdaptiveMusicMix.All)
@@ -105,7 +105,7 @@ namespace Dravio.EditorTools
         /// Builds the mixer through Unity's internal AudioMixerController (no public API exists for groups).
         /// If a Unity version changes those internals this stops with a clear message and the manual steps.
         /// </summary>
-        [MenuItem("Dravio/Audio/Create DravioMasterMixer")]
+        [MenuItem("Dravio/Công cụ/Audio/Create DravioMasterMixer")]
         public static void CreateMixer()
         {
             if (AssetDatabase.LoadAssetAtPath<AudioMixer>(MixerPath) != null)

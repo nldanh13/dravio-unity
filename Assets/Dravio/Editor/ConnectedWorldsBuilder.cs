@@ -72,7 +72,7 @@ namespace Dravio.Editor
             return true;
         }
 
-        [MenuItem("Dravio/Worlds/Prepare Connected Worlds",priority=10)]
+        [MenuItem("Dravio/Công cụ/Worlds/Prepare Connected Worlds",priority=10)]
         static void Prepare()
         {
             if(!CanLeaveCurrentScenes())return;
@@ -101,7 +101,7 @@ namespace Dravio.Editor
             }
         }
 
-        [MenuItem("Dravio/Alpha/Build Android Development APK",priority=20)]
+        [MenuItem("Dravio/Công cụ/Alpha/Build Android Development APK",priority=20)]
         static void BuildAlphaApk()
         {
             if(!CanLeaveCurrentScenes())return;
@@ -112,7 +112,7 @@ namespace Dravio.Editor
             {Debug.LogError("Dravio Alpha: disable Build App Bundle in Android Build Profiles to output an APK.");return;}
             var required=RequiredScenes();
             if(required.Any(x=>AssetDatabase.LoadAssetAtPath<SceneAsset>(x)==null))
-            {Debug.LogError("Dravio Alpha: missing gameplay scene(s); run Dravio > Worlds > Prepare Connected Worlds first.");return;}
+            {Debug.LogError("Dravio Alpha: missing gameplay scene(s); run Dravio > Công cụ > Worlds > Prepare Connected Worlds first.");return;}
             var setup=EditorSceneManager.GetSceneManagerSetup();
             try
             {

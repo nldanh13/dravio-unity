@@ -7,7 +7,7 @@ using UnityEngine.SceneManagement;
 namespace Dravio.EditorTools
 {
     /// <summary>
-    /// Dravio &gt; Visual Stage: jump the diorama to any progression stage (Act0 .. Act6) without replaying the game, and
+    /// Dravio &gt; Công cụ &gt; Visual Stage: jump the diorama to any progression stage (Act0 .. Act6) without replaying the game, and
     /// build the four cloud veils in the open scene. The jump is a debug override only (kept in EditorPrefs, never in
     /// the save); "Follow Game" removes it.
     /// </summary>
@@ -15,7 +15,7 @@ namespace Dravio.EditorTools
     internal static class SanctuaryVisualStageMenu
     {
         const string Pref="Dravio.VisualStage.Override";
-        const string Root="Dravio/Visual Stage/";
+        const string Root="Dravio/Công cụ/Visual Stage/";
 
         static SanctuaryVisualStageMenu()
         {
@@ -28,7 +28,7 @@ namespace Dravio.EditorTools
             SanctuaryVisualStage.DebugOverride=stage;
             EditorPrefs.SetInt(Pref,(int)stage);
             if(!EditorApplication.isPlaying)FrameEditCamera(stage);
-            Debug.Log($"Dravio visual stage: {stage} ({SanctuaryStageEvaluator.NameVi(stage)}). Debug override only; Dravio > Visual Stage > Follow Game removes it.");
+            Debug.Log($"Dravio visual stage: {stage} ({SanctuaryStageEvaluator.NameVi(stage)}). Debug override only; Dravio > Công cụ > Visual Stage > Follow Game removes it.");
             SceneView.RepaintAll();
         }
 
@@ -120,7 +120,7 @@ namespace Dravio.EditorTools
                 made++;
             }
             EditorSceneManager.MarkSceneDirty(scene);
-            Debug.Log($"Dravio veils: created {made} (under 10_Progression_Veils). Use Dravio > Visual Stage > Jump to Stage to see them open.");
+            Debug.Log($"Dravio veils: created {made} (under 10_Progression_Veils). Use Dravio > Công cụ > Visual Stage > Jump to Stage to see them open.");
         }
     }
 }

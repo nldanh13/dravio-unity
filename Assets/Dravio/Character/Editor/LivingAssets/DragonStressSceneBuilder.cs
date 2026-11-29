@@ -17,7 +17,7 @@ namespace Dravio.Character.Editor
     {
         internal const string ScenePath = "Assets/Dravio/Character/Scenes/DragonStress.unity";
 
-        [MenuItem("Dravio/Character/Create Stress Test Scene")]
+        [MenuItem("Dravio/Công cụ/Character/Create Stress Test Scene")]
         private static void Menu()
         {
             if (File.Exists(ScenePath)) { Debug.Log("Stress scene exists, opening (not overwritten): " + ScenePath); OpenIfConfirmed(); return; }

@@ -26,13 +26,13 @@ namespace Dravio.EnvironmentArt.EditorTools
         public const string RootName = "Origin Sanctuary - Living Environment";
 
         // ------------------------------------------------------------------ menu
-        [MenuItem("Dravio/Environment/6. Update Living Environment Data (day-night, interactions)", priority = 116)]
+        [MenuItem("Dravio/Công cụ/Environment/6. Update Living Environment Data (day-night, interactions)", priority = 116)]
         public static void UpdateLivingDataMenu() => UpdateLivingData();
 
-        [MenuItem("Dravio/Environment/7. Add or Update Living Environment in Scene", priority = 117)]
+        [MenuItem("Dravio/Công cụ/Environment/7. Add or Update Living Environment in Scene", priority = 117)]
         public static void AddToSceneMenu() => AddToOpenScene(true);
 
-        [MenuItem("Dravio/Environment/8. Validate Living Environment", priority = 118)]
+        [MenuItem("Dravio/Công cụ/Environment/8. Validate Living Environment", priority = 118)]
         public static void ValidateMenu() => Validate(true);
 
         // ------------------------------------------------------------------ data

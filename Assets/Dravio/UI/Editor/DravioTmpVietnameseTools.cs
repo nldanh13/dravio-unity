@@ -26,7 +26,7 @@ namespace Dravio.Editor.UiTools
             "ẮẰẲẴẶ ẤẦẨẪẬ ẾỀỂỄỆ ỐỒỔỖỘ ỚỜỞỠỢ ỨỪỬỮỰ ỲỶỸỴÝ Đđ\n"+
             "The quick brown fox jumps over the lazy dragon 0123456789";
 
-        [MenuItem("Dravio/UI/TMP/Audit Selected Font For Vietnamese")]
+        [MenuItem("Dravio/Công cụ/UI/TMP/Audit Selected Font For Vietnamese")]
         static void Audit()
         {
             var selected=Selection.activeObject;
@@ -68,7 +68,7 @@ namespace Dravio.Editor.UiTools
             return new string(sb.ToString().Distinct().ToArray());
         }
 
-        [MenuItem("Dravio/UI/TMP/Create Isolated Vietnamese Sample From Selected Font")]
+        [MenuItem("Dravio/Công cụ/UI/TMP/Create Isolated Vietnamese Sample From Selected Font")]
         static void CreateSample()
         {
             if(!(Selection.activeObject is Font font)){Debug.LogWarning("Dravio TMP: select a .ttf/.otf Font in the Project window.");return;}

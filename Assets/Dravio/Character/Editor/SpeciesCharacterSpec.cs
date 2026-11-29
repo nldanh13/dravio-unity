@@ -44,7 +44,7 @@ namespace Dravio.Character.Editor
             return Load().species.FirstOrDefault(s => s.id == id);
         }
 
-        [MenuItem("Dravio/Character/Log Species Character Spec")]
+        [MenuItem("Dravio/Công cụ/Character/Log Species Character Spec")]
         private static void LogMenu()
         {
             cached = null;

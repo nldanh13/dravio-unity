@@ -10,7 +10,7 @@ namespace Dravio.EditorTools
 {
     public static class TechnologyLabMapReport
     {
-        [MenuItem("Dravio/Technology Lab/Routed Crowd Benchmark")]
+        [MenuItem("Dravio/Công cụ/Technology Lab/Routed Crowd Benchmark")]
         public static void Crowd()
         {
             var map=new LabLocationMap();
@@ -25,7 +25,7 @@ namespace Dravio.EditorTools
             }
             Debug.Log(report.ToString());
         }
-        [MenuItem("Dravio/Technology Lab/Crowd Recovery Benchmark")]
+        [MenuItem("Dravio/Công cụ/Technology Lab/Crowd Recovery Benchmark")]
         public static void Recovery()
         {
             var map=new LabLocationMap();
@@ -39,7 +39,7 @@ namespace Dravio.EditorTools
             }
             Debug.Log(report.ToString());
         }
-        [MenuItem("Dravio/Technology Lab/Authored Route Benchmark")]
+        [MenuItem("Dravio/Công cụ/Technology Lab/Authored Route Benchmark")]
         public static void Run()
         {
             string[] paths={"Assets/Dravio/Environment/Data/OriginSanctuaryLocations.json",

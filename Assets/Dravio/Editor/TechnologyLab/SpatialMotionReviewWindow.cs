@@ -40,7 +40,7 @@ namespace Dravio.EditorTools
         Quaternion rotation;
         string message="Open an environment-only Ocean or Sky scene, enter Play Mode, then choose a model.";
         string zoneScene;
-        [MenuItem("Dravio/Technology Lab/Spatial Motion Review")]
+        [MenuItem("Dravio/Công cụ/Technology Lab/Spatial Motion Review")]
         static void Open()=>GetWindow<SpatialMotionReviewWindow>("Spatial Motion Review");
         void OnEnable(){catalog=AssetDatabase.LoadAssetAtPath<DragonVisualCatalog>(CatalogPath);EditorApplication.update+=Tick;EditorApplication.playModeStateChanged+=OnPlayMode;}
         void OnDisable(){EditorApplication.update-=Tick;EditorApplication.playModeStateChanged-=OnPlayMode;Stop("Review closed.");}

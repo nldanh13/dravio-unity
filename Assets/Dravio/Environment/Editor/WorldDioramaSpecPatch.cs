@@ -20,7 +20,7 @@ namespace Dravio.EnvironmentArt.EditorTools
     {
         const string SpecPatchMarker="Phase3_SpecPatch_S11";
 
-        [MenuItem("Dravio/Worlds/Apply Spec Section 11 Patch (Phase 3.2)")]
+        [MenuItem("Dravio/Công cụ/Worlds/Apply Spec Section 11 Patch (Phase 3.2)")]
         public static void ApplySpecSection11Patch()
         {
             var scene=SceneManager.GetActiveScene();
@@ -32,7 +32,7 @@ namespace Dravio.EnvironmentArt.EditorTools
             var rig=RootOf("02_Camera_Rig");
             var closeup=meadow!=null?meadow.Find(CloseupMarker):null;
             if(meadow==null || rig==null || closeup==null)
-            { Debug.LogWarning("Dravio 3.2: run Dravio > Worlds > Apply Close-up Fixes (Phase 3.1) first."); return; }
+            { Debug.LogWarning("Dravio 3.2: run Dravio > Công cụ > Worlds > Apply Close-up Fixes (Phase 3.1) first."); return; }
             if(meadow.Find(SpecPatchMarker)!=null)
             { Debug.Log("Dravio 3.2: spec patch already applied (Undo or delete "+SpecPatchMarker+" to re-run)."); return; }
             if(!AssetDatabase.IsValidFolder(FinishFolder)) AssetDatabase.CreateFolder(Folder,"Phase3Finish");
@@ -272,7 +272,7 @@ namespace Dravio.EnvironmentArt.EditorTools
                 Undo.CollapseUndoOperations(group);
                 Debug.Log("Dravio 3.2 spec section 11 patch applied:\n - "+string.Join("\n - ",report)+
                           "\nStill open in section 11: B5 tower with orange canvas roof, B10 stone arch bridge, abyss mushrooms and glowing water dragons, lower far mountains."+
-                          "\nSave the scene (Ctrl+S), then Dravio > Worlds > Capture Overview + Meadow.");
+                          "\nSave the scene (Ctrl+S), then Dravio > Công cụ > Worlds > Capture Overview + Meadow.");
             }
             catch
             {

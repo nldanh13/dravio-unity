@@ -17,7 +17,7 @@ namespace Dravio.Editor
         const string MaterialPath = "Assets/Dravio/Art/Materials/M_CHR_Emberling_Stylized.mat";
         const string ShaderName = "Dravio/Character/Stylized Lit";
 
-        [MenuItem("Dravio/Visual/VIS.1 Apply Stylized Emberling Material")]
+        [MenuItem("Dravio/Công cụ/Visual/VIS.1 Apply Stylized Emberling Material")]
         static void Apply()
         {
             var shader = Shader.Find(ShaderName);
@@ -58,7 +58,7 @@ namespace Dravio.Editor
             }
         }
 
-        [MenuItem("Dravio/Visual/VIS.1 Revert Emberling to Imported Material")]
+        [MenuItem("Dravio/Công cụ/Visual/VIS.1 Revert Emberling to Imported Material")]
         static void Revert()
         {
             var root = PrefabUtility.LoadPrefabContents(PrefabPath);

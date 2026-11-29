@@ -16,7 +16,7 @@ namespace Dravio.Character.Editor
     {
         internal const string MaterialFolder = "Assets/Dravio/Character/Materials";
 
-        [MenuItem("Dravio/Character/Create URP Material From Selected BaseColor Texture")]
+        [MenuItem("Dravio/Công cụ/Character/Create URP Material From Selected BaseColor Texture")]
         private static void Menu()
         {
             var tex = Selection.objects.OfType<Texture2D>().FirstOrDefault();

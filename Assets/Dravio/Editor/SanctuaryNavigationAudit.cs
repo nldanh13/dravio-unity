@@ -12,7 +12,7 @@ namespace Dravio.EditorTools
     // Read-only diagnostic: parse committed location JSON, no scene building, no gameplay session.
     public static class SanctuaryNavigationAudit
     {
-        [MenuItem("Dravio/Environment/Validate Navigation Routes")]
+        [MenuItem("Dravio/Công cụ/Environment/Validate Navigation Routes")]
         public static void Validate()
         {
             string[] paths={

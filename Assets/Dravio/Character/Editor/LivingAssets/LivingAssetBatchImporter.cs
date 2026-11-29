@@ -24,7 +24,7 @@ namespace Dravio.Character.Editor
         internal const string DragonCatalogPath = "Assets/Dravio/Character/Data/DragonVisualCatalog.asset";
         internal const string PropCatalogPath = "Assets/Dravio/Character/Data/EnvironmentPropCatalog.asset";
 
-        [MenuItem("Dravio/Character/Import Batch Manifest")]
+        [MenuItem("Dravio/Công cụ/Character/Import Batch Manifest")]
         private static void Menu()
         {
             string path = ImportManifest.DefaultPath;

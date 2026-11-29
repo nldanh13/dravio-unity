@@ -77,19 +77,19 @@ namespace Dravio.EnvironmentArt.EditorTools
             noShadow: new[] { "SM_ENV_Sky_Cover", "SM_ENV_Sky_Cloud", "SM_ENV_Sky_Islet_Float" });
 
         // ------------------------------------------------------------------ menu
-        [MenuItem("Dravio/Environment/Zones/Ocean - Build Everything (Thủy Vực)", priority = 200)]
+        [MenuItem("Dravio/Công cụ/Environment/Zones/Ocean - Build Everything (Thủy Vực)", priority = 200)]
         public static void BuildOceanMenu() => BuildEverything(Ocean, false);
 
-        [MenuItem("Dravio/Environment/Zones/Sky - Build Everything (Thiên Giới)", priority = 201)]
+        [MenuItem("Dravio/Công cụ/Environment/Zones/Sky - Build Everything (Thiên Giới)", priority = 201)]
         public static void BuildSkyMenu() => BuildEverything(Sky, false);
 
-        [MenuItem("Dravio/Environment/Zones/Rebuild Ocean Scene (overwrite)", priority = 210)]
+        [MenuItem("Dravio/Công cụ/Environment/Zones/Rebuild Ocean Scene (overwrite)", priority = 210)]
         public static void RebuildOceanMenu() => RebuildWithConfirm(Ocean);
 
-        [MenuItem("Dravio/Environment/Zones/Rebuild Sky Scene (overwrite)", priority = 211)]
+        [MenuItem("Dravio/Công cụ/Environment/Zones/Rebuild Sky Scene (overwrite)", priority = 211)]
         public static void RebuildSkyMenu() => RebuildWithConfirm(Sky);
 
-        [MenuItem("Dravio/Environment/Zones/Validate Ocean and Sky (budget, locations, framing)", priority = 220)]
+        [MenuItem("Dravio/Công cụ/Environment/Zones/Validate Ocean and Sky (budget, locations, framing)", priority = 220)]
         public static void ValidateMenu()
         {
             var sb = new StringBuilder();

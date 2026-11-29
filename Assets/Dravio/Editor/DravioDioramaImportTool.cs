@@ -43,7 +43,7 @@ namespace Dravio.EditorTools
     }
 
     /// <summary>
-    /// Dravio &gt; Art &gt; Normalize Imported 3D Assets: wraps each imported model in a prefab with its pivot at the bottom
+    /// Dravio &gt; Công cụ &gt; Art &gt; Normalize Imported 3D Assets: wraps each imported model in a prefab with its pivot at the bottom
     /// centre (Y = 0), scaled to the manifest size in metres, on the Dravio stylized shaders (albedo kept), casting
     /// shadows, with a BoxCollider and, for trees and big landmarks, a LODGroup (LOD1 beyond 55 m). Re-running
     /// overwrites the prefabs and keeps their GUIDs, so scene instances update.
@@ -53,7 +53,7 @@ namespace Dravio.EditorTools
         const string SurfaceShader="Dravio/Diorama/SG_Dravio_StylizedSurface";
         const string DragonShader="Dravio/Character/Stylized Lit";
 
-        [MenuItem("Dravio/Art/Create Import Folders")]
+        [MenuItem("Dravio/Công cụ/Art/Create Import Folders")]
         static void CreateFolders()
         {
             Ensure(DioramaAssetManifest.ImportRoot);
@@ -71,7 +71,7 @@ namespace Dravio.EditorTools
             AssetDatabase.CreateFolder(folder.Substring(0,cut),folder.Substring(cut+1));
         }
 
-        [MenuItem("Dravio/Art/Normalize Imported 3D Assets")]
+        [MenuItem("Dravio/Công cụ/Art/Normalize Imported 3D Assets")]
         public static void NormalizeAll()
         {
             CreateFolders();
