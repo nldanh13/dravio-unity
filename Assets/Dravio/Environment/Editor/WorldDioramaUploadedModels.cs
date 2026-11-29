@@ -159,8 +159,35 @@ namespace Dravio.EnvironmentArt.EditorTools
             string id=spec.Name;
             var path=$"{DioramaAssetManifest.ImportRoot}/{spec.Folder}/{id}.mat";
             var material=AssetDatabase.LoadAssetAtPath<Material>(path);
-            if(material==null || material.GetTexture("_BaseMap")==null)
-                throw new InvalidDataException("Missing display material or base map: "+path);
+            string texturePath=Path.ChangeExtension(path,null)+"_BaseColor.jpg";
+            var texture=AssetDatabase.LoadAssetAtPath<Texture2D>(texturePath);
+            if(texture==null)
+            {
+                Debug.LogWarning("[Dravio Art] Unity could not load texture: "+texturePath);
+                return null;
+            }
+            if(material==null)
+            {
+                // The prefab normalizer creates native Unity materials in this folder.
+                var generated=DioramaAssetManifest.NormalizedFolder+"/M_"+id+"_0.mat";
+                material=AssetDatabase.LoadAssetAtPath<Material>(generated);
+                if(material==null)
+                {
+                    Debug.LogWarning("[Dravio Art] Neither display material could be loaded: "+path+" or "+generated);
+                    return null;
+                }
+            }
+            if(!material.HasProperty("_BaseMap"))
+            {
+                Debug.LogWarning("[Dravio Art] Material has no _BaseMap: "+AssetDatabase.GetAssetPath(material));
+                return null;
+            }
+            if(material.GetTexture("_BaseMap")!=texture)
+            {
+                material.SetTexture("_BaseMap",texture);
+                EditorUtility.SetDirty(material);
+                if(!EditorApplication.isPlaying)AssetDatabase.SaveAssetIfDirty(material);
+            }
             return material;
         }
 
@@ -179,7 +206,7 @@ namespace Dravio.EnvironmentArt.EditorTools
 
         static bool ApplyDisplaySlots(Renderer renderer,Mesh mesh,Material material,bool preview)
         {
-            if(mesh.subMeshCount==0)return false;
+            if(material==null || mesh.subMeshCount==0)return false;
             var slots=renderer.sharedMaterials;
             if(slots.Length==mesh.subMeshCount && slots.All(m=>m==material))return false;
             if(!preview)Undo.RecordObject(renderer,"Apply uploaded model colours");
