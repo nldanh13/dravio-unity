@@ -87,6 +87,12 @@ namespace Dravio
         static string FocusFor(GameState s,JourneyPrompt p)
         {
             if(p.Page!=HudPage.Care)return null;
+            if(p.Code=="tutorial.TUT_02")
+            {
+                var emberling=s.Dragons.FirstOrDefault(d=>d.SpeciesId=="emberling" && d.Location.Kind==LocationKind.Zone &&
+                    Ecosystem.StatusOf(s,d)==DragonStatus.InHabitat);
+                if(emberling!=null)return emberling.Uid;
+            }
             // The dragon the step is about: the most grown resident (TUT_07, growth) or the first resident.
             return s.Dragons.Where(d=>d.Location.Kind==LocationKind.Zone && Ecosystem.StatusOf(s,d)==DragonStatus.InHabitat)
                 .OrderByDescending(d=>d.XpSec/(double)Math.Max(1,SpeciesCatalog.Get(d.SpeciesId).GrowthTimeSec)).FirstOrDefault()?.Uid;
@@ -171,7 +177,7 @@ namespace Dravio
                         return P(HudPage.Dragons,"Đưa Emberling ra sinh cảnh","Place Emberling in a habitat","Rồng › Chuyển sinh cảnh.","Dragons › Move to habitat.");
                     return P(HudPage.Care,"Quan sát Emberling","Watch your Emberling","Ngắm rồng vài giây, bước này tự hoàn thành.","Watch for a few seconds; this completes by itself.");
                 case "TUT_02":
-                    return P(HudPage.Care,"Cho Emberling ăn","Feed your Emberling","Chăm sóc › Cho ăn, rồi chờ rồng tới ăn.","Care › Feed, then let it walk over and eat.");
+                    return P(HudPage.Care,"Chạm cỏ gần tổ để thả thức ăn","Tap grass near the nest to drop food","Chạm bãi cỏ trong sinh cảnh của Emberling rồi đợi rồng tới ăn.","Tap the grass in Emberling’s habitat, then wait for it to eat.");
                 case "TUT_03":
                     return P(HudPage.Biology,"Xem hồ sơ sinh học","Read the biology profile","Sinh học › Ghi nhận đã xem sinh học.","Biology › Record profile observation.");
                 case "TUT_04":

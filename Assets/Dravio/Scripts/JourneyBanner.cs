@@ -197,6 +197,12 @@ namespace Dravio
                 ui.SelectPage((int)HudPage.Care);
                 return;
             }
+            if(prompt.Code=="tutorial.TUT_02" && living!=null && living.ViewActive)
+            {
+                ui.SetCollapsed(true);
+                if(prompt.FocusUid!=null)living.FocusDragon(prompt.FocusUid);
+                return;
+            }
             ui.SelectPage((int)prompt.Page);
             if(prompt.Page==HudPage.Research && research!=null)research.ShowMode(prompt.QuestMode?2:1);
             if(prompt.FocusUid!=null && living!=null)living.FocusDragon(prompt.FocusUid);
