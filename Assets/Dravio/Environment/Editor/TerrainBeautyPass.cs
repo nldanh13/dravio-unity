@@ -12,7 +12,7 @@ using Object = UnityEngine.Object;
 namespace Dravio.EnvironmentArt.EditorTools
 {
     // Visual-only dressing: retain terrain caps, colliders, plot anchors and gameplay data.
-    public static class TerrainBeautyPass
+    public static partial class TerrainBeautyPass
     {
         const string Folder="Assets/Dravio/Art/TerrainBeautyPass";
         const string Marker="TerrainBeautyPass_v1";
@@ -158,7 +158,9 @@ namespace Dravio.EnvironmentArt.EditorTools
             changed=ApplyArtV4(scene) || changed;
             changed=ApplyArtV5(scene) || changed;
             changed=ApplyArtV6(scene) || changed;
-            return ApplyArtV7(scene) || changed;
+            changed=ApplyArtV7(scene) || changed;
+            changed=ApplyCherrySourceV8(scene) || changed;
+            return ApplyCloseupV8(scene) || changed;
         }
 
         static bool ApplyBase(Scene scene)
@@ -206,6 +208,7 @@ namespace Dravio.EnvironmentArt.EditorTools
                     g.transform.SetParent(group,true);g.transform.rotation=Quaternion.Euler(0,yaw,0);
                     var b=BoundsOf(g);
                     // Fit in local asset axes, then rotate and align its measured world bounds.
+                    if(id==1)PositiveCliffScaleV8(g.transform);
                     g.transform.rotation=Quaternion.identity;b=BoundsOf(g);
                     g.transform.localScale=Vector3.Scale(g.transform.localScale,new Vector3(
                         size.x/Mathf.Max(.001f,b.size.x),size.y/Mathf.Max(.001f,b.size.y),size.z/Mathf.Max(.001f,b.size.z)));
@@ -870,6 +873,7 @@ namespace Dravio.EnvironmentArt.EditorTools
         {
             var g=(GameObject)PrefabUtility.InstantiatePrefab(model,scene);
             Undo.RegisterCreatedObjectUndo(g,"V4 sculpted rock");g.transform.SetParent(group,true);g.transform.rotation=Quaternion.identity;
+            if(model.name.StartsWith(Models[1],StringComparison.Ordinal))PositiveCliffScaleV8(g.transform);
             var b=BoundsOf(g);
             g.transform.localScale=Vector3.Scale(g.transform.localScale,new Vector3(size.x/Mathf.Max(.001f,b.size.x),size.y/Mathf.Max(.001f,b.size.y),size.z/Mathf.Max(.001f,b.size.z)));
             g.transform.rotation=Quaternion.Euler(0,yaw,0);b=BoundsOf(g);
