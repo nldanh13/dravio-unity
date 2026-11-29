@@ -132,13 +132,14 @@ namespace Dravio
             bool vi=ui.Vietnamese;
             var d=host.Session?.State?.FindDragon(uid);
             if(d==null)return;
-            var panel=OpenModal("Welcome",new Vector2(520,300));
+            var panel=OpenModal("Welcome",new Vector2(620,380));
+            var portrait=Node("Hatched dragon portrait",panel);Pin(portrait,new Vector2(1,1),new Vector2(-24,-72),new Vector2(132,132));DrawDragonArt(portrait,host.Session.State,d);
             var ink=C(DravioUiTokens.TextInkPrimary);
             Write(panel,(vi?"Chào mừng ":"Welcome, ")+PassportPolicy.NameOf(d)+"!",24,ink,FontStyle.Bold,TextAnchor.UpperLeft,new Vector2(0,1),new Vector2(1,1),new Vector2(24,-56),new Vector2(-110,-16));
             Write(panel,vi?"Đặt tên cho rồng mới:":"Name your new dragon:",16,C(DravioUiTokens.TextInkSecondary),FontStyle.Normal,TextAnchor.UpperLeft,
                 new Vector2(0,1),new Vector2(1,1),new Vector2(24,-90),new Vector2(-24,-62));
             var fieldNode=Node("Name field",panel);fieldNode.anchorMin=new Vector2(0,1);fieldNode.anchorMax=new Vector2(1,1);
-            fieldNode.offsetMin=new Vector2(24,-150);fieldNode.offsetMax=new Vector2(-160,-98);
+            fieldNode.offsetMin=new Vector2(24,-150);fieldNode.offsetMax=new Vector2(-300,-98);
             var bg=fieldNode.gameObject.AddComponent<Image>();bg.sprite=rounded;bg.type=Image.Type.Sliced;bg.color=C(DravioUiTokens.SurfaceParchmentAlt);
             fieldNode.gameObject.AddComponent<Outline>().effectColor=C(DravioUiTokens.BorderWoodLight);
             var text=Label(fieldNode,20,ink,TextAnchor.MiddleLeft,FontStyle.Bold);text.supportRichText=false;
@@ -146,7 +147,7 @@ namespace Dravio
             var field=fieldNode.gameObject.AddComponent<InputField>();field.textComponent=text;field.placeholder=holder;field.characterLimit=24;
             field.text=NestPolicy.SuggestName(nameIndex);
             var suggest=Pill(panel,vi?"Gợi ý":"Suggest",C(DravioUiTokens.BorderWoodLight),C(DravioUiTokens.SurfaceParchment),()=>field.text=NestPolicy.SuggestName(++nameIndex));
-            Pin((RectTransform)suggest.transform,new Vector2(1,1),new Vector2(-24,-98),new Vector2(124,Touch));
+            Pin((RectTransform)suggest.transform,new Vector2(1,1),new Vector2(-168,-98),new Vector2(124,Touch));
             var welcome=Pill(panel,vi?"Chào đón":"Welcome",C(DravioUiTokens.ActionTealPrimary),C(DravioUiTokens.SurfaceParchment),()=>
             {
                 string name=field.text?.Trim();

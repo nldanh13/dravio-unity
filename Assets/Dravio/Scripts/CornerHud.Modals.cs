@@ -342,7 +342,14 @@ namespace Dravio
             CloseModal(false);
             var d=host.Session?.State?.FindDragon(uid);
             if(d==null)return;
-            if(d.Location.Kind==LocationKind.Zone)hud.Camera3D?.TryFocus(DioramaPresentationConfig.AnchorForZone(d.Location.ZoneId));
+            if(d.Location.Kind==LocationKind.Zone)
+            {
+                var anchor=DioramaPresentationConfig.AnchorForZone(d.Location.ZoneId);
+                var points=new List<KeyValuePair<string,Vector3>>();living?.ResidentAnchors(points);
+                bool framed=false;
+                foreach(var p in points)if(p.Key==uid){framed=hud.Camera3D?.TryFocusPoint(anchor,p.Value)==true;break;}
+                if(!framed)hud.Camera3D?.TryFocus(anchor);
+            }
             if(living==null || !living.SelectResident(uid))
                 Hint("Rồng này đang ở "+PassportPolicy.StampOf(d,true),"This dragon is in: "+PassportPolicy.StampOf(d,false));
         }

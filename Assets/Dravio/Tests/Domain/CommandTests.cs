@@ -36,6 +36,24 @@ namespace Dravio.Domain.Tests
             Fail(t,new ClaimPackCommand(Rid(),MoveTarget.Zone("origin","origin_meadow")),clock,DomainErrorCode.NoPendingPack);
         }
 
+        [Test]
+        public void InventoryRoundTripPreservesFounderIdentityAndRejectsLockedHabitat()
+        {
+            var clock=new FixedClock(T0);
+            var s=InitialStateFactory.CreateFirstEgg("inventory-roundtrip",T0,Rng.Create(101));
+            s=Ok(s,new ClaimPackCommand(Rid(),MoveTarget.Zone("origin","origin_meadow")),clock).State;
+            var uid=s.Dragons.Single().Uid;
+            var before=s.FindDragon(uid);
+            s=Ok(s,new MoveDragonCommand(Rid(),uid,MoveTarget.Storage),clock).State;
+            Assert.That(s.FindDragon(uid).Location.Kind,Is.EqualTo(LocationKind.Storage));
+            Assert.That(s.ProductionDragonIds,Does.Not.Contain(uid));
+            Assert.That(Dravio.Domain.World.Zones.CheckMove(s,s.FindDragon(uid),MoveTarget.Zone("ocean","ocean_estuary")),Is.Not.Null);
+            s=Ok(s,new MoveDragonCommand(Rid(),uid,MoveTarget.Zone("origin","origin_meadow")),clock).State;
+            Assert.That(s.FindDragon(uid).Location.Kind,Is.EqualTo(LocationKind.Zone));
+            Assert.That(s.FindDragon(uid).SpeciesId,Is.EqualTo(before.SpeciesId));
+            Assert.That(s.FindDragon(uid).XpSec,Is.EqualTo(before.XpSec));
+        }
+
         // ---- command bus ----
 
         [Test]

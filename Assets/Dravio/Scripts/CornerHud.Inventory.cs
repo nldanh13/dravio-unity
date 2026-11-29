@@ -67,6 +67,9 @@ namespace Dravio
                 InventoryButton(row,vi?"Hồ sơ":"Profile",580,-16,118,62,()=>OpenPassport(uid));
                 if(d.Location.Kind==LocationKind.Zone)
                 {
+                    bool producing=s.ProductionDragonIds.Contains(uid);
+                    InventoryButton(row,producing?(vi?"Đang sinh vàng":"Producing"):(vi?"Bật sinh vàng":"Enable gold"),350,-52,212,36,
+                        ()=>{if(Send(id=>new SetProductionSlotCommand(id,uid,!producing)))OpenInventory(filter,page);},Zones.CheckProduction(s,d,!producing)==null);
                     InventoryButton(row,vi?"Đổi chỗ":"Move",708,-16,128,62,()=>OpenHabitatPicker(uid));
                     InventoryButton(row,vi?"Cất kho":"Store",844,-16,178,62,()=>{if(Send(id=>new MoveDragonCommand(id,uid,MoveTarget.Storage)))OpenInventory(filter,page);},Zones.CheckMove(s,d,MoveTarget.Storage)==null);
                 }
@@ -117,9 +120,35 @@ namespace Dravio
             InventoryButton(panel,vi?"Mua 15 thức ăn · 10 G":"Buy 15 food · 10 G",24,-100,802,56,()=>{if(Send(id=>new BuyFoodCommand(id,1)))OpenMarket();},FoodRules.CheckBuy(s,1)==null,"fruit",true);
             InventoryButton(panel,vi?"Mua 75 thức ăn · 50 G":"Buy 75 food · 50 G",24,-164,802,56,()=>{if(Send(id=>new BuyFoodCommand(id,5)))OpenMarket();},FoodRules.CheckBuy(s,5)==null,"fruit",true);
             InventoryButton(panel,vi?"Gói trứng & tổ ấp":"Egg packs & hatchery",24,-228,802,56,()=>OpenNest(0),true,"egg",true);
-            InventoryButton(panel,vi?"Túi vật phẩm · xem tài nguyên":"Item bag · view resources",24,-292,802,56,()=>Open(HudPage.Manage),true,"inventory");
+            InventoryButton(panel,vi?"Túi vật phẩm · xem tài nguyên":"Item bag · view resources",24,-292,802,56,()=>OpenItems(0),true,"inventory");
             InventoryButton(panel,vi?"Gói trứng hướng dẫn · 100 G":"Tutorial egg pack · 100 G",24,-356,802,56,()=>{if(Send(id=>new BuyTutorialPackCommand(id)))OpenNest(0);},!InitialStateFactory.HasFirstEgg(s)&&StarterPack.CheckBuy(s)==null,"pack_starter",true);
             Write(panel,vi?"Trứng đã mua xuất hiện trong Tổ trứng. Thức ăn được dùng khi chăm sóc rồng.":"Purchased eggs appear in the hatchery. Food is used to care for dragons.",16,Ink2,FontStyle.Normal,TextAnchor.MiddleCenter,Vector2.zero,Vector2.one,new Vector2(24,20),new Vector2(-24,-426));
+        }
+        static string ItemName(string id,bool vi)=>!vi?id:id switch
+        {
+            "wood"=>"Gỗ","seed"=>"Hạt giống","stone"=>"Đá","crystal"=>"Pha lê","coral"=>"San hô","stardust"=>"Bụi sao",
+            "fruit"=>"Trái cây","leaf"=>"Lá","aquatic"=>"Thủy thảo","aether"=>"Tinh khí","blueprint"=>"Bản thiết kế",_=>id
+        };
+        void OpenItems(int page)
+        {
+            var s=host.Session?.State;if(s==null)return;bool vi=ui.Vietnamese;
+            var items=s.Player.Inventory.OrderBy(x=>x.Key).ToList();
+            int pages=Mathf.Max(1,(items.Count+7)/8);page=Mathf.Clamp(page,0,pages-1);
+            var panel=OpenModal("Item inventory",new Vector2(900,570));
+            InventoryTitle(panel,vi?"Túi vật phẩm":"Item bag",vi?"Vàng "+CornerHudPolicy.Gold(s)+" · Thức ăn "+CornerHudPolicy.Food(s):"Gold "+CornerHudPolicy.Gold(s)+" · Food "+CornerHudPolicy.Food(s));
+            if(items.Count==0)Write(panel,vi?"Chưa có vật liệu. Nhận thưởng nhiệm vụ hoặc thám hiểm để thu thập.":"No materials yet. Earn quest and expedition rewards.",20,Ink2,FontStyle.Normal,TextAnchor.MiddleCenter,Vector2.zero,Vector2.one,new Vector2(24,88),new Vector2(-24,-96));
+            for(int i=0;i<8 && page*8+i<items.Count;i++)
+            {
+                var item=items[page*8+i];var row=Panel("Item slot",panel,C(DravioUiTokens.SurfaceParchmentAlt));
+                Pin(row,new Vector2(0,1),new Vector2(24+(i%2)*432,-98-(i/2)*96),new Vector2(420,84));
+                var pic=Node("Item icon",row);Pin(pic,new Vector2(0,1),new Vector2(8,-8),new Vector2(68,68));
+                var img=pic.gameObject.AddComponent<Image>();if(!GameplayAssetArt.SetIcon(img,item.Key,true))GameplayAssetArt.SetIcon(img,"inventory");
+                Write(row,ItemName(item.Key,vi)+" · "+CornerHudPolicy.Compact(item.Value),18,Ink,FontStyle.Bold,TextAnchor.MiddleLeft,Vector2.zero,Vector2.one,new Vector2(86,6),new Vector2(-12,-6));
+            }
+            InventoryButton(panel,vi?"Cửa hàng":"Market",24,-508,240,44,OpenMarket);
+            InventoryButton(panel,"‹",580,-508,100,44,()=>OpenItems(page-1),page>0);
+            InventoryButton(panel,"›",776,-508,100,44,()=>OpenItems(page+1),page+1<pages);
+            Write(panel,(page+1)+"/"+pages,16,Ink,FontStyle.Bold,TextAnchor.MiddleCenter,new Vector2(1,0),new Vector2(1,0),new Vector2(-220,18),new Vector2(-124,62));
         }
         void OpenMore()
         {
