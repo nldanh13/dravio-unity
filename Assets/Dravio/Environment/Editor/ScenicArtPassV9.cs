@@ -304,10 +304,118 @@ namespace Dravio.EnvironmentArt.EditorTools
                         changed=true;
                     }
                 }
+                changed=RefineScenicV10(scene,meadow,ocean,ruins)||changed;
                 if(changed){AssetDatabase.SaveAssets();EditorSceneManager.MarkSceneDirty(scene);}
                 Undo.CollapseUndoOperations(undo);return changed;
             }
             catch(Exception ex){Undo.RevertAllDownToGroup(undo);Debug.LogException(ex);return false;}
         }
+        const string ScenicRefineV10="ScenicRefine_v10";
+
+        // Sink the added foreground relief into the island rather than leaving freestanding pillars.
+        // The original island meshes, colliders, and approved rock textures are unchanged.
+        static int RootForegroundV10(Transform zone,string capName,bool ruin)
+        {
+            var group=zone.Find(ScenicMarkerV9);
+            var terrain=zone.Find(capName);
+            if(group==null || terrain==null || group.Find(ScenicRefineV10)!=null)return 0;
+            var cap=new Cap(terrain);
+            var outline=CapOutlineV5(cap);
+            var center=outline.Aggregate(Vector3.zero,(sum,v)=>sum+v)/outline.Count;
+            int count=0;
+            foreach(Transform rock in group.Cast<Transform>().ToArray())
+            {
+                if(!rock.name.StartsWith(Models[1],StringComparison.Ordinal))continue;
+                var bounds=BoundsOf(rock.gameObject);
+                var direction=Vector3.ProjectOnPlane(bounds.center-center,Vector3.up).normalized;
+                if(direction.sqrMagnitude<.001f)continue;
+                var rim=outline.OrderBy(p=>Vector3.ProjectOnPlane(p-bounds.center,Vector3.up).sqrMagnitude).First();
+                // Move back under the broad shoulder. Shorten the vertical rock relief so its
+                // bottom does not hang as an isolated column below the faceted body.
+                Undo.RecordObject(rock,"Root foreground cliff");
+                rock.localScale=Vector3.Scale(rock.localScale,new Vector3(1.12f,ruin?.70f:.83f,1.15f));
+                var after=BoundsOf(rock.gameObject);
+                var target=rim-direction*(ruin?1.25f:.85f);
+                target.y=rim.y-.24f;
+                rock.position+=target-new Vector3(after.center.x,after.max.y,after.center.z);
+                if(PrefabUtility.IsPartOfPrefabInstance(rock))PrefabUtility.RecordPrefabInstancePropertyModifications(rock);
+                count++;
+            }
+            Group(group,ScenicRefineV10);
+            return count;
+        }
+
+        // Replace the horizontal rectangular lip and vertical sheet with one continuous,
+        // narrowing waterfall mesh. Reuse the V8 mouth and grounding, preserving the pond.
+        static bool LotusRefineV10(Transform meadow)
+        {
+            var group=meadow.Find(CloseupMarkerV8);
+            if(group==null || group.Find(ScenicRefineV10)!=null)return false;
+            var lip=group.Find("LotusWaterfallLip_v8");
+            var fall=meadow.Find(SeamMarker+"/V5_Fall_Lotus_Waterfall_PROXY");
+            if(lip==null || fall==null)return false;
+            var lf=lip.GetComponent<MeshFilter>();var fr=fall.GetComponent<MeshRenderer>();
+            if(lf==null || lf.sharedMesh==null || fr==null || fr.sharedMaterial==null)return false;
+            var verts=lf.sharedMesh.vertices;
+            if(verts.Length!=4)return false;
+            var inner=(lip.TransformPoint(verts[0])+lip.TransformPoint(verts[1]))*.5f;
+            var outer=(lip.TransformPoint(verts[2])+lip.TransformPoint(verts[3]))*.5f;
+            var along=Vector3.ProjectOnPlane(outer-inner,Vector3.up).normalized;
+            if(along.sqrMagnitude<.001f)return false;
+            var lateral=Vector3.Cross(Vector3.up,along).normalized;
+            var bounds=fr.bounds;
+            float width=Vector3.Distance(lip.TransformPoint(verts[0]),lip.TransformPoint(verts[1]))*.76f;
+            if(width<.1f)return false;
+            float drop=Mathf.Max(1f,outer.y-bounds.min.y);
+            // The upper few rows flow over the rounded stone lip, then curve down.
+            var v=new List<Vector3>();var uv=new List<Vector2>();var tri=new List<int>();
+            const int rows=28,cols=8;
+            for(int row=0;row<=rows;row++)
+            {
+                float f=row/(float)rows;
+                Vector3 p;
+                if(f<.22f)
+                {
+                    float u=f/.22f;
+                    p=Vector3.Lerp(inner,outer,u);
+                    p.y=inner.y-.15f*u*u;
+                }
+                else
+                {
+                    float u=(f-.22f)/.78f;
+                    p=outer+along*(.15f*Mathf.Sin(u*Mathf.PI*.5f));
+                    p.y=inner.y-.15f-(drop-.15f)*u;
+                }
+                float w=width*Mathf.Lerp(1,.82f,Mathf.SmoothStep(0,1,f))*(1+.045f*Mathf.Sin(f*16));
+                for(int col=0;col<=cols;col++)
+                {
+                    float u=col/(float)cols;
+                    var pt=p+lateral*((u-.5f)*w)+along*(.035f*Mathf.Sin(u*14+f*9)*Mathf.SmoothStep(0,1,f));
+                    v.Add(group.InverseTransformPoint(pt));uv.Add(new Vector2(u,1-f));
+                    if(row>0 && col>0)
+                    {int d=row*(cols+1)+col,b=d-1,a=b-(cols+1),e=d-(cols+1);tri.AddRange(new[]{a,b,e,e,b,d});}
+                }
+            }
+            var material=CopyV4("LotusFlow_v10",fr.sharedMaterial);
+            ColorV4(material,"_BaseColor",new Color(.43f,.73f,.78f,.68f));
+            SetV4(material,"_Speed",.72f);SetV4(material,"_Ribbon",0);
+            EditorUtility.SetDirty(material);
+            var water=SaveVisualMesh(group,"LotusContinuousFlow_v10",v,uv,tri,material);
+            water.shadowCastingMode=ShadowCastingMode.Off;water.receiveShadows=false;
+            HideArt(lip.GetComponent<MeshRenderer>());HideArt(fr);
+            foreach(var rr in meadow.GetComponentsInChildren<MeshRenderer>(true))
+                if(rr.name=="Lotus_Waterfall_PROXY" || rr.name=="V3_Curtain_Lotus_Waterfall_PROXY")HideArt(rr);
+            Group(group,ScenicRefineV10);
+            return true;
+        }
+
+        static bool RefineScenicV10(Scene scene,Transform meadow,Transform ocean,Transform ruins)
+        {
+            int roots=RootForegroundV10(ocean,"Crystal_Abyss",false)+RootForegroundV10(ruins,"Ruined_Plateau",true);
+            bool fall=LotusRefineV10(meadow);
+            if(roots>0 || fall)Debug.Log($"[Dravio Scenic v10] {roots} foreground rocks rooted; continuous lotus waterfall={fall}.");
+            return roots>0 || fall;
+        }
+
     }
 }
