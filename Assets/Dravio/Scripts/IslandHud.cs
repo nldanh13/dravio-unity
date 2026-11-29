@@ -122,6 +122,8 @@ namespace Dravio
             subscribed=s;
             if(s!=null)s.DomainEvents+=OnEvents;
         }
+        /// <summary>True when the main camera is perspective: the 3D diorama is the world and realms are camera anchors.</summary>
+        bool InDiorama()=>islandCamera!=null && DioramaPresentationConfig.UseAnchorCamera(IslandCamera.ModeFor(Camera.main));
         void OnDestroy(){if(subscribed!=null)subscribed.DomainEvents-=OnEvents;if(living!=null && living.LabelCovered==(System.Func<string,bool>)Covered)living.LabelCovered=null;}
 
         // Gold is credited against the producers of the state it was earned in (the state before this batch
@@ -427,7 +429,8 @@ namespace Dravio
                 if (subscribed.Send(id => new UnlockZoneCommand(id,zone)) != null) return;
             }
             inspectedGate = null;
-            worlds.Visit(zone);
+            if (InDiorama()) { islandCamera.TryFocus(DioramaPresentationConfig.AnchorForZone(zone)); return; }
+            if (worlds != null) worlds.Visit(zone);
         }
 
         // ---------- building name plates (U6.5): tap opens the building's page ----------

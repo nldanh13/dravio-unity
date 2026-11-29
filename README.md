@@ -2,6 +2,15 @@
 
 Cozy Ancient Fantasy dragon sanctuary simulation. Unity 6000.6.10f1, Universal Render Pipeline. The original TypeScript project remains the migration reference: https://github.com/nldanh13/dravio.
 
+## Quick start (current game)
+
+1. Open the project in Unity 6000.6.10f1 and wait until the Console has no red errors.
+2. **Dravio > Open Game**. The first time, it builds `Assets/Dravio/Scenes/OriginDioramaGameplay.unity`: the playable game (session, save, HUD, dragons, food, eggs) inside the 3D diorama world. After that it just opens the scene. Press Play.
+3. **Dravio > Open 3D World** opens the diorama alone, as a scenery preview with no gameplay.
+4. The old 2D game remains available at **Dravio > Legacy Previews > Open 2D Game (old)**. **Dravio > Advanced > Rebuild 3D Game Scene** rebuilds the 3D game and keeps the previous file as a backup.
+
+In the 3D game, realm buttons (map, Management page) move the camera; clouds cover realms that are still locked. The Android APK menu still packages the 2D scene.
+
 ## Run the U0 prototype
 
 1. Open this project in Unity Hub with 6000.6.10f1.

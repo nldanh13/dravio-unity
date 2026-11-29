@@ -68,6 +68,19 @@ namespace Dravio
         }
         void Start()
         {
+            // Diorama 3D game scene: all realms are in this one scene, so the three buttons move the camera instead of
+            // swapping environment scenes (the scene-swap path below needs the orthographic 2D shell).
+            var main=Camera.main;
+            if(main!=null && !main.orthographic && viewStatus!=null && originButton!=null && oceanButton!=null && skyButton!=null)
+            {
+                diorama=true;
+                RefreshAudioListener();
+                originButton.onClick.AddListener(()=>FocusRealm(ConnectedWorldPolicy.Origin));
+                oceanButton.onClick.AddListener(()=>FocusRealm(ConnectedWorldPolicy.Ocean));
+                skyButton.onClick.AddListener(()=>FocusRealm(ConnectedWorldPolicy.Sky));
+                viewStatus.text="3D world: buttons move the camera / Thế giới 3D: nút chuyển góc nhìn";
+                return;
+            }
             shell=gameObject.scene;
             configured=host!=null && presentation!=null && adapter!=null && viewStatus!=null &&
                 originButton!=null && oceanButton!=null && skyButton!=null && originEnvironmentRoots!=null &&
@@ -114,9 +127,18 @@ namespace Dravio
             }
             if(Time.unscaledTime>=nextRefresh){nextRefresh=Time.unscaledTime+.25f;Refresh();}
         }
+        bool diorama;
+        void FocusRealm(string zone)
+        {
+            var cam=UnityEngine.Object.FindAnyObjectByType<IslandCamera>();
+            bool ok=cam!=null && cam.TryFocus(DioramaPresentationConfig.AnchorForZone(zone));
+            viewStatus.text=ok?"3D world: "+zone+" / Thế giới 3D: "+zone
+                :"Clouds still cover "+zone+" / Mây còn che vùng này";
+        }
+
         void Refresh()
         {
-            if(viewStatus==null)return;
+            if(viewStatus==null || diorama)return;
             if(originButton!=null)originButton.interactable=configured && !switching && current!=ConnectedWorldPolicy.Origin;
             if(oceanButton!=null)oceanButton.interactable=!switching && current!=ConnectedWorldPolicy.Ocean && CanEnter(ConnectedWorldPolicy.Ocean);
             if(skyButton!=null)skyButton.interactable=!switching && current!=ConnectedWorldPolicy.Sky && CanEnter(ConnectedWorldPolicy.Sky);
