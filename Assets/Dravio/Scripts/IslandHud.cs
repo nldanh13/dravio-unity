@@ -24,12 +24,12 @@ namespace Dravio
     /// </summary>
     public sealed partial class IslandHud : MonoBehaviour
     {
-        static readonly Color Ink=new Color(.075f,.20f,.23f,.90f);
+        static readonly Color Ink=new Color(.18f,.118f,.075f,.90f); // DravioPalette.WoodDeep, same family as the drawer
         static readonly Color Ivory=new Color(.96f,.91f,.79f);
         static readonly Color Gold=new Color(.99f,.80f,.46f);
         static readonly Color Alert=new Color(.92f,.36f,.26f);
         static readonly Color Coin=new Color(1f,.86f,.35f);
-        static readonly Color DockIdle=new Color(.10f,.35f,.37f,.96f);
+        static readonly Color DockIdle=new Color(.431f,.278f,.169f,.96f); // DravioPalette.Wood
         static readonly Color ButtonInk=new Color(.10f,.18f,.16f);
         const int MaxBubbles=16,MaxPopups=12;
         const float DockSize=60,DockGap=6,PopupSeconds=1.4f,PopupRise=46;
