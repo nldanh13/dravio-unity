@@ -157,7 +157,8 @@ namespace Dravio.EnvironmentArt.EditorTools
             changed=ApplyArtV3(scene) || changed;
             changed=ApplyArtV4(scene) || changed;
             changed=ApplyArtV5(scene) || changed;
-            return ApplyArtV6(scene) || changed;
+            changed=ApplyArtV6(scene) || changed;
+            return ApplyArtV7(scene) || changed;
         }
 
         static bool ApplyBase(Scene scene)
@@ -1627,6 +1628,227 @@ namespace Dravio.EnvironmentArt.EditorTools
             }
             if(total==5 && passed==5)Debug.Log("[Dravio Art audit] 5/5 generated island cores are geometrically closed with consistent orientation. Visual inspection is still required.");
             else Debug.LogWarning($"[Dravio Art audit] {passed}/{total} generated cores passed (expected 5). Open Game to apply the latest migration.");
+        }
+
+        // V7 replaces the cone-like exterior of the verified V6 core, not its footprint.
+        // The original low-poly sculpted island contains open/nonmanifold surfaces; do not
+        // use it as a second overlapping skin. A single closed, faceted rock body owns the silhouette.
+        const string FacetedMarker="TerrainBeautyFaceted_v7";
+
+        static Texture2D RockReliefTextureV7(bool ruin)
+        {
+            const int n=512,nx=5,ny=4;
+            var tex=new Texture2D(n,n,TextureFormat.RGB24,false);
+            var pixels=new Color32[n*n];
+            float Hash(int x,int y,int seed)
+            {
+                x=(x%nx+nx)%nx;y=(y%ny+ny)%ny;
+                unchecked
+                {
+                    uint h=(uint)(x*374761393+y*668265263+seed*1442695041);
+                    h=(h^(h>>13))*1274126177u;return (h^(h>>16))/4294967295f;
+                }
+            }
+            Color deep=Hex(ruin?"#303C40":"#594B3B"),mid=Hex(ruin?"#526261":"#927A58");
+            Color light=Hex(ruin?"#85918B":"#C0A884"),moss=Hex(ruin?"#405B49":"#647C40");
+            for(int y=0;y<n;y++)for(int x=0;x<n;x++)
+            {
+                float u=x/(float)n,v=y/(float)n;
+                float px=u*nx+.42f*(TileNoise(u,v,5,13)-.5f);
+                float py=v*ny+.34f*(TileNoise(u,v,5,47)-.5f);
+                int ix=Mathf.FloorToInt(px),iy=Mathf.FloorToInt(py);
+                float first=99,second=99,shade=.5f;
+                for(int dx=-2;dx<=2;dx++)for(int dy=-2;dy<=2;dy++)
+                {
+                    int cx=ix+dx,cy=iy+dy;
+                    float ax=px-(cx+.18f+.64f*Hash(cx,cy,1));
+                    float ay=py-(cy+.16f+.68f*Hash(cx,cy,2));
+                    float d=ax*ax+ay*ay;
+                    if(d<first){second=first;first=d;shade=Hash(cx,cy,3);}
+                    else if(d<second)second=d;
+                }
+                float seam=Mathf.SmoothStep(0,1,Mathf.Clamp01((Mathf.Sqrt(second)-Mathf.Sqrt(first))/.10f));
+                float grain=TileNoise(u,v,23,91),broad=TileNoise(u,v,7,27);
+                float strata=.5f+.5f*Mathf.Sin((v*4+.25f*(TileNoise(u,v,4,19)-.5f))*2*Mathf.PI);
+                Color c=Color.Lerp(deep,mid,.58f+.38f*shade);
+                c=Color.Lerp(c,light,Mathf.Clamp01(.25f*grain+.27f*strata+.12f*broad));
+                c=Color.Lerp(deep,c,.46f+.54f*seam);
+                float growth=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.52f,.79f,TileNoise(u,v,4,62)+.09f*grain));
+                c=Color.Lerp(c,moss,growth*(ruin?.66f:.57f));
+                pixels[y*n+x]=c;
+            }
+            tex.SetPixels32(pixels);tex.Apply();
+            return SaveArtTexture(ruin?"T_RockRelief_Slate_v7":"T_RockRelief_Warm_v7",tex,4);
+        }
+
+        static Mesh FacetedCoreV7(MeshFilter filter,Cap cap,bool ruin,int seed)
+        {
+            var old=filter.sharedMesh;
+            if(old==null || old.subMeshCount!=2)throw new InvalidDataException("Missing verified core: "+cap.Filter.name);
+            var oldTop=old.GetTriangles(0);int n=oldTop.Length/3;
+            // V5/V6 layout is ten side rings, duplicated top and bottom rim, and their centers.
+            int stride=n+1;
+            if(n<16 || old.vertexCount!=12*stride)throw new InvalidDataException("Unexpected V6 layout: "+cap.Filter.name);
+            var source=old.vertices;var sourceUV=old.uv;
+            if(sourceUV.Length!=source.Length)throw new InvalidDataException("Missing V6 UVs");
+            var outline=Enumerable.Range(0,n).Select(i=>filter.transform.TransformPoint(source[i])).ToArray();
+            var center=outline.Aggregate(Vector3.zero,(sum,p)=>sum+p)/n;
+            var bounds=new Bounds(outline[0],Vector3.zero);foreach(var p in outline)bounds.Encapsulate(p);
+            if(outline.Any(p=>Mathf.Abs(p.y-center.y)>.005f))throw new InvalidDataException("Nonflat verified top");
+            // Sky islands are broken shelves, not symmetric cones. Ruins have a broad deep base.
+            float depth=ruin?Mathf.Clamp(Mathf.Min(bounds.size.x,bounds.size.z)*.37f,6.3f,8.1f):
+                Mathf.Clamp(Mathf.Min(bounds.size.x,bounds.size.z)*.71f,6.0f,9.1f);
+            float[] levels={0,.065f,.19f,.28f,.40f,.51f,.65f,.75f,.88f,1};
+            float[] widths=ruin?new[]{1f,1.015f,.97f,.99f,.86f,.90f,.78f,.81f,.65f,.47f}:
+                new[]{1f,1.015f,.95f,.98f,.83f,.87f,.71f,.75f,.56f,.39f};
+            float[] shades={1f,.93f,.78f,.94f,.75f,.92f,.78f,.89f,.79f,.68f};
+            float[] arc=new float[n+1];
+            for(int i=0;i<n;i++)arc[i+1]=arc[i]+Vector3.Distance(outline[i],outline[(i+1)%n]);
+            var ring=new Vector3[levels.Length,n];var tones=new Color[levels.Length,n];
+            for(int row=0;row<levels.Length;row++)for(int i=0;i<n;i++)
+            {
+                var p=outline[i];float f=levels[row];
+                var d=p-center;
+                float angle=Mathf.Atan2(d.z,d.x);
+                float sector=Mathf.Sin(angle*5+seed*.81f)*.085f+
+                    Mathf.Cos(angle*9+seed*1.29f)*.055f+Mathf.Sin(angle*13+seed*.37f)*.028f;
+                float rough=(Mathf.PerlinNoise(p.x*.52f+row*.67f,p.z*.52f+seed*2.3f)-.5f)*.085f;
+                float k=Mathf.Clamp(widths[row]+(sector+rough)*Mathf.Sin(f*Mathf.PI),.28f,1.025f);
+                float relief=(Mathf.Sin(angle*4+row*.55f+seed)+.6f*Mathf.Cos(angle*7-row*.79f))*.019f*depth*Mathf.Sin(f*Mathf.PI);
+                var drift=new Vector3(Mathf.Sin(seed*1.7f)*.52f,0,Mathf.Cos(seed*1.7f)*.43f)*f*f;
+                ring[row,i]=row==0?p:new Vector3(center.x+d.x*k,center.y-depth*f+relief,center.z+d.z*k)+drift;
+                float brightness=Mathf.Clamp01(shades[row]+sector*.36f+rough*.28f);
+                tones[row,i]=new Color(brightness,brightness,brightness,1);
+            }
+            var v=new List<Vector3>();var uv=new List<Vector2>();var colors=new List<Color>();
+            var top=new List<int>();var rock=new List<int>();
+            int Vertex(Vector3 p,Vector2 t,Color color)
+            {
+                int index=v.Count;v.Add(filter.transform.InverseTransformPoint(p));uv.Add(t);colors.Add(color);return index;
+            }
+            // Copy exactly the approved V6 cap triangles/UVs, preserving the Astral extension.
+            var map=new Dictionary<int,int>();
+            foreach(int i in oldTop)
+            {
+                if(!map.TryGetValue(i,out int index))
+                {
+                    index=Vertex(filter.transform.TransformPoint(source[i]),sourceUV[i],Color.white);map.Add(i,index);
+                }
+                top.Add(index);
+            }
+            // Quads share positions but not normals with their neighbors, giving the rock
+            // crisp natural strata and planes instead of a smooth muddy cone.
+            for(int row=0;row<levels.Length-1;row++)for(int i=0;i<n;i++)
+            {
+                int j=(i+1)%n;
+                float u0=arc[i]/5.2f,u1=arc[i+1]/5.2f;
+                float v0=levels[row]*depth/4.6f,v1=levels[row+1]*depth/4.6f;
+                int a=Vertex(ring[row,i],new Vector2(u0,v0),tones[row,i]);
+                int b=Vertex(ring[row,j],new Vector2(u1,v0),tones[row,j]);
+                int c=Vertex(ring[row+1,i],new Vector2(u0,v1),tones[row+1,i]);
+                int d=Vertex(ring[row+1,j],new Vector2(u1,v1),tones[row+1,j]);
+                rock.AddRange(new[]{a,c,d,a,d,b});
+            }
+            int last=levels.Length-1;
+            var bottom=Enumerable.Range(0,n).Select(i=>ring[last,i]).Aggregate(Vector3.zero,(sum,p)=>sum+p)/n;
+            int bCenter=Vertex(bottom,new Vector2(bottom.x/5.2f,bottom.z/5.2f),new Color(.64f,.64f,.64f,1));
+            var bottomRim=new int[n];
+            for(int i=0;i<n;i++)
+            {
+                var p=ring[last,i];bottomRim[i]=Vertex(p,new Vector2(p.x/5.2f,p.z/5.2f),tones[last,i]);
+            }
+            for(int i=0;i<n;i++)rock.AddRange(new[]{bCenter,bottomRim[(i+1)%n],bottomRim[i]});
+            var mesh=new Mesh{name="V7_Faceted_"+cap.Filter.name};
+            try
+            {
+                if(v.Count>65535)mesh.indexFormat=UnityEngine.Rendering.IndexFormat.UInt32;
+                mesh.SetVertices(v);mesh.SetUVs(0,uv);mesh.SetColors(colors);
+                mesh.subMeshCount=2;mesh.SetTriangles(top,0);mesh.SetTriangles(rock,1);
+                mesh.RecalculateNormals();mesh.RecalculateBounds();
+                string error=AuditCoreV6(mesh);
+                if(error!=null)throw new InvalidDataException(cap.Filter.name+": "+error);
+                // The old gameplay geometry must still be covered at its original height.
+                for(int i=0;i<cap.Triangles.Length;i+=3)
+                {
+                    var a=cap.Vertices[cap.Triangles[i]];var b=cap.Vertices[cap.Triangles[i+1]];var c=cap.Vertices[cap.Triangles[i+2]];
+                    foreach(var p in new[]{a,b,c,(a+b+c)/3f})
+                        if(!CoveredV6(mesh,filter.transform,p,center.y))throw new InvalidDataException("V7 cap coverage: "+cap.Filter.name);
+                }
+                return mesh;
+            }
+            catch{Object.DestroyImmediate(mesh);throw;}
+        }
+
+        static bool ApplyArtV7(Scene scene)
+        {
+            if(!scene.IsValid() || !scene.isLoaded || EditorApplication.isPlayingOrWillChangePlaymode)return false;
+            Transform Root(string n)=>scene.GetRootGameObjects().FirstOrDefault(g=>g.name==n)?.transform;
+            var meadow=Root("03_Zone1_OriginMeadow");var sky=Root("05_Zone3_SkyAstral");var ruins=Root("06_Zone4_RuinedPlateau");
+            if(meadow==null || sky==null || ruins==null || meadow.Find(VerifiedMarker)==null || meadow.Find(FacetedMarker)!=null)return false;
+            var skyV5=sky.Find(SeamMarker);var ruinV5=ruins.Find(SeamMarker);
+            if(skyV5==null || ruinV5==null)return false;
+            var caps=new[]{"Windmill_Island","Twin_Island_Left","Twin_Island_Right","Astral_Island"}
+                .Select(n=>new Cap(sky.Find(n))).Concat(new[]{new Cap(ruins.Find("Ruined_Plateau"))}).ToArray();
+            var filters=caps.Select((c,i)=>(i==4?ruinV5:skyV5).Find("V5_Closed_"+c.Filter.name)?.GetComponent<MeshFilter>()).ToArray();
+            if(filters.Any(f=>f==null || f.sharedMesh==null || f.GetComponent<MeshRenderer>()==null))return false;
+            var portal=sky.Find("LM_AstralPortal");var shader=Shader.Find("Dravio/Diorama/SG_Dravio_StylizedSurface");
+            if(portal==null || shader==null)return false;
+            var prepared=new List<Mesh>();bool committed=false;
+            Undo.IncrementCurrentGroup();int undo=Undo.GetCurrentGroup();Undo.SetCurrentGroupName("Final Art Pass v7: faceted rock");
+            try
+            {
+                // Validate every replacement before retiring any art in the scene.
+                for(int i=0;i<caps.Length;i++)prepared.Add(FacetedCoreV7(filters[i],caps[i],i==4,i+1));
+                var foot=FootBoundsV5(portal);float y=CapOutlineV5(caps[3]).Average(p=>p.y);
+                for(int x=0;x<3;x++)for(int z=0;z<3;z++)
+                {
+                    var p=new Vector3(Mathf.Lerp(foot.min.x,foot.max.x,x*.5f),y,Mathf.Lerp(foot.min.z,foot.max.z,z*.5f));
+                    if(!CoveredV6(prepared[3],filters[3].transform,p,y))throw new InvalidDataException("V7 Astral footprint coverage");
+                }
+                var warm=MaterialFor("V7_FacetedWarmRock",shader,RockReliefTextureV7(false),Color.white,Hex("#71864A"),.13f);
+                var slate=MaterialFor("V7_FacetedSlate",shader,RockReliefTextureV7(true),Color.white,Hex("#3F5249"),.16f);
+                foreach(var m in new[]{warm,slate})
+                {
+                    SetV4(m,"_VertexAO",.72f);SetV4(m,"_GroundDetail",.075f);SetV4(m,"_RimStrength",.04f);
+                    SetV4(m,"_RampSoftness",.32f);EditorUtility.SetDirty(m);
+                }
+                int triangles=0;
+                for(int i=0;i<filters.Length;i++)
+                {
+                    var mesh=prepared[i];var rr=filters[i].GetComponent<MeshRenderer>();var mats=rr.sharedMaterials;
+                    if(mats.Length!=2 || mats[0]==null)throw new InvalidDataException("Missing approved cap material");
+                    AssetDatabase.CreateAsset(mesh,AssetDatabase.GenerateUniqueAssetPath(Folder+"/"+mesh.name+".asset"));
+                    Undo.RecordObject(filters[i],"Faceted terrain body");filters[i].sharedMesh=mesh;
+                    AssignV4(rr,new[]{mats[0],i==4?slate:warm});ShowV4(rr);
+                    triangles+=(mesh.GetTriangles(0).Length+mesh.GetTriangles(1).Length)/3;
+                }
+                // Remove the competing, perforated exterior only. Keep source assets, cliff,
+                // foliage and ruin decoration objects; they remain available for future art work.
+                int hidden=0;
+                foreach(var zone in new[]{sky,ruins})
+                {
+                    var old=zone.Find(Marker);if(old==null)continue;
+                    foreach(Transform child in old)
+                    if(child.name.StartsWith(Models[0],StringComparison.Ordinal))
+                    foreach(var rr in child.GetComponentsInChildren<Renderer>(true))
+                    {
+                        if(!rr.enabled)continue;HideArt(rr);
+                        if(PrefabUtility.IsPartOfPrefabInstance(rr))PrefabUtility.RecordPrefabInstancePropertyModifications(rr);
+                        hidden++;
+                    }
+                }
+                Group(meadow,FacetedMarker);Group(sky,FacetedMarker);Group(ruins,FacetedMarker);
+                AssetDatabase.SaveAssets();EditorSceneManager.MarkSceneDirty(scene);Undo.CollapseUndoOperations(undo);
+                committed=true;
+                Debug.Log($"[Dravio Art v7] 5/5 audited faceted rock bodies, {triangles} core triangles, {hidden} overlapping source renderers retired. Original caps and 9/9 Astral footprint samples covered.");
+                return true;
+            }
+            catch{Undo.RevertAllDownToGroup(undo);throw;}
+            finally
+            {
+                if(!committed)foreach(var mesh in prepared)
+                    if(mesh!=null && !AssetDatabase.Contains(mesh))Object.DestroyImmediate(mesh);
+            }
         }
 
     }
