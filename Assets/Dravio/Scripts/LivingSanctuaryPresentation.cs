@@ -157,6 +157,18 @@ namespace Dravio
         public string WorldFeedback(bool vietnamese)=>Time.unscaledTime<feedbackUntil?(vietnamese?messageVi:messageEn):null;
         [SerializeField] bool connectedWorlds;
         bool viewSuspended;
+        Transform displayEmberling;
+        void RefreshEmberlingSkin()
+        {
+            if(gameObject.scene.name!="OriginDioramaGameplay")return;
+            bool hasResident=false;
+            foreach(var r in residents.Values)
+                if(r.species=="emberling" && manager.TryGet(r.uid,out var visual))
+                    hasResident |= EmberlingDioramaSkin.Apply(visual);
+            if(displayEmberling==null)
+                displayEmberling=GameObject.Find("03_Zone1_OriginMeadow/SK_Emberling_Red")?.transform;
+            if(displayEmberling!=null)displayEmberling.gameObject.SetActive(!hasResident);
+        }
 #if UNITY_EDITOR
         [Tooltip("U5.4.3b: same-medium resident review, requires actual QA catalog. No live transition or player-build activation.")]
         [SerializeField] bool experimentalSpatialResidents;
@@ -253,6 +265,7 @@ namespace Dravio
             if(!active)return;
             tapPending=false;viewSuspended=true;StopSocial("world-switch");StopFollow();
             foreach(var r in residents.Values)ReleasePoint(r);
+            if(displayEmberling!=null)displayEmberling.gameObject.SetActive(true);
             residents.Clear();unavailable.Clear();spatialFaults.Clear();sync.Clear();frames.Clear();
             ClearFood();interactions=null;cameraView=null;cameraFit=null;manager.viewCamera=null;
             lastState=null;
@@ -1012,7 +1025,11 @@ namespace Dravio
                     adaptiveAttempts-traceAdaptiveBefore,adaptiveRescues-traceRescueBefore));
             }
 #endif
-            if(report.spawned>0 || report.despawned>0 || report.stageChanged>0)RefreshProfile();
+            if(report.spawned>0 || report.despawned>0 || report.stageChanged>0)
+            {
+                RefreshEmberlingSkin();
+                RefreshProfile();
+            }
             if(foodId!=null && Time.unscaledTime>=consumeAfter)
             {
                 consumeAfter=Time.unscaledTime+.2f;
@@ -1091,25 +1108,48 @@ namespace Dravio
             }
             if(placingMeal || (direct && foodId==null))
             {
+                // A direct tap can feed a neighbouring habitat without changing the selected dragon.
                 var selectedDragon=Selected;
-                if(selectedDragon==null || !residents.TryGetValue(selectedDragon.Uid,out var anchor)){placingMeal=false;return;}
-                var ground=new Plane(Vector3.up,anchor.position);
-                if(ground.Raycast(ray,out float distanceToGround))
+                if(selectedDragon!=null && residents.TryGetValue(selectedDragon.Uid,out var anchor) && !anchor.Spatial &&
+                    TryMealPoint(ray,anchor.habitat,out var groundPoint))
                 {
-                    var groundPoint=ray.GetPoint(distanceToGround);
-                    if(locations!=null && locations.TryGroundHeight(groundPoint,out float groundY))
+                    DropMeal(groundPoint,selectedDragon);
+                    return;
+                }
+                if(!placingMeal)
+                {
+                    foreach(var other in residents.Values)
                     {
-                        groundPoint.y=groundY;
-                        if(navigation!=null && navigation.Clear(groundPoint,anchor.habitat,NavigationMedium.Ground))
-                        {
-                            DropMeal(groundPoint);
-                            return;
-                        }
+                        if(other.Spatial || !manager.IsLive(other.uid) || !TryMealPoint(ray,other.habitat,out var mealPoint))continue;
+                        DropMeal(mealPoint,State.FindDragon(other.uid));
+                        return;
                     }
                 }
                 Message("Choose walkable ground in this habitat.","Chọn chỗ đất trống trong sinh cảnh này.");
                 return;
             }
+        }
+
+        bool TryMealPoint(Ray ray,string habitat,out Vector3 point)
+        {
+            point=default;
+            if(locations==null || navigation==null)return false;
+            float nearest=float.PositiveInfinity;
+            Vector3 chosen=default;
+            void Consider(float height)
+            {
+                var plane=new Plane(Vector3.up,new Vector3(0,height,0));
+                if(!plane.Raycast(ray,out float distance) || distance>=nearest)return;
+                var candidate=ray.GetPoint(distance);
+                if(!navigation.Clear(candidate,habitat,NavigationMedium.Ground))return;
+                chosen=candidate;
+                nearest=distance;
+            }
+            if(locations.walkAreas==null || locations.walkAreas.Length==0)Consider(0);
+            else foreach(var area in locations.walkAreas)
+                if(area!=null && area.habitatId==habitat)Consider(area.y);
+            point=chosen;
+            return nearest<float.PositiveInfinity;
         }
 
         void Select(string id){if(selected!=id){selected=id;travelHabitat=null;StopFollow();if(residents.TryGetValue(id,out var r)&&!r.Spatial&&manager.IsLive(id)&&(Social==null||!Social.Contains(id)))sync.React(id,DragonReaction.Called);}RefreshProfile();}
@@ -1140,10 +1180,9 @@ namespace Dravio
             RefreshProfile();
         }
 
-        void DropMeal(Vector3 point)
+        void DropMeal(Vector3 point,DragonState d)
         {
             placingMeal=false;
-            var d=Selected;
             if(d==null || !residents.TryGetValue(d.Uid,out var r) || r.Spatial || foodId!=null || !Ready)return;
             var personality=BehaviorQueries.Personality(State,d.Uid);
             if(personality==null)return;
