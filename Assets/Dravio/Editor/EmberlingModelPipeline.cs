@@ -59,7 +59,6 @@ namespace Dravio.Editor
         [MenuItem("Dravio/Legacy Previews/Create or Open Integrated GLB Sanctuary")]
         public static void PreviewIntegratedGLB() => OpenIntegrated(true);
 
-        [MenuItem("Dravio/Open Game", priority = 0)]
         public static void OpenGame()
         {
             if(EditorApplication.isPlayingOrWillChangePlaymode)return;

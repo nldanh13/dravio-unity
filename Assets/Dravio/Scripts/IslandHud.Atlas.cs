@@ -115,7 +115,18 @@ namespace Dravio
                 var error=subscribed.Send(id=>new UnlockZoneCommand(id,zone));
                 if(error!=null){atlasNotice.text=error.WireCode;return;}
             }
-            if(!worlds.TryVisitFromMap(zone))
+            // Diorama 3D: every realm is in this scene, so "visit" is a camera move to the realm's anchor.
+            if(InDiorama())
+            {
+                if(!islandCamera.TryFocus(DioramaPresentationConfig.AnchorForZone(zone)))
+                {
+                    atlasNotice.text=vi?"Mây còn che vùng này: hoàn thành điều kiện để vén mây.":"Clouds still cover this realm: meet its requirements first.";
+                    return;
+                }
+                atlas.gameObject.SetActive(false);
+                return;
+            }
+            if(worlds==null || !worlds.TryVisitFromMap(zone))
             {
                 atlasNotice.text=vi?"Vùng này chưa sẵn sàng.":"This realm is unavailable.";
                 return;

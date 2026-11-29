@@ -16,33 +16,45 @@ namespace Dravio.EnvironmentArt.EditorTools
         [MenuItem("Dravio/Open 3D World", priority = 1)]
         public static void OpenFullWorld()
         {
-            if(EditorApplication.isPlayingOrWillChangePlaymode){EditorUtility.DisplayDialog(Title,"Dừng Play Mode trước rồi bấm lại.","OK");return;}
-            if(EditorApplication.isCompiling){EditorUtility.DisplayDialog(Title,"Unity đang biên dịch script. Chờ xong rồi bấm lại.","OK");return;}
+            if(!EnsureFullWorld())return;
+            if(EditorUtility.DisplayDialog(Title,"Đã dựng xong và lưu thế giới 3D (bản xem cảnh).\nMuốn chơi trong thế giới 3D: Dravio > Open Game.\n\nBấm Play ngay?","Play","Để sau"))
+                EditorApplication.EnterPlaymode();
+        }
+
+        /// <summary>Path of the finished diorama scene (for the 3D game scene builder).</summary>
+        public static string FullWorldScenePath=>ScenePath;
+
+        /// <summary>
+        /// Builds or finishes the diorama preview scene and saves it, leaving it open. False (after a Vietnamese dialog) when a step failed.
+        /// </summary>
+        public static bool EnsureFullWorld()
+        {
+            if(EditorApplication.isPlayingOrWillChangePlaymode){EditorUtility.DisplayDialog(Title,"Dừng Play Mode trước rồi bấm lại.","OK");return false;}
+            if(EditorApplication.isCompiling){EditorUtility.DisplayDialog(Title,"Unity đang biên dịch script. Chờ xong rồi bấm lại.","OK");return false;}
             try
             {
                 if(!Step("Mở hoặc dựng diorama",CreateOrOpen,()=>SceneManager.GetActiveScene().path==ScenePath,
-                    "Không mở được scene diorama. Lưu hoặc đóng các scene đang sửa, rồi xem Console."))return;
+                    "Không mở được scene diorama. Lưu hoặc đóng các scene đang sửa, rồi xem Console."))return false;
                 if(!Step("Vật liệu Phase 2 và mô-đun Phase 3",ApplyPhase3,()=>Meadow()?.Find("Phase3_Modules/MeadowFinish")!=null,
-                    "Bước vật liệu/mô-đun không xong. Thường do shader còn lỗi import: xem Console."))return;
+                    "Bước vật liệu/mô-đun không xong. Thường do shader còn lỗi import: xem Console."))return false;
                 if(!Step("Sửa cận cảnh 3.1",ApplyCloseupFixes,()=>Meadow()?.Find(CloseupMarker)!=null,
-                    "Bước sửa cận cảnh 3.1 không xong: xem Console."))return;
+                    "Bước sửa cận cảnh 3.1 không xong: xem Console."))return false;
                 if(!Step("Bản vá mục 11 (3.2)",ApplySpecSection11Patch,()=>Meadow()?.Find(SpecPatchMarker)!=null,
-                    "Bước bản vá 3.2 không xong: xem Console."))return;
+                    "Bước bản vá 3.2 không xong: xem Console."))return false;
                 EditorUtility.DisplayProgressBar(Title,"Hiệu ứng và camera",.9f);
                 Dravio.EditorTools.DioramaVfxPlacer.PlaceAll();
                 Dravio.EditorTools.DioramaVfxPlacer.AddIslandCamera();
                 var scene=SceneManager.GetActiveScene();
                 if(scene.isDirty)EditorSceneManager.SaveScene(scene);
+                return true;
             }
             catch(Exception e)
             {
                 Debug.LogException(e);
                 EditorUtility.DisplayDialog(Title,"Có lỗi khi dựng thế giới 3D:\n"+e.Message+"\n\nChi tiết trong Console.","OK");
-                return;
+                return false;
             }
             finally{EditorUtility.ClearProgressBar();}
-            if(EditorUtility.DisplayDialog(Title,"Đã dựng xong và lưu thế giới 3D.\nĐây là bản xem cảnh, chưa có lối chơi (lối chơi vẫn ở Dravio > Open Game).\n\nBấm Play ngay?","Play","Để sau"))
-                EditorApplication.EnterPlaymode();
         }
 
         static Transform Meadow()

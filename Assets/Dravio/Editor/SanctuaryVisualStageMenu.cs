@@ -75,7 +75,7 @@ namespace Dravio.EditorTools
         };
 
         [MenuItem(Root+"Create Cloud Veils In Open Scene",false,60)]
-        static void CreateVeils()
+        internal static void CreateVeils()
         {
             if(EditorApplication.isPlaying){EditorUtility.DisplayDialog("Dravio veils","Stop Play mode first.","OK");return;}
             var scene=SceneManager.GetActiveScene();
