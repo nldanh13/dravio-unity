@@ -184,9 +184,9 @@ namespace Dravio
             switch(go)
             {
                 case ChecklistGoTo.Guide:Open(HudPage.Guide);break;
-                case ChecklistGoTo.Eggs:Open(HudPage.Eggs);break;
+                case ChecklistGoTo.Eggs:OpenNest(0);break;
                 case ChecklistGoTo.Care:Open(HudPage.Care);break;
-                case ChecklistGoTo.Research:Open(HudPage.Research);break;
+                case ChecklistGoTo.Research:OpenGreenhouse(0);break;
                 case ChecklistGoTo.Build:if(!hud.BuildModeOn)hud.ToggleBuild();break;
             }
         }

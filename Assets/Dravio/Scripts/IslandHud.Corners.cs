@@ -16,6 +16,9 @@ namespace Dravio
         public Sprite RoundedSprite=>rounded;
         public Sprite CircleSprite=>circle;
 
+        /// <summary>Corner HUD: lets a building plate open a modal instead of a drawer page (true = handled).</summary>
+        public System.Func<HudPage,bool> PageOverride;
+
         public void ToggleBuild(){if(BuildModeOn)ExitBuildMode();else if(CanBuild)EnterBuildMode();}
 
         /// <summary>Called at the end of Update: hide what the corner HUD replaces.</summary>
@@ -24,6 +27,7 @@ namespace Dravio
             if(!CornerMode)return;
             if(dock!=null && dock.gameObject.activeSelf)dock.gameObject.SetActive(false);
             if(buildButton!=null && buildButton.activeSelf)buildButton.SetActive(false);
+            if(buildBar!=null && buildBar.gameObject.activeSelf)buildBar.gameObject.SetActive(false); // the corner HUD's build tray replaces it
             var map=atlasLauncher!=null?atlasLauncher.transform.parent:null;
             if(map!=null && map.gameObject.activeSelf)map.gameObject.SetActive(false);
         }

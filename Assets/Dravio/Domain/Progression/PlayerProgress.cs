@@ -67,11 +67,13 @@ namespace Dravio.Domain.Progression
         public SortedDictionary<string, int> HabitatTiers { get; set; } = new SortedDictionary<string, int>(StringComparer.Ordinal);
         /// <summary>(food) U8.2: kho thức ăn để rồng lên nấc. Save chưa có trường này nhận gói khởi đầu <see cref="FoodRules.StarterFood"/>.</summary>
         public long Food { get; set; } = FoodRules.StarterFood;
+        /// <summary>(researchDone) U8.3: nghiên cứu có tên đã hoàn thành ở Nhà kính, theo thứ tự catalog.</summary>
+        public List<string> ResearchDone { get; set; } = new List<string>();
         /// <summary>(bondRules) U8.2: luật gắn bó. Chỉ ghi vào save khi khác mặc định.</summary>
         public BondRuleSet BondRules { get; set; } = BondRuleSet.Cozy;
 
         public bool IsEmpty => TotalXp == 0 && Counters.Count == 0 && AchievementStars.Count == 0 && StoryClaimed.Count == 0
-            && Daily.Day == null && Dragons.Count == 0 && HabitatTiers.Count == 0 && Food == FoodRules.StarterFood && BondRules == BondRuleSet.Cozy;
+            && Daily.Day == null && Dragons.Count == 0 && HabitatTiers.Count == 0 && Food == FoodRules.StarterFood && BondRules == BondRuleSet.Cozy && ResearchDone.Count == 0;
 
         public long Counter(string id) => Counters.TryGetValue(id, out long n) ? n : 0;
 
@@ -89,6 +91,7 @@ namespace Dravio.Domain.Progression
             c.Dragons = new SortedDictionary<string, DragonLevelState>(StringComparer.Ordinal);
             foreach (var kv in Dragons) c.Dragons[kv.Key] = kv.Value.Clone();
             c.HabitatTiers = new SortedDictionary<string, int>(HabitatTiers, StringComparer.Ordinal);
+            c.ResearchDone = new List<string>(ResearchDone);
             return c;
         }
     }

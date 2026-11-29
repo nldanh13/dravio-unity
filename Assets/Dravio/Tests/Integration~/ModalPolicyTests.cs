@@ -82,5 +82,17 @@ namespace Dravio.Tests
             Assert.That(PassportPolicy.Step(uids,a.Uid,1),Is.EqualTo("kid"));
             Assert.That(PassportPolicy.Step(uids,a.Uid,-1),Is.EqualTo("kid"),"wraps around");
         }
+
+        [Test]
+        public void Greenhouse_research_feeds_the_stage_chain()
+        {
+            var s=Fresh();
+            Assert.That(SanctuaryProgressSource.FromState(s).HasResearch(SanctuaryStageEvaluator.ResearchAncientStream),Is.False);
+            s.PlayerProgress.ResearchDone.Add("R_ANCIENT_STREAM");
+            Assert.That(SanctuaryProgressSource.FromState(s).HasResearch(SanctuaryStageEvaluator.ResearchAncientStream),Is.True);
+            Assert.That(SanctuaryProgressSource.Untracked,Does.Not.Contain("CompletedResearchIds"));
+            Assert.That(ResearchCatalog.All.Select(r=>r.Id),Is.EqualTo(new[]{SanctuaryStageEvaluator.ResearchAncientStream,SanctuaryStageEvaluator.ResearchSunGate,SanctuaryStageEvaluator.ResearchAstralChart}),
+                "catalog ids are the ones the progression script asks for");
+        }
     }
 }

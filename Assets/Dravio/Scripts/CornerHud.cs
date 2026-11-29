@@ -82,6 +82,7 @@ namespace Dravio
                 else if(!ui.Collapsed)ui.SetCollapsed(true);
             }
             Refresh();
+            UpdateBuildTray();
         }
 
         void LateUpdate()
@@ -124,6 +125,7 @@ namespace Dravio
             BuildActions();
             BuildCareBar();
             BuildSettings();
+            hud.PageOverride=PageOverride;
 
             hintPlate=Panel("Hint",root,Parchment);
             Pin(hintPlate,new Vector2(1,1),new Vector2(-Margin,-Margin-64),new Vector2(420,44));
@@ -211,7 +213,7 @@ namespace Dravio
             row.childAlignment=TextAnchor.LowerRight;
             var fit=actions.gameObject.AddComponent<ContentSizeFitter>();fit.horizontalFit=ContentSizeFitter.FitMode.PreferredSize;
             Action("Build","Xây","Build",()=>hud.ToggleBuild(),s=>hud.CanBuild);
-            Action("Greenhouse","Nhà kính","Greenhouse",()=>Open(HudPage.Research),CornerHudPolicy.ShowGreenhouse);
+            Action("Greenhouse","Nhà kính","Greenhouse",()=>OpenGreenhouse(0),CornerHudPolicy.ShowGreenhouse);
             Action("Chronicle","Biên niên","Chronicle",()=>Open(HudPage.Guide),s=>true);
             Action("Expedition","Thám hiểm","Expedition",()=>Open(HudPage.Manage),CornerHudPolicy.ShowExpedition);
         }
@@ -304,7 +306,7 @@ namespace Dravio
             topLeft.gameObject.SetActive(!build);
             passport.SetActive(!build && CornerHudPolicy.ShowPassport(stage));
             realmBar.gameObject.SetActive(!build && !modal && CornerHudPolicy.ShowRealmBar(stage));
-            actions.gameObject.SetActive(!modal);
+            actions.gameObject.SetActive(!modal && !build); // build mode: the tray carries its own Done button
             if(s==null){levelText.text="–";nameText.text=vi?"Đang mở khu bảo tồn…":"Opening the sanctuary…";careBar.gameObject.SetActive(false);return;}
 
             int lv=CornerHudPolicy.Level(s);

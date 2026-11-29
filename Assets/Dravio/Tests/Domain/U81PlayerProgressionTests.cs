@@ -335,5 +335,26 @@ namespace Dravio.Domain.Tests
             s.PlayerProgress.HabitatTiers["origin_meadow"] = 3;
             Assert.That(HabitatTiers.TierOf(s, Adult("st", "sprout")), Is.EqualTo(1));
         }
+
+        // ---------------- U8.3: named greenhouse research ----------------
+
+        [Test]
+        public void Named_research_needs_order_level_and_gold_then_is_recorded_once()
+        {
+            var (s, clock) = NewGame();
+            Fail(s, new CompleteResearchCommand(Rid(), "R_NOPE"), clock, DomainErrorCode.UnknownResearch);
+            Fail(s, new CompleteResearchCommand(Rid(), "R_SUN_GATE"), clock, DomainErrorCode.ResearchLocked);
+            Fail(s, new CompleteResearchCommand(Rid(), "R_ANCIENT_STREAM"), clock, DomainErrorCode.PlayerLevelTooLow);
+            s.PlayerProgress.TotalXp = PlayerLevels.TotalXpForLevel(3);
+            Fail(s, new CompleteResearchCommand(Rid(), "R_ANCIENT_STREAM"), clock, DomainErrorCode.NotEnoughGold); // 150 G < 400 G
+            s.Player.Gold = MicroGold.FromWholeGold(1000);
+            DispatchResult r = Ok(s, new CompleteResearchCommand(Rid(), "R_ANCIENT_STREAM"), clock);
+            Assert.That(r.State.PlayerProgress.ResearchDone, Is.EqualTo(new[] { "R_ANCIENT_STREAM" }));
+            Assert.That(r.State.Player.Gold.Micro, Is.EqualTo(600_000_000L));
+            Assert.That(r.Events.OfType<ResearchCompleted>().Single().GoldMicro, Is.EqualTo(400_000_000L));
+            Assert.That(r.Events.OfType<PlayerXpGained>().Single().Amount, Is.EqualTo(PlayerXpRewards.ResearchFinding));
+            Fail(r.State, new CompleteResearchCommand(Rid(), "R_ANCIENT_STREAM"), clock, DomainErrorCode.ResearchDone);
+            Assert.That(ResearchCatalog.All.Select(x => x.CostG), Is.EqualTo(new[] { 400L, 1800L, 4200L }));
+        }
     }
 }

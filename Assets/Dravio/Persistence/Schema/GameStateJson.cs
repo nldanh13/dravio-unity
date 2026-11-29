@@ -673,6 +673,7 @@ namespace Dravio.Persistence.Schema
             // U8.2: chỉ ghi khi khác mặc định, để save không có hai trường này vẫn đọc ra đúng mặc định (gói 60 thức ăn, luật Cozy).
             if (p.Food != Dravio.Domain.Progression.FoodRules.StarterFood) po.Set("food", N(p.Food));
             if (p.BondRules == Dravio.Domain.Progression.BondRuleSet.TypeScript) po.Set("bondRules", S("ts"));
+            if (p.ResearchDone.Count > 0) po.Set("researchDone", Arr(p.ResearchDone));
             o.Set("playerProgress", po);
         }
 
@@ -697,6 +698,9 @@ namespace Dravio.Persistence.Schema
                 if (!Reader.AsSafeLong(fv, out long food) || food < 0) { errors.Add("playerProgress.food: invalid"); return; }
                 p.Food = food;
             }
+            // U8.3: unknown research ids are dropped (catalog may change); kept in catalog order.
+            var doneRaw = po.Get("researchDone") == null ? new List<string>() : rr.StrList(po, "researchDone", "playerProgress.researchDone: invalid") ?? new List<string>();
+            foreach (var r in Dravio.Domain.Progression.ResearchCatalog.All) if (doneRaw.Contains(r.Id)) p.ResearchDone.Add(r.Id);
             JsonValue br = po.Get("bondRules");
             if (br is JsonString bs && bs.Value == "ts") p.BondRules = Dravio.Domain.Progression.BondRuleSet.TypeScript;
             else if (br != null) { errors.Add("playerProgress.bondRules: invalid"); return; }

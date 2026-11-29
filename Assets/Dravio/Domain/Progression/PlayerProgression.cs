@@ -175,6 +175,23 @@ namespace Dravio.Domain.Progression
             return null;
         }
 
+        /// <summary>U8.3: pay the gold, record the research (catalog order), +100 XP like a research finding.</summary>
+        public static DomainErrorCode? CompleteResearch(GameState s, string id, List<DomainEvent> events)
+        {
+            Ensure(s);
+            DomainErrorCode? err = ResearchCatalog.Check(s, id);
+            if (err != null) return err;
+            ResearchDef def = ResearchCatalog.Get(id);
+            var price = MicroGold.FromWholeGold(def.CostG);
+            s.Player.Gold = s.Player.Gold - price;
+            var done = new List<string>();
+            foreach (ResearchDef r in ResearchCatalog.All) if (r.Id == id || s.PlayerProgress.ResearchDone.Contains(r.Id)) done.Add(r.Id);
+            s.PlayerProgress.ResearchDone = done;
+            events.Add(new ResearchCompleted(id, price.Micro));
+            AddXp(s, PlayerXpRewards.ResearchFinding, PlayerXpSource.Research, id, events);
+            return null;
+        }
+
         public static DomainErrorCode? UpgradeHabitatTier(GameState s, string habitatId, List<DomainEvent> events)
         {
             Ensure(s);

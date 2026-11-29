@@ -478,6 +478,7 @@ namespace Dravio
         {
             if(c.item==null || (islandCamera!=null && islandCamera.Dragging))return;
             if(IslandDock.TapCloses(!ui.Collapsed,ui.CurrentPage,c.item.Page)){ui.SetCollapsed(true);return;}
+            if(CornerMode && PageOverride!=null && PageOverride(c.item.Page))return;
             ui.SelectPage((int)c.item.Page);
         }
 
