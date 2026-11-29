@@ -146,8 +146,13 @@ namespace Dravio.EnvironmentArt.EditorTools
             return repaired>0;
         }
 
-        static Mesh DisplayMesh(Renderer renderer) => renderer is SkinnedMeshRenderer skin ?
-            skin.sharedMesh : renderer.GetComponent<MeshFilter>()?.sharedMesh;
+        static Mesh DisplayMesh(Renderer renderer)
+        {
+            if (renderer is SkinnedMeshRenderer skin) return skin.sharedMesh;
+            if (renderer is MeshRenderer && renderer.TryGetComponent<MeshFilter>(out var filter))
+                return filter.sharedMesh;
+            return null;
+        }
 
         static Material DisplayMaterial(DioramaAssetSpec spec)
         {
