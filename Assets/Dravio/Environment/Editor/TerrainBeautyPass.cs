@@ -154,7 +154,8 @@ namespace Dravio.EnvironmentArt.EditorTools
         {
             bool changed=ApplyBase(scene);
             changed=ApplyFinish(scene) || changed;
-            return ApplyArtV3(scene) || changed;
+            changed=ApplyArtV3(scene) || changed;
+            return ApplyArtV4(scene) || changed;
         }
 
         static bool ApplyBase(Scene scene)
@@ -714,6 +715,375 @@ namespace Dravio.EnvironmentArt.EditorTools
                 }
                 AssetDatabase.SaveAssets();EditorSceneManager.MarkSceneDirty(scene);Undo.CollapseUndoOperations(undo);
                 Debug.Log($"[Dravio Art] V3: closed floating island shells, textured ruin cap, softened grass, {placed} ruin rocks, distant horizon and waterfall curtains.");return true;
+            }
+            catch{Undo.RevertAllDownToGroup(undo);throw;}
+        }
+
+        // V4: sculpted silhouettes are the visible rock. V3 shells remain as a recessed,
+        // continuous backing, never again as the primary exterior. This is a scene-only migration.
+        const string SculptedMarker="TerrainBeautySculpted_v4";
+
+        static void ShowV4(Renderer r)
+        {
+            if(r==null || r.enabled)return;
+            Undo.RecordObject(r,"Restore sculpted terrain");r.enabled=true;
+            if(PrefabUtility.IsPartOfPrefabInstance(r))PrefabUtility.RecordPrefabInstancePropertyModifications(r);
+        }
+        static void AssignV4(Renderer r,Material[] mats)
+        {
+            Undo.RecordObject(r,"V4 terrain materials");r.sharedMaterials=mats;
+            if(PrefabUtility.IsPartOfPrefabInstance(r))PrefabUtility.RecordPrefabInstancePropertyModifications(r);
+        }
+        static Material CopyV4(string name,Material source)
+        {
+            string path=Folder+"/M_V4_"+name+".mat";
+            var m=AssetDatabase.LoadAssetAtPath<Material>(path);
+            if(m==null){m=new Material(source);AssetDatabase.CreateAsset(m,path);}
+            else {m.shader=source.shader;m.CopyPropertiesFromMaterial(source);}
+            EditorUtility.SetDirty(m);return m;
+        }
+        static void SetV4(Material m,string property,float value){if(m.HasProperty(property))m.SetFloat(property,value);}
+        static void ColorV4(Material m,string property,Color value){if(m.HasProperty(property))m.SetColor(property,value);}
+
+        static Texture2D GrassV4()
+        {
+            var tex=new Texture2D(2,2,TextureFormat.RGBA32,false);
+            if(!ImageConversion.LoadImage(tex,File.ReadAllBytes(Folder+"/T_Dravio_Grass_Seamless.jpg")))
+            {Object.DestroyImmediate(tex);throw new InvalidDataException("Missing readable grass texture");}
+            var p=tex.GetPixels32();float average=0;
+            foreach(Color32 q in p)average+=(.2126f*q.r+.7152f*q.g+.0722f*q.b)/255f;
+            average/=Mathf.Max(1,p.Length);
+            for(int i=0;i<p.Length;i++)
+            {
+                Color c=p[i];float l=.2126f*c.r+.7152f*c.g+.0722f*c.b;
+                float detail=(l-average)*.48f;
+                // A muted sage/meadow palette with the original hand-painted detail.
+                Color target=Hex("#91AD68");
+                target.r=Mathf.Clamp01(target.r+detail);
+                target.g=Mathf.Clamp01(target.g+detail);
+                target.b=Mathf.Clamp01(target.b+detail);
+                target.a=c.a;p[i]=Color.Lerp(c,target,.78f);
+            }
+            tex.SetPixels32(p);tex.Apply();return SaveArtTexture("T_Grass_Cozy_v4",tex,4);
+        }
+
+        // Periodic Voronoi stone blocks, irregular joints and broad moss; no repeated horizontal stripes.
+        static Texture2D RuinTextureV4()
+        {
+            const int n=512,cells=6;
+            var tex=new Texture2D(n,n,TextureFormat.RGB24,false);var pixels=new Color32[n*n];
+            float Hash(int x,int y,int seed)
+            {
+                x=(x%cells+cells)%cells;y=(y%cells+cells)%cells;
+                unchecked
+                {
+                    uint h=(uint)(x*374761393+y*668265263+seed*1442695041);
+                    h=(h^(h>>13))*1274126177u;return (h^(h>>16))/4294967295f;
+                }
+            }
+            Color dark=Hex("#39454A"),mid=Hex("#566568"),light=Hex("#78817D"),green=Hex("#526A50");
+            for(int y=0;y<n;y++)for(int x=0;x<n;x++)
+            {
+                float u=x/(float)n,v=y/(float)n;
+                float px=u*cells+.30f*(TileNoise(u,v,5,22)-.5f),py=v*cells+.30f*(TileNoise(u,v,5,42)-.5f);
+                int ix=Mathf.FloorToInt(px),iy=Mathf.FloorToInt(py);
+                float first=99,second=99,shade=.5f;
+                for(int a=-1;a<=1;a++)for(int b=-1;b<=1;b++)
+                {
+                    int cx=ix+a,cy=iy+b;
+                    float dx=px-(cx+.2f+.6f*Hash(cx,cy,1)),dy=py-(cy+.2f+.6f*Hash(cx,cy,2));
+                    float d=dx*dx+dy*dy;
+                    if(d<first){second=first;first=d;shade=Hash(cx,cy,3);}
+                    else if(d<second)second=d;
+                }
+                float joint=Mathf.SmoothStep(0,1,Mathf.Clamp01((Mathf.Sqrt(second)-Mathf.Sqrt(first))/.095f));
+                float fine=TileNoise(u,v,28,91),broad=TileNoise(u,v,5,23);
+                Color stone=Color.Lerp(dark,mid,.55f+.40f*shade);
+                stone=Color.Lerp(stone,light,Mathf.Clamp01((fine-.35f)*.46f+broad*.20f));
+                stone=Color.Lerp(dark,stone,.25f+.75f*joint);
+                float moss=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.47f,.76f,TileNoise(u,v,4,57)+fine*.10f));
+                stone=Color.Lerp(stone,green,moss*.65f);
+                pixels[y*n+x]=stone;
+            }
+            tex.SetPixels32(pixels);tex.Apply();return SaveArtTexture("T_Ruins_WeatheredSlabs_v4",tex,4);
+        }
+
+        // Recess only the generated backing. Keep the actual cap boundary watertight.
+        static void RecessShellV4(MeshFilter filter,Cap cap,Material material)
+        {
+            var source=filter.sharedMesh;if(source==null)return;
+            var mesh=Object.Instantiate(source);mesh.name=source.name+"_RecessV4";
+            var vs=mesh.vertices;var world=vs.Select(p=>filter.transform.TransformPoint(p)).ToArray();
+            float maxY=world.Max(p=>p.y),minY=world.Min(p=>p.y);
+            var c=cap.Triangles.Select(i=>cap.Vertices[i]).Aggregate(Vector3.zero,(sum,p)=>sum+p)/cap.Triangles.Length;
+            for(int i=0;i<vs.Length;i++)
+            {
+                var p=world[i];float d=maxY-p.y;
+                // The first few centimetres still meet the cap; then retreat behind sculpted rock.
+                float inset=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.04f,Mathf.Min(1.5f,(maxY-minY)*.55f),d));
+                float k=Mathf.Lerp(1,.58f,inset);
+                p.x=c.x+(p.x-c.x)*k;p.z=c.z+(p.z-c.z)*k;
+                // Shorten the backing below the top so the sculpted tip owns the silhouette.
+                p.y=maxY-d*Mathf.Lerp(1,.78f,inset);
+                vs[i]=filter.transform.InverseTransformPoint(p);
+            }
+            mesh.vertices=vs;mesh.RecalculateNormals();mesh.RecalculateBounds();
+            AssetDatabase.CreateAsset(mesh,AssetDatabase.GenerateUniqueAssetPath(Folder+"/"+mesh.name+".asset"));
+            Undo.RecordObject(filter,"Recess V3 closure");filter.sharedMesh=mesh;
+            var r=filter.GetComponent<MeshRenderer>();if(r!=null)AssignV4(r,new[]{material});
+        }
+
+        // Preserve source texture UVs, fit the imported rock to the exact cap bounds and ground line.
+        static bool RestoreIslandV4(Cap cap,Transform oldGroup,Transform v3Group,HashSet<Transform> used,Material sculpt,Material seam)
+        {
+            var candidates=oldGroup.Cast<Transform>().Where(t=>t.name.StartsWith(Models[0],StringComparison.Ordinal) &&
+                !used.Contains(t) && t.GetComponentsInChildren<MeshRenderer>(true).Length>0).ToArray();
+            if(candidates.Length==0)return false;
+            var capPoints=cap.Triangles.Select(i=>cap.Vertices[i]).ToArray();
+            var cb=new Bounds(capPoints[0],Vector3.zero);foreach(var p in capPoints)cb.Encapsulate(p);
+            var rock=candidates.OrderBy(t=>{
+                var b=BoundsOf(t.gameObject);
+                return Vector2.Distance(new Vector2(b.center.x,b.center.z),new Vector2(cb.center.x,cb.center.z));
+            }).First();
+            var before=BoundsOf(rock.gameObject);
+            if(Vector2.Distance(new Vector2(before.center.x,before.center.z),new Vector2(cb.center.x,cb.center.z))>Mathf.Max(cb.extents.x,cb.extents.z)*1.5f)return false;
+            used.Add(rock);
+            var shell=v3Group.Find("V3_Shell_"+cap.Filter.name)?.GetComponent<MeshFilter>();
+            float depth=shell!=null?BoundsOf(shell.gameObject).size.y:before.size.y;
+            Undo.RecordObject(rock,"Fit sculpted island to cap");
+            // Keep a broad irregular shoulder directly below the cap; no cone-shaped replacement.
+            rock.localScale=Vector3.Scale(rock.localScale,new Vector3(cb.size.x*.99f/Mathf.Max(.001f,before.size.x),
+                Mathf.Max(2,depth*.98f)/Mathf.Max(.001f,before.size.y),cb.size.z*.99f/Mathf.Max(.001f,before.size.z)));
+            var after=BoundsOf(rock.gameObject);
+            rock.position+=new Vector3(cb.center.x-after.center.x,cb.min.y-.045f-after.max.y,cb.center.z-after.center.z);
+            PrefabUtility.RecordPrefabInstancePropertyModifications(rock);
+            foreach(var r in rock.GetComponentsInChildren<MeshRenderer>(true))
+            {AssignV4(r,Enumerable.Repeat(sculpt,r.sharedMaterials.Length).ToArray());ShowV4(r);}
+            if(shell!=null)RecessShellV4(shell,cap,seam);
+            return true;
+        }
+
+        static GameObject PlaceRockV4(Scene scene,GameObject model,Transform group,Vector3 position,Vector3 size,float yaw,Material material,bool top)
+        {
+            var g=(GameObject)PrefabUtility.InstantiatePrefab(model,scene);
+            Undo.RegisterCreatedObjectUndo(g,"V4 sculpted rock");g.transform.SetParent(group,true);g.transform.rotation=Quaternion.identity;
+            var b=BoundsOf(g);
+            g.transform.localScale=Vector3.Scale(g.transform.localScale,new Vector3(size.x/Mathf.Max(.001f,b.size.x),size.y/Mathf.Max(.001f,b.size.y),size.z/Mathf.Max(.001f,b.size.z)));
+            g.transform.rotation=Quaternion.Euler(0,yaw,0);b=BoundsOf(g);
+            g.transform.position+=position-new Vector3(b.center.x,top?b.max.y:b.min.y,b.center.z);
+            foreach(var r in g.GetComponentsInChildren<MeshRenderer>(true))AssignV4(r,Enumerable.Repeat(material,r.sharedMaterials.Length).ToArray());
+            foreach(var c in g.GetComponentsInChildren<Collider>(true))c.enabled=false;
+            return g;
+        }
+
+        // A visual shelf rooted in the island, not a free-floating rectangular podium.
+        // Does not change the portal's scale or any gameplay/plot transform.
+        static bool SupportPortalV4(Scene scene,Transform sky,Transform group,Cap cap,GameObject cliff,Material stone,Material sculpt)
+        {
+            var portal=sky.Find("LM_AstralPortal");if(portal==null)return false;
+            var body=BoundsOf(portal.gameObject);if(body.size.y<.1f)return false;
+            var feet=new List<Vector3>();
+            foreach(var f in portal.GetComponentsInChildren<MeshFilter>(true))
+            {
+                if(f.sharedMesh==null || !f.sharedMesh.isReadable)continue;
+                foreach(var q in f.sharedMesh.vertices){var p=f.transform.TransformPoint(q);if(p.y<body.min.y+body.size.y*.18f)feet.Add(p);}
+            }
+            Bounds foot=body;if(feet.Count>0){foot=new Bounds(feet[0],Vector3.zero);foreach(var p in feet)foot.Encapsulate(p);}
+            var center=cap.Triangles.Select(i=>cap.Vertices[i]).Aggregate(Vector3.zero,(sum,p)=>sum+p)/cap.Triangles.Length;
+            var p0=new Vector3(foot.center.x,body.min.y,foot.center.z);
+            Vector3 inward=Vector3.ProjectOnPlane(center-p0,Vector3.up);
+            if(inward.sqrMagnitude<.001f)inward=Vector3.left;
+            inward.Normalize();
+            // Keep the current approved landmark position. Only add the support under it.
+            var half=new Vector2(Mathf.Max(.8f,foot.extents.x)+.12f,Mathf.Max(.8f,foot.extents.z)+.12f);
+            var prev=sky.Find("AstralPlacement_v3");if(prev!=null)foreach(var rr in prev.GetComponentsInChildren<Renderer>(true))HideArt(rr);
+            // The octagonal top encloses the complete foot AABB (chamfer is outside the footprint).
+            float dx=half.x+.22f,dz=half.y+.22f;
+            var ring=new[]{new Vector2(-dx,-half.y),new Vector2(-half.x,-dz),new Vector2(half.x,-dz),new Vector2(dx,-half.y),
+                           new Vector2(dx,half.y),new Vector2(half.x,dz),new Vector2(-half.x,dz),new Vector2(-dx,half.y)};
+            var vertices=new List<Vector3>();var uv=new List<Vector2>();var tris=new List<int>();
+            float depth=Mathf.Clamp(Mathf.Min(dx,dz)*1.6f,2.1f,5f);
+            for(int row=0;row<4;row++)
+            {
+                float f=row/3f,scale=new[]{1f,1.025f,.79f,.48f}[row];
+                float shift=f*Mathf.Min(Vector2.Distance(new Vector2(center.x,center.z),new Vector2(p0.x,p0.z))*.75f,Mathf.Max(dx,dz));
+                var c=p0+inward*shift-Vector3.up*(depth*f+.015f);
+                foreach(var q in ring)
+                {
+                    var p=c+new Vector3(q.x*scale,0,q.y*scale);
+                    vertices.Add(group.InverseTransformPoint(p));uv.Add(new Vector2(p.x/3+p.y*.17f,p.z/3+p.y*.25f));
+                }
+            }
+            int top=vertices.Count;vertices.Add(group.InverseTransformPoint(p0-Vector3.up*.015f));uv.Add(new Vector2(p0.x/3,p0.z/3));
+            int bottom=vertices.Count;vertices.Add(group.InverseTransformPoint(p0+inward*Mathf.Min(Vector2.Distance(new Vector2(center.x,center.z),new Vector2(p0.x,p0.z))*.75f,Mathf.Max(dx,dz))-Vector3.up*(depth+.015f)));uv.Add(Vector2.zero);
+            for(int i=0;i<8;i++)
+            {
+                int j=(i+1)%8;tris.AddRange(new[]{top,j,i,bottom,24+i,24+j});
+                for(int row=0;row<3;row++){int a=row*8+i,b=row*8+j;tris.AddRange(new[]{a,a+8,b+8,a,b+8,b});}
+            }
+            SaveVisualMesh(group,"V4_AstralRockShelf",vertices,uv,tris,stone);
+            // Two uneven rock buttresses bridge the shelf underside toward the original island.
+            var lateral=Vector3.Cross(Vector3.up,inward);
+            float width=Mathf.Clamp(Mathf.Min(dx,dz)*1.15f,1.4f,3.3f);
+            for(int i=-1;i<=1;i+=2)
+            {
+                var pos=p0+inward*(Mathf.Min(dx,dz)*.55f)+lateral*i*(Mathf.Min(dx,dz)*.42f)-Vector3.up*.42f;
+                PlaceRockV4(scene,cliff,group,pos,new Vector3(width,depth*.82f,width*.82f),i*27f,sculpt,true);
+            }
+            return true;
+        }
+
+        static bool ApplyArtV4(Scene scene)
+        {
+            if(!scene.IsValid() || !scene.isLoaded || EditorApplication.isPlayingOrWillChangePlaymode)return false;
+            Transform Root(string n)=>scene.GetRootGameObjects().FirstOrDefault(g=>g.name==n)?.transform;
+            var meadow=Root("03_Zone1_OriginMeadow");var ocean=Root("04_Zone2_AquaticAbyss");var sky=Root("05_Zone3_SkyAstral");
+            var ruins=Root("06_Zone4_RuinedPlateau");var vista=Root("07_Zone5_CloudSea_And_Vista");
+            if(meadow==null || ocean==null || sky==null || ruins==null || vista==null ||
+               meadow.Find(ArtMarker)==null || meadow.Find(SculptedMarker)!=null)return false;
+            var shader=Shader.Find("Dravio/Diorama/SG_Dravio_StylizedSurface");
+            var cliff=AssetDatabase.LoadAssetAtPath<GameObject>(Folder+"/"+Models[1]+".obj");
+            var islandTex=Texture(Models[0]+"_BaseColor",false);var cliffTex=Texture(Models[1]+"_BaseColor",false);
+            if(shader==null || cliff==null || islandTex==null || cliffTex==null ||
+               !File.Exists(Folder+"/T_Dravio_Grass_Seamless.jpg"))return false;
+            var skyOld=sky.Find(Marker);var ruinOld=ruins.Find(Marker);
+            var skyV3=sky.Find(ArtMarker);var ruinV3=ruins.Find(ArtMarker);
+            if(skyOld==null || ruinOld==null || skyV3==null || ruinV3==null)return false;
+            var main=new Cap(meadow.Find("Main_Plateau"));
+            var floating=new[]{"Windmill_Island","Twin_Island_Left","Twin_Island_Right","Astral_Island"}.Select(n=>new Cap(sky.Find(n))).ToArray();
+            var ruin=new Cap(ruins.Find("Ruined_Plateau"));
+            var terrainGrass=MaterialFor("V4_CozyGrass",shader,GrassV4(),Color.white,Color.white);
+            SetV4(terrainGrass,"_GroundDetail",.04f);SetV4(terrainGrass,"_RimStrength",.04f);
+            SetV4(terrainGrass,"_BrightFantasy",0);
+            var capStone=MaterialFor("V4_RuinCap",shader,RuinTextureV4(),Color.white,Hex("#3F5249"),.06f);
+            SetV4(capStone,"_GroundDetail",.12f);
+            var warmTex=AssetDatabase.LoadAssetAtPath<Texture2D>(Folder+"/T_WeatheredCliff_v3.png");
+            var warm=MaterialFor("V4_WarmBacking",shader,warmTex!=null?warmTex:Texture2D.whiteTexture,Hex("#98856E"),Hex("#77865B"),.08f);
+            var warmSculpt=MaterialFor("V4_IslandSculpted",shader,islandTex,Hex("#E2DCC5"),Hex("#849661"),.06f);
+            var ruinSculpt=MaterialFor("V4_RuinSculpted",shader,islandTex,Hex("#82918D"),Hex("#3F5249"),.12f);
+            var slateCliff=MaterialFor("V4_RuinCliff",shader,cliffTex,Hex("#788783"),Hex("#3F5249"),.12f);
+            var warmCliff=MaterialFor("V4_CliffSculpted",shader,cliffTex,Hex("#E0D7BD"),Hex("#899B65"),.08f);
+            var used=new HashSet<Transform>();int restored=0,relief=0;
+            Undo.IncrementCurrentGroup();int undo=Undo.GetCurrentGroup();Undo.SetCurrentGroupName("Final Art Pass v4");
+            try
+            {
+                var mg=Group(meadow,SculptedMarker);var og=Group(ocean,SculptedMarker);var sg=Group(sky,SculptedMarker);var rg=Group(ruins,SculptedMarker);
+                foreach(var cap in floating)
+                {
+                    if(RestoreIslandV4(cap,skyOld,skyV3,used,warmSculpt,warm))restored++;
+                    else Debug.LogWarning("[Dravio Art v4] Missing sculpted body for "+cap.Filter.name+"; kept closed V3 shell.");
+                    PaintCap(cap,terrainGrass,5.8f);
+                }
+                if(RestoreIslandV4(ruin,ruinOld,ruinV3,used,ruinSculpt,capStone))restored++;
+                else Debug.LogWarning("[Dravio Art v4] Missing ruined island body; kept V3 shell.");
+                PaintCap(main,terrainGrass,Mathf.Max(.1f,Mathf.Max(main.Bounds.size.x,main.Bounds.size.z)/8f));
+                PaintCap(ruin,capStone,9f);
+
+                // Match the visible raised gameplay supports to the meadow/sky grass, not the plots themselves.
+                foreach(var zone in new[]{meadow,sky})
+                foreach(Transform child in zone)
+                {
+                    if(!child.name.StartsWith("PLOT_",StringComparison.Ordinal) || !child.name.EndsWith("_Support",StringComparison.Ordinal))continue;
+                    var f=child.GetComponent<MeshFilter>();var r=child.GetComponent<MeshRenderer>();
+                    if(f!=null && f.sharedMesh!=null && r!=null && f.sharedMesh.GetTriangles(0).Length>0)PaintCap(new Cap(child),terrainGrass,5.8f);
+                }
+                // Tone the existing detailed cliff modules rather than replace them by a uniform cone.
+                foreach(var zone in new[]{meadow,ocean})
+                {
+                    var holder=zone.Find(Marker);if(holder==null)continue;
+                    foreach(Transform child in holder)
+                    if(child.name.StartsWith(Models[1],StringComparison.Ordinal))
+                    foreach(var r in child.GetComponentsInChildren<MeshRenderer>(true))
+                        AssignV4(r,Enumerable.Repeat(warmCliff,r.sharedMaterials.Length).ToArray());
+                }
+                // Hide v3 ruin pebble props but not the cap/shell. Replace with larger rock strata at uneven intervals.
+                foreach(Transform child in ruinV3)
+                    if(child.name.StartsWith(Models[1],StringComparison.Ordinal))
+                        foreach(var rr in child.GetComponentsInChildren<Renderer>(true))HideArt(rr);
+                var gate=ruins.Find("LM_RuinedGates");Bounds? gateBounds=gate!=null?BoundsOf(gate.gameObject):(Bounds?)null;
+                var placed=new List<Vector3>();
+                for(int i=0;i<42 && relief<8;i++)
+                {
+                    float a=i*2.399963f;if(!ruin.Edge(a,out var p,out var dir))continue;
+                    float w=2.4f+.7f*(i%4);p-=dir*(w*.67f+.2f);
+                    if(!ruin.Height(new Vector2(p.x,p.z),out float y))continue;p.y=y;
+                    if(placed.Any(q=>Vector3.Distance(q,p)<3.4f))continue;
+                    if(gateBounds.HasValue){var b=gateBounds.Value;b.Expand(new Vector3(w+1,100,w+1));if(b.Contains(p))continue;}
+                    PlaceRockV4(scene,cliff,rg,p-Vector3.up*.10f,new Vector3(w,.8f+.35f*(i%4),w*.76f),i*137.5f,slateCliff,false);
+                    placed.Add(p);relief++;
+                }
+                bool portalSupported=SupportPortalV4(scene,sky,sg,floating[3],cliff,warm,warmCliff);
+
+                // The distant solid mountains obstruct the UI and read as a floating grey blob.
+                // Hide only the named ridge meshes; preserve cloud sea, lighting and skybox.
+                foreach(var zone in new[]{meadow,vista})
+                foreach(var rr in zone.GetComponentsInChildren<MeshRenderer>(true))
+                    if(rr.name.StartsWith("ClosedHorizon_",StringComparison.Ordinal) ||
+                       (rr.name.StartsWith("VistaPeak_",StringComparison.Ordinal) && rr.name.EndsWith("_Ridge",StringComparison.Ordinal)) ||
+                       (rr.name.StartsWith("VistaPeak_",StringComparison.Ordinal) && rr.transform.parent==vista))
+                        HideArt(rr);
+
+                // Local material overrides: no global water shader change and no shared landmark texture edits.
+                var waterShader=Shader.Find("Dravio/Diorama/SG_Dravio_StylizedWater");
+                if(waterShader!=null)
+                {
+                    var maps=new Dictionary<Material,Material>();
+                    foreach(var zone in new[]{meadow,ocean})
+                    foreach(var rr in zone.GetComponentsInChildren<MeshRenderer>(true))
+                    {
+                        if(!rr.enabled)continue;
+                        var slots=rr.sharedMaterials;bool changed=false;
+                        for(int i=0;i<slots.Length;i++)
+                        {
+                            var source=slots[i];if(source==null || source.shader!=waterShader)continue;
+                            if(!maps.TryGetValue(source,out var m))
+                            {
+                                m=CopyV4("Water_"+maps.Count,source);
+                                Color color=source.GetColor("_BaseColor");
+                                Color target=Hex("#579EAB");target.a=color.a;
+                                ColorV4(m,"_BaseColor",Color.Lerp(color,target,.82f));
+                                SetV4(m,"_RimStrength",.035f);maps.Add(source,m);
+                            }
+                            slots[i]=m;changed=true;
+                        }
+                        if(changed)AssignV4(rr,slots);
+                    }
+                    // The solid abyss rim is rock, not a thick navy water wall.
+                    foreach(var n in new[]{"Reef_Terrace","Crystal_Abyss"})
+                    {
+                        var t=ocean.Find(n);if(t==null)continue;var c=new Cap(t);
+                        var mats=c.Renderer.sharedMaterials;if(mats.Length<2)continue;
+                        var baseMat=mats[0];
+                        if(baseMat!=null && baseMat.shader!=waterShader)
+                        {
+                            var dark=CopyV4("DeepPool_"+n,baseMat);
+                            ColorV4(dark,"_BaseColor",Hex("#386C80"));
+                            ColorV4(dark,"_TopColor",Hex("#386C80"));SetV4(dark,"_MossCoverage",0);
+                            mats[0]=dark;
+                        }
+                        mats[1]=warm;AssignV4(c.Renderer,mats);
+                        // Give the side material useful world-space UVs rather than a flat beige swatch.
+                        var old=c.Filter.sharedMesh;var mesh=Object.Instantiate(old);mesh.name=old.name+"_CoastV4";
+                        var uv=old.uv;if(uv.Length!=old.vertexCount)uv=new Vector2[old.vertexCount];
+                        foreach(int idx in old.GetTriangles(1)){var p=c.Vertices[idx];uv[idx]=new Vector2((p.x+p.z)/4,p.y/3);}
+                        mesh.uv=uv;AssetDatabase.CreateAsset(mesh,AssetDatabase.GenerateUniqueAssetPath(Folder+"/"+mesh.name+".asset"));
+                        Undo.RecordObject(c.Filter,"Coastal rim UV");c.Filter.sharedMesh=mesh;
+                    }
+                }
+                // Retain animated highlights; soften the v3 curtain backing without affecting wind ribbons.
+                foreach(var zone in new[]{meadow,ocean,sky})
+                {
+                    var old=zone.Find(ArtMarker);if(old==null)continue;
+                    foreach(var rr in old.GetComponentsInChildren<MeshRenderer>(true))
+                    if(rr.name.StartsWith("V3_Curtain_",StringComparison.Ordinal) && rr.sharedMaterial!=null)
+                    {
+                        var m=CopyV4("WaterfallCurtain",rr.sharedMaterial);
+                        ColorV4(m,"_BaseColor",new Color(.37f,.72f,.75f,.42f));AssignV4(rr,new[]{m});
+                    }
+                }
+                AssetDatabase.SaveAssets();EditorSceneManager.MarkSceneDirty(scene);Undo.CollapseUndoOperations(undo);
+                Debug.Log($"[Dravio Art] V4 sculpted restoration: {restored}/5 island bodies, {relief} ruin strata, portal support={portalSupported}. Cloud sea and HUD unchanged.");
+                return true;
             }
             catch{Undo.RevertAllDownToGroup(undo);throw;}
         }
