@@ -30,12 +30,27 @@ namespace Dravio
 
         static Color C(DravioPalette.Rgb c, float a = 1f) => new Color(c.R / 255f, c.G / 255f, c.B / 255f, a);
 
+        static readonly System.Collections.Generic.List<(GameObject go, Action close)> open = new System.Collections.Generic.List<(GameObject, Action)>();
+
+        /// <summary>Android Back / Escape: closes the topmost settings or confirm card. False when none is open.</summary>
+        public static bool CloseTopmost()
+        {
+            for (int i = open.Count - 1; i >= 0; i--)
+            {
+                var (go, close) = open[i];
+                open.RemoveAt(i);
+                if (go != null) { close(); return true; }
+            }
+            return false;
+        }
+
         /// <summary>Opens the card (and a dim backdrop) under <see cref="Context.Parent"/>. Returns its root, destroyed on close.</summary>
         public static GameObject Open(Context ctx)
         {
             var root = Node("Settings (full)", ctx.Parent); Stretch(root);
             var dim = root.gameObject.AddComponent<Image>(); dim.color = C(DravioUiTokens.BackdropDim, DravioUiTokens.BackdropAlpha);
-            void Close() { UnityEngine.Object.Destroy(root.gameObject); ctx.OnClose?.Invoke(); }
+            void Close() { if (root != null) UnityEngine.Object.Destroy(root.gameObject); ctx.OnClose?.Invoke(); }
+            open.Add((root.gameObject, Close));
             root.gameObject.AddComponent<Button>().onClick.AddListener(Close);
             Build(ctx, root, Close);
             return root.gameObject;
@@ -115,6 +130,7 @@ namespace Dravio
         {
             bool vi = ctx.Vietnamese;
             var root = Node("Confirm", parent); Stretch(root);
+            open.Add((root.gameObject, () => { if (root != null) UnityEngine.Object.Destroy(root.gameObject); }));
             root.gameObject.AddComponent<Image>().color = C(DravioUiTokens.BackdropDim, .35f);
             var card = Panel(ctx, "Card", root, C(DravioUiTokens.SurfaceParchment));
             Pin(card, new Vector2(.5f, .5f), Vector2.zero, new Vector2(620, 270));

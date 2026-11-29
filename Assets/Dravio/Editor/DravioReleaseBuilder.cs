@@ -20,6 +20,10 @@ namespace Dravio.EditorTools
     /// Batch mode (CI / command line):
     ///   Unity -batchmode -quit -projectPath . -executeMethod Dravio.EditorTools.DravioReleaseBuilder.BuildFromCommandLine
     ///         -dravioTarget Android|Windows -dravioOut Builds/Dravio.apk [-dravioDevelopment]
+    /// Android: an output ending in .aab builds an App Bundle (what Google Play wants). Release builds use IL2CPP + ARM64.
+    /// Signing comes from environment variables only, so no password is ever written to the project:
+    ///   DRAVIO_KEYSTORE (path to the .keystore), DRAVIO_KEYSTORE_PASS, DRAVIO_KEY_ALIAS, DRAVIO_KEY_PASS.
+    /// Without them Unity signs with the debug key (fine for testing on a phone, refused by Play).
     /// The old 2D alpha APK menu (Dravio > Công cụ > Alpha) is kept for comparison only.
     /// </summary>
     public static class DravioReleaseBuilder
@@ -63,7 +67,10 @@ namespace Dravio.EditorTools
         [MenuItem("Dravio/Công cụ/Release/Build 3D Game (Android APK)", priority = 10)]
         static void BuildAndroidMenu() => BuildInteractive(BuildTarget.Android, "apk");
 
-        [MenuItem("Dravio/Công cụ/Release/Build 3D Game (Windows)", priority = 11)]
+        [MenuItem("Dravio/Công cụ/Release/Build 3D Game (Android App Bundle cho Play Store)", priority = 11)]
+        static void BuildAabMenu() => BuildInteractive(BuildTarget.Android, "aab");
+
+        [MenuItem("Dravio/Công cụ/Release/Build 3D Game (Windows)", priority = 12)]
         static void BuildWindowsMenu() => BuildInteractive(BuildTarget.StandaloneWindows64, "exe");
 
         static void BuildInteractive(BuildTarget target, string extension)
@@ -87,6 +94,8 @@ namespace Dravio.EditorTools
             string Arg(string key) { int i = Array.IndexOf(args, key); return i >= 0 && i + 1 < args.Length ? args[i + 1] : null; }
             var target = (Arg("-dravioTarget") ?? "Android").Equals("Windows", StringComparison.OrdinalIgnoreCase) ? BuildTarget.StandaloneWindows64 : BuildTarget.Android;
             string output = Arg("-dravioOut") ?? (target == BuildTarget.Android ? "Builds/Dravio.apk" : "Builds/Dravio/Dravio.exe");
+            if (target == BuildTarget.Android && !output.EndsWith(".apk", StringComparison.OrdinalIgnoreCase) && !output.EndsWith(".aab", StringComparison.OrdinalIgnoreCase))
+            { Debug.LogError("[Dravio] -dravioOut for Android must end in .apk or .aab."); if (Application.isBatchMode) EditorApplication.Exit(1); return; }
             bool ok = Build(target, Path.GetFullPath(output), args.Contains("-dravioDevelopment"));
             if (Application.isBatchMode) EditorApplication.Exit(ok ? 0 : 1);
         }
@@ -94,6 +103,7 @@ namespace Dravio.EditorTools
         /// <summary>Prepares and builds; logs every step. Never replaces a file inside Assets.</summary>
         public static bool Build(BuildTarget target, string output, bool development)
         {
+            Action restoreAndroid = null;
             string assets = Path.GetFullPath(Application.dataPath) + Path.DirectorySeparatorChar;
             if (Path.GetFullPath(output).StartsWith(assets, StringComparison.OrdinalIgnoreCase))
             { Debug.LogError("[Dravio] Choose a build folder outside Assets."); return false; }
@@ -110,6 +120,7 @@ namespace Dravio.EditorTools
                 RegisterBuildScenes();
                 var scenes = GameScenes.Where(File.Exists).ToArray();
                 Directory.CreateDirectory(Path.GetDirectoryName(output));
+                if (target == BuildTarget.Android) restoreAndroid = PrepareAndroid(output, development);
                 EditorUtility.DisplayProgressBar(Title, "Build " + target, .5f);
                 var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
                 {
@@ -127,7 +138,52 @@ namespace Dravio.EditorTools
                 return true;
             }
             catch (Exception e) { Debug.LogException(e); return false; }
-            finally { EditorUtility.ClearProgressBar(); }
+            finally { restoreAndroid?.Invoke(); EditorUtility.ClearProgressBar(); }
+        }
+
+        const string TemplateBundleId = "com.UnityTechnologies.com.unity.template.urpblank";
+
+        /// <summary>
+        /// Android-only settings for this build. Returns what puts the signing settings back afterwards, so the keystore path
+        /// never ends up in ProjectSettings.asset (Unity does not save the passwords to disk either way).
+        /// </summary>
+        static Action PrepareAndroid(string output, bool development)
+        {
+            bool bundle = output.EndsWith(".aab", StringComparison.OrdinalIgnoreCase);
+            EditorUserBuildSettings.buildAppBundle = bundle;
+            if (!development)
+            {
+                // Google Play requires 64-bit: IL2CPP + ARM64 for release builds.
+                PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
+                PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
+            }
+            string id = PlayerSettings.GetApplicationIdentifier(NamedBuildTarget.Android);
+            if (bundle && (string.IsNullOrEmpty(id) || id == TemplateBundleId))
+                Debug.LogWarning("[Dravio] The package name is still the Unity template (" + id + "). Choose the final one (e.g. com.dravio.sanctuary) "
+                    + "in Project Settings > Player > Android before the first Play Store upload: it can never change afterwards.");
+
+            bool oldCustom = PlayerSettings.Android.useCustomKeystore;
+            string oldStore = PlayerSettings.Android.keystoreName, oldAlias = PlayerSettings.Android.keyaliasName;
+            string store = Environment.GetEnvironmentVariable("DRAVIO_KEYSTORE");
+            if (string.IsNullOrEmpty(store))
+            {
+                if (bundle && !development) Debug.LogWarning("[Dravio] No DRAVIO_KEYSTORE: signed with the debug key. Google Play will refuse this .aab.");
+                return null;
+            }
+            if (!File.Exists(store)) throw new FileNotFoundException("DRAVIO_KEYSTORE points to a missing file.", store);
+            PlayerSettings.Android.useCustomKeystore = true;
+            PlayerSettings.Android.keystoreName = Path.GetFullPath(store);
+            PlayerSettings.Android.keystorePass = Environment.GetEnvironmentVariable("DRAVIO_KEYSTORE_PASS") ?? "";
+            PlayerSettings.Android.keyaliasName = Environment.GetEnvironmentVariable("DRAVIO_KEY_ALIAS") ?? "";
+            PlayerSettings.Android.keyaliasPass = Environment.GetEnvironmentVariable("DRAVIO_KEY_PASS") ?? PlayerSettings.Android.keystorePass;
+            Debug.Log("[Dravio] Signing with " + Path.GetFileName(store) + " (alias " + PlayerSettings.Android.keyaliasName + ").");
+            return () =>
+            {
+                PlayerSettings.Android.useCustomKeystore = oldCustom;
+                PlayerSettings.Android.keystoreName = oldStore;
+                PlayerSettings.Android.keyaliasName = oldAlias;
+                PlayerSettings.Android.keystorePass = PlayerSettings.Android.keyaliasPass = "";
+            };
         }
 
         /// <summary>The open 3D game scene must hold the session (save, commands) and a perspective main camera (diorama mode).</summary>

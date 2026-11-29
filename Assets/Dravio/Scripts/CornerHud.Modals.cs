@@ -109,7 +109,7 @@ namespace Dravio
         void UpdateModals()
         {
             Animate(modal);Animate(closingModal);
-            if(Keyboard.current!=null && Keyboard.current.escapeKey.wasPressedThisFrame && modal!=null){CloseModal(false);escHandled=true;}
+            if(Keyboard.current!=null && Keyboard.current.escapeKey.wasPressedThisFrame && modal!=null){CloseModal(false);escHandled=true;MobileBack.Consume();}
             var p=Pointer.current;
             if(p==null || modal!=null || !ui.Collapsed || hud.BuildModeOn)return;
             if(p.press.wasPressedThisFrame){pressAt=p.position.ReadValue();pressed=!OverUi();}

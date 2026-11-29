@@ -55,7 +55,11 @@ namespace Dravio
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; scaler.referenceResolution = new Vector2(1920, 1080);
             scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight; scaler.matchWidthOrHeight = 1f;
             gameObject.AddComponent<GraphicRaycaster>();
+            // Soft vignette so the island reads as a backdrop: full screen, under the notch too.
+            var vignette = DravioSettingsPanel.Node("Vignette", transform); DravioSettingsPanel.Stretch(vignette);
+            vignette.gameObject.AddComponent<Image>().color = C(DravioUiTokens.BackdropDim, .28f);
             root = DravioSettingsPanel.Node("Title", transform); DravioSettingsPanel.Stretch(root);
+            FitSafeArea();
             Open = true;
             CozyOverlay.Hidden = true;
         }
@@ -64,6 +68,10 @@ namespace Dravio
         {
             if (closing) return;
             seconds += Time.unscaledDeltaTime;
+            if (Screen.safeArea != safe) FitSafeArea();
+            // Android Back: closes the settings / confirm card first; on the bare title screen it falls through to MobileBack,
+            // which sends the app to the background like every Android app's first screen.
+            if (MobileBack.Pressed && !MobileBack.ConsumedThisFrame && DravioSettingsPanel.CloseTopmost()) MobileBack.Consume();
             HideOtherCanvases();
             DriftCamera();
             if (hud == null) hud = FindAnyObjectByType<IslandHud>();
@@ -98,8 +106,6 @@ namespace Dravio
             if (content != null) Destroy(content.gameObject);
             var ctx = Ctx();
             content = DravioSettingsPanel.Node("Content", root); DravioSettingsPanel.Stretch(content);
-            // Soft vignette so the island reads as a backdrop.
-            content.gameObject.AddComponent<Image>().color = C(DravioUiTokens.BackdropDim, .28f);
 
             var title = DravioSettingsPanel.Node("Logo", content);
             DravioSettingsPanel.Pin(title, new Vector2(.5f, 1f), new Vector2(0, -150), new Vector2(1200, 220));
@@ -154,6 +160,18 @@ namespace Dravio
             var vt = version.gameObject.AddComponent<Text>();
             vt.font = ctx.Font; vt.fontSize = 16; vt.alignment = TextAnchor.LowerRight; vt.raycastTarget = false;
             vt.color = C(DravioUiTokens.SurfaceParchment, .8f); vt.text = "v" + Application.version;
+        }
+
+        Rect safe;
+
+        /// <summary>Keeps the logo, menu and version label out of the notch / rounded corners / gesture bar.</summary>
+        void FitSafeArea()
+        {
+            safe = Screen.safeArea;
+            if (root == null || Screen.width <= 0 || Screen.height <= 0) return;
+            root.anchorMin = new Vector2(safe.xMin / Screen.width, safe.yMin / Screen.height);
+            root.anchorMax = new Vector2(safe.xMax / Screen.width, safe.yMax / Screen.height);
+            root.offsetMin = root.offsetMax = Vector2.zero;
         }
 
         void OpenSettings()

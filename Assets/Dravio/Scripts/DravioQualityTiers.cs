@@ -26,6 +26,15 @@ namespace Dravio
     public static class DravioQualityTiers
     {
         public const string PrefKey="Dravio.QualityTier";
+        /// <summary>Phones under this much RAM start on Low (heat and battery); larger phones on Medium.</summary>
+        public const int MobileMediumMinMemoryMb=6000;
+
+        /// <summary>
+        /// First-launch tier when the player has not picked one: desktop Medium (as before); phones Low, or Medium with
+        /// 6 GB of RAM or more. The player can change it in Settings.
+        /// </summary>
+        public static DravioQualityTier DefaultFor(bool mobile,int systemMemoryMb)=>
+            !mobile?DravioQualityTier.Medium:systemMemoryMb>=MobileMediumMinMemoryMb?DravioQualityTier.Medium:DravioQualityTier.Low;
         /// <summary>Spec 2: LOD1 holds about 45% of the triangles and takes over beyond 55 m.</summary>
         public const float Lod1Distance=55f,Lod1TriangleShare=.45f;
         /// <summary>Spec 5.1 cascade splits (High world spec) used by Medium and High; Low uses 2 cascades at 25%.</summary>

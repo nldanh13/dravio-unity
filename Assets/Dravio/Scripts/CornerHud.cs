@@ -77,10 +77,12 @@ namespace Dravio
             root.gameObject.SetActive(true);
             escHandled=false;
             UpdateModals();
-            if(!escHandled && Keyboard.current!=null && Keyboard.current.escapeKey.wasPressedThisFrame)
+            if(!escHandled && !DravioTitleScreen.Open && !MobileBack.ConsumedThisFrame && Keyboard.current!=null && Keyboard.current.escapeKey.wasPressedThisFrame)
             {
-                if(settings.gameObject.activeSelf)settings.gameObject.SetActive(false);
-                else if(!ui.Collapsed)ui.SetCollapsed(true);
+                if(DravioSettingsPanel.CloseTopmost())MobileBack.Consume();
+                else if(settings.gameObject.activeSelf){settings.gameObject.SetActive(false);MobileBack.Consume();}
+                else if(!ui.Collapsed){ui.SetCollapsed(true);MobileBack.Consume();}
+                else if(hud.BuildModeOn){hud.ToggleBuild();MobileBack.Consume();}
             }
             Refresh();
             UpdateBuildTray();

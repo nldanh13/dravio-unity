@@ -97,9 +97,9 @@ namespace Dravio
             else if(keys.zKey.wasPressedThisFrame){if(Session.Mode==CozyViewMode.Zen)Zen.Exit();else if(!Session.Active)Zen.Enter();}
             else if(keys.escapeKey.wasPressedThisFrame)
             {
-                if(Session.Mode==CozyViewMode.Photo)Photo.Exit();
-                else if(Session.Mode==CozyViewMode.Zen)Zen.Exit();
-                else if(Decorate.On)Decorate.Toggle();
+                if(Session.Mode==CozyViewMode.Photo){Photo.Exit();MobileBack.Consume();}
+                else if(Session.Mode==CozyViewMode.Zen){Zen.Exit();MobileBack.Consume();}
+                else if(Decorate.On){Decorate.Toggle();MobileBack.Consume();}
             }
         }
 
