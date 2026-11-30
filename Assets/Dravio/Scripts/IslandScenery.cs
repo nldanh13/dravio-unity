@@ -28,6 +28,7 @@ namespace Dravio
         readonly List<Renderer> hidden=new List<Renderer>();
         readonly List<Renderer> hiddenByBuildings=new List<Renderer>();
         readonly Dictionary<string,GameObject> buildings=new Dictionary<string,GameObject>();
+        readonly HashSet<string> unplaced=new HashSet<string>();
         GameObject root;
         SanctuaryLocationData builtFor;
         string layoutPrefKey;
@@ -108,7 +109,11 @@ namespace Dravio
                 if(!Layout.CanPlace(b,Layout.Of(b),Blocked))
                 {
                     var preferred=IslandLayout.Snap(b,b.X,b.Z);
-                    if(Hybrid25DWorld.Active && Layout.TryFindPlacement(b,preferred,Blocked,out var valid))Layout.Set(b,valid);
+                    if(Hybrid25DWorld.Active)
+                    {
+                        if(Layout.TryFindPlacement(b,preferred,Blocked,out var valid))Layout.Set(b,valid);
+                        else{unplaced.Add(b.Id);Debug.LogWarning("[Hybrid] No valid building footprint: "+b.Id);}
+                    }
                     else Layout.Set(b,preferred);
                 }
             PlaceBuildings();
@@ -174,7 +179,7 @@ namespace Dravio
             hidden.Clear();
             foreach(var r in hiddenByBuildings)if(r!=null)r.enabled=true;
             hiddenByBuildings.Clear();
-            buildings.Clear();
+            buildings.Clear();unplaced.Clear();
             Placed.Clear();
             Layout=null;
             if(root!=null)
@@ -293,7 +298,7 @@ namespace Dravio
                     float width=Mathf.Max(1.4f,Mathf.Max(bounds.size.x,bounds.size.z));
                     if(b.Id=="hatchery")world.ReplaceNest(go,width);
                     else if(sprite!=null)world.ReplaceBuilding(go,sprite,width);
-                    go.SetActive(world.Visible(b.Id));
+                    go.SetActive(!unplaced.Contains(b.Id) && world.Visible(b.Id));
                 }
                 Preview(b,Layout.Of(b),0f);
             }
@@ -306,7 +311,7 @@ namespace Dravio
             foreach(var pair in buildings)
             {
                 if(pair.Value==null)continue;
-                bool show=Hybrid25DWorld.Current.Visible(pair.Key);
+                bool show=!unplaced.Contains(pair.Key) && Hybrid25DWorld.Current.Visible(pair.Key);
                 if(pair.Value.activeSelf!=show){pair.Value.SetActive(show);changed=true;}
             }
             if(changed)UpdatePlaced();

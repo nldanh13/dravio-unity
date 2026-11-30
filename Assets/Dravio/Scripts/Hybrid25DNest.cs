@@ -7,7 +7,7 @@ namespace Dravio
 {
     // Reuses the authored, separated Phase1c stones/eggs rather than baking
     // an arbitrary number of eggs into the visible hatchery.
-    internal sealed class Hybrid25DNest:MonoBehaviour
+    public sealed class Hybrid25DNest:MonoBehaviour
     {
         [Serializable] sealed class SilhouetteData{public Landmark[] landmarks;}
         [Serializable] sealed class Landmark{public string id;public Part[] parts;}
