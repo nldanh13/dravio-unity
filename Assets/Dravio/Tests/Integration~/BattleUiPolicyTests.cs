@@ -28,6 +28,35 @@ namespace Dravio.Tests
         }
 
         [Test]
+        public void AutoBattle_CompletesDeterministicMatchWithSameSeed()
+        {
+            var s=Fresh();var d=s.Dragons[0];s.PlayerProgress.Dragons[d.Uid]=new DragonLevelState{Level=12};
+            var team=new[]{d.Uid};uint seed=BattleUiPolicy.Seed(s,"meadow_1",T0);
+            var a=BattleRules.CreateSession(s,"meadow_1",team,seed);
+            var b=BattleRules.CreateSession(s,"meadow_1",team,seed);
+            int guard=0;
+            while(!a.IsOver&&guard++<ClaimBattleCommand.MaxChoices)Assert.That(BattleUiPolicy.AutoStep(a,seed),Is.True);
+            guard=0;while(!b.IsOver&&guard++<ClaimBattleCommand.MaxChoices)Assert.That(BattleUiPolicy.AutoStep(b,seed),Is.True);
+            Assert.That(a.IsOver&&b.IsOver,Is.True);
+            Assert.That(a.Outcome,Is.EqualTo(b.Outcome));
+            Assert.That(a.PlayerChoices,Is.EqualTo(b.PlayerChoices));
+            Assert.That(a.Log.Select(e=>BattleUiPolicy.LogLine(a,e,true)),Is.EqualTo(b.Log.Select(e=>BattleUiPolicy.LogLine(b,e,true))));
+            Assert.That(BattleUiPolicy.AutoStep(a,seed),Is.False);
+            var result=CommandDispatcher.Dispatch(s,BattleUiPolicy.Claim("auto-win","meadow_1",team,seed,a),new FixedClock(T0));
+            Assert.That(result.Ok,Is.EqualTo(a.Outcome==BattleOutcome.PlayerWon));
+        }
+
+        [Test]
+        public void ArenaPagingAndSaveIdentity()
+        {
+            Assert.That(BattleUiPolicy.PageCount(0,12),Is.EqualTo(1));
+            Assert.That(BattleUiPolicy.PageCount(13,12),Is.EqualTo(2));
+            Assert.That(BattleUiPolicy.PageCount(9,6),Is.EqualTo(2));
+            var s=Fresh();Assert.That(BattleUiPolicy.SameBattleSave(s,s.SaveId),Is.True);
+            Assert.That(BattleUiPolicy.SameBattleSave(s,"other-save"),Is.False);
+        }
+
+        [Test]
         public void A_fight_played_with_the_shown_buttons_is_accepted_by_the_domain()
         {
             var s = Fresh();

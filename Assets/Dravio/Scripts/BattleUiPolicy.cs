@@ -93,6 +93,19 @@ namespace Dravio
         /// <summary>Seed of one fight: deterministic from the save, the stage and the start time (the Domain replays with it).</summary>
         public static uint Seed(GameState s, string stageId, long nowMs) => Rng.HashSeed("battle-ui", s?.SaveId ?? "", stageId ?? "", nowMs.ToString(CultureInfo.InvariantCulture));
 
+        // Player AI is independent of the battle RNG. Only its legal choices are recorded,
+        // so existing claim replay, reward checks and deterministic enemy AI stay unchanged.
+        public static bool AutoStep(BattleSession session,uint seed)
+        {
+            if(session==null||!session.AwaitingPlayer||session.LegalChoices().Count==0)return false;
+            var rng=Rng.Create(Rng.HashSeed("player-auto",seed.ToString(CultureInfo.InvariantCulture),session.PlayerChoices.Count.ToString(CultureInfo.InvariantCulture)));
+            var choice=BattleAi.Choose(session,session.Active,BattleAiLevel.Master,rng);
+            if(!session.IsLegal(choice))return false;
+            session.Submit(choice);return true;
+        }
+
+        public static int PageCount(int count,int size)=>Math.Max(1,(Math.Max(0,count)+Math.Max(1,size)-1)/Math.Max(1,size));
+        public static bool SameBattleSave(GameState state,string saveId)=>state!=null&&!string.IsNullOrEmpty(saveId)&&state.SaveId==saveId;
         public static string UnitName(BattleUnit u) => Cap(u.Spec.SpeciesId);
 
         /// <summary>Button text: skill name, target, expected damage before shields.</summary>
@@ -105,7 +118,7 @@ namespace Dravio
             var targets = skill.Definition.TargetMode == SkillTargetMode.SingleAlly ? b.Allies(actor) : b.Opponents(actor);
             if (c.TargetSlot >= targets.Count) return name;
             var target = targets[c.TargetSlot];
-            string line = name + " → " + UnitName(target);
+            string line = name + " → " + UnitName(target) + " #" + (target.Slot+1);
             if (skill.Definition.TargetMode == SkillTargetMode.SingleEnemy)
                 line += " (~" + BattleSession.ExpectedDamage(actor, skill, target).ToString(CultureInfo.InvariantCulture) + ")";
             int cd = actor.CooldownOf(c.SkillId);
@@ -124,7 +137,7 @@ namespace Dravio
 
         public static string UnitLine(BattleUnit u, bool vi)
         {
-            var parts = new List<string> { UnitName(u) + " Lv " + u.Spec.Level, u.Stamina + "/" + u.MaxStamina };
+            var parts = new List<string> { "#"+(u.Slot+1)+" "+UnitName(u) + " Lv " + u.Spec.Level, u.Stamina + "/" + u.MaxStamina };
             foreach (var st in u.Statuses) parts.Add(StatusName(st.Type, vi) + " " + st.Remaining);
             if (u.ShieldAmount > 0) parts.Add((vi ? "khiên " : "shield ") + u.ShieldAmount);
             return string.Join(" · ", parts);
