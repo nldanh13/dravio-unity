@@ -313,6 +313,11 @@ namespace Dravio
                 if(pair.Value==null)continue;
                 bool show=!unplaced.Contains(pair.Key) && Hybrid25DWorld.Current.Visible(pair.Key);
                 if(pair.Value.activeSelf!=show){pair.Value.SetActive(show);changed=true;}
+                if(pair.Key=="codex")
+                {
+                    var face=pair.Value.GetComponentInChildren<Hybrid25DFacade>(true);
+                    if(face!=null&&face.SetArt(Hybrid25DWorld.Current.HallArt))changed=true;
+                }
             }
             if(changed)UpdatePlaced();
         }

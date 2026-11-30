@@ -248,7 +248,7 @@ namespace Dravio
             Action("Inventory","Kho rồng","Dragons",()=>OpenInventory(0,0),s=>true);
             Action("Nest","Ấp trứng","Hatch",()=>OpenNest(0),s=>true);
             Action("Breeding","Lai tạo","Breed",()=>OpenGreenhouse(1),s=>true);
-            Action("Build","Xây dựng","Build",()=>{if(hud.CanBuild)hud.ToggleBuild();else Hint("Hoàn thành hướng dẫn đầu tiên để xây dựng","Finish the introductory steps to build");},s=>true);
+            Action("Build","Xây dựng","Build",OpenBuildingHub,s=>true);
             Action("Market","Cửa hàng","Market",OpenMarket,s=>true);
             Action("Chronicle","Ký sự","Journal",()=>Open(HudPage.Guide),s=>true);
             Action("More","Khác","More",OpenMore,s=>true);

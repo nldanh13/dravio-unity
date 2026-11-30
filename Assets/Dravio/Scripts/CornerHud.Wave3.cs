@@ -30,6 +30,7 @@ namespace Dravio
             if(TryOpenGameplayPage(page))return true;
             if(page==HudPage.Research){OpenGreenhouse(0);return true;}
             if(Hybrid25DWorld.Active && page==HudPage.Manage){OpenMarket();return true;}
+            if(Hybrid25DWorld.Active && page==HudPage.Biology){OpenRestoration(false);return true;}
             return false;
         }
 
@@ -329,14 +330,14 @@ namespace Dravio
             {
                 if(Hybrid25DWorld.Active && HabitatCatalogZone(c.HabitatId)!="origin")continue;
                 var card=Panel("Habitat card",trayContent,c.HabitatId==trayPick?C(DravioUiTokens.ActionUnlockGold,.5f):C(DravioUiTokens.SurfaceParchmentAlt));
-                var le=card.gameObject.AddComponent<LayoutElement>();le.preferredWidth=le.minWidth=230;
+                var le=card.gameObject.AddComponent<LayoutElement>();le.preferredWidth=le.minWidth=288;
                 if(Hybrid25DWorld.Active && c.HabitatId=="origin_meadow")
                 {
                     var tier=s.PlayerProgress?.HabitatTierOf(c.HabitatId)??1;
                     var sprite=tier>=3?Hybrid25DWorld.Current.meadow3:Hybrid25DWorld.Current.meadow1;
                     if(sprite!=null)
                     {
-                        le.preferredWidth=le.minWidth=310;
+                        le.preferredWidth=le.minWidth=370;
                         var thumb=Node("Habitat art",card);Pin(thumb,new Vector2(1,.5f),new Vector2(-8,0),new Vector2(72,72));
                         var img=thumb.gameObject.AddComponent<Image>();img.sprite=sprite;img.preserveAspect=true;img.raycastTarget=false;
                     }
@@ -345,7 +346,7 @@ namespace Dravio
                 stripe.sizeDelta=new Vector2(8,-12);stripe.anchoredPosition=new Vector2(6,0);
                 stripe.gameObject.AddComponent<Image>().color=ElementColor(c.ElementType);
                 Write(card,c.Name+" · "+c.Element,16,ink,FontStyle.Bold,TextAnchor.UpperLeft,new Vector2(0,1),new Vector2(1,1),new Vector2(20,-34),new Vector2(-8,-6));
-                Write(card,c.Info,13,C(DravioUiTokens.TextInkSecondary),FontStyle.Normal,TextAnchor.UpperLeft,new Vector2(0,1),new Vector2(1,1),new Vector2(20,-70),new Vector2(-8,-34));
+                Write(card,c.Info,13,C(DravioUiTokens.TextInkSecondary),FontStyle.Normal,TextAnchor.UpperLeft,new Vector2(0,1),new Vector2(1,1),new Vector2(20,-90),new Vector2(-8,-34));
                 Write(card,c.ActionText,14,c.Enabled?C(DravioUiTokens.ActionTealPrimary):C(DravioUiTokens.TextInkSecondary),FontStyle.Bold,TextAnchor.LowerLeft,
                     new Vector2(0,0),new Vector2(1,0),new Vector2(20,6),new Vector2(-8,36));
                 string id=c.HabitatId;var action=c.Action;bool enabled=c.Enabled;
@@ -408,6 +409,8 @@ namespace Dravio
         {
             string id=trayPick;
             if(id==null)return;
+            var current=BuildTrayPolicy.Cards(host.Session?.State,ui.Vietnamese).FirstOrDefault(c=>c.HabitatId==id);
+            if(current==null||!current.Enabled||current.Action!=trayAction){trayPick=null;trayState=null;confirm.gameObject.SetActive(false);Hint("Điều kiện xây đã thay đổi","Build eligibility changed");return;}
             bool ok=true;
             if(trayAction==BuildTrayPolicy.Action.Survey)ok=Send(x=>new SurveyHabitatCommand(x,id));
             if(ok && (trayAction==BuildTrayPolicy.Action.Survey || trayAction==BuildTrayPolicy.Action.Unlock))ok=Send(x=>new UnlockHabitatCommand(x,id));

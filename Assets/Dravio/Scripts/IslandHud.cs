@@ -362,6 +362,7 @@ namespace Dravio
                     c.rect.gameObject.SetActive(true);
                     c.rect.anchoredPosition=local;
                     c.text.text=p.Unlocked?p.Name(vi)+"  ·  "+HabitatLook.ElementName(p.Element,vi):(vi?"Chưa mở · ":"Locked · ")+p.Name(vi);
+                    if(p.Unlocked)c.text.text+=" · "+(vi?"Bậc ":"Tier ")+(host.Session?.State?.PlayerProgress?.HabitatTierOf(p.Id)??1);
                     ConfigureMapChip(c,p,vi);
                     // Plot tint already identifies ordinary habitat ground.
                     c.rect.gameObject.SetActive(c.background.raycastTarget);
@@ -465,6 +466,7 @@ namespace Dravio
                     c.rect.gameObject.SetActive(true);
                     c.rect.anchoredPosition=local;
                     c.text.text=Hybrid25DWorld.Active && item.Id=="store"?(vi?"Cửa hàng":"Market"):item.Label(vi);
+                    if(Hybrid25DWorld.Active && item.Id=="codex")c.text.text=(vi?"Đại điện ":"Hall ")+BuildingProgressPolicy.HallAppearance(host.Session?.State?.SanctuaryProjectsBuilt??0);
                     if(Hybrid25DWorld.Active && item.Id=="hatchery")
                     {
                         var state=host.Session?.State;
