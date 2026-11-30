@@ -131,6 +131,7 @@ namespace Dravio
             StatusEffectType.CrystalShield => vi ? "Khiên pha lê" : "Crystal shield",
             StatusEffectType.Tailwind => vi ? "Gió xuôi" : "Tailwind",
             StatusEffectType.Undertow => vi ? "Sóng ngầm" : "Undertow",
+            StatusEffectType.SteamWeakness => vi ? "Sương hơi nước" : "Steam weakness",
             StatusEffectType.EmberFocus => vi ? "Tập trung lửa" : "Ember focus",
             _ => vi ? "Thanh tẩy" : "Cleanse",
         };
@@ -138,6 +139,9 @@ namespace Dravio
         public static string UnitLine(BattleUnit u, bool vi)
         {
             var parts = new List<string> { "#"+(u.Slot+1)+" "+UnitName(u) + " Lv " + u.Spec.Level, u.Stamina + "/" + u.MaxStamina };
+            if(u.Tactical)parts.Add(u.Row==BattleRow.Frontline?(vi?"Hàng trước":"Front"):(vi?"Hàng sau":"Back"));
+            if(u.Broken)parts.Add(vi?"PHÁ CHIÊU":"BREAK");
+            if(u.Charging.HasValue)parts.Add((vi?"Tụ lực: ":"Charging: ")+string.Join("/",u.Weaknesses));
             foreach (var st in u.Statuses) parts.Add(StatusName(st.Type, vi) + " " + st.Remaining);
             if (u.ShieldAmount > 0) parts.Add((vi ? "khiên " : "shield ") + u.ShieldAmount);
             return string.Join(" · ", parts);
@@ -149,12 +153,18 @@ namespace Dravio
             var team = b.Team(e.ActorSide);
             string who = e.ActorSlot < team.Count ? UnitName(team[e.ActorSlot]) : "?";
             string side = e.ActorSide == BattleSide.Player ? "" : (vi ? "Địch " : "Foe ");
+            if(e.SkillId=="promote")return who+(vi?" tiến lên hàng trước":" moves to the front");
+            if(e.SkillId=="charge")return who+(vi?" đang tụ lực":" is charging");
+            if(e.SkillId=="break_skip")return who+(vi?" bị phá chiêu, mất lượt":" is broken, skips turn");
             string what = e.IsStatusTick ? StatusName(StatusEffectType.WarmBurn, vi) : PassportPolicy.SkillName(e.SkillId, vi);
             var hits = new List<string>();
             foreach (var h in e.Hits)
             {
                 var t = b.Team(h.Side);
                 string tn = h.Slot < t.Count ? UnitName(t[h.Slot]) : "?";
+                if(h.Combo=="firestorm")hits.Add(vi?"Bão Lửa Ấm":"Firestorm");
+                if(h.Combo=="steam")hits.Add(vi?"Sương Hơi Nước":"Steam");
+                if(h.BrokeCharge)hits.Add(vi?"PHÁ CHIÊU!":"BREAK!");
                 if (h.Damage > 0) hits.Add(tn + " -" + h.Damage + (h.Fainted ? (vi ? " (gục)" : " (down)") : ""));
                 if (h.Healed > 0) hits.Add(tn + " +" + h.Healed);
                 if (h.ShieldGranted > 0) hits.Add(tn + (vi ? " khiên " : " shield ") + h.ShieldGranted);
@@ -175,6 +185,6 @@ namespace Dravio
 
         /// <summary>The claim command for a won fight (same stage, team, seed and choices as the session).</summary>
         public static ClaimBattleCommand Claim(string requestId, string stageId, IReadOnlyList<string> team, uint seed, BattleSession b) =>
-            new ClaimBattleCommand(requestId, stageId, team, seed, b.PlayerChoices);
+            new ClaimBattleCommand(requestId, stageId, team, seed, b.PlayerChoices,b.Tactical);
     }
 }
