@@ -22,6 +22,7 @@ namespace Dravio.Character
 
         private Animator _animator;
         private Renderer[] _renderers;
+        private bool[] _renderersBeforeHide;
         private DragonFootGrounding _grounding;
         private DragonAnimationMap _map;
         private readonly Dictionary<string, Transform> _anchors = new Dictionary<string, Transform>();
@@ -256,7 +257,20 @@ namespace Dravio.Character
         {
             if (hidden == _hidden) return;
             _hidden = hidden;
-            if (_renderers != null) foreach (var r in _renderers) if (r != null) r.enabled = !hidden;
+            if (_renderers != null)
+            {
+                if(hidden)
+                {
+                    _renderersBeforeHide=new bool[_renderers.Length];
+                    for(int i=0;i<_renderers.Length;i++)if(_renderers[i]!=null)
+                    {_renderersBeforeHide[i]=_renderers[i].enabled;_renderers[i].enabled=false;}
+                }
+                else if(_renderersBeforeHide!=null)
+                {
+                    for(int i=0;i<_renderers.Length;i++)if(_renderers[i]!=null)_renderers[i].enabled=_renderersBeforeHide[i];
+                    _renderersBeforeHide=null;
+                }
+            }
             if (!hidden && _animator != null) _animator.enabled = true;
         }
 

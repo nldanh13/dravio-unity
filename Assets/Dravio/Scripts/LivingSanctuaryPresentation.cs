@@ -159,6 +159,7 @@ namespace Dravio
         bool viewSuspended;
         Transform displayEmberling;
         string pendingSelection;
+        bool skinWarningShown;
         bool GameplayScene=>gameObject.scene.name=="OriginDioramaGameplay"||gameObject.scene.name=="OriginHybrid25DGameplay";
         void HideShowcaseModels()
         {
@@ -182,7 +183,8 @@ namespace Dravio
             if(!GameplayScene)return;
             foreach(var r in residents.Values)
                 if(r.species=="emberling" && manager.TryGet(r.uid,out var visual))
-                    EmberlingDioramaSkin.Apply(visual);
+                    if(!EmberlingDioramaSkin.Apply(visual)&&!skinWarningShown)
+                    {skinWarningShown=true;Debug.LogWarning("[Dravio v21] Red Emberling skin did not match the authored live rig; original catalog model retained. Run the material/rig audit.");}
             if(displayEmberling==null)
                 displayEmberling=GameObject.Find("03_Zone1_OriginMeadow/SK_Emberling_Red")?.transform;
             if(displayEmberling!=null)displayEmberling.gameObject.SetActive(false);
