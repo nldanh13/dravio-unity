@@ -167,6 +167,7 @@ namespace Dravio
             InventoryButton(panel,vi?"Thám hiểm":"Expedition",430,-98,382,56,()=>Open(HudPage.Manage),true,"expedition");
             InventoryButton(panel,vi?"Giao chiến PvE":"PvE battle",24,-166,382,56,()=>{if(stage>=SanctuaryStage.Act1A_MeadowCompanion)OpenArena();else Hint("Mở sau khi có bạn đồng hành Đồng Cỏ","Unlocks with Meadow Companion");},true,"world");
             InventoryButton(panel,vi?"Trang trí":"Decorate",430,-166,382,56,()=>{if(stage>=SanctuaryStage.Act0B_FirstHome){CloseModal(true);cozy.Decorate.Toggle();}else Hint("Ấp rồng đầu tiên trước","Hatch your first dragon first");},true,"build");
+            InventoryButton(panel,vi?"Đài nghiên cứu chiến thuật (thử nghiệm)":"Tactical Lab (prototype)",24,-444,788,62,OpenTacticalLab,true,"world");
             int i=0;
             foreach(var realm in CornerHudPolicy.Realms)
             {

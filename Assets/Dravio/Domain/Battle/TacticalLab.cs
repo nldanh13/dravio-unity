@@ -1,0 +1,257 @@
+using System;
+using System.Collections.Generic;
+using Dravio.Domain.Catalog;
+
+namespace Dravio.Domain.Battle
+{
+    public enum LabSurface { Clear, Fire, Water, Nature, Sky, Astral, Steam, Ice, Lightning, Growth, Ash, Spores }
+    public enum LabForm { Bolt, Burst, Chain }
+    public enum LabEffect { Push, Weaken, Ward }
+    public enum LabActionKind { Move, Cast, Wait }
+    public enum LabOutcome { Ongoing, Won, Lost, Draw }
+
+    public readonly struct LabAction
+    {
+        public LabAction(int unit,LabActionKind kind,int cell,ElementType element=ElementType.Fire,LabForm form=LabForm.Bolt,LabEffect effect=LabEffect.Push)
+        {Unit=unit;Kind=kind;Cell=cell;Element=element;Form=form;Effect=effect;}
+        public int Unit{get;} public LabActionKind Kind{get;} public int Cell{get;}
+        public ElementType Element{get;} public LabForm Form{get;} public LabEffect Effect{get;}
+    }
+
+    public sealed class LabDragon
+    {
+        public LabDragon(string name,IReadOnlyList<ElementType> affinities)
+        {
+            if(string.IsNullOrEmpty(name)||affinities==null||affinities.Count<1||affinities.Count>BattleElements.MaxAffinities)throw new ArgumentException("lab dragon");
+            var copy=new List<ElementType>();
+            foreach(var e in affinities){if(!Enum.IsDefined(typeof(ElementType),e)||copy.Contains(e))throw new ArgumentException("affinity");copy.Add(e);}
+            Name=name;Affinities=copy.AsReadOnly();
+        }
+        public string Name{get;}
+        public IReadOnlyList<ElementType> Affinities{get;}
+        public bool Has(ElementType e){foreach(var a in Affinities)if(a==e)return true;return false;}
+        public static LabDragon Sample(string species)=>new LabDragon(species,BattleElements.Of(SpeciesCatalog.Get(species)));
+    }
+
+    public sealed class LabUnit
+    {
+        internal LabUnit(int id,bool enemy,LabDragon dragon,int cell)
+        {Id=id;Enemy=enemy;Dragon=dragon;Cell=cell;Hp=30;}
+        public int Id{get;} public bool Enemy{get;} public LabDragon Dragon{get;}
+        public int Cell{get;internal set;} public int Hp{get;internal set;}
+        public int Shield{get;internal set;} public bool Weakened{get;internal set;}
+        public bool Alive=>Hp>0;
+        internal LabUnit Copy()=>new LabUnit(Id,Enemy,Dragon,Cell){Hp=Hp,Shield=Shield,Weakened=Weakened};
+    }
+
+    public readonly struct LabIntent
+    {
+        internal LabIntent(int unit,int cell,bool attack){Unit=unit;Cell=cell;Attack=attack;}
+        public int Unit{get;} public int Cell{get;} public bool Attack{get;}
+    }
+
+    /// <summary>Read-only board snapshots are detached from the authoritative practice session.</summary>
+    public sealed class LabBoard
+    {
+        internal LabUnit[] units;
+        internal LabSurface[] surfaces=new LabSurface[25];
+        internal int[] ttl=new int[25];
+        internal List<string> log=new List<string>();
+        public IReadOnlyList<LabUnit> Units=>Array.AsReadOnly(units);
+        public IReadOnlyList<string> Log=>log.AsReadOnly();
+        public int Round{get;internal set;}=1;
+        public LabOutcome Outcome{get;internal set;}
+        public LabSurface Surface(int cell)=>surfaces[cell];
+        public int Remaining(int cell)=>ttl[cell];
+        public LabUnit At(int cell){foreach(var u in units)if(u.Alive&&u.Cell==cell)return u;return null;}
+        internal LabBoard Copy()
+        {
+            var b=new LabBoard{units=new LabUnit[units.Length],surfaces=(LabSurface[])surfaces.Clone(),ttl=(int[])ttl.Clone(),log=new List<string>(log),Round=Round,Outcome=Outcome};
+            for(int i=0;i<units.Length;i++)b.units[i]=units[i].Copy();return b;
+        }
+    }
+
+    /// <summary>Independent, deterministic, reward-free tactical prototype.
+    /// One action per living allied dragon per round. All player actions resolve in chosen order,
+    /// then fixed enemy intents. Preview and commit share exactly the same resolver.
+    /// No GameState mutation, RNG, inventory, economy, save or claim commands.</summary>
+    public sealed class TacticalLab
+    {
+        public const int Size=5, MaxRounds=12;
+        private LabBoard board;
+        private readonly List<LabAction> plan=new List<LabAction>();
+        private List<LabIntent> intents;
+        public TacticalLab(IReadOnlyList<LabDragon> team)
+        {
+            if(team==null||team.Count<1||team.Count>3)throw new ArgumentException("team");
+            var units=new List<LabUnit>();int[] start={5,10,15};
+            for(int i=0;i<team.Count;i++)units.Add(new LabUnit(i,false,team[i]??throw new ArgumentNullException(nameof(team)),start[i]));
+            units.Add(new LabUnit(team.Count,true,LabDragon.Sample("sprout"),9));
+            units.Add(new LabUnit(team.Count+1,true,LabDragon.Sample("emberling"),14));
+            units.Add(new LabUnit(team.Count+2,true,LabDragon.Sample("droplet"),19));
+            board=new LabBoard{units=units.ToArray()};
+            Paint(board,11,LabSurface.Water,3);Paint(board,12,LabSurface.Water,3);Paint(board,17,LabSurface.Nature,3);
+            intents=MakeIntents(board);
+        }
+        public LabBoard Current=>board.Copy();
+        public IReadOnlyList<LabAction> Plan=>plan.AsReadOnly();
+        public IReadOnlyList<LabIntent> Intents=>intents.AsReadOnly();
+        public bool HasActed(int id){foreach(var a in plan)if(a.Unit==id)return true;return false;}
+        public bool Ready
+        {
+            get
+            {
+                if(board.Outcome!=LabOutcome.Ongoing)return false;
+                var draft=Draft;
+                foreach(var u in draft.units)if(!u.Enemy&&u.Alive&&!HasActed(u.Id))return false;
+                return true;
+            }
+        }
+        public static bool ValidCell(int cell)=>cell>=0&&cell<25;
+        public static int Distance(int a,int b)=>Math.Abs(a%5-b%5)+Math.Abs(a/5-b/5);
+        private static LabSurface Base(ElementType e)=>e switch
+        {
+            ElementType.Fire=>LabSurface.Fire,ElementType.Water=>LabSurface.Water,ElementType.Nature=>LabSurface.Nature,
+            ElementType.Sky=>LabSurface.Sky,_=>LabSurface.Astral
+        };
+        public static LabSurface React(LabSurface old,ElementType element)
+        {
+            var next=Base(element);
+            bool Pair(LabSurface a,LabSurface b)=>(old==a&&next==b)||(old==b&&next==a);
+            if(Pair(LabSurface.Fire,LabSurface.Water))return LabSurface.Steam;
+            if(Pair(LabSurface.Water,LabSurface.Sky))return LabSurface.Ice;
+            if(Pair(LabSurface.Fire,LabSurface.Sky))return LabSurface.Lightning;
+            if(Pair(LabSurface.Water,LabSurface.Nature))return LabSurface.Growth;
+            if(Pair(LabSurface.Fire,LabSurface.Nature))return LabSurface.Ash;
+            if(Pair(LabSurface.Nature,LabSurface.Sky))return LabSurface.Spores;
+            return next;
+        }
+        private static void Paint(LabBoard b,int cell,LabSurface surface,int turns=2){b.surfaces[cell]=surface;b.ttl[cell]=turns;}
+        private static bool MoveLegal(LabBoard b,LabUnit u,int cell)=>ValidCell(cell)&&Distance(u.Cell,cell)==1&&b.At(cell)==null&&(b.Surface(cell)!=LabSurface.Ice||u.Dragon.Has(ElementType.Sky));
+        public LabBoard Draft
+        {
+            get{var b=board.Copy();if(plan.Count>0){b.log.Clear();foreach(var a in plan)Apply(b,a);}return b;}
+        }
+        public bool CanPlan(LabAction a)
+        {
+            if(board.Outcome!=LabOutcome.Ongoing||a.Unit<0||a.Unit>=board.units.Length||HasActed(a.Unit)||!ValidCell(a.Cell))return false;
+            var b=Draft;var u=b.units[a.Unit];
+            if(!u.Alive||u.Enemy)return false;
+            if(a.Kind==LabActionKind.Wait)return a.Cell==u.Cell;
+            if(a.Kind==LabActionKind.Move)return MoveLegal(b,u,a.Cell);
+            if(a.Kind!=LabActionKind.Cast||!u.Dragon.Has(a.Element)||!Enum.IsDefined(typeof(LabForm),a.Form)||!Enum.IsDefined(typeof(LabEffect),a.Effect))return false;
+            int range=a.Form==LabForm.Burst?2:3;
+            return Distance(u.Cell,a.Cell)<=range;
+        }
+        public bool TryPlan(LabAction a){if(!CanPlan(a))return false;plan.Add(a);return true;}
+        public bool Undo(){if(plan.Count==0)return false;plan.RemoveAt(plan.Count-1);return true;}
+        public void ClearPlan()=>plan.Clear();
+        private static void Damage(LabBoard b,LabUnit u,int amount)
+        {
+            if(!u.Alive||amount<=0)return;
+            int absorbed=Math.Min(u.Shield,amount);u.Shield-=absorbed;
+            int lost=Math.Min(u.Hp,amount-absorbed);u.Hp-=lost;
+            b.log.Add(u.Dragon.Name+" #"+(u.Id+1)+" -"+lost+" HP"+(absorbed>0?" ("+absorbed+" shield)":""));
+        }
+        private static void Push(LabBoard b,LabUnit caster,LabUnit target)
+        {
+            int dx=target.Cell%5-caster.Cell%5,dy=target.Cell/5-caster.Cell/5;
+            if(dx==0&&dy==0)return;
+            int x=target.Cell%5,y=target.Cell/5;
+            if(Math.Abs(dx)>=Math.Abs(dy))x+=Math.Sign(dx);else y+=Math.Sign(dy);
+            if(x<0||x>=5||y<0||y>=5)return;
+            int dest=y*5+x;if(MoveLegal(b,target,dest))target.Cell=dest;
+        }
+        private static void Apply(LabBoard b,LabAction a)
+        {
+            var u=b.units[a.Unit];if(!u.Alive)return;
+            if(a.Kind==LabActionKind.Move){u.Cell=a.Cell;b.log.Add(u.Dragon.Name+" → "+(a.Cell%5+1)+","+(a.Cell/5+1));return;}
+            if(a.Kind==LabActionKind.Wait){b.log.Add(u.Dragon.Name+" wait");return;}
+            var cells=new List<int>{a.Cell};
+            if(a.Form==LabForm.Burst)
+            {for(int i=0;i<25;i++)if(Distance(a.Cell,i)==1)cells.Add(i);}
+            else if(a.Form==LabForm.Chain)
+            {
+                foreach(var target in b.units)
+                    if(target.Alive&&target.Enemy!=u.Enemy&&target.Cell!=a.Cell&&Distance(target.Cell,a.Cell)<=2){cells.Add(target.Cell);break;}
+            }
+            // Snapshot original targets so push never causes a second direct hit.
+            var targets=new List<LabUnit>();foreach(int cell in cells){var t=b.At(cell);if(t!=null&&t.Enemy!=u.Enemy)targets.Add(t);}
+            int power=a.Form==LabForm.Bolt?10:a.Form==LabForm.Burst?5:6;
+            if(u.Weakened){power=Math.Max(1,power-3);u.Weakened=false;}
+            foreach(var target in targets)
+            {
+                int dmg=b.Surface(target.Cell)==LabSurface.Steam?Math.Max(1,power/2):power;
+                Damage(b,target,dmg);
+                if(target.Alive&&a.Effect==LabEffect.Push)Push(b,u,target);
+                if(target.Alive&&a.Effect==LabEffect.Weaken)target.Weakened=true;
+            }
+            if(a.Effect==LabEffect.Ward)u.Shield=Math.Max(u.Shield,4);
+            // Resolve reactions after direct effects. One reaction per painted tile.
+            var lightning=new HashSet<int>();var spores=new List<int>();var beforeSurfaces=(LabSurface[])b.surfaces.Clone();
+            foreach(int cell in cells)
+            {
+                var old=b.Surface(cell);var next=React(old,a.Element);Paint(b,cell,next);
+                if(next!=Base(a.Element))b.log.Add(next+" @"+(cell%5+1)+","+(cell/5+1));
+                if(next==LabSurface.Lightning)
+                    for(int i=0;i<25;i++)if(Distance(cell,i)==1&&beforeSurfaces[i]==LabSurface.Water)lightning.Add(i);
+                if(next==LabSurface.Spores)spores.Add(cell);
+            }
+            // Stable cell order and at most one chain hit per tile per cast.
+            for(int i=0;i<25;i++)if(lightning.Contains(i))
+            {var t=b.At(i);if(t!=null&&t.Enemy!=u.Enemy)Damage(b,t,4);}
+            foreach(int cell in spores)
+                for(int i=0;i<25;i++)if(Distance(cell,i)==1&&b.Surface(i)==LabSurface.Clear)Paint(b,i,LabSurface.Nature);
+        }
+        private static List<LabIntent> MakeIntents(LabBoard b)
+        {
+            var list=new List<LabIntent>();
+            foreach(var enemy in b.units)
+            {
+                if(!enemy.Alive||!enemy.Enemy)continue;
+                LabUnit target=null;int nearest=int.MaxValue;
+                foreach(var ally in b.units)
+                    if(ally.Alive&&!ally.Enemy&&Distance(ally.Cell,enemy.Cell)<nearest){target=ally;nearest=Distance(ally.Cell,enemy.Cell);}
+                if(target==null)continue;
+                if(nearest<=3){list.Add(new LabIntent(enemy.Id,target.Cell,true));continue;}
+                int next=enemy.Cell,best=nearest;
+                for(int i=0;i<25;i++)if(MoveLegal(b,enemy,i)&&Distance(i,target.Cell)<best){next=i;best=Distance(i,target.Cell);}
+                list.Add(new LabIntent(enemy.Id,next,false));
+            }
+            return list;
+        }
+        private static void FinishRound(LabBoard b,List<LabIntent> fixedIntents)
+        {
+            foreach(var intent in fixedIntents)
+            {
+                var enemy=b.units[intent.Unit];if(!enemy.Alive)continue;
+                if(!intent.Attack){if(MoveLegal(b,enemy,intent.Cell))enemy.Cell=intent.Cell;continue;}
+                if(Distance(enemy.Cell,intent.Cell)>3)continue;
+                var target=b.At(intent.Cell);int power=enemy.Weakened?4:7;enemy.Weakened=false;
+                if(target!=null&&!target.Enemy)Damage(b,target,b.Surface(target.Cell)==LabSurface.Steam?Math.Max(1,power/2):power);
+            }
+            foreach(var u in b.units)if(u.Alive)
+            {
+                if(b.Surface(u.Cell)==LabSurface.Growth)u.Hp=Math.Min(30,u.Hp+3);
+                if(b.Surface(u.Cell)==LabSurface.Ash)Damage(b,u,3);
+            }
+            for(int i=0;i<25;i++)if(b.ttl[i]>0&&--b.ttl[i]==0)b.surfaces[i]=LabSurface.Clear;
+            bool allies=false,enemies=false;
+            foreach(var u in b.units)if(u.Alive){if(u.Enemy)enemies=true;else allies=true;}
+            if(!allies&&!enemies)b.Outcome=LabOutcome.Draw;
+            else if(!enemies)b.Outcome=LabOutcome.Won;
+            else if(!allies)b.Outcome=LabOutcome.Lost;
+            else if(b.Round>=MaxRounds)b.Outcome=LabOutcome.Draw;
+            else b.Round++;
+        }
+        public LabBoard Preview()
+        {var b=Draft;if(b.Outcome==LabOutcome.Ongoing){if(plan.Count==0)b.log.Clear();FinishRound(b,intents);}return b;}
+        public bool Commit()
+        {
+            if(!Ready)return false;
+            board=Preview();plan.Clear();
+            intents=board.Outcome==LabOutcome.Ongoing?MakeIntents(board):new List<LabIntent>();
+            return true;
+        }
+    }
+}
