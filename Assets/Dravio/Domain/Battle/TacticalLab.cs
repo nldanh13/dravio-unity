@@ -9,6 +9,9 @@ namespace Dravio.Domain.Battle
     public enum LabEffect { Push, Weaken, Ward }
     public enum LabActionKind { Move, Cast, Wait }
     public enum LabOutcome { Ongoing, Won, Lost, Draw }
+    public enum LabScenario { MeadowDuel, ShrineGuard, RiverCrossing }
+    public enum LabTerrain { Land, DeepWater, Rock }
+    [Flags] public enum LabMobility { Walk=1, Swim=2, Fly=4, Burrow=8 }
 
     public readonly struct LabAction
     {
@@ -20,17 +23,37 @@ namespace Dravio.Domain.Battle
 
     public sealed class LabDragon
     {
-        public LabDragon(string name,IReadOnlyList<ElementType> affinities)
+        public LabDragon(string name,IReadOnlyList<ElementType> affinities,LabMobility mobility=LabMobility.Walk)
         {
             if(string.IsNullOrEmpty(name)||affinities==null||affinities.Count<1||affinities.Count>BattleElements.MaxAffinities)throw new ArgumentException("lab dragon");
             var copy=new List<ElementType>();
             foreach(var e in affinities){if(!Enum.IsDefined(typeof(ElementType),e)||copy.Contains(e))throw new ArgumentException("affinity");copy.Add(e);}
-            Name=name;Affinities=copy.AsReadOnly();
+            if(mobility==0||(mobility&~(LabMobility.Walk|LabMobility.Swim|LabMobility.Fly|LabMobility.Burrow))!=0)throw new ArgumentException("mobility");
+            Name=name;Affinities=copy.AsReadOnly();Mobility=mobility;
         }
         public string Name{get;}
         public IReadOnlyList<ElementType> Affinities{get;}
         public bool Has(ElementType e){foreach(var a in Affinities)if(a==e)return true;return false;}
-        public static LabDragon Sample(string species)=>new LabDragon(species,BattleElements.Of(SpeciesCatalog.Get(species)));
+        public LabMobility Mobility{get;}
+        public bool Can(LabMobility mode)=>(Mobility&mode)!=0;
+        public static LabMobility MobilityOf(DragonSpecies species)
+        {
+            LabMobility result=0;
+            foreach(var mode in species.Biology.Locomotion)
+                switch(mode)
+                {
+                    case Locomotion.Walk:result|=LabMobility.Walk;break;
+                    case Locomotion.Swim:result|=LabMobility.Swim;break;
+                    case Locomotion.Fly:result|=LabMobility.Fly;break;
+                    case Locomotion.Burrow:result|=LabMobility.Burrow;break;
+                }
+            return result==0?LabMobility.Walk:result;
+        }
+        public static LabDragon Sample(string species)
+        {
+            var sp=SpeciesCatalog.Get(species);
+            return new LabDragon(species,BattleElements.Of(sp),MobilityOf(sp));
+        }
     }
 
     public sealed class LabUnit
@@ -56,6 +79,12 @@ namespace Dravio.Domain.Battle
         internal LabUnit[] units;
         internal LabSurface[] surfaces=new LabSurface[25];
         internal int[] ttl=new int[25];
+        internal LabTerrain[] terrain=new LabTerrain[25];
+        public LabScenario Scenario{get;internal set;}
+        public int ObjectiveCell=>Scenario==LabScenario.ShrineGuard?12:Scenario==LabScenario.RiverCrossing?4:-1;
+        public int ObjectiveProgress{get;internal set;}
+        public int ObjectiveRequired=>Scenario==LabScenario.ShrineGuard?3:Scenario==LabScenario.RiverCrossing?1:0;
+        public LabTerrain Terrain(int cell)=>terrain[cell];
         internal List<string> log=new List<string>();
         public IReadOnlyList<LabUnit> Units=>Array.AsReadOnly(units);
         public IReadOnlyList<string> Log=>log.AsReadOnly();
@@ -66,7 +95,7 @@ namespace Dravio.Domain.Battle
         public LabUnit At(int cell){foreach(var u in units)if(u.Alive&&u.Cell==cell)return u;return null;}
         internal LabBoard Copy()
         {
-            var b=new LabBoard{units=new LabUnit[units.Length],surfaces=(LabSurface[])surfaces.Clone(),ttl=(int[])ttl.Clone(),log=new List<string>(log),Round=Round,Outcome=Outcome};
+            var b=new LabBoard{units=new LabUnit[units.Length],surfaces=(LabSurface[])surfaces.Clone(),ttl=(int[])ttl.Clone(),terrain=(LabTerrain[])terrain.Clone(),Scenario=Scenario,ObjectiveProgress=ObjectiveProgress,log=new List<string>(log),Round=Round,Outcome=Outcome};
             for(int i=0;i<units.Length;i++)b.units[i]=units[i].Copy();return b;
         }
     }
@@ -81,7 +110,7 @@ namespace Dravio.Domain.Battle
         private LabBoard board;
         private readonly List<LabAction> plan=new List<LabAction>();
         private List<LabIntent> intents;
-        public TacticalLab(IReadOnlyList<LabDragon> team)
+        public TacticalLab(IReadOnlyList<LabDragon> team,LabScenario scenario=LabScenario.MeadowDuel)
         {
             if(team==null||team.Count<1||team.Count>3)throw new ArgumentException("team");
             var units=new List<LabUnit>();int[] start={5,10,15};
@@ -89,8 +118,20 @@ namespace Dravio.Domain.Battle
             units.Add(new LabUnit(team.Count,true,LabDragon.Sample("sprout"),9));
             units.Add(new LabUnit(team.Count+1,true,LabDragon.Sample("emberling"),14));
             units.Add(new LabUnit(team.Count+2,true,LabDragon.Sample("droplet"),19));
-            board=new LabBoard{units=units.ToArray()};
-            Paint(board,11,LabSurface.Water,3);Paint(board,12,LabSurface.Water,3);Paint(board,17,LabSurface.Nature,3);
+            if(!Enum.IsDefined(typeof(LabScenario),scenario))throw new ArgumentException("scenario");
+            board=new LabBoard{units=units.ToArray(),Scenario=scenario};
+            if(scenario==LabScenario.ShrineGuard)
+            {
+                board.terrain[7]=board.terrain[17]=LabTerrain.Rock;
+                Paint(board,11,LabSurface.Nature,3);Paint(board,13,LabSurface.Water,3);
+            }
+            else if(scenario==LabScenario.RiverCrossing)
+            {
+                foreach(int cell in new[]{2,7,12,17})board.terrain[cell]=LabTerrain.DeepWater;
+                board.terrain[1]=board.terrain[18]=LabTerrain.Rock;
+                Paint(board,11,LabSurface.Water,3);Paint(board,16,LabSurface.Nature,3);
+            }
+            else{Paint(board,11,LabSurface.Water,3);Paint(board,12,LabSurface.Water,3);Paint(board,17,LabSurface.Nature,3);}
             intents=MakeIntents(board);
         }
         public LabBoard Current=>board.Copy();
@@ -127,7 +168,29 @@ namespace Dravio.Domain.Battle
             return next;
         }
         private static void Paint(LabBoard b,int cell,LabSurface surface,int turns=2){b.surfaces[cell]=surface;b.ttl[cell]=turns;}
-        private static bool MoveLegal(LabBoard b,LabUnit u,int cell)=>ValidCell(cell)&&Distance(u.Cell,cell)==1&&b.At(cell)==null&&(b.Surface(cell)!=LabSurface.Ice||u.Dragon.Has(ElementType.Sky));
+        private static bool Landable(LabBoard b,LabUnit u,int cell)
+        {
+            if(!ValidCell(cell)||b.At(cell)!=null||b.Terrain(cell)==LabTerrain.Rock)return false;
+            if(b.Terrain(cell)==LabTerrain.DeepWater&&!u.Dragon.Can(LabMobility.Swim)&&!u.Dragon.Can(LabMobility.Fly))return false;
+            return b.Surface(cell)!=LabSurface.Ice||u.Dragon.Can(LabMobility.Fly)||(b.Scenario==LabScenario.MeadowDuel&&u.Dragon.Has(ElementType.Sky));
+        }
+
+        public static bool CanMove(LabBoard b,LabUnit u,int cell)
+        {
+            if(b==null||u==null||!u.Alive||!Landable(b,u,cell))return false;
+            int dist=Distance(u.Cell,cell);
+            if(dist==1)return true;
+            if(dist!=2||b.Scenario==LabScenario.MeadowDuel)return false;
+            if(u.Dragon.Can(LabMobility.Fly))return true;
+            for(int middle=0;middle<25;middle++)
+            {
+                if(Distance(u.Cell,middle)!=1||Distance(middle,cell)!=1)continue;
+                if(u.Dragon.Can(LabMobility.Burrow)&&b.Terrain(middle)==LabTerrain.Rock&&b.Terrain(cell)==LabTerrain.Land)return true;
+                if(u.Dragon.Can(LabMobility.Swim)&&b.Terrain(middle)==LabTerrain.DeepWater&&Landable(b,u,middle))return true;
+            }
+            return false;
+        }
+        private static bool MoveLegal(LabBoard b,LabUnit u,int cell)=>CanMove(b,u,cell);
         public LabBoard Draft
         {
             get{var b=board.Copy();if(plan.Count>0){b.log.Clear();foreach(var a in plan)Apply(b,a);}return b;}
@@ -160,7 +223,7 @@ namespace Dravio.Domain.Battle
             int x=target.Cell%5,y=target.Cell/5;
             if(Math.Abs(dx)>=Math.Abs(dy))x+=Math.Sign(dx);else y+=Math.Sign(dy);
             if(x<0||x>=5||y<0||y>=5)return;
-            int dest=y*5+x;if(MoveLegal(b,target,dest))target.Cell=dest;
+            int dest=y*5+x;if(Landable(b,target,dest))target.Cell=dest;
         }
         private static void Apply(LabBoard b,LabAction a)
         {
@@ -238,10 +301,22 @@ namespace Dravio.Domain.Battle
             for(int i=0;i<25;i++)if(b.ttl[i]>0&&--b.ttl[i]==0)b.surfaces[i]=LabSurface.Clear;
             bool allies=false,enemies=false;
             foreach(var u in b.units)if(u.Alive){if(u.Enemy)enemies=true;else allies=true;}
-            if(!allies&&!enemies)b.Outcome=LabOutcome.Draw;
-            else if(!enemies)b.Outcome=LabOutcome.Won;
-            else if(!allies)b.Outcome=LabOutcome.Lost;
-            else if(b.Round>=MaxRounds)b.Outcome=LabOutcome.Draw;
+            if(b.Scenario==LabScenario.MeadowDuel)
+            {
+                if(!allies&&!enemies)b.Outcome=LabOutcome.Draw;
+                else if(!enemies)b.Outcome=LabOutcome.Won;
+                else if(!allies)b.Outcome=LabOutcome.Lost;
+                else if(b.Round>=MaxRounds)b.Outcome=LabOutcome.Draw;
+                else b.Round++;
+                return;
+            }
+            // Objectives count only after enemy intents and surface damage.
+            var occupant=b.At(b.ObjectiveCell);
+            if(occupant!=null&&!occupant.Enemy)b.ObjectiveProgress++;
+            else if(b.Scenario==LabScenario.ShrineGuard)b.ObjectiveProgress=0;
+            if(!allies)b.Outcome=LabOutcome.Lost;
+            else if(b.ObjectiveProgress>=b.ObjectiveRequired)b.Outcome=LabOutcome.Won;
+            else if(b.Round>=MaxRounds)b.Outcome=LabOutcome.Lost;
             else b.Round++;
         }
         public LabBoard Preview()
