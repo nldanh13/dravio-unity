@@ -47,6 +47,18 @@ namespace Dravio.Tests
         }
 
         [Test]
+        public void TacticalClaimCarriesExactSessionMode()
+        {
+            var s=Fresh();var d=s.Dragons[0];s.PlayerProgress.Dragons[d.Uid]=new DragonLevelState{Level=12};
+            var team=new[]{d.Uid};uint seed=BattleUiPolicy.Seed(s,"meadow_1",T0);
+            var b=BattleRules.CreateSession(s,"meadow_1",team,seed,true);
+            while(!b.IsOver)Assert.That(BattleUiPolicy.AutoStep(b,seed),Is.True);
+            var claim=BattleUiPolicy.Claim("tactical-win","meadow_1",team,seed,b);
+            Assert.That(claim.Tactical,Is.True);
+            Assert.That(CommandDispatcher.Dispatch(s,claim,new FixedClock(T0)).Ok,Is.EqualTo(b.Outcome==BattleOutcome.PlayerWon));
+        }
+
+        [Test]
         public void ArenaPagingAndSaveIdentity()
         {
             Assert.That(BattleUiPolicy.PageCount(0,12),Is.EqualTo(1));

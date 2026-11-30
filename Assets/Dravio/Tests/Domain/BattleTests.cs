@@ -74,6 +74,102 @@ namespace Dravio.Domain.Tests
                 s.Submit(new BattleChoice(s.Active.Spec.Skills[0].SkillId, s.EnemyTeam.First(e => e.IsStanding).Slot));
         }
 
+        // ---------------- v22 tactical pilot ----------------
+
+        [Test]
+        public void Battle3v3_FrontlineReducesIncomingDamageBy15Percent()
+        {
+            var me=Raw("emberling",5000,100,0,300);
+            var enemies=new[]{Raw("sprout",5000,1,0,1,level:1),Raw("sprout",5000,1,0,1,level:1)};
+            var s=new BattleSession(new[]{me},enemies,7,BattleAiLevel.Rookie,tactical:true);
+            var skill=me.Skills[1];
+            int back=BattleSession.ExpectedDamage(s.Active,skill,s.EnemyTeam[1]);
+            Assert.That(BattleSession.ExpectedDamage(s.Active,skill,s.EnemyTeam[0]),Is.EqualTo(back*85/100));
+            Assert.That(s.EnemyTeam[0].Row,Is.EqualTo(BattleRow.Frontline));
+            var classic=new BattleSession(new[]{me},enemies,7,BattleAiLevel.Rookie);
+            Assert.That(BattleSession.ExpectedDamage(classic.Active,skill,classic.EnemyTeam[0]),Is.EqualTo(back));
+        }
+
+        [Test]
+        public void TacticalPromotionChoosesHighestStaminaAndKeepsReplaySlots()
+        {
+            var s=new BattleSession(new[]{Raw("emberling",5000,300,0,300)},new[]{
+                Raw("sprout",1,1,0,1,level:1),Raw("sprout",300,1,0,1,level:1),Raw("sprout",600,1,0,1,level:1)},11,BattleAiLevel.Rookie,tactical:true);
+            s.Submit(new BattleChoice("ember_breath",0));
+            Assert.That(s.EnemyTeam[0].IsStanding,Is.False);
+            Assert.That(s.EnemyTeam[2].Row,Is.EqualTo(BattleRow.Frontline));
+            Assert.That(s.EnemyTeam[2].Slot,Is.EqualTo(2));
+            Assert.That(s.Log.Count(e=>e.SkillId=="promote"),Is.EqualTo(1));
+        }
+
+        [Test]
+        public void ElementalCombo_BurnPlusWind_SpreadsBurnAndDealsBonusDamage()
+        {
+            var team=new[]{Raw("emberling",5000,100,0,300),Raw("zephyr",5000,100,0,200)};
+            var foes=new[]{Raw("sprout",5000,1,0,1,level:1),Raw("sprout",5000,1,0,1,level:1)};
+            var s=new BattleSession(team,foes,9,BattleAiLevel.Rookie,tactical:true);
+            s.Submit(new BattleChoice("ember_breath",0));
+            int direct=BattleSession.ExpectedDamage(s.Active,team[1].Skills[2],s.EnemyTeam[0]);
+            s.Submit(new BattleChoice("petal_storm"));
+            var log=s.Log.Single(e=>e.SkillId=="petal_storm");
+            Assert.That(log.Hits.Single(h=>h.Side==BattleSide.Enemy&&h.Slot==0).Combo,Is.EqualTo("firestorm"));
+            Assert.That(log.Hits.Single(h=>h.Side==BattleSide.Enemy&&h.Slot==0).Damage,Is.EqualTo(direct+25*85/100));
+            Assert.That(s.EnemyTeam[1].Has(StatusEffectType.WarmBurn),Is.True);
+            Assert.That(log.Hits.Count(h=>h.Combo=="firestorm"),Is.EqualTo(1),"spread cannot chain inside the same action");
+        }
+
+        [Test]
+        public void TacticalSteamConsumesWaterUndertowAndAddsDamage()
+        {
+            var team=new[]{Raw("droplet",5000,100,0,300),Raw("emberling",5000,100,0,200),Raw("zephyr",5000,100,0,100)};
+            var s=new BattleSession(team,new[]{Raw("sprout",5000,100,0,1,level:1)},15,BattleAiLevel.Rookie,tactical:true);
+            s.Submit(new BattleChoice("glow_tide"));
+            int direct=BattleSession.ExpectedDamage(s.Active,team[1].Skills[1],s.EnemyTeam[0]);
+            s.Submit(new BattleChoice("ember_breath",0));
+            var h=s.Log.Single(e=>e.SkillId=="ember_breath").Hits.Single();
+            Assert.That(h.Combo,Is.EqualTo("steam"));
+            Assert.That(h.Damage,Is.EqualTo(direct+20*85/100));
+            Assert.That(s.EnemyTeam[0].Has(StatusEffectType.Undertow),Is.False);
+            Assert.That(s.EnemyTeam[0].Attack,Is.EqualTo(80));
+            s.Submit(new BattleChoice("wing_flap",0));
+            Assert.That(s.EnemyTeam[0].Attack,Is.EqualTo(100),"one target turn");
+        }
+
+        [Test]
+        public void ElementalBreak_HittingBothWeaknesses_StunsEnemyAndAdds35PercentDamage()
+        {
+            var team=new[]{Raw("droplet",5000,100,0,200),Raw("celestia",5000,100,0,150),Raw("emberling",5000,100,0,100)};
+            var foes=new[]{Raw("emberling",5000,100,0,300)};
+            var s=new BattleSession(team,foes,21,BattleAiLevel.Master,tactical:true,boss:true);
+            var boss=s.EnemyTeam[0];
+            Assert.That(boss.Charging.HasValue,Is.True);
+            Assert.That(boss.Weaknesses,Is.EqualTo(new[]{ElementType.Water,ElementType.Astral}));
+            s.Submit(new BattleChoice("jade_wave",0));
+            Assert.That(boss.Charging.HasValue,Is.True);
+            s.Submit(new BattleChoice("meteor_ray",0));
+            Assert.That(boss.Broken,Is.True);
+            Assert.That(boss.Charging.HasValue,Is.False);
+            Assert.That(BattleSession.TacticalDamage(boss,100),Is.EqualTo(135*85/100));
+            Assert.That(s.Log.SelectMany(e=>e.Hits).Count(h=>h.BrokeCharge),Is.EqualTo(1));
+            s.Submit(new BattleChoice("ember_spark",0));
+            Assert.That(s.Log.Count(e=>e.SkillId=="break_skip"),Is.EqualTo(1));
+            Assert.That(boss.Broken,Is.False);
+        }
+
+        [Test]
+        public void TacticalReplayUsesSameRulesAndChoices()
+        {
+            var team=new[]{Raw("emberling",500,100,30,200),Raw("zephyr",500,100,30,150)};
+            var enemies=new[]{Raw("sprout",600,10,20,100,level:1),Raw("droplet",300,10,20,50,level:1)};
+            var live=AutoPlay(new BattleSession(team,enemies,44,BattleAiLevel.Master,tactical:true,boss:true));
+            var replay=BattleSession.Replay(team,enemies,44,BattleAiLevel.Master,live.PlayerChoices,out var error,tactical:true,boss:true);
+            Assert.That(error,Is.Null);
+            Assert.That(replay.Outcome,Is.EqualTo(live.Outcome));
+            Assert.That(replay.Log.Select(e=>e.SkillId),Is.EqualTo(live.Log.Select(e=>e.SkillId)));
+            Assert.That(replay.Log.SelectMany(e=>e.Hits).Select(h=>(h.Damage,h.Combo,h.BrokeCharge)),
+                Is.EqualTo(live.Log.SelectMany(e=>e.Hits).Select(h=>(h.Damage,h.Combo,h.BrokeCharge))));
+        }
+
         // ---------------- Khắc hệ ----------------
 
         [Test]
