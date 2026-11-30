@@ -30,6 +30,21 @@ namespace Dravio.Tests
         }
 
         [Test]
+        public void FirstEggTargetIsCanonicalAndStaleIdentityIsRejected()
+        {
+            var s=InitialStateFactory.CreateFirstEgg("v21-egg",T0,Rng.Create(17));
+            var e=NestPolicy.Eggs(s,T0,true).Single();
+            Assert.That(e.Id,Is.EqualTo(s.PendingPack.Id));
+            Assert.That(NestPolicy.TryChooseHatchTarget(s,e,T0,out var target,out var reason),Is.True);
+            Assert.That(reason,Is.Null);
+            Assert.That(target.HabitatId,Is.EqualTo("origin_meadow"));
+            var r=CommandDispatcher.Dispatch(s,new ClaimPackCommand("v21-hatch",target),new FixedClock(T0));
+            Assert.That(r.Ok,Is.True,r.Error?.ToString());
+            Assert.That(NestPolicy.TryChooseHatchTarget(r.State,e,T0,out _,out _),Is.False);
+            Assert.That(r.State.Dragons.Count,Is.EqualTo(1));
+        }
+
+        [Test]
         public void Mystery_egg_until_the_species_was_hatched_once()
         {
             var s=Fresh();

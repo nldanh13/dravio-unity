@@ -98,6 +98,7 @@ namespace Dravio
                 else if(hud.BuildModeOn){hud.ToggleBuild();MobileBack.Consume();}
             }
             Refresh();
+            RefreshLiveNest();
             UpdateBuildTray();
         }
 
@@ -293,8 +294,8 @@ namespace Dravio
             row.spacing=8;row.childControlWidth=row.childControlHeight=true;row.childForceExpandWidth=row.childForceExpandHeight=true;
             var careContent=CareContent();
             feedButton=FindButton(careContent,"Feed");petButton=FindButton(careContent,"Pet");
-            CareAction(buttonsRow,"Feed",()=>{if(feedButton!=null)feedButton.onClick.Invoke();},out feedText);
-            CareAction(buttonsRow,"Pet",()=>{if(petButton!=null)petButton.onClick.Invoke();},out var petText);
+            CareAction(buttonsRow,"Feed",()=>{if(feedButton!=null&&feedButton.interactable)feedButton.onClick.Invoke();else Hint("Chưa thể cho ăn lúc này","Feeding is unavailable right now");},out feedText);
+            CareAction(buttonsRow,"Pet",()=>{if(petButton!=null&&petButton.interactable)petButton.onClick.Invoke();else Hint("Rồng chưa thể được vuốt ve","Petting is unavailable right now");},out var petText);
             petText.text="Vuốt ve";
             CareAction(buttonsRow,"Passport",()=>OpenPassport(living!=null?living.SelectedUid:null),out var passText);
             passText.text="Hộ chiếu";

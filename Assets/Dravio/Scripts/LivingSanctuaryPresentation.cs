@@ -158,12 +158,33 @@ namespace Dravio
         [SerializeField] bool connectedWorlds;
         bool viewSuspended;
         Transform displayEmberling;
+        string pendingSelection;
+        bool skinWarningShown;
+        bool GameplayScene=>gameObject.scene.name=="OriginDioramaGameplay"||gameObject.scene.name=="OriginHybrid25DGameplay";
+        void HideShowcaseModels()
+        {
+            if(!GameplayScene)return;
+            foreach(var root in gameObject.scene.GetRootGameObjects())
+                foreach(var t in root.GetComponentsInChildren<Transform>(true))
+                    if(t.name=="SK_Emberling_Red"||t.name=="SK_Dragon_AzureBaby"||t.name=="SK_Dragon_WaterAbyss")t.gameObject.SetActive(false);
+        }
+        void HideLegacyVisual()
+        {
+            if(legacy==null)return;
+            legacy.enabled=false;
+            foreach(var renderer in legacy.GetComponentsInChildren<Renderer>(true))renderer.enabled=false;
+            foreach(var collider in legacy.GetComponentsInChildren<Collider>(true))collider.enabled=false;
+            foreach(var light in legacy.GetComponentsInChildren<Light>(true))light.enabled=false;
+            foreach(var turn in legacy.GetComponentsInChildren<DragonTurntable>(true))turn.enabled=false;
+            foreach(var particles in legacy.GetComponentsInChildren<ParticleSystem>(true))particles.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
+        }
         void RefreshEmberlingSkin()
         {
-            if(gameObject.scene.name!="OriginDioramaGameplay")return;
+            if(!GameplayScene)return;
             foreach(var r in residents.Values)
                 if(r.species=="emberling" && manager.TryGet(r.uid,out var visual))
-                    EmberlingDioramaSkin.Apply(visual);
+                    if(!EmberlingDioramaSkin.Apply(visual)&&!skinWarningShown)
+                    {skinWarningShown=true;Debug.LogWarning("[Dravio v21] Red Emberling skin did not match the authored live rig; original catalog model retained. Run the material/rig audit.");}
             if(displayEmberling==null)
                 displayEmberling=GameObject.Find("03_Zone1_OriginMeadow/SK_Emberling_Red")?.transform;
             if(displayEmberling!=null)displayEmberling.gameObject.SetActive(false);
@@ -209,18 +230,13 @@ namespace Dravio
             // Do not break the playable legacy preview if the local manifest has not been imported.
             active=host!=null && locations!=null && manager!=null && legacy!=null && adapter!=null && manager.catalog!=null &&
                 manager.catalog.entries.Any(e=>e!=null && e.speciesId=="emberling" && e.prefab!=null);
-            if(!active){FallbackText();return;}
+            HideShowcaseModels();
+            if(!active){if(GameplayScene){HideLegacyVisual();Debug.LogError("[Dravio] Living catalog unavailable; import matching dragon assets. Static preview hidden to protect gameplay identity.");}FallbackText();return;}
             sync=new SanctuaryDragonSync(manager);
             navigation=new SanctuaryNavigationSurface(locations);
             focus=Application.isFocused;
             adapter.EnableLivingPresentation();
-            legacy.enabled=false; // Awake precedes the legacy Start, so no duplicate button or movement handlers.
-            foreach(var renderer in legacy.GetComponentsInChildren<Renderer>(true))renderer.enabled=false;
-            foreach(var collider in legacy.GetComponentsInChildren<Collider>(true))collider.enabled=false;
-            foreach(var light in legacy.GetComponentsInChildren<Light>(true))light.enabled=false;
-            foreach(var turn in legacy.GetComponentsInChildren<DragonTurntable>(true))turn.enabled=false;
-            foreach(var particles in legacy.GetComponentsInChildren<ParticleSystem>(true))
-                particles.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
+            HideLegacyVisual();
         }
 
         void Start()
@@ -999,6 +1015,7 @@ namespace Dravio
 #endif
             // Display the pooled authored 3D instance, including its stage/variant fallback.
             var report=sync.Sync(frames,dt);substitutions=report.substituted;
+            if(pendingSelection!=null){if(State?.FindDragon(pendingSelection)==null)pendingSelection=null;else if(residents.ContainsKey(pendingSelection)&&manager.IsLive(pendingSelection)){var uid=pendingSelection;pendingSelection=null;Select(uid);}}
             removals.Clear();
             foreach(var frame in frames)
             {
@@ -1415,6 +1432,10 @@ namespace Dravio
         {
             if(!Ready || string.IsNullOrEmpty(uid) || !residents.ContainsKey(uid))return false;
             Select(uid);return true;
+        }
+        public void SelectAfterRosterRefresh(string uid)
+        {
+            if(!SelectResident(uid))pendingSelection=uid;
         }
         public string SelectedUid=>selected;
 

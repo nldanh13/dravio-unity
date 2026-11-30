@@ -21,7 +21,7 @@ namespace Dravio
 
         public sealed class Egg
         {
-            public EggKind Kind;public string SpeciesId,Title,Elements,Status;public Rarity Rarity;public ElementType MainElement;
+            public EggKind Kind;public string Id,SpeciesId,Title,Elements,Status;public Rarity Rarity;public ElementType MainElement;
             public float Progress;public bool CanTap,CanHatch;
         }
 
@@ -60,7 +60,7 @@ namespace Dravio
             var nest=s.BreedingNest;
             if(nest!=null)
             {
-                var e=new Egg{Kind=EggKind.Nest,Title=EggTitle(s,nest.SpeciesId,vi)};
+                var e=new Egg{Kind=EggKind.Nest,Id=nest.Id,Title=EggTitle(s,nest.SpeciesId,vi)};
                 Describe(e,nest.SpeciesId,vi);
                 bool ready=nest.Status==EggStatus.Ready || nest.FinishAtMs<=nowMs;
                 e.Progress=ready||nest.DurationMs<=0?1f:Math.Max(0f,Math.Min(1f,1f-(float)(nest.FinishAtMs-nowMs)/nest.DurationMs));
@@ -71,7 +71,7 @@ namespace Dravio
             }
             if(s.PendingPack!=null)
             {
-                var e=new Egg{Kind=EggKind.Pack,Title=EggTitle(s,s.PendingPack.SpeciesId,vi),Progress=1f,CanHatch=true,
+                var e=new Egg{Kind=EggKind.Pack,Id=s.PendingPack.Id,Title=EggTitle(s,s.PendingPack.SpeciesId,vi),Progress=1f,CanHatch=true,
                     Status=vi?"Trứng từ gói · nở được ngay":"Pack egg · hatches now"};
                 Describe(e,s.PendingPack.SpeciesId,vi);
                 list.Add(e);
@@ -79,6 +79,34 @@ namespace Dravio
             return list;
         }
 
+        public static Egg CurrentEgg(GameState s,Egg shown,long nowMs,bool vi)
+        {
+            if(shown==null||string.IsNullOrEmpty(shown.Id))return null;
+            foreach(var e in Eggs(s,nowMs,vi))if(e.Kind==shown.Kind&&e.Id==shown.Id)return e;
+            return null;
+        }
+        public static DomainErrorCode? CheckClaim(GameState s,Egg shown,MoveTarget target,long nowMs)
+        {
+            if(CurrentEgg(s,shown,nowMs,false)==null)return shown?.Kind==EggKind.Nest?DomainErrorCode.NoEgg:DomainErrorCode.NoPendingPack;
+            return shown.Kind==EggKind.Nest?Hatchery.CheckClaimBreed(s,target,nowMs):StarterPack.CheckClaim(s,target,nowMs);
+        }
+        public static bool TryChooseHatchTarget(GameState s,Egg shown,long nowMs,out MoveTarget target,out DomainErrorCode? reason)
+        {
+            target=MoveTarget.Zone("origin","origin_meadow");reason=CheckClaim(s,shown,target,nowMs);
+            if(reason==null)return true;
+            if(InitialStateFactory.HasFirstEgg(s)&&shown?.Kind==EggKind.Pack)return false;
+            if(reason!=DomainErrorCode.ZoneFull&&reason!=DomainErrorCode.HabitatUnsuitable&&reason!=DomainErrorCode.HabitatLocked&&reason!=DomainErrorCode.ZoneLocked)return false;
+            if(s!=null)foreach(var zone in s.Zones)
+            {
+                if(zone==null||!zone.Unlocked)continue;
+                foreach(var habitat in zone.UnlockedHabitatIds)
+                {
+                    var candidate=MoveTarget.Zone(zone.Id,habitat);
+                    if(CheckClaim(s,shown,candidate,nowMs)==null){target=candidate;reason=null;return true;}
+                }
+            }
+            target=MoveTarget.Storage;reason=CheckClaim(s,shown,target,nowMs);return reason==null;
+        }
         public static string PackName(string id,bool vi)=>id switch
         {
             "starter"=>vi?"Khởi đầu":"Starter",
