@@ -75,7 +75,7 @@ namespace Dravio.Platform.Unity
                 WriterLock = writerLock,
                 Scheduler = _scheduler,
                 StartVisible = Application.isFocused || Application.isMobilePlatform,
-                StartWithFirstEgg = gameObject.scene.name == "OriginDioramaGameplay",
+                StartWithFirstEgg = gameObject.scene.name == "OriginDioramaGameplay" || gameObject.scene.name == "OriginHybrid25DGameplay",
             });
             _scheduler.Pump(NowMonotonicMs());
             Session.Start();

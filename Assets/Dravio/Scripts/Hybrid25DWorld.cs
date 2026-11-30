@@ -1,0 +1,44 @@
+using Dravio.Platform.Unity;
+using UnityEngine;
+
+namespace Dravio
+{
+    /// <summary>Opt-in scene marker and serialized art references. No simulation authority.</summary>
+    [DisallowMultipleComponent]
+    public sealed class Hybrid25DWorld:MonoBehaviour
+    {
+        public const string SceneName="OriginHybrid25DGameplay";
+        public DravioSessionHost host;
+        public Sprite greenhouse,market,hall,meadow1,meadow3;
+        public Shader cutoutShader;
+        public static Hybrid25DWorld Current{get;private set;}
+        public static bool Active=>Current!=null;
+        void OnEnable()=>Current=this;
+        void OnDisable(){if(Current==this)Current=null;}
+        public Sprite BuildingArt(string id)=>id switch
+        {
+            "research"=>greenhouse,"store"=>market,"codex"=>hall,_=>null
+        };
+        public bool Visible(string id)
+        {
+            var state=host!=null?host.Session?.State:null;
+            if(id=="research")return state!=null && CornerHudPolicy.ShowGreenhouse(SanctuaryVisualStage.Effective);
+            if(id=="store")return state!=null && SanctuaryVisualStage.Effective>=SanctuaryStage.Act1A_MeadowCompanion;
+            return true;
+        }
+        public string LayoutKey=>"dravio.hybrid25d.layout.v1."+(host!=null?host.Session?.State?.SaveId:null);
+        // A small camera-facing cutout with depth writes, rather than a transparent overlay.
+        // Ground-contact is the original building pivot. Existing collision footprint is retained.
+        public bool ReplaceBuilding(GameObject model,Sprite sprite,float width)
+        {
+            if(model==null||sprite==null||cutoutShader==null||!cutoutShader.isSupported)return false;
+            var old=model.GetComponentsInChildren<Renderer>(true);
+            var art=new GameObject("Hybrid painted facade",typeof(MeshFilter),typeof(MeshRenderer),typeof(Hybrid25DFacade));
+            art.transform.SetParent(model.transform,false);
+            var face=art.GetComponent<Hybrid25DFacade>();
+            if(!face.Configure(sprite,cutoutShader,width)){Destroy(art);return false;}
+            foreach(var r in old)if(r!=null)r.enabled=false;
+            return true;
+        }
+    }
+}

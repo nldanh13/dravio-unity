@@ -83,7 +83,7 @@ namespace Dravio
         {
             if(ui==null || host==null){enabled=false;return;}
             if(hud==null){hud=GetComponent<IslandHud>();if(hud==null)return;}
-            bool on=Enabled && hud.InDioramaMode && hud.HudFont!=null;
+            bool on=Enabled && (hud.InDioramaMode || Hybrid25DWorld.Active) && hud.HudFont!=null;
             hud.CornerMode=on;
             if(!on){if(root!=null)root.gameObject.SetActive(false);if(backdrop!=null)backdrop.gameObject.SetActive(false);return;}
             if(!built)Build();
@@ -427,6 +427,8 @@ namespace Dravio
         {
             var cam=hud.Camera3D;
             bool vi=ui.Vietnamese;
+            if(Hybrid25DWorld.Active && a!=DioramaAnchor.Meadow && a!=DioramaAnchor.Overview)
+            {Hint("Bản thử nghiệm Hybrid chỉ hỗ trợ Khu Khởi Nguyên. Vùng khác vẫn chơi ở bản 3D.","Hybrid pilot supports Origin only; use 3D for other realms.");return;}
             if(cam==null || !cam.TryFocus(a))
             {
                 Hint("Mây còn che vùng này: hoàn thành điều kiện để vén mây","Clouds still cover this realm: meet its requirements first");

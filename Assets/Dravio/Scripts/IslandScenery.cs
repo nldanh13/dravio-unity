@@ -30,6 +30,7 @@ namespace Dravio
         readonly Dictionary<string,GameObject> buildings=new Dictionary<string,GameObject>();
         GameObject root;
         SanctuaryLocationData builtFor;
+        string layoutPrefKey;
         const string LayoutKey="dravio.island.layout.v3"; // v3: U6.7d defaults on the open grid, fixed corner
         const int PickLayer=2; // Ignore Raycast: the sanctuary's own ground/dragon raycasts never hit buildings
 
@@ -41,7 +42,7 @@ namespace Dravio
         {
             var data=living!=null && living.ViewActive?living.Locations:null;
             if(data!=null && data.zoneId!="origin")data=null; // the island mesh is the Origin world's
-            if(data==builtFor){UpdateSurf();return;}
+            if(data==builtFor){UpdateSurf();RefreshHybridVisibility();return;}
             Restore();
             builtFor=data;
             if(data!=null)Apply();
@@ -100,6 +101,7 @@ namespace Dravio
                 cliff.GetComponent<MeshRenderer>().sharedMaterial=seaMat;
             }
             BuildSurf();
+            layoutPrefKey=Hybrid25DWorld.Active?Hybrid25DWorld.Current.LayoutKey:LayoutKey;
             Layout=IslandLayout.Parse(LoadLayout());
             // A saved spot that is no longer valid (data changed) falls back to the default one.
             foreach(var b in IslandBuildings.Items)
@@ -109,15 +111,15 @@ namespace Dravio
             RefreshBuildingProps();
         }
 
-        static string LoadLayout(){try{return PlayerPrefs.GetString(LayoutKey,"");}catch{return "";}}
+        string LoadLayout(){try{return PlayerPrefs.GetString(layoutPrefKey,"");}catch{return "";}}
 
         /// <summary>Keeps the new spot, moves the building there, saves the layout on this device.</summary>
         public void Commit(IslandBuilding b,(int x,int z) cell)
         {
-            if(Layout==null)return;
+            if(Layout==null || !Layout.CanPlace(b,cell,Blocked)){if(Layout!=null)Preview(b,Layout.Of(b),0f);return;}
             Layout.Set(b,cell);
             Preview(b,cell,0f);
-            try{PlayerPrefs.SetString(LayoutKey,Layout.Serialize());PlayerPrefs.Save();}catch{}
+            try{PlayerPrefs.SetString(layoutPrefKey??LayoutKey,Layout.Serialize());PlayerPrefs.Save();}catch{}
             RefreshBuildingProps();
         }
 
@@ -150,6 +152,7 @@ namespace Dravio
         {
             if(builtFor==null)return false;
             const float m=.35f;
+            if(Hybrid25DWorld.Active && (builtFor.InWater(new Vector3(x,0,z)) || builtFor.Blocked(new Vector3(x,0,z),m)))return true;
             foreach(var h in builtFor.habitats)
             {
                 if(h.polygonXZ==null || h.polygonXZ.Length<6)continue;
@@ -243,7 +246,7 @@ namespace Dravio
             Placed.Clear();
             foreach(var b in IslandBuildings.Items)
             {
-                if(!buildings.TryGetValue(b.Id,out var go) || go==null)continue;
+                if(!buildings.TryGetValue(b.Id,out var go) || go==null || !go.activeSelf)continue;
                 var p=go.transform.position;float top=p.y+2f;
                 foreach(var r in go.GetComponentsInChildren<Renderer>())top=Mathf.Max(top,r.bounds.max.y);
                 Placed.Add((b,new Vector3(p.x,top+.25f,p.z)));
@@ -277,9 +280,29 @@ namespace Dravio
                 var box=go.AddComponent<BoxCollider>();
                 box.center=go.transform.InverseTransformPoint(bounds.center);box.size=bounds.size;box.isTrigger=true;
                 go.layer=PickLayer;
-                // Keep model renderers and their existing pick bounds; no sprite replacement.
+                // Hybrid uses the exact imported art, preserving the original pick bounds and grid.
+                if(Hybrid25DWorld.Active)
+                {
+                    var world=Hybrid25DWorld.Current;
+                    var sprite=world.BuildingArt(b.Id);
+                    if(sprite!=null)world.ReplaceBuilding(go,sprite,Mathf.Max(1.4f,Mathf.Max(bounds.size.x,bounds.size.z)));
+                    go.SetActive(world.Visible(b.Id));
+                }
                 Preview(b,Layout.Of(b),0f);
             }
+        }
+
+        void RefreshHybridVisibility()
+        {
+            if(!Hybrid25DWorld.Active || root==null || diorama)return;
+            bool changed=false;
+            foreach(var pair in buildings)
+            {
+                if(pair.Value==null)continue;
+                bool show=Hybrid25DWorld.Current.Visible(pair.Key);
+                if(pair.Value.activeSelf!=show){pair.Value.SetActive(show);changed=true;}
+            }
+            if(changed)UpdatePlaced();
         }
 
         // U6.7: the whole build grid is flat grass at y = 0 (and so is the flat rect under the habitats).
