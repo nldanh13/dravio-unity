@@ -54,6 +54,8 @@ namespace Dravio.EditorTools
                 world.greenhouse=Load("01_Buildings_Core_PNG/BLD_Greenhouse.png");
                 world.market=Load("01_Buildings_Core_PNG/BLD_KitchenMarket.png");
                 world.hall=Load("01_Buildings_Core_PNG/BLD_SanctuaryHall_Lv1.png");
+                world.hall2=Load("01_Buildings_Core_PNG/BLD_SanctuaryHall_Lv2.png");
+                world.hall3=Load("01_Buildings_Core_PNG/BLD_SanctuaryHall_Lv3.png");
                 world.meadow1=Load("02_Habitats_And_Landmarks_PNG/HAB_Meadow_Lv1.png");
                 world.meadow3=Load("02_Habitats_And_Landmarks_PNG/HAB_Meadow_Lv3.png");
                 world.cutoutShader=AssetDatabase.LoadAssetAtPath<Shader>(Hybrid25DImport.Root+"Hybrid25DCutout.shader");

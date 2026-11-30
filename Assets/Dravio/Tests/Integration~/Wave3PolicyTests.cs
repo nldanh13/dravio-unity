@@ -64,12 +64,36 @@ namespace Dravio.Tests
         }
 
         [Test]
+        public void Restoration_quote_uses_domain_cost_and_changes_after_real_build()
+        {
+            var s=Fresh();
+            var poor=BuildingProgressPolicy.Quote(s,T0);
+            Assert.That(poor.NextProjectCostGoldMicro,Is.EqualTo(20_000_000_000L));
+            Assert.That(poor.NextProjectBlockedBy,Is.EqualTo("not-enough-gold"));
+            s.Player.Gold=MicroGold.FromWholeGold(100_000);
+            var funded=BuildingProgressPolicy.Quote(s,T0);
+            Assert.That(funded.NextProjectBlockedBy,Is.Null);
+            Assert.That(BuildingProgressPolicy.SameProjectQuote(poor,funded),Is.True);
+            var r=CommandDispatcher.Dispatch(s,new BuildSanctuaryProjectCommand("v20-project"),new FixedClock(T0));
+            Assert.That(r.Ok,Is.True,r.Error?.ToString());
+            Assert.That(r.State.SanctuaryProjectsBuilt,Is.EqualTo(1));
+            Assert.That(r.State.Player.Gold.Micro,Is.EqualTo(80_000_000_000L));
+            Assert.That(BuildingProgressPolicy.SameProjectQuote(funded,BuildingProgressPolicy.Quote(r.State,T0)),Is.False);
+            Assert.That(BuildingProgressPolicy.HallAppearance(0),Is.EqualTo(1));
+            Assert.That(BuildingProgressPolicy.HallAppearance(4),Is.EqualTo(2));
+            Assert.That(BuildingProgressPolicy.HallAppearance(8),Is.EqualTo(3));
+        }
+
+        [Test]
         public void Build_tray_lists_open_realm_plots_with_their_next_step()
         {
             var s=Fresh();
             var cards=BuildTrayPolicy.Cards(s,true);
             Assert.That(cards.Select(c=>c.HabitatId),Is.EquivalentTo(new[]{"origin_meadow","origin_pondbank","origin_warm_rocks"}),"only the open Origin realm");
             var meadow=cards.Single(c=>c.HabitatId=="origin_meadow");
+            Assert.That(meadow.Tier,Is.EqualTo(1));
+            Assert.That(meadow.Residents,Is.EqualTo(1));
+            Assert.That(meadow.RealmCapacity,Is.EqualTo(5));
             Assert.That((meadow.Action,meadow.Enabled,meadow.ActionText),Is.EqualTo((BuildTrayPolicy.Action.Upgrade,false,"Nâng bậc 2 (cần cấp 5)")));
             Assert.That(cards.Where(c=>c.HabitatId!="origin_meadow").All(c=>c.Action!=BuildTrayPolicy.Action.Upgrade),Is.True);
             s.PlayerProgress.TotalXp=PlayerLevels.TotalXpForLevel(5);
