@@ -1,0 +1,129 @@
+name: Hybrid25D one-time asset import
+on:
+  pull_request:
+    types: [synchronize]
+permissions:
+  contents: read
+jobs:
+  import:
+    if: github.event.pull_request.number == 177 && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'v18-gameplay-ui-asset-integration'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 1
+      - name: Extract reviewed upload and generate stable Unity metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 origin refs/heads/assets/hybrid25d-upload
+          git show 24838149da89e0f7f64ef51eece5da562acdedeb:Dravio_Hybrid25D_Unity_Assets.zip > /tmp/dravio-hybrid.zip
+          python3 - <<'PY'
+          import hashlib, json, pathlib, re, zipfile
+          from pathlib import Path, PurePosixPath
+          root = Path("Assets/Dravio/Art/Sprites25D")
+          archive = Path("/tmp/dravio-hybrid.zip")
+          assert hashlib.sha256(archive.read_bytes()).hexdigest() == "b914cad99d28ac714cf04d708abc3fd53727ceb8e290d9774d43ae41ef9f93db", "Unexpected ZIP bytes"
+          staged = {}
+          def guid(path):
+              return hashlib.sha256(("dravio-hybrid25d-v1:" + str(path)).encode()).hexdigest()[:32]
+          def stage(path, data):
+              path = Path(path)
+              assert not path.is_symlink() and all(not p.is_symlink() for p in path.parents)
+              if path.exists():
+                  assert path.is_file() and path.read_bytes() == data, "Refusing to overwrite " + str(path)
+              staged[path] = data
+          def meta(path):
+              grass = path.name == "T_Dravio_Grass_Seamless.jpg"
+              center = "00_WorldMaps" in path.parts or "04_Dragon_Portraits_UI_PNG" in path.parts
+              alignment = 0 if center else 7
+              y = "0.5" if center else "0"
+              wrap = 0 if grass else 1
+              return f"""fileFormatVersion: 2
+          guid: {guid(path)}
+          TextureImporter:
+            internalIDToNameTable: []
+            externalObjects: {{}}
+            serializedVersion: 13
+            mipmaps:
+              enableMipMap: 0
+              sRGBTexture: 1
+            isReadable: 0
+            maxTextureSize: 2048
+            textureSettings:
+              serializedVersion: 2
+              filterMode: 1
+              aniso: 1
+              mipBias: 0
+              wrapU: {wrap}
+              wrapV: {wrap}
+              wrapW: {wrap}
+            nPOTScale: 0
+            spriteMode: {0 if grass else 1}
+            spriteExtrude: 1
+            spriteMeshType: 0
+            alignment: {alignment}
+            spritePivot: {{x: 0.5, y: {y}}}
+            spritePixelsToUnits: 100
+            spriteBorder: {{x: 0, y: 0, z: 0, w: 0}}
+            alphaUsage: 1
+            alphaIsTransparency: {1 if path.suffix == ".png" else 0}
+            textureType: {0 if grass else 8}
+            textureShape: 1
+            textureCompression: 0
+            platformSettings: []
+            spriteSheet:
+              serializedVersion: 2
+              sprites: []
+              outline: []
+              physicsShape: []
+              bones: []
+              spriteID: {guid(str(path)+":sprite")}
+              internalID: 0
+              vertices: []
+              indices:
+              edges: []
+              weights: []
+              secondaryTextures: []
+              nameFileIdTable: {{}}
+            spritePackingTag:
+            userData:
+            assetBundleName:
+            assetBundleVariant:
+          """.encode()
+          with zipfile.ZipFile(archive) as z:
+              assert len(z.namelist()) == len(set(z.namelist()))
+              manifest = json.loads(z.read("Docs/Hybrid25D_Pack_Manifest.json"))
+              images = manifest["images"]
+              assert len(images) == 29 and len({x["target"] for x in images}) == 29
+              for entry in images:
+                  name = entry["target"]
+                  assert re.fullmatch(r"Assets/Dravio/Art/Sprites25D/[A-Za-z0-9_/]+\.[a-z]+", name)
+                  assert name.endswith((".png", ".jpg"))
+                  assert z.getinfo(name).file_size == entry["bytes"] <= 16*1024*1024
+                  data = z.read(name)
+                  assert hashlib.sha256(data).hexdigest() == entry["sha256"]
+                  path = Path(name)
+                  assert data.startswith(b"\x89PNG\r\n\x1a\n") if path.suffix == ".png" else data.startswith(b"\xff\xd8")
+                  stage(path, data)
+                  stage(Path(str(path)+".meta"), meta(path))
+                  for folder in path.parents:
+                      if folder == root.parent: break
+                      folder_meta = Path(str(folder)+".meta")
+                      if not folder_meta.exists():
+                          stage(folder_meta, f"fileFormatVersion: 2\nguid: {guid(folder)}\nfolderAsset: yes\nDefaultImporter:\n  externalObjects: {{}}\n  userData:\n  assetBundleName:\n  assetBundleVariant:\n".encode())
+              for name in ("Docs/Hybrid25D_Pack_Manifest.json", "Docs/Hybrid25D_Pack_Original_README.txt"):
+                  stage(Path(name), z.read(name))
+          for path, data in staged.items():
+              path.parent.mkdir(parents=True, exist_ok=True)
+              path.write_bytes(data)
+          print("Verified and staged 29 exact images, metadata, and source manifest")
+          PY
+          git add -- Assets/Dravio/Art/Sprites25D Assets/Dravio/Art/Sprites25D.meta Docs/Hybrid25D_Pack_Manifest.json Docs/Hybrid25D_Pack_Original_README.txt
+          if git diff --cached --quiet; then echo 'Already imported'; exit 0; fi
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Import 29 verified Hybrid 2.5D images and Unity metadata'
+          git push origin HEAD:refs/heads/v18-gameplay-ui-asset-integration
