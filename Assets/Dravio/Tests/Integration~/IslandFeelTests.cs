@@ -228,6 +228,20 @@ namespace Dravio.Tests
             Assert.That(l.CanPlace(a,(-12,-10),null),Is.True,"touching edges is fine");
         }
 
+        [Test] public void HybridPlacementRepairsInvalidCellsWithoutMutatingOrOverlapping()
+        {
+            var l=IslandLayout.Default();var b=IslandBuildings.Items[1];var previous=l.Of(b);
+            var preferred=l.Of(IslandBuildings.Items[3]);
+            Assert.That(l.TryFindPlacement(b,preferred,null,out var cell),Is.True);
+            Assert.That(l.CanPlace(b,cell,null),Is.True);
+            Assert.That(l.Of(b),Is.EqualTo(previous));
+            Assert.That(l.TryFindPlacement(b,(int.MaxValue,int.MinValue),null,out var corrupt),Is.True);
+            Assert.That(l.CanPlace(b,corrupt,null),Is.True);
+            Assert.That(l.TryFindPlacement(b,preferred,(x,z)=>true,out _),Is.False);
+            Assert.That(l.TryFindPlacement(b,preferred,null,out var again),Is.True);
+            Assert.That(again,Is.EqualTo(cell));
+        }
+
         [Test] public void LayoutRoundTripsAndIgnoresBadText()
         {
             var l=IslandLayout.Default();

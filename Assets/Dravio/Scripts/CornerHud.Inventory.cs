@@ -90,27 +90,35 @@ namespace Dravio
             DomainErrorCode.DragonUnavailable=>vi?"Rồng đang bận":"Dragon busy",
             _=>code.ToString()
         };
-        void OpenHabitatPicker(string uid)
+        void OpenHabitatPicker(string uid,int page=0)
         {
             var s=host.Session?.State;var d=s?.FindDragon(uid);if(d==null)return;bool vi=ui.Vietnamese;
             var panel=OpenModal("Choose habitat",new Vector2(900,620));
             InventoryTitle(panel,(vi?"Chọn sinh cảnh cho ":"Choose habitat for ")+PassportPolicy.NameOf(d),vi?"Số chỗ trống tính theo vùng; rồng chỉ vào nơi phù hợp và đã mở.":"Capacity is shared by realm; dragons need a suitable, unlocked habitat.");
             int n=0;
+            const int pageSize=7;
+            int total=s.Zones.Where(z=>z!=null).Sum(z=>Zones.HabitatsOfZone(z.Id).Count);
+            int pages=Mathf.Max(1,(total+pageSize-1)/pageSize);page=Mathf.Clamp(page,0,pages-1);
             foreach(var zone in s.Zones)
             {
                 if(zone==null)continue;
                 foreach(var h in Zones.HabitatsOfZone(zone.Id))
                 {
+                    int index=n++;
+                    if(index<page*pageSize || index>=(page+1)*pageSize)continue;
                     var target=MoveTarget.Zone(zone.Id,h);
                     var err=Zones.CheckMove(s,d,target);
                     int free=zone.Unlocked?Mathf.Max(0,HabitatTiers.ZoneCapacity(s,zone)-Zones.ZoneOccupancy(s,zone.Id)+(d.Location.Kind==LocationKind.Zone && d.Location.ZoneId==zone.Id?1:0)):0;
                     string name=ResearchDiscoveryView.HabitatName(h,vi);
-                    float y=-94-n*58;n++;
+                    float y=-94-(index%pageSize)*58;
                     InventoryButton(panel,name+" · "+(vi?"Trống ":"Free ")+free+(err.HasValue?" · "+MoveReason(err.Value,vi):""),24,y,852,50,
                         ()=>{if(Send(id=>new MoveDragonCommand(id,uid,target))){CloseModal(false);hud.Camera3D?.TryFocus(DioramaPresentationConfig.AnchorForZone(target.ZoneId));living?.SelectResident(uid);Hint("Đã đưa rồng vào sinh cảnh","Dragon placed in habitat");}},!err.HasValue);
                 }
             }
             InventoryButton(panel,vi?"Quay lại kho":"Back to inventory",24,-564,300,44,()=>OpenInventory(0,0));
+            InventoryButton(panel,"‹",568,-564,82,44,()=>OpenHabitatPicker(uid,page-1),page>0);
+            InventoryButton(panel,"›",794,-564,82,44,()=>OpenHabitatPicker(uid,page+1),page+1<pages);
+            Write(panel,(page+1)+"/"+pages,16,Ink,FontStyle.Bold,TextAnchor.MiddleCenter,new Vector2(1,0),new Vector2(1,0),new Vector2(-248,12),new Vector2(-110,56));
         }
         void OpenMarket()
         {

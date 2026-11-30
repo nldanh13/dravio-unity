@@ -464,7 +464,13 @@ namespace Dravio
                     c.item=item;
                     c.rect.gameObject.SetActive(true);
                     c.rect.anchoredPosition=local;
-                    c.text.text=item.Label(vi);
+                    c.text.text=Hybrid25DWorld.Active && item.Id=="store"?(vi?"Cửa hàng":"Market"):item.Label(vi);
+                    if(Hybrid25DWorld.Active && item.Id=="hatchery")
+                    {
+                        var state=host.Session?.State;
+                        int eggs=(state?.PendingPack!=null?1:0)+(state?.BreedingNest!=null?1:0);
+                        c.text.text+=" · "+eggs+(vi?" trứng":" eggs");
+                    }
                 }
             for(int i=used;i<buildingChips.Count;i++)buildingChips[i].rect.gameObject.SetActive(false);
         }
