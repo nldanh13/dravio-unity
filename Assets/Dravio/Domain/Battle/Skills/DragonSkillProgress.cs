@@ -89,6 +89,24 @@ namespace Dravio.Domain.Battle
                 foreach (var c in candidates) if (c.Item1 == e) dup = true;
                 if (!dup) candidates.Add((e, p.Uid));
             }
+            // Celestial offspring already have three native combat elements. Parents may
+            // transmit an elemental skill of a biological affinity missing from the child,
+            // even when their usual elemental slot is Astral. One existing roll, not a new
+            // independent chance; other species retain the original inheritance pool.
+            var childNative=BattleElements.Of(SpeciesCatalog.Get(childSpeciesId));
+            if(childNative.Count==3)
+            {
+                var nativeSet=new HashSet<ElementType>(childNative);
+                foreach(var parent in parents)
+                    foreach(var element in SpeciesCatalog.Get(parent.SpeciesId).Elements)
+                    {
+                        if(nativeSet.Contains(element))continue;
+                        var skill=DragonSkillCatalog.Of(element,DragonSkillSlot.Elemental);
+                        bool duplicate=false;
+                        foreach(var candidate in candidates)if(candidate.Item1==skill){duplicate=true;break;}
+                        if(!duplicate)candidates.Add((skill,parent.Uid));
+                    }
+            }
             if (candidates.Count == 0) return null;
             IRng rng = Rng.Create(Rng.HashSeed("skill-inherit", eggId));
             if (rng.RandomInt(100) >= ChancePercent(s, parents)) return null;

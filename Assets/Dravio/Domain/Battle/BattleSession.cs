@@ -26,7 +26,7 @@ namespace Dravio.Domain.Battle
         public BattleUnitSpec(string speciesId, string uid, BattleStats stats, int level, DragonSkillState skills = null)
         {
             DragonSpecies sp = SpeciesCatalog.Get(speciesId);
-            SpeciesId = speciesId; Uid = uid; Stats = stats; Elements = BattleElements.Of(sp); Level = level;
+            SpeciesId = speciesId; Uid = uid; Stats = stats; Elements = BattleElements.Of(sp); Affinities=BattleElements.Affinities(sp,skills); Level = level;
             var active = new List<DragonSkillInstance>();
             foreach (DragonSkillInstance? s in DragonSkillCatalog.Loadout(sp, level, skills))
                 if (s.HasValue && s.Value.Definition.IsActive) active.Add(s.Value);
@@ -34,10 +34,29 @@ namespace Dravio.Domain.Battle
             Skills = active.AsReadOnly();
         }
 
+        private BattleUnitSpec(BattleUnitSpec original,IReadOnlyList<DragonSkillInstance> skills)
+        {
+            SpeciesId=original.SpeciesId;Uid=original.Uid;Stats=original.Stats;Elements=original.Elements;
+            Affinities=original.Affinities;Level=original.Level;Skills=skills;
+        }
+
+        internal BattleUnitSpec WithAffinityAttacks()
+        {
+            if(Level<DragonSkillCatalog.UnlockLevel(DragonSkillSlot.Elemental))return this;
+            var expanded=new List<DragonSkillInstance>(Skills);
+            foreach(var element in Affinities)
+            {
+                var basic=DragonSkillCatalog.Of(element,DragonSkillSlot.Basic);
+                if(!TryGetSkill(basic.SkillId,out _))expanded.Add(new DragonSkillInstance(basic,DragonSkillCatalog.MinRank,false));
+            }
+            return expanded.Count==Skills.Count?this:new BattleUnitSpec(this,expanded.AsReadOnly());
+        }
+
         public string SpeciesId { get; }
         public string Uid { get; }
         public BattleStats Stats { get; }
         public IReadOnlyList<ElementType> Elements { get; }
+        public IReadOnlyList<ElementType> Affinities {get;}
         public int Level { get; }
         /// <summary>Kỹ năng chủ động đã mở, theo thứ tự ô (Cơ bản, Nguyên tố, Tuyệt chiêu).</summary>
         public IReadOnlyList<DragonSkillInstance> Skills { get; }
@@ -237,13 +256,14 @@ namespace Dravio.Domain.Battle
         private readonly List<BattleLogEntry> _log = new List<BattleLogEntry>();
         private readonly List<BattleChoice> _playerChoices = new List<BattleChoice>();
 
-        public BattleSession(IReadOnlyList<BattleUnitSpec> player, IReadOnlyList<BattleUnitSpec> enemy, uint seed, BattleAiLevel enemyAi, int maxRounds = DefaultMaxRounds, bool tactical=false, bool boss=false)
+        public BattleSession(IReadOnlyList<BattleUnitSpec> player, IReadOnlyList<BattleUnitSpec> enemy, uint seed, BattleAiLevel enemyAi, int maxRounds = DefaultMaxRounds, bool tactical=false, bool boss=false, bool multiElement=false)
         {
             if (player == null || player.Count < 1 || player.Count > MaxTeamSize) throw new ArgumentException("player team must have 1.." + MaxTeamSize + " dragons", nameof(player));
             if (enemy == null || enemy.Count < 1 || enemy.Count > MaxTeamSize) throw new ArgumentException("enemy team must have 1.." + MaxTeamSize + " dragons", nameof(enemy));
             if (maxRounds < 1) throw new ArgumentOutOfRangeException(nameof(maxRounds));
-            _player = Build(BattleSide.Player, player);
-            _enemy = Build(BattleSide.Enemy, enemy);
+            MultiElement=multiElement;
+            _player = Build(BattleSide.Player, player,multiElement);
+            _enemy = Build(BattleSide.Enemy, enemy,multiElement);
             _rng = Rng.Create(seed);
             Seed = seed; EnemyAi = enemyAi; MaxRounds = maxRounds; Tactical=tactical; Boss=boss&&tactical;
             foreach(var u in _player)u.Tactical=tactical;
@@ -252,15 +272,20 @@ namespace Dravio.Domain.Battle
             AdvanceEnemies();
         }
 
-        private static BattleUnit[] Build(BattleSide side, IReadOnlyList<BattleUnitSpec> specs)
+        private static BattleUnit[] Build(BattleSide side, IReadOnlyList<BattleUnitSpec> specs,bool multiElement)
         {
             var a = new BattleUnit[specs.Count];
-            for (int i = 0; i < a.Length; i++) a[i] = new BattleUnit(side, i, specs[i] ?? throw new ArgumentNullException(nameof(specs)));
+            for (int i = 0; i < a.Length; i++)
+            {
+                var spec=specs[i]??throw new ArgumentNullException(nameof(specs));
+                a[i]=new BattleUnit(side,i,multiElement?spec.WithAffinityAttacks():spec);
+            }
             return a;
         }
 
         public bool Tactical {get;}
         public bool Boss {get;}
+        public bool MultiElement {get;}
         public uint Seed { get; }
         public BattleAiLevel EnemyAi { get; }
         public int MaxRounds { get; }
@@ -682,10 +707,10 @@ namespace Dravio.Domain.Battle
         /// không hợp lệ, thiếu (trận chưa xong) hoặc thừa.
         /// </summary>
         public static BattleSession Replay(IReadOnlyList<BattleUnitSpec> player, IReadOnlyList<BattleUnitSpec> enemy, uint seed, BattleAiLevel enemyAi,
-            IReadOnlyList<BattleChoice> choices, out string error, int maxRounds = DefaultMaxRounds, bool tactical=false, bool boss=false)
+            IReadOnlyList<BattleChoice> choices, out string error, int maxRounds = DefaultMaxRounds, bool tactical=false, bool boss=false,bool multiElement=false)
         {
             error = null;
-            var s = new BattleSession(player, enemy, seed, enemyAi, maxRounds,tactical,boss);
+            var s = new BattleSession(player, enemy, seed, enemyAi, maxRounds,tactical,boss,multiElement);
             int i = 0;
             while (!s.IsOver)
             {

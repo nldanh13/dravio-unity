@@ -15,11 +15,11 @@ namespace Dravio.Domain.Core
         /// <summary>Giới hạn độ dài chuỗi lựa chọn (3 rồng × 30 vòng).</summary>
         public const int MaxChoices = BattleSession.MaxTeamSize * BattleSession.DefaultMaxRounds;
 
-        public ClaimBattleCommand(string requestId, string stageId, IReadOnlyList<string> dragonUids, uint seed, IReadOnlyList<BattleChoice> choices, bool tactical=false) : base(requestId)
+        public ClaimBattleCommand(string requestId, string stageId, IReadOnlyList<string> dragonUids, uint seed, IReadOnlyList<BattleChoice> choices, bool tactical=false,bool multiElement=false) : base(requestId)
         {
             StageId = stageId;
             DragonUids = dragonUids == null ? null : Array.AsReadOnly(new List<string>(dragonUids).ToArray());
-            Seed = seed; Tactical=tactical;
+            Seed = seed; Tactical=tactical;MultiElement=multiElement;
             Choices = choices == null ? null : Array.AsReadOnly(new List<BattleChoice>(choices).ToArray());
         }
 
@@ -27,6 +27,7 @@ namespace Dravio.Domain.Core
         public IReadOnlyList<string> DragonUids { get; }
         public uint Seed { get; }
         public bool Tactical {get;}
+        public bool MultiElement {get;}
         public IReadOnlyList<BattleChoice> Choices { get; }
         public override string Type => "claimBattle";
 

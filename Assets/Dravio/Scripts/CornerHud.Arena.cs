@@ -20,7 +20,7 @@ namespace Dravio
         readonly List<string> arenaTeam = new List<string>();
         BattleSession arenaSession;
         uint arenaSeed;
-        bool arenaClaimed,arenaAuto,arenaFast,arenaTactical;
+        bool arenaClaimed,arenaAuto,arenaFast,arenaTactical,arenaMultiElement;
         int arenaTeamPage,arenaChoicePage;
         float arenaNextAuto;
         string arenaSaveId;
@@ -38,7 +38,7 @@ namespace Dravio
         void ResetArena()
         {
             arenaStep=ArenaStep.Stages;arenaSession=null;arenaTeam.Clear();arenaAuto=false;arenaFast=false;
-            arenaTeamPage=arenaChoicePage=0;arenaTactical=false;arenaSaveId=null;arenaFightPanel=null;
+            arenaTeamPage=arenaChoicePage=0;arenaTactical=false;arenaMultiElement=false;arenaSaveId=null;arenaFightPanel=null;
         }
 
         void TickArena()
@@ -72,7 +72,8 @@ namespace Dravio
             var ink = C(DravioUiTokens.TextInkPrimary); var ink2 = C(DravioUiTokens.TextInkSecondary);
             Write(panel, vi ? "Đấu trường · chọn màn" : "Arena · pick a stage", 26, ink, FontStyle.Bold, TextAnchor.UpperLeft,
                 new Vector2(0, 1), new Vector2(1, 1), new Vector2(28, -60), new Vector2(-120, -18));
-            InventoryButton(panel,arenaTactical?(vi?"Chiến thuật: Bật":"Tactical: On"):(vi?"Chiến thuật: Tắt":"Tactical: Off"),730,-16,255,44,()=>{arenaTactical=!arenaTactical;ShowArena();});
+            InventoryButton(panel,arenaTactical?(vi?"Chiến thuật: Bật":"Tactical: On"):(vi?"Chiến thuật: Tắt":"Tactical: Off"),440,-16,255,44,()=>{arenaTactical=!arenaTactical;ShowArena();});
+            InventoryButton(panel,arenaMultiElement?(vi?"Đa hệ: Bật":"Multi: On"):(vi?"Đa hệ: Tắt":"Multi: Off"),710,-16,275,44,()=>{arenaMultiElement=!arenaMultiElement;ShowArena();});
             var cards = BattleUiPolicy.Stages(s, NowMs, vi);
             var grid = Box(panel, Vector2.zero, Vector2.one, new Vector2(24, 24), new Vector2(-24, -76));
             for (int i = 0; i < cards.Count; i++)
@@ -148,7 +149,7 @@ namespace Dravio
                 var err = BattleRules.CheckStart(host.Session.State, arenaStageId, arenaTeam);
                 if (err != null) { Hint(BattleUiPolicy.Reason(err.Code, true), BattleUiPolicy.Reason(err.Code, false)); return; }
                 arenaSeed = BattleUiPolicy.Seed(host.Session.State, arenaStageId, NowMs);
-                arenaSession = BattleRules.CreateSession(host.Session.State, arenaStageId, arenaTeam, arenaSeed,arenaTactical);
+                arenaSession = BattleRules.CreateSession(host.Session.State, arenaStageId, arenaTeam, arenaSeed,arenaTactical,arenaMultiElement);
                 arenaClaimed = false;arenaSaveId=host.Session.State.SaveId;arenaAuto=false;arenaChoicePage=0;
                 arenaStep = ArenaStep.Fight;
                 ShowArena();
