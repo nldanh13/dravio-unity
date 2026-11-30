@@ -209,7 +209,7 @@ namespace Dravio
                     var tex=DragonPortraitStudio.Portrait(u.Spec.SpeciesId,DragonPortraitStudio.StageOf(Dravio.Domain.Biology.DragonLevels.StageOf(u.Spec.Level)));
                     if(tex!=null){var image=pic.gameObject.AddComponent<RawImage>();image.texture=tex;image.raycastTarget=false;}
                     else{var image=pic.gameObject.AddComponent<Image>();if(SanctuaryIllustration.Art(u.Spec.SpeciesId) is Sprite art){image.sprite=art;image.preserveAspect=true;image.raycastTarget=false;}else GameplayAssetArt.SetIcon(image,"dragons");}
-                    Write(cell, BattleUiPolicy.UnitLine(u, vi), 15, u.IsStanding ? ink : ink2, FontStyle.Bold, TextAnchor.MiddleLeft,
+                    Write(cell, BattleUiPolicy.UnitLine(u, vi,b.MultiElement), 15, u.IsStanding ? ink : ink2, FontStyle.Bold, TextAnchor.MiddleLeft,
                         new Vector2(0, 0), new Vector2(1, 1), new Vector2(62, 16), new Vector2(-8, -4));
                 }
             }

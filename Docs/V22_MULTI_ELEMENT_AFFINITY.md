@@ -7,3 +7,6 @@
 - Passport shows native versus combat affinity and skill element, roster and target buttons show affinities/elements. Existing paginated actions expose extra choices. Multi-mode requires balancing; no claim Unity Play Mode or device test.
 ## Follow-up
 Consider genuine specialized elemental skill trees (not just basic alternatives), separate sub-element taxonomy (ice, lightning, etc.), training arena, draft restrictions and balance across 1–4 affinities before enabling by default. No new currencies, relic buffs or species; these need separate review.
+
+## Regression coverage
+Added Domain tests for 16 species across all five elements, duplicate rejection, a deterministic fourth-affinity cross, four legal basic attacks, old-mode rejection and replay. Integration test verifies claim mode and passport, persistence test confirms inherited affinity derived identically after round trip. Unity acceptance: inspect four-element passport and compact battle card, compare multi/classic toggle and play manually/auto before default rollout.

@@ -136,9 +136,10 @@ namespace Dravio
             _ => vi ? "Thanh tẩy" : "Cleanse",
         };
 
-        public static string UnitLine(BattleUnit u, bool vi)
+        public static string UnitLine(BattleUnit u, bool vi,bool multiElement=false)
         {
             var parts = new List<string> { "#"+(u.Slot+1)+" "+UnitName(u) + " Lv " + u.Spec.Level, u.Stamina + "/" + u.MaxStamina };
+            if(multiElement)parts.Add(PassportPolicy.ElementList(u.Spec.Affinities,vi));
             if(u.Tactical)parts.Add(u.Row==BattleRow.Frontline?(vi?"Hàng trước":"Front"):(vi?"Hàng sau":"Back"));
             if(u.Broken)parts.Add(vi?"PHÁ CHIÊU":"BREAK");
             if(u.Charging.HasValue)parts.Add((vi?"Tụ lực: ":"Charging: ")+string.Join("/",u.Weaknesses));
