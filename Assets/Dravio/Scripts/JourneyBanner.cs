@@ -278,6 +278,8 @@ namespace Dravio
         {
             if(prompt==null)return;
             var state=host!=null?host.Session?.State:null;
+            var corner=GetComponent<CornerHud>();
+            if(corner!=null && (prompt.Page==HudPage.Eggs || prompt.Page==HudPage.Dragons) && corner.TryOpenGameplayPage(prompt.Page))return;
             if(InitialStateFactory.HasFirstEgg(state))
             {
                 var session=host.Session;
@@ -301,6 +303,8 @@ namespace Dravio
                 if(prompt.FocusUid!=null)living.FocusDragon(prompt.FocusUid);
                 return;
             }
+            if(prompt.FocusUid!=null && living!=null)living.FocusDragon(prompt.FocusUid);
+            if(corner!=null && corner.TryOpenGameplayPage(prompt.Page))return;
             ui.SelectPage((int)prompt.Page);
             if(prompt.Page==HudPage.Research && research!=null)research.ShowMode(prompt.QuestMode?2:1);
             if(prompt.FocusUid!=null && living!=null)living.FocusDragon(prompt.FocusUid);

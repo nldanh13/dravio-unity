@@ -1,0 +1,266 @@
+{
+  "source": "Dravio_Hybrid25D_SpritePack (1).zip",
+  "images": [
+    {
+      "source": "00_WorldMaps/T_Dravio_Grass_Seamless.jpg",
+      "target": "Assets/Dravio/Art/Sprites25D/00_WorldMaps/T_Dravio_Grass_Seamless.jpg",
+      "sha256": "551cdfbc551e479eac5329f78465637339fd66dfd209a3317de97bde05955845",
+      "width": 1024,
+      "height": 1024,
+      "mode": "RGB",
+      "bytes": 593364
+    },
+    {
+      "source": "00_WorldMaps/T_Dravio_ScenicBackdrop_16x9.jpg",
+      "target": "Assets/Dravio/Art/Sprites25D/00_WorldMaps/Resources/Hybrid25D/Backdrop/T_Dravio_ScenicBackdrop_16x9.jpg",
+      "sha256": "5d0234a1b6cddb91af5ed0c02385e175746c3abd42645b855df661f050d3918c",
+      "width": 1376,
+      "height": 768,
+      "mode": "RGB",
+      "bytes": 648999
+    },
+    {
+      "source": "00_WorldMaps/T_Dravio_WorldMap_Clean_16x9.jpg",
+      "target": "Assets/Dravio/Art/Sprites25D/00_WorldMaps/T_Dravio_WorldMap_Clean_16x9.jpg",
+      "sha256": "6c626a9ee2ca8ce46062e1739d1300d0fde1948356111b6e60ab634f1bb9036f",
+      "width": 1376,
+      "height": 768,
+      "mode": "RGB",
+      "bytes": 926782
+    },
+    {
+      "source": "01_Buildings_Core_PNG/BLD_DragonNest.png",
+      "target": "Assets/Dravio/Art/Sprites25D/01_Buildings_Core_PNG/BLD_DragonNest.png",
+      "sha256": "237d7ae7334496fee8b2d241c20428d6aab62bc955f8be29d92fdfd4e42c47f5",
+      "width": 891,
+      "height": 626,
+      "mode": "RGBA",
+      "bytes": 757535
+    },
+    {
+      "source": "01_Buildings_Core_PNG/BLD_Greenhouse.png",
+      "target": "Assets/Dravio/Art/Sprites25D/01_Buildings_Core_PNG/BLD_Greenhouse.png",
+      "sha256": "478a5694e7e8f69c2f0f9ee95f19ddee6f68ce3b970ada3646a5525e83e8e840",
+      "width": 677,
+      "height": 914,
+      "mode": "RGBA",
+      "bytes": 766001
+    },
+    {
+      "source": "01_Buildings_Core_PNG/BLD_KitchenMarket.png",
+      "target": "Assets/Dravio/Art/Sprites25D/01_Buildings_Core_PNG/BLD_KitchenMarket.png",
+      "sha256": "1e5c614f32b3fc02142c31cd2e92219f51e00c3ac42e64368d8d9c4dea3f0701",
+      "width": 843,
+      "height": 851,
+      "mode": "RGBA",
+      "bytes": 775252
+    },
+    {
+      "source": "01_Buildings_Core_PNG/BLD_PondPavilion.png",
+      "target": "Assets/Dravio/Art/Sprites25D/01_Buildings_Core_PNG/BLD_PondPavilion.png",
+      "sha256": "bb9eccf00d6caea292ff8f74c4e4eb00f132f143d769477f97b19eec366434c0",
+      "width": 876,
+      "height": 885,
+      "mode": "RGBA",
+      "bytes": 740937
+    },
+    {
+      "source": "01_Buildings_Core_PNG/BLD_SanctuaryHall_Lv1.png",
+      "target": "Assets/Dravio/Art/Sprites25D/01_Buildings_Core_PNG/BLD_SanctuaryHall_Lv1.png",
+      "sha256": "db03dc91a7734bbafe9a1c6d0e0a4bd34515e45aea977ae48b94a46d5228ede1",
+      "width": 795,
+      "height": 801,
+      "mode": "RGBA",
+      "bytes": 753789
+    },
+    {
+      "source": "01_Buildings_Core_PNG/BLD_SanctuaryHall_Lv2.png",
+      "target": "Assets/Dravio/Art/Sprites25D/01_Buildings_Core_PNG/BLD_SanctuaryHall_Lv2.png",
+      "sha256": "70bdda6ef8bc54f57193051d6c2f662c1c83af506328d6dfb83409668909758c",
+      "width": 854,
+      "height": 806,
+      "mode": "RGBA",
+      "bytes": 764361
+    },
+    {
+      "source": "01_Buildings_Core_PNG/BLD_SanctuaryHall_Lv3.png",
+      "target": "Assets/Dravio/Art/Sprites25D/01_Buildings_Core_PNG/BLD_SanctuaryHall_Lv3.png",
+      "sha256": "21f6a936e98eebbce5bb39ae04b47043ba0ef9c4cbf7e7700c14034296037ec2",
+      "width": 931,
+      "height": 987,
+      "mode": "RGBA",
+      "bytes": 1170679
+    },
+    {
+      "source": "01_Buildings_Core_PNG/SM_Construction_Scaffold.png",
+      "target": "Assets/Dravio/Art/Sprites25D/01_Buildings_Core_PNG/SM_Construction_Scaffold.png",
+      "sha256": "77831d6a0eae8a260a2311c6ba316c552c03af47d4fad7ad974b42064a77a8c7",
+      "width": 985,
+      "height": 801,
+      "mode": "RGBA",
+      "bytes": 1006837
+    },
+    {
+      "source": "02_Habitats_And_Landmarks_PNG/HAB_Meadow_Lv1.png",
+      "target": "Assets/Dravio/Art/Sprites25D/02_Habitats_And_Landmarks_PNG/HAB_Meadow_Lv1.png",
+      "sha256": "0273ff51ee17b6486cebcbf215c7cf9c4297785c5b3e23983a72b006b00d9cd1",
+      "width": 985,
+      "height": 706,
+      "mode": "RGBA",
+      "bytes": 675116
+    },
+    {
+      "source": "02_Habitats_And_Landmarks_PNG/HAB_Meadow_Lv3.png",
+      "target": "Assets/Dravio/Art/Sprites25D/02_Habitats_And_Landmarks_PNG/HAB_Meadow_Lv3.png",
+      "sha256": "737c496fe556e803e2157f43c23fdefc32b6fb3275e1b3de5561da69e5a1443f",
+      "width": 985,
+      "height": 840,
+      "mode": "RGBA",
+      "bytes": 1036576
+    },
+    {
+      "source": "02_Habitats_And_Landmarks_PNG/RES_Windmill.png",
+      "target": "Assets/Dravio/Art/Sprites25D/02_Habitats_And_Landmarks_PNG/RES_Windmill.png",
+      "sha256": "3ba9a3826f2f8b2662d4888eca81d20582482f6877b7c414c87d08fc2382fc5e",
+      "width": 566,
+      "height": 928,
+      "mode": "RGBA",
+      "bytes": 622352
+    },
+    {
+      "source": "02_Habitats_And_Landmarks_PNG/SM_StoneBridge_Arch.png",
+      "target": "Assets/Dravio/Art/Sprites25D/02_Habitats_And_Landmarks_PNG/SM_StoneBridge_Arch.png",
+      "sha256": "b8751c522b175d10c403a467974e506a0816a539be628b0e72dd36be17c355b4",
+      "width": 892,
+      "height": 637,
+      "mode": "RGBA",
+      "bytes": 673809
+    },
+    {
+      "source": "02_Habitats_And_Landmarks_PNG/WND_AstralPortal.png",
+      "target": "Assets/Dravio/Art/Sprites25D/02_Habitats_And_Landmarks_PNG/WND_AstralPortal.png",
+      "sha256": "d5896a5b791005ee68a9aecb8ebff230917ec20d1d901bfa0b1f6b03488e0ae6",
+      "width": 918,
+      "height": 925,
+      "mode": "RGBA",
+      "bytes": 1272789
+    },
+    {
+      "source": "02_Habitats_And_Landmarks_PNG/WND_CrystalShrine.png",
+      "target": "Assets/Dravio/Art/Sprites25D/02_Habitats_And_Landmarks_PNG/WND_CrystalShrine.png",
+      "sha256": "b57f871ade6f02a22841cd65cbd663f59e07687cbbd2827b6741f4defb3c4ee8",
+      "width": 889,
+      "height": 905,
+      "mode": "RGBA",
+      "bytes": 888490
+    },
+    {
+      "source": "02_Habitats_And_Landmarks_PNG/WND_MangroveDock.png",
+      "target": "Assets/Dravio/Art/Sprites25D/02_Habitats_And_Landmarks_PNG/WND_MangroveDock.png",
+      "sha256": "7372eb07d6e930efdc5d363647136694553ecc23534bfa96dedf5f297eacd557",
+      "width": 917,
+      "height": 830,
+      "mode": "RGBA",
+      "bytes": 949068
+    },
+    {
+      "source": "02_Habitats_And_Landmarks_PNG/WND_RuinedGates.png",
+      "target": "Assets/Dravio/Art/Sprites25D/02_Habitats_And_Landmarks_PNG/WND_RuinedGates.png",
+      "sha256": "14768abb66f6dd28f4effac732440050bef5e0a9f333808852a7ffce9b10d901",
+      "width": 893,
+      "height": 849,
+      "mode": "RGBA",
+      "bytes": 879395
+    },
+    {
+      "source": "02_Habitats_And_Landmarks_PNG/WND_SunArchway.png",
+      "target": "Assets/Dravio/Art/Sprites25D/02_Habitats_And_Landmarks_PNG/WND_SunArchway.png",
+      "sha256": "6a302c4c7ae5edaa2e4c50ad0ce39fc5478ee0482183694b03bb929b045ef609",
+      "width": 837,
+      "height": 934,
+      "mode": "RGBA",
+      "bytes": 917451
+    },
+    {
+      "source": "03_Nature_And_SetDressing_PNG/SM_Coral_Cluster.png",
+      "target": "Assets/Dravio/Art/Sprites25D/03_Nature_And_SetDressing_PNG/SM_Coral_Cluster.png",
+      "sha256": "d09231c8712f510a12ca9a2ca1efb084eb6ddf99606bd3263a7e006973f583dd",
+      "width": 791,
+      "height": 737,
+      "mode": "RGBA",
+      "bytes": 736705
+    },
+    {
+      "source": "03_Nature_And_SetDressing_PNG/SM_Foliage_EdgeClump.png",
+      "target": "Assets/Dravio/Art/Sprites25D/03_Nature_And_SetDressing_PNG/SM_Foliage_EdgeClump.png",
+      "sha256": "9fdc65d4e9ff062cd090f6787786d67fbc9d2ce7f332bc11c98a2f46b8ea8e9a",
+      "width": 915,
+      "height": 636,
+      "mode": "RGBA",
+      "bytes": 695448
+    },
+    {
+      "source": "03_Nature_And_SetDressing_PNG/SM_GlowMushroom_Cluster.png",
+      "target": "Assets/Dravio/Art/Sprites25D/03_Nature_And_SetDressing_PNG/SM_GlowMushroom_Cluster.png",
+      "sha256": "ee6e68f78341eee664f44a1fee413ceeb940311d49e5d305afe1eb62e02dcfa6",
+      "width": 774,
+      "height": 860,
+      "mode": "RGBA",
+      "bytes": 775819
+    },
+    {
+      "source": "03_Nature_And_SetDressing_PNG/SM_Lotus_Cluster.png",
+      "target": "Assets/Dravio/Art/Sprites25D/03_Nature_And_SetDressing_PNG/SM_Lotus_Cluster.png",
+      "sha256": "7823eab5736acdb7e5468198c257836e9032df55fa9713e86eded3e87fac3fa7",
+      "width": 823,
+      "height": 604,
+      "mode": "RGBA",
+      "bytes": 546139
+    },
+    {
+      "source": "03_Nature_And_SetDressing_PNG/SM_Tree_CherryBlossom.png",
+      "target": "Assets/Dravio/Art/Sprites25D/03_Nature_And_SetDressing_PNG/SM_Tree_CherryBlossom.png",
+      "sha256": "ba774729f0e31871db03926b60609b1e3ddeb782b55c75df81e02eebd440aac6",
+      "width": 983,
+      "height": 842,
+      "mode": "RGBA",
+      "bytes": 812383
+    },
+    {
+      "source": "03_Nature_And_SetDressing_PNG/SM_Tree_Meadow_A.png",
+      "target": "Assets/Dravio/Art/Sprites25D/03_Nature_And_SetDressing_PNG/SM_Tree_Meadow_A.png",
+      "sha256": "9f45782c96af85f0fe58803c00ba915cb717342d7c953c894f64cd09e43f9b81",
+      "width": 921,
+      "height": 929,
+      "mode": "RGBA",
+      "bytes": 764975
+    },
+    {
+      "source": "04_Dragon_Portraits_UI_PNG/UI_Portrait_Dragon_AzureBaby.png",
+      "target": "Assets/Dravio/Art/Sprites25D/04_Dragon_Portraits_UI_PNG/Resources/Hybrid25D/Portraits/UI_Portrait_Dragon_AzureBaby.png",
+      "sha256": "4a8bc4f895c6675f741e83da217f80121038e4f1b1c45f2d092da35736f8cadf",
+      "width": 802,
+      "height": 718,
+      "mode": "RGBA",
+      "bytes": 507190
+    },
+    {
+      "source": "04_Dragon_Portraits_UI_PNG/UI_Portrait_Dragon_WaterAbyss.png",
+      "target": "Assets/Dravio/Art/Sprites25D/04_Dragon_Portraits_UI_PNG/Resources/Hybrid25D/Portraits/UI_Portrait_Dragon_WaterAbyss.png",
+      "sha256": "678a1dbb7b7c6664cb4437234c29fb497f424044e5156046082f9c693a962006",
+      "width": 846,
+      "height": 788,
+      "mode": "RGBA",
+      "bytes": 587312
+    },
+    {
+      "source": "04_Dragon_Portraits_UI_PNG/UI_Portrait_Emberling_Red.png",
+      "target": "Assets/Dravio/Art/Sprites25D/04_Dragon_Portraits_UI_PNG/Resources/Hybrid25D/Portraits/UI_Portrait_Emberling_Red.png",
+      "sha256": "c1ab42fc9eb2fc1372d5ec67156cfcc839e24a7ebd2a855b2985c239d8c2e3cd",
+      "width": 821,
+      "height": 782,
+      "mode": "RGBA",
+      "bytes": 579488
+    }
+  ]
+}

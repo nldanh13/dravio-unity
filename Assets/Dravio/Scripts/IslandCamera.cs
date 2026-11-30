@@ -227,7 +227,7 @@ namespace Dravio
                 if(nest!=null)
                 {
                     var p=nest.position;
-                    rig.FocusAt(anchor,new DioramaPoint(p.x,p.y,p.z),rig.Limits.DefaultDistance,seconds,26f,32f);
+                    rig.FocusAt(anchor,new DioramaPoint(p.x,p.y,p.z),DioramaCameraMath.MinDistance,seconds,20f,35f);
                     return;
                 }
             }
@@ -240,6 +240,14 @@ namespace Dravio
             else if(anchor==DioramaAnchor.RuinedPlateau && TryRuinsFrame(out target,out distance,out fov))
                 rig.FocusAt(anchor,target,distance,seconds,requestedFov:fov);
             else rig.Focus(anchor,seconds);
+        }
+
+        public bool TryFocusPoint(DioramaAnchor anchor,Vector3 point)
+        {
+            if(rig==null || !SanctuaryStageEvaluator.AnchorUnlocked(anchor,SanctuaryVisualStage.Effective))return false;
+            pressed=dragging=false;pinchDistance=0f;
+            rig.FocusAt(anchor,new DioramaPoint(point.x,point.y,point.z),DioramaCameraMath.MinDistance,.65f,20f,32f);
+            return true;
         }
 
         bool TryRuinsFrame(out DioramaPoint target,out float distance,out float fov)

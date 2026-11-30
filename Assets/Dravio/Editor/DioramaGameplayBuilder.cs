@@ -108,6 +108,7 @@ namespace Dravio.EditorTools
                 changed=TerrainBeautyPass.ApplyWorldReadabilityV15(scene) || changed;
                 changed=TerrainBeautyPass.ApplyLivingCourtV16(scene) || changed;
             }
+            GameplayModelAssetRepair.Repair(scene);
             return changed;
         }
 

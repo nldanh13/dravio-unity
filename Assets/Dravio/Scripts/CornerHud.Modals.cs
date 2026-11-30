@@ -302,6 +302,7 @@ namespace Dravio
             for(int i=0;i<p.Stats.Count;i++)
             {
                 var (label,value)=p.Stats[i];
+                if(vi)label=label switch{"HP"=>"Máu","ATK"=>"Công","DEF"=>"Thủ","SPD"=>"Tốc độ","HARVEST"=>"Thu hoạch","BOND"=>"Gắn kết",_=>label};
                 int col=i%3,row=i/3;
                 var chip=Node("Stat "+label,right);
                 chip.anchorMin=new Vector2(col/3f,0);chip.anchorMax=new Vector2((col+1)/3f,0);chip.pivot=new Vector2(.5f,0);
@@ -329,9 +330,9 @@ namespace Dravio
             Pin((RectTransform)prev.transform,new Vector2(0,0),new Vector2(24,16),new Vector2(56,Touch));
             var next=Pill(panel,"›",C(DravioUiTokens.BorderWoodDark),C(DravioUiTokens.SurfaceParchment),()=>OpenPassport(PassportPolicy.Step(uids,passportUid,1)));
             Pin((RectTransform)next.transform,new Vector2(1,0),new Vector2(-24,16),new Vector2(56,Touch));
-            var go=Pill(panel,vi?"Đến vị trí rồng":"Go to dragon",C(DravioUiTokens.ActionTealPrimary),C(DravioUiTokens.SurfaceParchment),()=>GoToDragon(passportUid));
+            var go=Pill(panel,d.Location.Kind==LocationKind.Storage?(vi?"Đưa ra đảo":"Place on island"):(vi?"Đến vị trí rồng":"Go to dragon"),C(DravioUiTokens.ActionTealPrimary),C(DravioUiTokens.SurfaceParchment),()=>{if(d.Location.Kind==LocationKind.Storage)OpenHabitatPicker(passportUid);else GoToDragon(passportUid);});
             Pin((RectTransform)go.transform,new Vector2(.5f,0),new Vector2(-130,16),new Vector2(240,Touch));
-            var more=Pill(panel,vi?"Hồ sơ đầy đủ":"Full record",C(DravioUiTokens.BorderWoodLight),C(DravioUiTokens.SurfaceParchment),()=>{CloseModal(true);Open(HudPage.Dragons);});
+            var more=Pill(panel,vi?"Hồ sơ đầy đủ":"Full record",C(DravioUiTokens.BorderWoodLight),C(DravioUiTokens.SurfaceParchment),()=>OpenInventory(0,0));
             Pin((RectTransform)more.transform,new Vector2(.5f,0),new Vector2(130,16),new Vector2(220,Touch));
             if(uids.Count<2){prev.gameObject.SetActive(false);next.gameObject.SetActive(false);}
         }
@@ -341,7 +342,14 @@ namespace Dravio
             CloseModal(false);
             var d=host.Session?.State?.FindDragon(uid);
             if(d==null)return;
-            if(d.Location.Kind==LocationKind.Zone)hud.Camera3D?.TryFocus(DioramaPresentationConfig.AnchorForZone(d.Location.ZoneId));
+            if(d.Location.Kind==LocationKind.Zone)
+            {
+                var anchor=DioramaPresentationConfig.AnchorForZone(d.Location.ZoneId);
+                var points=new List<KeyValuePair<string,Vector3>>();living?.ResidentAnchors(points);
+                bool framed=false;
+                foreach(var p in points)if(p.Key==uid){framed=hud.Camera3D?.TryFocusPoint(anchor,p.Value)==true;break;}
+                if(!framed)hud.Camera3D?.TryFocus(anchor);
+            }
             if(living==null || !living.SelectResident(uid))
                 Hint("Rồng này đang ở "+PassportPolicy.StampOf(d,true),"This dragon is in: "+PassportPolicy.StampOf(d,false));
         }

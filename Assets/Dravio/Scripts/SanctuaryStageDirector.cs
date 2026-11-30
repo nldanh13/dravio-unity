@@ -17,6 +17,7 @@ namespace Dravio
         float next;
         string saveId;
         SanctuaryStage? appliedArt;
+        readonly GameplayNestDisplay nestDisplay=new GameplayNestDisplay();
         readonly List<(GameObject go, SanctuaryStage required)> stagedArt = new List<(GameObject, SanctuaryStage)>();
 
         void Start()
@@ -27,6 +28,7 @@ namespace Dravio
             var meadow= SectCompoundScene.Root(gameObject.scene,SectCompoundScene.Zones[0]);
             if(meadow!=null)
             {
+                nestDisplay.Bind(meadow);
                 foreach(var t in meadow.GetComponentsInChildren<Transform>(true))
                 {
                     if(t.name=="LM_GreenhouseTower" && t.gameObject.activeSelf)stagedArt.Add((t.gameObject,SanctuaryStage.Act1B_Greenhouse));
@@ -49,6 +51,7 @@ namespace Dravio
             if(host==null)host=FindAnyObjectByType<DravioSessionHost>();
             var state=host!=null && host.Session!=null?host.Session.State:null;
             if(state==null)return;
+            nestDisplay.Refresh(state);
             // Cleared veils live in the save (playerProgress.clearedVeils): a restart keeps the opened realms.
             if(saveId!=state.SaveId)
             {
