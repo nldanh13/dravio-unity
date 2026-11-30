@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using Dravio.EnvironmentArt;
+using Dravio.Character;
 using Dravio.Platform.Unity;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -40,6 +41,9 @@ namespace Dravio.EditorTools
                 var cameras=roots.SelectMany(r=>r.GetComponentsInChildren<Camera>(true)).Where(c=>c.CompareTag("MainCamera")).ToArray();
                 if(hosts.Length!=1||residents.Length!=1||cameras.Length!=1)
                     throw new InvalidOperationException("Expected one session host, one living presenter and one main camera");
+                var manager=roots.SelectMany(r=>r.GetComponentsInChildren<DragonVisualManager>(true)).FirstOrDefault();
+                if(manager==null||manager.catalog==null||!manager.catalog.entries.Any(e=>e!=null&&e.speciesId=="emberling"&&e.prefab!=null))
+                    throw new InvalidOperationException("Import the living dragon catalog before playing Hybrid (no static dragon fallback).");
                 var camera=cameras[0];
                 if(!camera.orthographic||camera.GetComponent<SanctuaryCameraFit>()==null)
                     throw new InvalidOperationException("Expected original orthographic camera and navigation framing");
@@ -52,12 +56,15 @@ namespace Dravio.EditorTools
                 world.meadow1=Load("02_Habitats_And_Landmarks_PNG/HAB_Meadow_Lv1.png");
                 world.meadow3=Load("02_Habitats_And_Landmarks_PNG/HAB_Meadow_Lv3.png");
                 world.cutoutShader=AssetDatabase.LoadAssetAtPath<Shader>(Hybrid25DImport.Root+"Hybrid25DCutout.shader");
+                world.nestSilhouettes=AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Dravio/Environment/WorldDiorama/Phase1cSilhouettes.json");
+                world.nestShader=Shader.Find("Universal Render Pipeline/Lit");
                 if(world.greenhouse==null||world.market==null||world.hall==null||world.cutoutShader==null)
                     throw new InvalidOperationException("Hybrid art or shader not imported");
                 var directors=roots.SelectMany(r=>r.GetComponentsInChildren<SanctuaryStageDirector>(true)).ToArray();
                 if(directors.Length>1)throw new InvalidOperationException("Duplicate stage directors");
                 var director=directors.Length==1?directors[0]:new GameObject("Sanctuary Stage Director").AddComponent<SanctuaryStageDirector>();
                 director.host=hosts[0];
+                GameplayModelAssetRepair.Repair(scene);
                 EditorSceneManager.MarkSceneDirty(scene);
                 if(!EditorSceneManager.SaveScene(scene))throw new InvalidOperationException("Could not save hybrid scene");
                 // Opt-in editor test entry; no change to the default release-scene list or order.

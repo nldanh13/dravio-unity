@@ -440,6 +440,25 @@ namespace Dravio
             return true;
         }
 
+        /// <summary>Nearest valid grid cell to a preferred location. No mutation or invalid fallback.</summary>
+        public bool TryFindPlacement(IslandBuilding b,(int x,int z) preferred,Func<float,float,bool> blocked,out (int x,int z) cell)
+        {
+            cell=preferred;
+            if(CanPlace(b,preferred,blocked))return true;
+            if(b.Fixed)return false;
+            long best=long.MaxValue;
+            for(int x=-IslandShape.GridHalf;x<=IslandShape.GridHalf-b.W;x++)
+                for(int z=-IslandShape.GridHalf;z<=IslandShape.GridHalf-b.D;z++)
+                {
+                    long dx=(long)x-preferred.x,dz=(long)z-preferred.z;
+                    // Corrupt saved coordinates cannot overflow the squared distance.
+                    long d=Math.Abs(dx)+Math.Abs(dz);
+                    if(d>=best||!CanPlace(b,(x,z),blocked))continue;
+                    best=d;cell=(x,z);
+                }
+            return best!=long.MaxValue;
+        }
+
         public string Serialize()
         {
             var parts=new List<string>();

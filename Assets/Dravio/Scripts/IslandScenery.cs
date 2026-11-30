@@ -105,7 +105,12 @@ namespace Dravio
             Layout=IslandLayout.Parse(LoadLayout());
             // A saved spot that is no longer valid (data changed) falls back to the default one.
             foreach(var b in IslandBuildings.Items)
-                if(!Layout.CanPlace(b,Layout.Of(b),Blocked))Layout.Set(b,IslandLayout.Snap(b,b.X,b.Z));
+                if(!Layout.CanPlace(b,Layout.Of(b),Blocked))
+                {
+                    var preferred=IslandLayout.Snap(b,b.X,b.Z);
+                    if(Hybrid25DWorld.Active && Layout.TryFindPlacement(b,preferred,Blocked,out var valid))Layout.Set(b,valid);
+                    else Layout.Set(b,preferred);
+                }
             PlaceBuildings();
             HideReplaced();
             RefreshBuildingProps();
@@ -285,7 +290,9 @@ namespace Dravio
                 {
                     var world=Hybrid25DWorld.Current;
                     var sprite=world.BuildingArt(b.Id);
-                    if(sprite!=null)world.ReplaceBuilding(go,sprite,Mathf.Max(1.4f,Mathf.Max(bounds.size.x,bounds.size.z)));
+                    float width=Mathf.Max(1.4f,Mathf.Max(bounds.size.x,bounds.size.z));
+                    if(b.Id=="hatchery")world.ReplaceNest(go,width);
+                    else if(sprite!=null)world.ReplaceBuilding(go,sprite,width);
                     go.SetActive(world.Visible(b.Id));
                 }
                 Preview(b,Layout.Of(b),0f);

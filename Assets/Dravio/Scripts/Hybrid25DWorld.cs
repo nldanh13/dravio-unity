@@ -10,11 +10,22 @@ namespace Dravio
         public const string SceneName="OriginHybrid25DGameplay";
         public DravioSessionHost host;
         public Sprite greenhouse,market,hall,meadow1,meadow3;
-        public Shader cutoutShader;
+        public Shader cutoutShader,nestShader;
+        public TextAsset nestSilhouettes;
         public static Hybrid25DWorld Current{get;private set;}
         public static bool Active=>Current!=null;
         void OnEnable()=>Current=this;
         void OnDisable(){if(Current==this)Current=null;}
+        public bool ReplaceNest(GameObject model,float width)
+        {
+            if(model==null||nestSilhouettes==null||nestShader==null)return false;
+            var old=model.GetComponentsInChildren<Renderer>(true);
+            var art=new GameObject("Save-driven authored nest");art.transform.SetParent(model.transform,false);
+            var nest=art.AddComponent<Hybrid25DNest>();
+            if(!nest.Configure(host,nestSilhouettes,nestShader,width)){Destroy(art);return false;}
+            foreach(var r in old)if(r!=null)r.enabled=false;
+            return true;
+        }
         public Sprite BuildingArt(string id)=>id switch
         {
             "research"=>greenhouse,"store"=>market,"codex"=>hall,_=>null

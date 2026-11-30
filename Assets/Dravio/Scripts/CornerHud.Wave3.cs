@@ -330,6 +330,17 @@ namespace Dravio
                 if(Hybrid25DWorld.Active && HabitatCatalogZone(c.HabitatId)!="origin")continue;
                 var card=Panel("Habitat card",trayContent,c.HabitatId==trayPick?C(DravioUiTokens.ActionUnlockGold,.5f):C(DravioUiTokens.SurfaceParchmentAlt));
                 var le=card.gameObject.AddComponent<LayoutElement>();le.preferredWidth=le.minWidth=230;
+                if(Hybrid25DWorld.Active && c.HabitatId=="origin_meadow")
+                {
+                    var tier=s.PlayerProgress?.HabitatTierOf(c.HabitatId)??1;
+                    var sprite=tier>=3?Hybrid25DWorld.Current.meadow3:Hybrid25DWorld.Current.meadow1;
+                    if(sprite!=null)
+                    {
+                        le.preferredWidth=le.minWidth=310;
+                        var thumb=Node("Habitat art",card);Pin(thumb,new Vector2(1,.5f),new Vector2(-8,0),new Vector2(72,72));
+                        var img=thumb.gameObject.AddComponent<Image>();img.sprite=sprite;img.preserveAspect=true;img.raycastTarget=false;
+                    }
+                }
                 var stripe=Node("Element",card);stripe.anchorMin=new Vector2(0,0);stripe.anchorMax=new Vector2(0,1);stripe.pivot=new Vector2(0,.5f);
                 stripe.sizeDelta=new Vector2(8,-12);stripe.anchoredPosition=new Vector2(6,0);
                 stripe.gameObject.AddComponent<Image>().color=ElementColor(c.ElementType);
