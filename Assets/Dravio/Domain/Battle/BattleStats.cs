@@ -85,6 +85,22 @@ namespace Dravio.Domain.Battle
     {
         public static readonly IReadOnlyList<string> AstralSpecies = Array.AsReadOnly(new[] { "solaris", "celestia", "aurorawing" });
 
+        public const int MaxAffinities=4;
+
+        /// <summary>Ordered, unique attack affinities: biological primary/secondary, Astral, inherited skill.
+        /// Inherited affinity is offensive only; native defense and habitat/breeding rules stay unchanged.</summary>
+        public static IReadOnlyList<ElementType> Affinities(DragonSpecies sp,DragonSkillState skillState)
+        {
+            var list=new List<ElementType>(Of(sp));
+            if(skillState?.InheritedElemental!=null&&DragonSkillCatalog.TryGet(skillState.InheritedElemental,out var skill)&&
+                skill.Slot==DragonSkillSlot.Elemental&&!list.Contains(skill.Element)&&list.Count<MaxAffinities)
+                list.Add(skill.Element);
+            return list.AsReadOnly();
+        }
+
+        public static IReadOnlyList<ElementType> Affinities(GameState s,DragonState d)
+            =>Affinities(SpeciesCatalog.Get(d.SpeciesId),DragonSkillProgress.Of(s,d.Uid));
+
         public static IReadOnlyList<ElementType> Of(DragonSpecies sp)
         {
             foreach (string id in AstralSpecies)

@@ -74,6 +74,61 @@ namespace Dravio.Domain.Tests
                 s.Submit(new BattleChoice(s.Active.Spec.Skills[0].SkillId, s.EnemyTeam.First(e => e.IsStanding).Slot));
         }
 
+        // ---------------- v22 multi-element pilot ----------------
+
+        [Test]
+        public void AffinitiesAreUniqueAndNeverExceedFour()
+        {
+            var celestial=SpeciesCatalog.Get("celestia");
+            var extra=new DragonSkillState{InheritedElemental="crystal_shield"};
+            Assert.That(BattleElements.Affinities(celestial,extra),Is.EqualTo(new[]{ElementType.Fire,ElementType.Sky,ElementType.Astral,ElementType.Water}));
+            Assert.That(BattleElements.Of(celestial),Is.EqualTo(new[]{ElementType.Fire,ElementType.Sky,ElementType.Astral}));
+            Assert.That(BattleElements.Affinities(celestial,new DragonSkillState{InheritedElemental="gentle_breeze"}).Count,Is.EqualTo(3));
+            Assert.That(BattleElements.Affinities(celestial,new DragonSkillState{InheritedElemental="jade_wave"}).Count,Is.EqualTo(3),"only the inherited elemental slot contributes");
+            foreach(var species in SpeciesCatalog.All)
+                foreach(var element in new[]{ElementType.Fire,ElementType.Water,ElementType.Nature,ElementType.Sky,ElementType.Astral})
+                {
+                    var affinities=BattleElements.Affinities(species,new DragonSkillState{InheritedElemental=DragonSkillCatalog.Of(element,DragonSkillSlot.Elemental).SkillId});
+                    Assert.That(affinities.Count,Is.InRange(1,4));
+                    Assert.That(affinities.Distinct().Count(),Is.EqualTo(affinities.Count));
+                }
+        }
+
+        [Test]
+        public void CelestialCrossCanTransmitFourthAffinityWithExistingInheritanceRoll()
+        {
+            (GameState s,_)=Team("solaris","aurorawing");
+            Assert.That(Dravio.Domain.Breeding.BreedingRules.CandidateSpecies(
+                SpeciesCatalog.Get("solaris"),SpeciesCatalog.Get("aurorawing")).Any(x=>x.Id=="celestia"),Is.True);
+            var ids=new[]{"d0","d1"};
+            var rolls=Enumerable.Range(0,400).Select(i=>SkillInheritance.Roll(s,"four-affinity-"+i,"celestia",ids)).ToArray();
+            var again=Enumerable.Range(0,400).Select(i=>SkillInheritance.Roll(s,"four-affinity-"+i,"celestia",ids)).ToArray();
+            Assert.That(rolls.Select(x=>x?.skill.SkillId),Is.EqualTo(again.Select(x=>x?.skill.SkillId)));
+            var inherited=rolls.Where(x=>x.HasValue).ToArray();
+            Assert.That(inherited.Length,Is.InRange(100,180));
+            Assert.That(inherited.All(x=>x.Value.skill.SkillId=="crystal_shield"&&x.Value.fromParent=="d1"),Is.True);
+        }
+
+        [Test]
+        public void FourAffinitiesGiveFourBasicAttacksOnlyWhenOptedIn()
+        {
+            var team=new[]{Raw("celestia",500,500,0,200,skills:new DragonSkillState{InheritedElemental="crystal_shield"})};
+            var foes=new[]{Raw("sprout",20,1,0,1,level:1)};
+            var classic=new BattleSession(team,foes,77,BattleAiLevel.Rookie);
+            var multi=new BattleSession(team,foes,77,BattleAiLevel.Rookie,multiElement:true);
+            Assert.That(classic.IsLegal(new BattleChoice("jade_wave",0)),Is.False);
+            Assert.That(multi.Active.Spec.Skills.Where(k=>k.Slot==DragonSkillSlot.Basic).Select(k=>k.Definition.Element).Distinct().Count(),Is.EqualTo(4));
+            Assert.That(multi.Active.Spec.Elements,Is.EqualTo(classic.Active.Spec.Elements),"inherited attack is not a defensive element");
+            Assert.That(multi.IsLegal(new BattleChoice("crystal_shield",0)),Is.True,"original inherited skill remains usable");
+            multi.Submit(new BattleChoice("jade_wave",0));
+            Assert.That(multi.Outcome,Is.EqualTo(BattleOutcome.PlayerWon));
+            var replay=BattleSession.Replay(team,foes,77,BattleAiLevel.Rookie,multi.PlayerChoices,out var why,multiElement:true);
+            Assert.That(why,Is.Null);
+            Assert.That(replay.Outcome,Is.EqualTo(multi.Outcome));
+            Assert.That(BattleSession.Replay(team,foes,77,BattleAiLevel.Rookie,multi.PlayerChoices,out why),Is.Null);
+            Assert.That(why,Does.StartWith("illegal-choice"));
+        }
+
         // ---------------- v22 tactical pilot ----------------
 
         [Test]

@@ -72,7 +72,7 @@ namespace Dravio
                 int lv = BattleLevels.LevelOf(s, d);
                 list.Add(new Candidate
                 {
-                    Uid = d.Uid, Name = PassportPolicy.NameOf(d), Info = "Lv " + lv,
+                    Uid = d.Uid, Name = PassportPolicy.NameOf(d), Info = "Lv " + lv+" · "+PassportPolicy.ElementList(BattleElements.Affinities(s,d),vi),
                     Blocked = err == null ? null : Reason(err.Code, vi),
                 });
             }
@@ -113,7 +113,7 @@ namespace Dravio
         {
             var actor = b.Active;
             if (actor == null || !actor.Spec.TryGetSkill(c.SkillId, out var skill)) return c.ToString();
-            string name = PassportPolicy.SkillName(c.SkillId, vi);
+            string name = PassportPolicy.SkillName(c.SkillId, vi)+" ["+PassportPolicy.Element(skill.Definition.Element,vi)+"]";
             if (c.TargetSlot < 0) return name;
             var targets = skill.Definition.TargetMode == SkillTargetMode.SingleAlly ? b.Allies(actor) : b.Opponents(actor);
             if (c.TargetSlot >= targets.Count) return name;
@@ -136,9 +136,10 @@ namespace Dravio
             _ => vi ? "Thanh tẩy" : "Cleanse",
         };
 
-        public static string UnitLine(BattleUnit u, bool vi)
+        public static string UnitLine(BattleUnit u, bool vi,bool multiElement=false)
         {
             var parts = new List<string> { "#"+(u.Slot+1)+" "+UnitName(u) + " Lv " + u.Spec.Level, u.Stamina + "/" + u.MaxStamina };
+            if(multiElement)parts.Add(PassportPolicy.ElementList(u.Spec.Affinities,vi));
             if(u.Tactical)parts.Add(u.Row==BattleRow.Frontline?(vi?"Hàng trước":"Front"):(vi?"Hàng sau":"Back"));
             if(u.Broken)parts.Add(vi?"PHÁ CHIÊU":"BREAK");
             if(u.Charging.HasValue)parts.Add((vi?"Tụ lực: ":"Charging: ")+string.Join("/",u.Weaknesses));
@@ -185,6 +186,6 @@ namespace Dravio
 
         /// <summary>The claim command for a won fight (same stage, team, seed and choices as the session).</summary>
         public static ClaimBattleCommand Claim(string requestId, string stageId, IReadOnlyList<string> team, uint seed, BattleSession b) =>
-            new ClaimBattleCommand(requestId, stageId, team, seed, b.PlayerChoices,b.Tactical);
+            new ClaimBattleCommand(requestId, stageId, team, seed, b.PlayerChoices,b.Tactical,b.MultiElement);
     }
 }

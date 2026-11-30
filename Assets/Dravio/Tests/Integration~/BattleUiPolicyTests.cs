@@ -47,6 +47,22 @@ namespace Dravio.Tests
         }
 
         [Test]
+        public void MultiElementClaimCarriesModeAndUsesInheritedAttack()
+        {
+            var s=Fresh();var d=s.Dragons[0];s.PlayerProgress.Dragons[d.Uid]=new DragonLevelState{Level=12};
+            s.DragonSkills[d.Uid]=new DragonSkillState{InheritedElemental="crystal_shield"};
+            var team=new[]{d.Uid};uint seed=BattleUiPolicy.Seed(s,"meadow_1",T0);
+            var b=BattleRules.CreateSession(s,"meadow_1",team,seed,multiElement:true);
+            Assert.That(b.PlayerTeam[0].Spec.TryGetSkill("jade_wave",out _),Is.True);
+            Assert.That(PassportPolicy.For(s,d,true).CombatElements,Does.Contain("Nước"));
+            while(!b.IsOver)Assert.That(BattleUiPolicy.AutoStep(b,seed),Is.True);
+            var claim=BattleUiPolicy.Claim("multi-win","meadow_1",team,seed,b);
+            Assert.That(claim.MultiElement,Is.True);
+            Assert.That(claim.Tactical,Is.False);
+            Assert.That(CommandDispatcher.Dispatch(s,claim,new FixedClock(T0)).Ok,Is.EqualTo(b.Outcome==BattleOutcome.PlayerWon));
+        }
+
+        [Test]
         public void TacticalClaimCarriesExactSessionMode()
         {
             var s=Fresh();var d=s.Dragons[0];s.PlayerProgress.Dragons[d.Uid]=new DragonLevelState{Level=12};
