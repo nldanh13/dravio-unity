@@ -130,7 +130,7 @@ namespace Dravio.Domain.Battle
         private static bool MoveLegal(LabBoard b,LabUnit u,int cell)=>ValidCell(cell)&&Distance(u.Cell,cell)==1&&b.At(cell)==null&&(b.Surface(cell)!=LabSurface.Ice||u.Dragon.Has(ElementType.Sky));
         public LabBoard Draft
         {
-            get{var b=board.Copy();b.log.Clear();foreach(var a in plan)Apply(b,a);return b;}
+            get{var b=board.Copy();if(plan.Count>0){b.log.Clear();foreach(var a in plan)Apply(b,a);}return b;}
         }
         public bool CanPlan(LabAction a)
         {
@@ -165,8 +165,8 @@ namespace Dravio.Domain.Battle
         private static void Apply(LabBoard b,LabAction a)
         {
             var u=b.units[a.Unit];if(!u.Alive)return;
-            if(a.Kind==LabActionKind.Move){u.Cell=a.Cell;return;}
-            if(a.Kind==LabActionKind.Wait)return;
+            if(a.Kind==LabActionKind.Move){u.Cell=a.Cell;b.log.Add(u.Dragon.Name+" → "+(a.Cell%5+1)+","+(a.Cell/5+1));return;}
+            if(a.Kind==LabActionKind.Wait){b.log.Add(u.Dragon.Name+" wait");return;}
             var cells=new List<int>{a.Cell};
             if(a.Form==LabForm.Burst)
             {for(int i=0;i<25;i++)if(Distance(a.Cell,i)==1)cells.Add(i);}
@@ -188,13 +188,13 @@ namespace Dravio.Domain.Battle
             }
             if(a.Effect==LabEffect.Ward)u.Shield=Math.Max(u.Shield,4);
             // Resolve reactions after direct effects. One reaction per painted tile.
-            var lightning=new HashSet<int>();var spores=new List<int>();
+            var lightning=new HashSet<int>();var spores=new List<int>();var beforeSurfaces=(LabSurface[])b.surfaces.Clone();
             foreach(int cell in cells)
             {
                 var old=b.Surface(cell);var next=React(old,a.Element);Paint(b,cell,next);
                 if(next!=Base(a.Element))b.log.Add(next+" @"+(cell%5+1)+","+(cell/5+1));
                 if(next==LabSurface.Lightning)
-                    for(int i=0;i<25;i++)if(Distance(cell,i)==1&&b.Surface(i)==LabSurface.Water)lightning.Add(i);
+                    for(int i=0;i<25;i++)if(Distance(cell,i)==1&&beforeSurfaces[i]==LabSurface.Water)lightning.Add(i);
                 if(next==LabSurface.Spores)spores.Add(cell);
             }
             // Stable cell order and at most one chain hit per tile per cast.
@@ -245,7 +245,7 @@ namespace Dravio.Domain.Battle
             else b.Round++;
         }
         public LabBoard Preview()
-        {var b=Draft;FinishRound(b,intents);return b;}
+        {var b=Draft;if(b.Outcome==LabOutcome.Ongoing){if(plan.Count==0)b.log.Clear();FinishRound(b,intents);}return b;}
         public bool Commit()
         {
             if(!Ready)return false;

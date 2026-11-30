@@ -10,3 +10,5 @@ Each living ally may move one orthogonal tile, wait, or cast once per round. Pla
 Unit tests for legality, preview equality, undo, all pairs, immutable board snapshots and no RNG; Unity Play Mode on both scenes, UI legibility, touch, resume/restart, confirm and victory/loss/draw. Balance intentionally provisional. No Unity execution here.
 ## Next
 T02: objectives, map variants, movement profiles, accessible telegraph legend, richer visual board. T03: constrained persistent gene circuit presets, discovery and inheritance; T04: pair bonds; T05: scripted AI and battle statistics; T06: relic mechanics; T07: boss; T08: ghost arena. Do not add rewards before balance playtests.
+
+Follow-up: highlight legal target tiles, show enemy move arrows, surface duration and in-game reaction guide. Partial preview labels missing plans as waits. Completed rounds retain their log. Lightning detects wet neighbors from pre-paint snapshot, independent of paint order. Regression coverage includes 12 pair cases and five session tests.
