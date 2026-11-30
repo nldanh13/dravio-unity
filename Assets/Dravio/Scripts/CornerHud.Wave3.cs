@@ -37,6 +37,11 @@ namespace Dravio
         // ---------------- 3.2 nest modal ----------------
 
         int nestFocus;
+        RectTransform liveNestPanel,liveEggFill;
+        Text liveEggStatus;
+        Button liveWarm,liveHatch;
+        NestPolicy.Egg liveEgg;
+        float nextNestUpdate;
 
         void OpenNest(int focus)
         {
@@ -46,13 +51,14 @@ namespace Dravio
             var eggs=NestPolicy.Eggs(s,NowMs,vi);
             nestFocus=Mathf.Clamp(focus,0,Mathf.Max(0,eggs.Count-1));
             var panel=OpenModal("Nest",new Vector2(980,580));
+            liveNestPanel=panel;liveEggFill=null;liveEggStatus=null;nextNestUpdate=0;
             var ink=C(DravioUiTokens.TextInkPrimary);var ink2=C(DravioUiTokens.TextInkSecondary);
             Write(panel,vi?"Tổ trứng":"Nest",26,ink,FontStyle.Bold,TextAnchor.UpperLeft,new Vector2(0,1),new Vector2(.45f,1),new Vector2(24,-56),new Vector2(0,-16));
             var left=Box(panel,new Vector2(0,0),new Vector2(.45f,1),new Vector2(24,84),new Vector2(-12,-64));
             var right=Box(panel,new Vector2(.45f,0),new Vector2(1,1),new Vector2(12,84),new Vector2(-24,-64));
 
             // Left: the egg stage.
-            var egg=eggs.Count>0?eggs[nestFocus]:null;
+            var egg=eggs.Count>0?eggs[nestFocus]:null;liveEgg=egg;
             var shape=Node("Egg",left);Pin(shape,new Vector2(.5f,1),new Vector2(0,-10),new Vector2(150,190));
             var si=shape.gameObject.AddComponent<Image>();si.sprite=circle;
             si.color=egg!=null?ElementColor(egg.MainElement):C(DravioUiTokens.SurfaceLocked);
@@ -70,9 +76,9 @@ namespace Dravio
                 var track=Node("Progress",left);track.anchorMin=new Vector2(.1f,1);track.anchorMax=new Vector2(.9f,1);
                 track.offsetMin=new Vector2(0,-300);track.offsetMax=new Vector2(0,-284);
                 var tb=track.gameObject.AddComponent<Image>();tb.sprite=rounded;tb.type=Image.Type.Sliced;tb.color=C(DravioUiTokens.SurfaceLocked);
-                var fill=Node("Fill",track);Stretch(fill);fill.anchorMax=new Vector2(egg.Progress,1);
+                var fill=Node("Fill",track);Stretch(fill);fill.anchorMax=new Vector2(egg.Progress,1);liveEggFill=fill;
                 var fi=fill.gameObject.AddComponent<Image>();fi.sprite=rounded;fi.type=Image.Type.Sliced;fi.color=C(DravioUiTokens.StatusSuccess);
-                Write(left,egg.Status,16,ink,FontStyle.Bold,TextAnchor.UpperCenter,new Vector2(0,1),new Vector2(1,1),new Vector2(0,-330),new Vector2(0,-304));
+                liveEggStatus=Write(left,egg.Status,16,ink,FontStyle.Bold,TextAnchor.UpperCenter,new Vector2(0,1),new Vector2(1,1),new Vector2(0,-330),new Vector2(0,-304));
             }
 
             // Right: up to six slots (only real eggs are filled), then the two actions and the pack shop.
@@ -90,12 +96,12 @@ namespace Dravio
                 if(has){int k=i;var b=slot.gameObject.AddComponent<Button>();b.onClick.AddListener(()=>OpenNest(k));GameplayAssetArt.ButtonIcon(b,t,"egg",true); }
             }
             var warm=Pill(right,vi?"Ủ ấm / Chăm trứng":"Warm the egg",C(DravioUiTokens.BorderWoodLight),C(DravioUiTokens.SurfaceParchment),
-                ()=>{if(Send(id=>new TapEggCommand(id)))OpenNest(nestFocus);});
+                ()=>{var latest=NestPolicy.CurrentEgg(host.Session?.State,egg,NowMs,ui.Vietnamese);if(latest!=null&&latest.Kind==NestPolicy.EggKind.Nest&&latest.CanTap&&Send(id=>new TapEggCommand(id)))RefreshLiveNest(true);});
             Pin((RectTransform)warm.transform,new Vector2(0,1),new Vector2(0,-240),new Vector2(220,Touch));
-            warm.interactable=egg!=null && egg.Kind==NestPolicy.EggKind.Nest && egg.CanTap;
+            liveWarm=warm;warm.interactable=egg!=null && egg.Kind==NestPolicy.EggKind.Nest && egg.CanTap;
             var hatch=Pill(right,vi?"Ấp nở ngay!":"Hatch now!",C(DravioUiTokens.ActionTealPrimary),C(DravioUiTokens.SurfaceParchment),()=>Hatch(egg));
             Pin((RectTransform)hatch.transform,new Vector2(0,1),new Vector2(232,-240),new Vector2(220,Touch));
-            hatch.interactable=egg!=null && egg.CanHatch;
+            liveHatch=hatch;hatch.interactable=egg!=null && egg.CanHatch;
             Write(right,vi?"Gói trứng · mua bằng vàng (không quảng cáo)":"Egg packs · paid in gold (no ads)",15,ink2,FontStyle.Bold,TextAnchor.UpperLeft,
                 new Vector2(0,1),new Vector2(1,1),new Vector2(0,-334),new Vector2(0,-306));
             int n=0;
@@ -109,21 +115,38 @@ namespace Dravio
             }
         }
 
-        /// <summary>Claims the focused egg into the meadow (storage when the meadow is full), then the welcome card.</summary>
+        void RefreshLiveNest(bool force=false)
+        {
+            if(modal==null||liveNestPanel==null||modal.panel!=liveNestPanel||(!force&&Time.unscaledTime<nextNestUpdate))return;
+            nextNestUpdate=Time.unscaledTime+.25f;
+            var s=host.Session?.State;if(s==null)return;
+            var e=NestPolicy.CurrentEgg(s,liveEgg,NowMs,ui.Vietnamese);
+            if(e==null&&liveEgg!=null){OpenNest(0);return;}
+            if(e==null&&NestPolicy.Eggs(s,NowMs,ui.Vietnamese).Count>0){OpenNest(0);return;}
+            if(e==null)return;
+            if(liveEggFill!=null)liveEggFill.anchorMax=new Vector2(e.Progress,1);
+            if(liveEggStatus!=null)liveEggStatus.text=e.Status;
+            if(liveWarm!=null)liveWarm.interactable=e.CanTap;
+            if(liveHatch!=null)liveHatch.interactable=e.CanHatch;
+        }
         void Hatch(NestPolicy.Egg egg)
         {
-            var s=host.Session?.State;
-            if(s==null || egg==null)return;
+            var s=host.Session?.State;if(s==null||egg==null)return;
+            if(!NestPolicy.TryChooseHatchTarget(s,egg,NowMs,out var target,out var blocked))
+            {Hint("Chưa thể nở: "+blocked,"Cannot hatch: "+blocked);RefreshLiveNest(true);return;}
             var before=new HashSet<string>(s.Dragons.Select(d=>d.Uid));
-            var meadow=MoveTarget.Zone("origin","origin_meadow");
             bool ok=egg.Kind==NestPolicy.EggKind.Nest
-                ?host.Session.Send(id=>new ClaimBreedCommand(id,meadow))==null || Send(id=>new ClaimBreedCommand(id,MoveTarget.Storage))
-                :host.Session.Send(id=>new ClaimPackCommand(id,meadow))==null || Send(id=>new ClaimPackCommand(id,MoveTarget.Storage));
+                ?Send(id=>new ClaimBreedCommand(id,target)):Send(id=>new ClaimPackCommand(id,target));
             if(!ok)return;
             var born=host.Session.State.Dragons.FirstOrDefault(d=>!before.Contains(d.Uid));
-            CloseModal(false);
-            hud.Camera3D?.TryFocus(DioramaAnchor.Meadow);
-            if(born!=null){living?.SelectResident(born.Uid);ShowWelcome(born.Uid);}
+            CloseModal(true);
+            if(born==null)return;
+            if(born.Location.Kind==LocationKind.Zone)
+            {
+                hud.Camera3D?.TryFocus(DioramaPresentationConfig.AnchorForZone(born.Location.ZoneId));
+                living?.SelectAfterRosterRefresh(born.Uid);
+            }
+            ShowWelcome(born.Uid);
         }
 
         int nameIndex;
@@ -134,8 +157,9 @@ namespace Dravio
             bool vi=ui.Vietnamese;
             var d=host.Session?.State?.FindDragon(uid);
             if(d==null)return;
-            var panel=OpenModal("Welcome",new Vector2(620,380));
-            var portrait=Node("Hatched dragon portrait",panel);Pin(portrait,new Vector2(1,1),new Vector2(-24,-72),new Vector2(132,132));DrawDragonArt(portrait,host.Session.State,d);
+            var panel=OpenModal("Welcome",new Vector2(720,420));
+            var portrait=Node("Hatched dragon portrait",panel);Pin(portrait,new Vector2(1,1),new Vector2(-24,-80),new Vector2(180,180));DrawDragonArt(portrait,host.Session.State,d);
+            if(!host.Session.State.Player.Settings.ReducedMotion)portrait.gameObject.AddComponent<HatchPortraitReveal>();
             var ink=C(DravioUiTokens.TextInkPrimary);
             Write(panel,(vi?"Chào mừng ":"Welcome, ")+PassportPolicy.NameOf(d)+"!",24,ink,FontStyle.Bold,TextAnchor.UpperLeft,new Vector2(0,1),new Vector2(1,1),new Vector2(24,-56),new Vector2(-110,-16));
             Write(panel,vi?"Đặt tên cho rồng mới:":"Name your new dragon:",16,C(DravioUiTokens.TextInkSecondary),FontStyle.Normal,TextAnchor.UpperLeft,
@@ -156,6 +180,7 @@ namespace Dravio
                 if(!string.IsNullOrEmpty(name) && Send(id=>new RenameDragonCommand(id,uid,name))){nameIndex++;CloseModal(false);}
                 else if(string.IsNullOrEmpty(name))CloseModal(false);
             });
+            Write(panel,d.Location.Kind==LocationKind.Storage?(vi?"Rồng đã vào kho. Mở Kho rồng để chọn sinh cảnh.":"Dragon is in storage. Open inventory to place it."):(vi?"Rồng đã có nhà: ":"Dragon placed in: ")+ResearchDiscoveryView.HabitatName(d.Location.HabitatId,vi),16,ink,FontStyle.Normal,TextAnchor.MiddleLeft,new Vector2(0,0),new Vector2(1,0),new Vector2(24,88),new Vector2(-24,140));
             var wr=(RectTransform)welcome.transform;wr.anchorMin=new Vector2(0,0);wr.anchorMax=new Vector2(1,0);wr.pivot=new Vector2(.5f,0);
             wr.offsetMin=new Vector2(24,22);wr.offsetMax=new Vector2(-24,22+Touch);
         }
