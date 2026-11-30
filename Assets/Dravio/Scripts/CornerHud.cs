@@ -99,6 +99,7 @@ namespace Dravio
             }
             Refresh();
             RefreshLiveNest();
+            TickArena();
             UpdateBuildTray();
         }
 
