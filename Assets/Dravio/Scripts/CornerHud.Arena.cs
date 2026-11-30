@@ -48,7 +48,7 @@ namespace Dravio
             if(modal==null||arenaFightPanel==null||modal.panel!=arenaFightPanel||DravioTitleScreen.Open)
             {arenaAuto=false;return;}
             if(!arenaAuto||arenaSession.IsOver||Time.unscaledTime<arenaNextAuto)return;
-            arenaNextAuto=Time.unscaledTime+(arenaFast?.30f:.60f);
+            arenaNextAuto=Time.unscaledTime+(arenaFast ? .30f : .60f);
             if(BattleUiPolicy.AutoStep(arenaSession,arenaSeed)){arenaChoicePage=0;ShowArena();}
             else arenaAuto=false;
         }
@@ -170,7 +170,10 @@ namespace Dravio
             var b = arenaSession;
             if (b == null) { arenaStep = ArenaStep.Stages; ShowArena(); return; }
             if(!BattleUiPolicy.SameBattleSave(s,arenaSaveId)){ResetArena();ShowArena();return;}
+            bool refreshing=modal!=null && modal.panel==arenaFightPanel;
             var panel = OpenModal("Arena fight", new Vector2(1180, 700));arenaFightPanel=panel;
+            // Keep modal open animation from restarting on every action/auto turn.
+            if(refreshing){modal.startedAt=Time.unscaledTime-OpenSeconds;Animate(modal);}
             if(b.IsOver)arenaAuto=false;
             var ink = C(DravioUiTokens.TextInkPrimary); var ink2 = C(DravioUiTokens.TextInkSecondary);
             Write(panel, (vi ? "Vòng " : "Round ") + b.Round + " / " + b.MaxRounds, 22, ink, FontStyle.Bold, TextAnchor.UpperLeft,
@@ -219,6 +222,7 @@ namespace Dravio
             if (!b.IsOver && b.AwaitingPlayer)
             {
                 var choices = b.LegalChoices();
+                int shownTurn=b.PlayerChoices.Count;
                 const int perPage=6;
                 int pages=BattleUiPolicy.PageCount(choices.Count,perPage);arenaChoicePage=Mathf.Clamp(arenaChoicePage,0,pages-1);
                 for (int i = 0; i < perPage && arenaChoicePage*perPage+i<choices.Count; i++)
@@ -227,7 +231,7 @@ namespace Dravio
                     int colI = i % 3, rowI = i / 3;
                     var btn = Pill(bar, BattleUiPolicy.ChoiceLabel(b, c, vi), C(DravioUiTokens.ActionTealPrimary), C(DravioUiTokens.SurfaceParchment), () =>
                     {
-                        if (ReferenceEquals(arenaSession,b) && !arenaAuto && arenaSession.AwaitingPlayer && arenaSession.IsLegal(c)) { arenaSession.Submit(c);arenaChoicePage=0; ShowArena(); }
+                        if (ReferenceEquals(arenaSession,b) && BattleUiPolicy.SameBattleSave(host.Session?.State,arenaSaveId) && !arenaAuto && arenaSession.PlayerChoices.Count==shownTurn && arenaSession.AwaitingPlayer && arenaSession.IsLegal(c)) { arenaSession.Submit(c);arenaChoicePage=0; ShowArena(); }
                     });
                     var rt = (RectTransform)btn.transform;
                     rt.anchorMin = new Vector2(colI * .27f, rowI == 0 ? .5f : 0f); rt.anchorMax = new Vector2((colI + 1) * .27f, rowI == 0 ? 1f : .5f);btn.interactable=!arenaAuto;
@@ -240,12 +244,23 @@ namespace Dravio
             }
             else
             {
-                Write(bar, BattleUiPolicy.Result(b, vi), 22, b.Outcome == BattleOutcome.PlayerWon ? C(DravioUiTokens.StatusSuccess) : C(DravioUiTokens.ActionWarmDanger),
+                string summary=BattleUiPolicy.Result(b,vi);
+                if(b.Outcome==BattleOutcome.PlayerWon)
+                {
+                    if(arenaClaimed)summary+="\n"+(vi?"Đã nhận thưởng":"Reward claimed");
+                    else if(BattleCampaign.TryGet(arenaStageId,out var def))
+                    {
+                        var reward=BattleRules.PreviewReward(s,def,NowMs);
+                        summary+="\n"+(vi?"Dự kiến: ":"Expected: ")+reward.GoldG+" G"+(reward.ReplayCapped?(vi?" · hết lượt vàng":" · gold limit reached"):"");
+                    }
+                }
+                Write(bar, summary, 22, b.Outcome == BattleOutcome.PlayerWon ? C(DravioUiTokens.StatusSuccess) : C(DravioUiTokens.ActionWarmDanger),
                     FontStyle.Bold, TextAnchor.MiddleLeft, new Vector2(0, 0), new Vector2(.55f, 1), Vector2.zero, Vector2.zero);
                 if (b.Outcome == BattleOutcome.PlayerWon && !arenaClaimed)
                 {
                     var claim = Pill(bar, vi ? "Nhận thưởng" : "Claim reward", C(DravioUiTokens.ActionUnlockGold), ink, () =>
                     {
+                        if(arenaClaimed||!ReferenceEquals(arenaSession,b)||!BattleUiPolicy.SameBattleSave(host.Session?.State,arenaSaveId))return;
                         string stageId = arenaStageId; var team = new List<string>(arenaTeam); uint seed = arenaSeed; var session = arenaSession;
                         if (Send(id => BattleUiPolicy.Claim(id, stageId, team, seed, session)))
                         {

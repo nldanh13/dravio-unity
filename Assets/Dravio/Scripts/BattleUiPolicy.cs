@@ -76,7 +76,7 @@ namespace Dravio
                     Blocked = err == null ? null : Reason(err.Code, vi),
                 });
             }
-            list.Sort((a, b) => a.CanFight == b.CanFight ? 0 : a.CanFight ? -1 : 1);
+            list.Sort((a, b) => a.CanFight == b.CanFight ? string.CompareOrdinal(a.Uid,b.Uid) : a.CanFight ? -1 : 1);
             return list;
         }
 

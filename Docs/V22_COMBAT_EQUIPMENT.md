@@ -6,3 +6,5 @@ Source of scope: Docs/DRAVIO_COMBAT_AND_EQUIPMENT_SPEC.md sections 6.1–6.6 and
 - Regression tests cover deterministic auto, canonical replay, pages and save identity.
 - Explicitly deferred: front/back damage and promotion, combos/break, timing tap, boss 3v1, weekly raid, PvP and real relic inventory/equip/upgrade. Spec §6 marks balance and reward decisions requiring approval, and §6.4 gives contradictory upgrade formulas, no drop/cost rules. No fake equipment, new currencies or buffs. No change to save schema or Domain stats.
 - Unity acceptance: open Arena from More, pick >12 roster, select up to 3, compare manual/auto with all legal choices, close/resume/abandon, test 1x/2x, win/claim and lose, compare 3D/Hybrid at mobile resolution. No Unity execution performed by this change.
+
+Follow-up: stable candidate order, stale-turn callback guard, same-save/duplicate-claim guard, live reward preview, no repeated modal entrance animation while a fight refreshes. Arena still uses text/portrait battle UI, not 3D combat animations.
