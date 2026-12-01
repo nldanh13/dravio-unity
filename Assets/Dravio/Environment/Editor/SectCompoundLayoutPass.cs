@@ -732,13 +732,17 @@ namespace Dravio.EnvironmentArt.EditorTools
                 var main=new Cap(meadow.Find("Main_Plateau"));float y=main.Vertices[main.Triangles[0]].y;
                 var center=new Vector3(main.Filter.transform.position.x,y,main.Filter.transform.position.z);
                 // Lower, nested terraces. Values relative to the main courtyard, in metres.
-                var ot=new[]{new SectTier(ocean.Find(on[0]),center+new Vector3(-23,-2,-5)),
-                    new SectTier(ocean.Find(on[1]),center+new Vector3(-27,-5.5f,-13)),
-                    new SectTier(ocean.Find(on[2]),center+new Vector3(-25,-9.5f,-20))};
+                // v17b: measured from the cap and plot-support meshes so every 10-11 m plot support sits on its own
+                // tier with no other cap above it, no tier top lies under the main plateau, and same-height sky
+                // islands do not overlap. The first v12 values (-23,-2,-5 / -27,-5.5,-13 / -25,-9.5,-20 and
+                // 14,4.5,14 / 20,7.5,19 / 27,7.5,20 / 33,11,24) buried PLOT_A02-A04 and S01/S03 in the tier above.
+                var ot=new[]{new SectTier(ocean.Find(on[0]),center+new Vector3(-26.5f,-2,-7.5f)),
+                    new SectTier(ocean.Find(on[1]),center+new Vector3(-25.5f,-5.5f,-22.5f)),
+                    new SectTier(ocean.Find(on[2]),center+new Vector3(-16.5f,-9.5f,-31.5f))};
                 var st=new[]{new SectTier(sky.Find(sn[0]),center+new Vector3(14,4.5f,14)),
-                    new SectTier(sky.Find(sn[1]),center+new Vector3(20,7.5f,19)),
-                    new SectTier(sky.Find(sn[2]),center+new Vector3(27,7.5f,20)),
-                    new SectTier(sky.Find(sn[3]),center+new Vector3(33,11,24))};
+                    new SectTier(sky.Find(sn[1]),center+new Vector3(21.5f,7.5f,20)),
+                    new SectTier(sky.Find(sn[2]),center+new Vector3(31,7.5f,22)),
+                    new SectTier(sky.Find(sn[3]),center+new Vector3(38,11,29.5f))};
                 var rt=new SectTier(ruins.Find("Ruined_Plateau"),center+new Vector3(27,-4.5f,-21));
                 SectMoveTiers(ocean,ot,2);SectMoveTiers(sky,st,3);SectMove(ruins,rt.Delta);
                 SectShiftLight(scene,"Light_AbyssCrystal",ot[2].Delta);SectShiftLight(scene,"Light_AbyssShrooms",ot[2].Delta);
@@ -769,6 +773,12 @@ namespace Dravio.EnvironmentArt.EditorTools
                 var low=new SectMesh();SectNeck(low,main,ruin,12);SectSkirt(low,ruin,4.4f,.18f);
                 var ring=SectSave(rg,"ColdRuinsConnectedSkirt",low,slate,created);
                 SectSideMaterial(ruin,slate);
+                // Plot supports outside the meadow still had greybox beige sides: give them the tier's rock.
+                foreach(var (zone,side) in new[]{(ocean,rock),(sky,rock)})
+                foreach(Transform t in zone)
+                    if(t.name.StartsWith("PLOT_",StringComparison.Ordinal) && t.name.EndsWith("_Support",StringComparison.Ordinal) &&
+                       t.GetComponent<MeshFilter>()!=null && t.GetComponent<MeshRenderer>()!=null)
+                        SectSideMaterial(new Cap(t),t.name=="PLOT_A04_Support"?dark:side);
                 var oldCore=ruins.Find(SeamMarker+"/V5_Closed_Ruined_Plateau")?.GetComponent<MeshRenderer>();
                 if(oldCore!=null && oldCore.sharedMaterials.Length>1){var mats=oldCore.sharedMaterials;mats[1]=slate;AssignV4(oldCore,mats);}
                 if(ring!=null)
