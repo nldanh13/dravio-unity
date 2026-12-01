@@ -81,6 +81,18 @@ through v12–v17, so Open Game applies it without discarding the scene. It only
 
 Console line: `[Dravio v19] Island declutter: ...`.
 
+## v20: island polish (`IslandPolishPassV20.cs`)
+One-time pass after v19 (marker `03_Zone1_OriginMeadow/IslandPolish_v20`), also applied by Open Game without
+discarding the scene:
+- the stone steps from the main plateau to the sand terrace are rebuilt 3.2 m wide (was 2.1 m) in a light sandstone
+  (`M_SectV12_SandstoneStepsV20`, #E6D6AF, no moss) on the same landing points; the old steps are hidden;
+- each uploaded coral cluster is sunk by 35% of its height so its grey rock base goes under the water.
+
+The photo-mode postcard frame (`SanctuaryPhotoMode`) now sizes the name plate to its line (220–640 px) and puts a
+smaller stamp (96 px) on the paper border's corner instead of over the picture.
+
+Console line: `[Dravio v20] Island polish: ...`.
+
 ## Applying
 The committed `OriginDioramaGameplay.unity` is pre-v12. Discard local changes to that scene, then run
 Dravio > Open Game: v12–v17 run once in order and save the scene.
