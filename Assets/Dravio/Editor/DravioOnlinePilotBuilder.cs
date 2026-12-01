@@ -68,6 +68,12 @@ namespace Dravio.EditorTools
                 Debug.LogError("[Dravio Online] Invalid component links at "+ObjectPath(pilot)+": linked="+(pilot.visuals==manager)+", catalog="+(manager.catalog!=null)+", locations="+(pilot.locations!=null)+", pilotActive="+pilot.isActiveAndEnabled+", managerActive="+manager.isActiveAndEnabled);
                 return false;
             }
+            if(!EditorUtility.IsPersistent(manager.catalog)||!EditorUtility.IsPersistent(pilot.locations)||
+                AssetDatabase.GetAssetPath(manager.catalog)!=Catalog||AssetDatabase.GetAssetPath(pilot.locations)!=Locations)
+            {
+                Debug.LogError("[Dravio Online] Unexpected serialized asset paths. Catalog="+AssetDatabase.GetAssetPath(manager.catalog)+"; locations="+AssetDatabase.GetAssetPath(pilot.locations));
+                return false;
+            }
             if(MainCamera(scene)==null){Debug.LogError("[Dravio Online] Expected an enabled perspective MainCamera in "+scene.path);return false;}
             return true;
         }
@@ -122,9 +128,11 @@ namespace Dravio.EditorTools
                 Debug.LogError("[Dravio Online] Existing generated scene is invalid. Use Dravio > Online > Rebuild Online Alpha (keep backup).");
                 return false;
             }
-            var catalog=AssetDatabase.LoadAssetAtPath<DragonVisualCatalog>(Catalog);
-            var locations=AssetDatabase.LoadAssetAtPath<SanctuaryLocationData>(Locations);
-            if(catalog==null||locations==null){Debug.LogError("[Dravio Online] Import current game model/location assets first (Dravio > Open Game). Catalog="+(catalog!=null)+", locations="+(locations!=null));return false;}
+            // Only preflight paths before switching scenes. Do not retain UnityEngine.Object
+            // references across OpenScene, asset imports or preview generation.
+            if(AssetDatabase.LoadAssetAtPath<DragonVisualCatalog>(Catalog)==null||
+                AssetDatabase.LoadAssetAtPath<SanctuaryLocationData>(Locations)==null)
+            {Debug.LogError("[Dravio Online] Import current game model/location assets first (Dravio > Open Game). Required: "+Catalog+" and "+Locations);return false;}
             if(!WorldDioramaSilhouettePreviewBuilder.EnsureFullWorld())return false;
             string source=WorldDioramaSilhouettePreviewBuilder.FullWorldScenePath;
             var original=SceneManager.GetActiveScene();
@@ -164,9 +172,32 @@ namespace Dravio.EditorTools
                 var manager=go.AddComponent<DragonVisualManager>();
                 var pilot=go.AddComponent<OnlineSanctuaryPilot>();
                 if(manager==null||pilot==null){Debug.LogError("[Dravio Online] Could not attach C# components. Check the FIRST red Console error (script import/compilation).");return false;}
-                manager.enabled=true;manager.catalog=catalog;manager.viewCamera=camera;
-                pilot.enabled=true;pilot.visuals=manager;pilot.locations=locations;
+                // Reload persistent assets only AFTER opening the working scene, cleanup,
+                // and creating components. The earlier scene/import may unload native objects.
+                var catalog=AssetDatabase.LoadAssetAtPath<DragonVisualCatalog>(Catalog);
+                var locations=AssetDatabase.LoadAssetAtPath<SanctuaryLocationData>(Locations);
+                if(catalog==null||locations==null)
+                {
+                    Debug.LogError("[Dravio Online] Reload after scene open failed. Catalog="+(catalog!=null)+" at "+Catalog+"; locations="+(locations!=null)+" at "+Locations);
+                    return false;
+                }
+                if(!EditorUtility.IsPersistent(catalog)||!EditorUtility.IsPersistent(locations))
+                {Debug.LogError("[Dravio Online] Catalog and locations must be persistent project assets.");return false;}
+                manager.enabled=true;manager.viewCamera=camera;
+                pilot.enabled=true;pilot.visuals=manager;
+                // Serialize asset references through the Editor API so they survive save/reopen.
+                var managerProperties=new SerializedObject(manager);
+                var pilotProperties=new SerializedObject(pilot);
+                var catalogProperty=managerProperties.FindProperty(nameof(DragonVisualManager.catalog));
+                var locationsProperty=pilotProperties.FindProperty(nameof(OnlineSanctuaryPilot.locations));
+                if(catalogProperty==null||locationsProperty==null)
+                {Debug.LogError("[Dravio Online] Expected serialized asset reference fields are missing.");return false;}
+                catalogProperty.objectReferenceValue=catalog;
+                locationsProperty.objectReferenceValue=locations;
+                managerProperties.ApplyModifiedPropertiesWithoutUndo();
+                pilotProperties.ApplyModifiedPropertiesWithoutUndo();
                 EditorUtility.SetDirty(manager);EditorUtility.SetDirty(pilot);EditorSceneManager.MarkSceneDirty(scene);
+                Debug.Log("[Dravio Online] Reloaded asset links: catalog="+(manager.catalog!=null)+", locations="+(pilot.locations!=null));
                 if(!Validate(scene)||!EditorSceneManager.SaveScene(scene))return false;
                 // Reopen the saved working scene and verify serialization, not merely in-memory links.
                 if(!OpenLoadedSingle(working,out scene)||!Validate(scene))return false;
