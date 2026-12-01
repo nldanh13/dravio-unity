@@ -26,3 +26,5 @@ Commit Unity assets with their .meta files, Packages and ProjectSettings. Keep L
 
 ## Online integration (UO1)
 See [Unity Online — Seoul](Docs/UO1_UNITY_ONLINE.md). The separate Unity Editor connection probe does not replace or mutate the existing 3D game/local saves. No web client required.
+
+[Native Unity Online Alpha scene and development builds](Docs/UO2_UO5_ONLINE_PILOT.md) — use Dravio > Online > Open Online Alpha; no web client.

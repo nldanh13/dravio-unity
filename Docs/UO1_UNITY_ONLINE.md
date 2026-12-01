@@ -16,3 +16,5 @@
 - UO2: design an online runtime session adapter and immutable view mapping for existing 3D scene, keep cosmetic movement client-side; do not hydrate legacy GameState as writable state. Map server-supported care/placement/collect/hatch/breed commands with revision/request IDs and reconcile response loss. UO3: inventory, feeding, levels, exploration, construction, quests, battle, economy and catalog parity require a reviewed backend expansion before Online release. Current backend supports only 4 land species, fixed pilot rates and Origin; cannot silently replace full Unity progression.
 
 UO2/UO3 groundwork: strict snapshot adds genes/ancestry, mutation, cooldown, discovery and both egg IDs/timers. Native command methods cover all currently supported gameplay RPCs. Each uses the confirmed revision/lease and a new UUID where applicable, disables concurrent requests, refreshes after a result, and does not blindly repeat uncertain mutations. Local GameState is not used. Hosted schema untouched. Code review only until Unity compilation and live verification.
+
+See also [UO2–UO5 native Online pilot](UO2_UO5_ONLINE_PILOT.md).
