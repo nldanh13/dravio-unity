@@ -28,7 +28,7 @@ namespace Dravio
             for(int i=0;i<BagPolicy.Tabs.Length;i++)
             {
                 var t=BagPolicy.Tabs[i];
-                InventoryButton(panel,BagPolicy.TabName(t,vi),24+i*214,-96,204,48,()=>OpenBag(t,0),t!=tab);
+                InventoryButton(panel,BagPolicy.TabName(t,vi)+(t==tab?" ✓":""),24+i*214,-96,204,48,()=>OpenBag(t,0));
             }
             if(cells.Count==0)
                 Write(panel,BagPolicy.EmptyText(tab,vi),18,Ink2,FontStyle.Normal,TextAnchor.MiddleCenter,Vector2.zero,Vector2.one,new Vector2(24,80),new Vector2(-24,-160));

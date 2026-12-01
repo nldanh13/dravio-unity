@@ -14,7 +14,7 @@ namespace Dravio
     {
         const float TaskWidth=300f,TaskHeader=34f,TaskRow=50f;
         RectTransform taskPanel;
-        Text taskHeaderText;
+        Text taskHeaderText,taskFoldText;
         readonly List<(GameObject go,Image bg,Text title,Text status,Image fill)> taskRows=new List<(GameObject,Image,Text,Text,Image)>();
         readonly List<ActiveTaskPolicy.Row> taskData=new List<ActiveTaskPolicy.Row>();
         bool tasksFolded;
@@ -30,7 +30,9 @@ namespace Dravio
             header.gameObject.AddComponent<Button>().onClick.AddListener(()=>{tasksFolded=!tasksFolded;nextTaskRefresh=0;});
             header.gameObject.AddComponent<Dravio.UI.DravioPressFeedback>();
             taskHeaderText=Label(header,14,Ink,TextAnchor.MiddleLeft,FontStyle.Bold);
-            taskHeaderText.rectTransform.offsetMin=new Vector2(12,2);
+            taskHeaderText.rectTransform.offsetMin=new Vector2(12,2);taskHeaderText.rectTransform.offsetMax=new Vector2(-70,-2);
+            taskFoldText=Label(header,12,Ink2,TextAnchor.MiddleRight,FontStyle.Normal);
+            taskFoldText.rectTransform.offsetMax=new Vector2(-10,-2);
 
             for(int i=0;i<ActiveTaskPolicy.MaxRows;i++)
             {
@@ -76,11 +78,17 @@ namespace Dravio
             taskPanel.gameObject.SetActive(taskData.Count>0);
             if(taskData.Count==0)return;
 
-            taskHeaderText.text=(tasksFolded?"+ ":"- ")+ActiveTaskPolicy.Header(taskData,vi);
+            taskHeaderText.text=ActiveTaskPolicy.Header(taskData,vi);
+            taskFoldText.text=tasksFolded?(vi?"Mở":"Show"):(vi?"Thu gọn":"Hide");
+            // Rows stop above whatever sits below the list on this canvas (care bar, dock on narrow screens; 540 high on phones).
+            int fit=Mathf.Max(1,Mathf.FloorToInt((root.rect.height-(Margin+76+8)-TaskHeader-6-TaskFloor()-8)/(TaskRow+4)));
+            int visible=tasksFolded?0:Mathf.Min(taskData.Count,fit);
+            // The panel rect covers the visible rows so island labels reserved against it keep off them too.
+            taskPanel.sizeDelta=new Vector2(TaskWidth,TaskHeader+(visible>0?6+visible*(TaskRow+4)-4:0));
             for(int i=0;i<taskRows.Count;i++)
             {
                 var r=taskRows[i];
-                bool shown=!tasksFolded && i<taskData.Count;
+                bool shown=i<visible;
                 r.go.SetActive(shown);
                 if(!shown)continue;
                 var d=taskData[i];
@@ -91,6 +99,19 @@ namespace Dravio
                 r.fill.color=d.Ready?C(DravioUiTokens.StatusSuccess):C(DravioUiTokens.ActionTealPrimary);
                 ((RectTransform)r.fill.transform).anchorMax=new Vector2(Mathf.Clamp01(d.Progress),1);
             }
+        }
+
+        /// <summary>Height from the bottom taken by the care bar / dock when they share the list's columns.</summary>
+        float TaskFloor()
+        {
+            float floor=0f,half=root.rect.width*.5f;
+            foreach(var (panel,top) in new[]{(careBar,Margin+84+112f),(actions,Margin+72f)})
+            {
+                if(panel==null || !panel.gameObject.activeSelf)continue;
+                float left=half-panel.rect.width*.5f;
+                if(left<Margin+TaskWidth+8f)floor=Mathf.Max(floor,top);
+            }
+            return floor;
         }
 
         void OpenTask(int index)

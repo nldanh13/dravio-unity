@@ -81,7 +81,7 @@ namespace Dravio
                 foreach(var pack in PackCatalog.All)
                 {
                     double p=PackPercent(pack,sp);
-                    if(p>0)c.Packs.Add(new PackChance{PackId=pack.Id,Name=PlayerJourneyPlanner.SpeciesName(pack.Id),Percent=p,Text=Percent(p)});
+                    if(p>0)c.Packs.Add(new PackChance{PackId=pack.Id,Name=NestPolicy.PackName(pack.Id,vi),Percent=p,Text=Percent(p)});
                 }
                 list.Add(c);
             }

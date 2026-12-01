@@ -165,7 +165,8 @@ namespace Dravio
             hud.PageOverride=PageOverride;
 
             hintPlate=Panel("Hint",root,Parchment);
-            Pin(hintPlate,new Vector2(1,1),new Vector2(-Margin,-Margin-64),new Vector2(420,44));
+            // Bottom centre above the care bar: at the top right it covered the journey ribbon and modal Close buttons.
+            Pin(hintPlate,new Vector2(.5f,0),new Vector2(0,Margin+84+112+10),new Vector2(420,44));
             hintText=Label(hintPlate,15,Ink,TextAnchor.MiddleCenter,FontStyle.Bold);
             hintPlate.gameObject.SetActive(false);
             // Island name plates and dragon bubbles keep off the corner panels (inactive ones are skipped).
@@ -186,10 +187,11 @@ namespace Dravio
             levelText=Label(inner,18,C(DravioUiTokens.SurfaceParchment),TextAnchor.MiddleCenter,FontStyle.Bold);
             nameText=Label(topLeft,17,Ink,TextAnchor.MiddleLeft,FontStyle.Bold);
             var n=nameText.rectTransform;n.anchorMin=new Vector2(0,0);n.anchorMax=new Vector2(1,1);
-            n.offsetMin=new Vector2(82,6);n.offsetMax=new Vector2(-8,-6);
-            passport=RoundButton(root,"Passport","Hộ chiếu","Passport",C(DravioUiTokens.BorderWoodDark),
-                ()=>OpenPassport(living!=null?living.SelectedUid:null),out _).gameObject;
-            Pin((RectTransform)passport.transform,new Vector2(0,1),new Vector2(Margin+300+DravioUiTokens.Gap,-Margin-6),new Vector2(64,64));
+            n.offsetMin=new Vector2(82,6);n.offsetMax=new Vector2(-70,-6);
+            // Inside the badge (right end) so the top row fits a 960-wide phone canvas next to the resources.
+            passport=RoundButton(topLeft,"Passport","Hộ chiếu","Passport",C(DravioUiTokens.BorderWoodDark),
+                ()=>OpenPassport(living!=null?living.SelectedUid:null),out var passportLabel).gameObject;
+            Pin((RectTransform)passport.transform,new Vector2(1,.5f),new Vector2(-8,0),new Vector2(58,58));passportLabel.fontSize=12;
         }
 
         void BuildTopRight()
@@ -205,6 +207,7 @@ namespace Dravio
                 "Rồng trong habitat / chỗ trống · nâng bậc habitat để thêm chỗ","Dragons in habitats / room · upgrade habitats for more");
             // Mailbox: everything waiting to be claimed (CornerHud.Bag), with the claimable count on the label.
             var mail=RoundButton(topRight,"Mail","Thư","Mail",C(DravioUiTokens.ActionUnlockGold),OpenInbox,out inboxLabel);
+            inboxLabel.color=Ink;
             var mle=mail.gameObject.AddComponent<LayoutElement>();mle.minWidth=mle.preferredWidth=66;mle.flexibleWidth=0;
             // Cozy extras: photo mode (C) and zen mode (Z) sit next to the settings gear.
             var photo=RoundButton(topRight,"Photo","Ảnh","Photo",C(DravioUiTokens.ActionTealPrimary),()=>cozy.Photo.Toggle(),out _);
@@ -316,7 +319,7 @@ namespace Dravio
             careTexts=new[]{feedText,petText,passText};
             // Small corner buttons: more care (the Care page) and close.
             var more=RoundButton(careBar,"More care","Thêm","More",C(DravioUiTokens.BorderWoodLight),()=>Open(HudPage.Care),out moreText);
-            Pin((RectTransform)more.transform,new Vector2(1,1),new Vector2(-6,-6),new Vector2(34,34));moreText.fontSize=11;
+            Pin((RectTransform)more.transform,new Vector2(1,1),new Vector2(-6,-6),new Vector2(34,34));moreText.fontSize=20;
             var close=RoundButton(careBar,"Close care","x","x",C(DravioUiTokens.ActionWarmDanger),()=>dismissed=living!=null?living.SelectedUid:null,out var closeText);
             Pin((RectTransform)close.transform,new Vector2(1,0),new Vector2(-6,6),new Vector2(34,34));closeText.fontSize=14;
             careBar.gameObject.SetActive(false);
@@ -386,6 +389,9 @@ namespace Dravio
             nameText.text=(vi?"Khu bảo tồn Dravio\n":"Dravio Sanctuary\n")+(vi?"Cấp ":"Level ")+lv+" · "+Mathf.RoundToInt(ring.fillAmount*100)+"%";
             passport.GetComponentInChildren<Text>().text=vi?"Hộ chiếu":"Passport";
             foreach(var r in resources)r.text.text=(vi?r.vi:r.en)+"\n"+r.value(s);
+            // Resources share the top row with the badge: shrink on narrow canvases (960 on phones) instead of overlapping it.
+            float row=Mathf.Clamp(root.rect.width-Margin-300-DravioUiTokens.Gap-Margin,480f,630f);
+            if(Mathf.Abs(topRight.sizeDelta.x-row)>.5f)topRight.sizeDelta=new Vector2(row,56);
             foreach(var r in realms)
             {
                 bool open=CornerHudPolicy.RealmOpen(r.anchor,stage);
@@ -403,7 +409,7 @@ namespace Dravio
             langText.text=vi?"English":"Tiếng Việt";
             moreSettingsText.text=vi?"Cài đặt khác…":"More settings…";
             closeSettingsText.text=vi?"Đóng":"Close";
-            moreText.text=vi?"Thêm":"More";
+            moreText.text="+";
 
             // Quick care bar: a selected dragon, nothing else open.
             string uid=living!=null?living.SelectedUid:null;
