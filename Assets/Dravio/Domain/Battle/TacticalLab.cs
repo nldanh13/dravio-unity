@@ -32,10 +32,25 @@ namespace Dravio.Domain.Battle
             Name=name;Affinities=copy.AsReadOnly();Mobility=mobility;
         }
         public string Name{get;}
+        public IReadOnlyList<GeneCircuit> Circuits{get;private set;}
+        public bool CircuitMode=>Circuits!=null;
         public IReadOnlyList<ElementType> Affinities{get;}
         public bool Has(ElementType e){foreach(var a in Affinities)if(a==e)return true;return false;}
         public LabMobility Mobility{get;}
         public bool Can(LabMobility mode)=>(Mobility&mode)!=0;
+        public bool AllowsCast(ElementType element,LabForm form,LabEffect effect)
+        {
+            if(!Has(element)||!Enum.IsDefined(typeof(LabForm),form)||!Enum.IsDefined(typeof(LabEffect),effect))return false;
+            if(!CircuitMode)return true;
+            var requested=new GeneCircuit(element,form,effect);
+            foreach(var circuit in Circuits)if(circuit.Equals(requested))return true;
+            return false;
+        }
+        public static LabDragon WithCircuit(string name,GeneCircuitProfile profile,IReadOnlyList<GeneCircuit> circuits)
+        {
+            if(profile==null||!profile.Valid(circuits))throw new ArgumentException("invalid circuit loadout");
+            return new LabDragon(name,profile.Elements,profile.Mobility){Circuits=new List<GeneCircuit>(circuits).AsReadOnly()};
+        }
         public static LabMobility MobilityOf(DragonSpecies species)
         {
             LabMobility result=0;
@@ -202,7 +217,7 @@ namespace Dravio.Domain.Battle
             if(!u.Alive||u.Enemy)return false;
             if(a.Kind==LabActionKind.Wait)return a.Cell==u.Cell;
             if(a.Kind==LabActionKind.Move)return MoveLegal(b,u,a.Cell);
-            if(a.Kind!=LabActionKind.Cast||!u.Dragon.Has(a.Element)||!Enum.IsDefined(typeof(LabForm),a.Form)||!Enum.IsDefined(typeof(LabEffect),a.Effect))return false;
+            if(a.Kind!=LabActionKind.Cast||!u.Dragon.AllowsCast(a.Element,a.Form,a.Effect))return false;
             int range=a.Form==LabForm.Burst?2:3;
             return Distance(u.Cell,a.Cell)<=range;
         }
