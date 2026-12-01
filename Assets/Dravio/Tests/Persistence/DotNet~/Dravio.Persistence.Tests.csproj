@@ -20,6 +20,8 @@
     <Compile Include="../../../Platform/*.cs" />
     <Compile Include="../../../Online/SeoulWire.cs" />
     <Compile Include="../../../Online/OnlineEntryPolicy.cs" />
+    <Compile Include="../../../Online/OnlineHudPolicy.cs" />
+    <Compile Include="OnlineHudPolicyTests.cs" />
     <Compile Include="OnlineEntryPolicyTests.cs" />
     <Compile Include="SeoulWireTests.cs" />
     <Compile Include="../*.cs;../Support/*.cs" />

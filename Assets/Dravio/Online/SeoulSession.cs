@@ -30,6 +30,9 @@ namespace Dravio.Online
         public bool CanTakeover=>!disposed&&entered&&reachable&&!Busy&&access!=null&&Now>=nextCheck&&(Phase==OnlinePhase.Occupied||Phase==OnlinePhase.SessionEnded);
         long received,manualCheckAt;
         public string LastAction { get; private set; }="";
+        CareReceipt confirmedCare;
+        // A receipt is presentation-only, consumed exactly once. Never persisted or used to change game state.
+        public CareReceipt TakeCareReceipt(){var value=confirmedCare;confirmedCare=null;return value;}
         public long SnapshotAgeMs=>Math.Max(0,Now-received);
         public bool CanAct=>entered&&!disposed&&reachable&&!Busy&&!lost&&Phase==OnlinePhase.Ready&&World!=null&&expires>Now+60000;
         public OnlinePhase Phase { get; private set; }=OnlinePhase.Preflight;
@@ -68,6 +71,7 @@ namespace Dravio.Online
         void Reset(string message)
         {
             access=refresh=null;expires=0;generation=observed=0;startup=lost=false;initialClaim=null;World=null;
+            confirmedCare=null;
             entered=false;Phase=healthChecked?OnlinePhase.Login:OnlinePhase.Preflight;Message=message;nextCheck=0;delay=2000;uncertain=false;LastAction="";
         }
         void Retry(string message,long wait=0)
@@ -195,7 +199,7 @@ namespace Dravio.Online
         });
         void End(long current)
         {
-            observed=current;lost=true;startup=false;initialClaim=null;World=null;Phase=OnlinePhase.SessionEnded;
+            confirmedCare=null;observed=current;lost=true;startup=false;initialClaim=null;World=null;Phase=OnlinePhase.SessionEnded;
             Message="Phiên chơi không còn thuộc thiết bị này.";
         }
         public void Takeover()
@@ -210,7 +214,7 @@ namespace Dravio.Online
                 else Claim(observed);
             });
         }
-        void Load()
+        void Load(Action afterConfirmed=null)
         {
             if(!entered)throw new InvalidOperationException("Select the server first");
             Message="Đang tải tiến trình từ máy chủ…";
@@ -220,6 +224,7 @@ namespace Dravio.Online
             if(world==null){End(generation);return;}
             World=world;received=Now;Phase=OnlinePhase.Ready;Message=uncertain?"Đã đồng bộ lại. Kiểm tra kết quả lệnh trước khi thử lại.":"Đã kết nối · dữ liệu máy chủ";
             uncertain=false;delay=2000;nextCheck=Now+30000;
+            afterConfirmed?.Invoke();
             });
         }
         public void Resume()
@@ -254,7 +259,7 @@ namespace Dravio.Online
             if(World!=null)foreach(var d in World.Dragons)if(d.Id==id)return d;
             return null;
         }
-        void Act(string rpc,JsonObject body)
+        void Act(string rpc,JsonObject body,Action<string> afterConfirmed=null)
         {
             if(!CanAct)return;
             uncertain=true;LastAction="Đang gửi "+rpc;
@@ -262,7 +267,7 @@ namespace Dravio.Online
                 string s=SeoulWire.Text(SeoulWire.Object(v),"status");
                 if(s=="session_conflict"){uncertain=false;End(generation);return;}
                 // Never automatically replay an uncertain mutation. Read authoritative state first.
-                uncertain=false;LastAction=rpc+": "+s;Load();
+                uncertain=false;LastAction=rpc+": "+s;Load(()=>afterConfirmed?.Invoke(s));
             }));
         }
         public void Collect(){if(CanAct&&World.AvailableMicro>0)Act("online_collect",Command(World.Revision));}
@@ -270,7 +275,9 @@ namespace Dravio.Online
         {
             if(!CanAct)return;var d=Find(id);if(d==null)return;
             if((pet?d.PetWait:d.FeedWait)>SnapshotAgeMs)return;
-            Act("dragon_care",Arg(Arg(Command(d.Revision),"p_dragon",id),"p_action",pet?"pet":"feed"));
+            Act("dragon_care",Arg(Arg(Command(d.Revision),"p_dragon",id),"p_action",pet?"pet":"feed"),status=>{
+                confirmedCare=OnlineHudPolicy.CareFromResult(id,pet,status);
+            });
         }
         public void Rename(string id,string name)
         {
