@@ -113,6 +113,8 @@ namespace Dravio.EnvironmentArt.EditorTools
                     SectMove(plot,Vector3.up*down);
                     cap=new Cap(support);count++;
                 }
+                // v18 hides meadow supports that sit flat on the main plateau: no skirt or shoulder for them.
+                if(cap.Renderer==null || !cap.Renderer.enabled)continue;
                 SectSideMaterial(cap,rock);
                 SectSkirt(shell,cap,2.05f,.07f);
                 // Even supports whose top is already low need a visibly rooted base.

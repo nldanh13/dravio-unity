@@ -159,7 +159,8 @@ namespace Dravio.EnvironmentArt.EditorTools
                 var inward=FlatV14(main.Bounds.center-p).normalized;
                 Connect(exit.id,p+inward*1.0f,true,3.4f);
             }
-            bool replaceRoads=coreCount==6;
+            // v18: the lotus pond borders the open court, so its own approach is optional.
+            bool replaceRoads=coreCount==6 || (coreCount==5 && failed.Contains("LM_LotusPond"));
             var prior=replaceRoads?Array.Empty<Vector3>():PathPointsV13(meadow);
             if(!replaceRoads)
                 Debug.LogWarning("[Dravio v15] Only "+coreCount+"/6 building approaches clear; preserved v12 road network and reserved the court. Failed: "+string.Join(", ",failed));

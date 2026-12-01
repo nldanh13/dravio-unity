@@ -30,6 +30,33 @@ size and gives it a clear plan: smaller buildings around the rim and an open law
   building light) move and shrink with it. Lights move but are not scaled.
 - Small loose props (under 4 m wide, 8 m tall, not water) left in the court or under a new footprint are hidden
   (renderer disabled), never deleted. Nothing near the lotus pond is touched.
+- v18b (after the first Unity check): the four meadow plots stand on the flat plateau, so their raised support discs
+  and the shells named for them are hidden (the seams drew lines across the lawn); v12/v14 build no skirt or
+  shoulder for a hidden support. Trees whose trunk is in the court or within 1.6 m of a plot/building footprint are
+  hidden too, and v12 dressing adds one backdrop tree per building at 0.7 size (was three full-size trees).
+- v18c (screenshot review): the cherry tree is scaled 0.55 (its canopy covered the north lawn); every tree that
+  stays on the main island is scaled 0.7 about its base; lone fence pieces are hidden and v12 dressing places no rim
+  fences; the pier pavilion / shore deck is hidden when its centre hangs past the plateau edge; v12 dressing places
+  6 rim clumps (was 16) and the lotus bank one clump per 1.8 m (was 0.9 m); v15 accepts its road network when only
+  the lotus pond approach fails (the pond borders the open court).
+- Ruins: target moved 6 m further south-east to (33, -4.5, -27) from the main centre, so the plateau no longer sits
+  under the lotus waterfall, and the ruins gate is scaled 0.7 about its base (v15 still keeps that size).
+- Aquatic and sky tiers: after the tier move, an `LM_*` / `SM_Prop_*` model that overlaps a plot of its zone (the
+  windmill on PLOT_S01) slides across its own tier until it clears every plot by 0.5 m (at most 8 m, same height).
+- The v3 warm-rock shells (`V3_Shell_*`, meadow and aquatic) get a moss top tint (`M_SectV12_ShellMossTopV18`):
+  their white top read as a flat beige band between the grass and the cliffs.
+- Aquatic plots that sit wholly on a dry tier top (PLOT_A01 on the sand terrace) are set on the tier and their
+  support disc is hidden (it drew a curved ledge through the plot). Water tiers keep their sand-island supports.
+- Sky: the Astral portal is scaled 0.7 about its base (it towered over the buildings and a pillar hung past the island).
+- Ruins: sculpted floating-rock chunks that now stand inside the plaza are hidden.
+- Plot pads (the gameplay slot, not its support) slide up to 3 m across their own support top when an aquatic pad
+  comes within 0.8 m of a higher tier's top outline (its cliff) or a sky pad lies under the v12 stone bridge.
+- Sky island tops are their plot supports with plain greybox sides: each rim gets the main island's sculpted cliff
+  model every ~2.4 m, tops tucked 7 cm under the grass, in the v12 warm-rock material.
+- HUD (runtime, not editor): building name chips in the 3D game sit above the visible model's bounds instead of a
+  fixed height above the first object with the landmark's name, so "Kho"/"Bách khoa" follow the moved, smaller
+  buildings. The care bar's three meter labels no longer use best-fit text, which drew nothing when the Vietnamese
+  line was taller than its 18 px box.
 - The v12 stepping-stone network and v12 dressing (trees, edge clumps, fences) treat the court as a footprint, so
   they stay out of it. Later passes (v13–v17) read the new positions as before.
 - Plot `Size` and the canonical layout data are unchanged; the runtime reads plot position and yaw from the scene.

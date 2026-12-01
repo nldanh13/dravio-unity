@@ -230,7 +230,8 @@ namespace Dravio.EnvironmentArt.EditorTools
             {
                 var outward=Vector3.ProjectOnPlane(p0-water.center,Vector3.up).normalized;
                 var p=p0+outward*.18f; // sit on the bank, not in the water
-                if(used.Any(q=>Vector3.ProjectOnPlane(q-p,Vector3.up).magnitude<.9f))continue;
+                // v18: one clump per 1.8 m of bank (was .9 m); the ring of 18 clumps read as clutter.
+                if(used.Any(q=>Vector3.ProjectOnPlane(q-p,Vector3.up).magnitude<1.8f))continue;
                 p.y=cap!=null && cap.Height(new Vector2(p.x,p.z),out float h)?h:water.max.y;
                 float w=Mathf.Clamp(w0*1.15f,.8f,1.7f);
                 PlaceRockV4(scene,model,group,p-Vector3.up*.03f,new Vector3(w,w*.55f,w),placed*137.5f,clumpMat,false);

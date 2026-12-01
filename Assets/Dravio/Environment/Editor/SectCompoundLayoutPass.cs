@@ -638,17 +638,18 @@ namespace Dravio.EnvironmentArt.EditorTools
             {
                 var building=SectVisual(meadow,id);if(tree==null || treeMat==null || !SectBounds(building,out var b,true))continue;
                 int placed=0;
-                for(int i=0;i<36 && placed<3;i++)
+                // v18: one backdrop tree per building, sized to the 0.7 buildings, with its whole canopy clear of plots and paths.
+                for(int i=0;i<36 && placed<1;i++)
                 {
-                    var p=b.center+back*(4.2f+(i/9)*1.25f)+side*((i%9-4)*1.35f);
-                    if(!main.Height(new Vector2(p.x,p.z),out float y) || !Clear(p,1.55f))continue;
-                    p.y=y;float h=6.5f+.55f*(trees%3);
-                    PlaceRockV4(scene,tree,group,p,new Vector3(4.1f,h,4.1f),trees*137.5f,treeMat,false);
+                    var p=b.center+back*(3.4f+(i/9)*1.1f)+side*((i%9-4)*1.2f);
+                    if(!main.Height(new Vector2(p.x,p.z),out float y) || !Clear(p,2.4f))continue;
+                    p.y=y;float h=(6.5f+.55f*(trees%3))*PlanScaleV18;
+                    PlaceRockV4(scene,tree,group,p,new Vector3(4.1f*PlanScaleV18,h,4.1f*PlanScaleV18),trees*137.5f,treeMat,false);
                     used.Add(p);trees++;placed++;
                 }
             }
             var rim=SectRim(main);var center=main.Bounds.center;
-            for(int i=0;i<rim.Count && clumps<16;i++)
+            for(int i=0;i<rim.Count && clumps<6;i++) // v18: 6 rim clumps (was 16)
             {
                 var dir=Vector3.ProjectOnPlane(rim[i]-center,Vector3.up).normalized;
                 var p=rim[i]-dir*(.85f+.25f*(i%3));
@@ -660,7 +661,8 @@ namespace Dravio.EnvironmentArt.EditorTools
                     used.Add(p);clumps++;
                 }
             }
-            if(fence!=null)for(int i=0;i<rim.Count && fences<4;i+=3)
+            // v18: no lone rim fences; they fenced nothing and read as clutter.
+            if(fence!=null)for(int i=0;i<rim.Count && fences<0;i+=3)
             {
                 var dir=Vector3.ProjectOnPlane(rim[i]-center,Vector3.up).normalized;
                 var p=rim[i]-dir*1.7f;
@@ -743,8 +745,11 @@ namespace Dravio.EnvironmentArt.EditorTools
                     new SectTier(sky.Find(sn[1]),center+new Vector3(21.5f,7.5f,20)),
                     new SectTier(sky.Find(sn[2]),center+new Vector3(31,7.5f,22)),
                     new SectTier(sky.Find(sn[3]),center+new Vector3(38,11,29.5f))};
-                var rt=new SectTier(ruins.Find("Ruined_Plateau"),center+new Vector3(27,-4.5f,-21));
-                SectMoveTiers(ocean,ot,2);SectMoveTiers(sky,st,3);SectMove(ruins,rt.Delta);
+                // v18: 6 m further south-east (was 27,-4.5,-21) so the ruins no longer sit under the lotus waterfall.
+                var rt=new SectTier(ruins.Find("Ruined_Plateau"),center+new Vector3(33,-4.5f,-27));
+                SectMoveTiers(ocean,ot,2);SectMoveTiers(sky,st,3);SectMove(ruins,rt.Delta);PlanRuinsGateV18(ruins);
+                PlanSkyPortalV18(sky);PlanClearTierPlotsV18(ocean,on);PlanClearTierPlotsV18(sky,sn);
+                PlanFlattenTierPlotsV18(ocean,on);PlanRuinsChunksV18(ruins);
                 SectShiftLight(scene,"Light_AbyssCrystal",ot[2].Delta);SectShiftLight(scene,"Light_AbyssShrooms",ot[2].Delta);
                 SectShiftLight(scene,"Light_AstralPortal",st[3].Delta);
                 // v18: fixed island plan (smaller buildings around an open dragon court) instead of the 0.70 radial compaction.
@@ -752,6 +757,7 @@ namespace Dravio.EnvironmentArt.EditorTools
                 var aquatic=on.Select(n=>new Cap(ocean.Find(n))).ToArray();
                 var upper=sn.Select(n=>new Cap(sky.Find(n))).ToArray();
                 var ruin=new Cap(ruins.Find("Ruined_Plateau"));
+                PlanShellTopV18(new[]{meadow,ocean},created);
                 var mg=Group(meadow,SectCompoundScene.Marker);var og=Group(ocean,SectCompoundScene.Marker);
                 var sg=Group(sky,SectCompoundScene.Marker);var rg=Group(ruins,SectCompoundScene.Marker);
                 var rock=SectMaterial("WarmRock",source,created);
@@ -761,7 +767,8 @@ namespace Dravio.EnvironmentArt.EditorTools
                 // Broad rock backing hides exposed beige core; the original sculpted cliff layers remain.
                 var shell=new SectMesh();SectSkirt(shell,main,Mathf.Min(10,main.Bounds.size.y),.12f);
                 foreach(Transform t in meadow)if(t.name.StartsWith("PLOT_M",StringComparison.Ordinal) &&
-                    t.name.EndsWith("_Support",StringComparison.Ordinal) && t.GetComponent<MeshFilter>()!=null)
+                    t.name.EndsWith("_Support",StringComparison.Ordinal) && t.GetComponent<MeshFilter>()!=null &&
+                    t.GetComponent<MeshRenderer>()!=null && t.GetComponent<MeshRenderer>().enabled)
                 {var cap=new Cap(t);SectSideMaterial(cap,rock);SectSkirt(shell,cap,1.6f,.06f);}
                 SectSideMaterial(main,rock);SectSave(mg,"ContinuousCourtyardCliff",shell,rock,created);
                 var neck=new SectMesh();SectNeck(neck,main,aquatic[0],9.5f);SectNeck(neck,aquatic[0],aquatic[1],8f);
@@ -812,6 +819,7 @@ namespace Dravio.EnvironmentArt.EditorTools
                 SectLanding(main,aquatic[0],out var p0,out var p1);
                 var stairs=new SectMesh();SectSteps(stairs,p0,p1,2.1f);SectSave(og,"StoneStepsToSandTerrace",stairs,stone,created);
                 SectWind(scene,sky,sg,meadow,main,upper,stone,created);
+                PlanSkyPadsV18(sky,sg);PlanSkyCliffsV18(scene,sky,sg,cliff,rock);PlanAquaticPadsV18(ocean,on);
                 SectCascade(ocean,og,aquatic,created);
                 bool lotus=SectLotus(scene,meadow,mg,main,cliff,rock,created);
                 SectDress(scene,meadow,mg,main,path,AssetDatabase.LoadAssetAtPath<Material>(Folder+"/M_"+Models[2]+".mat"));
