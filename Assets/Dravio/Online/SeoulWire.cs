@@ -53,7 +53,7 @@ namespace Dravio.Online
         public const string Url = "https://ecyszmbcymvuftfdwiyk.supabase.co";
         const long MaxSafe = 9007199254740991L;
         public static bool ValidKey(string key) => key != null && Regex.IsMatch(key, @"\Asb_publishable_[A-Za-z0-9_-]+\z") &&
-            key.IndexOf("mock", StringComparison.OrdinalIgnoreCase) < 0 && key.IndexOf("placeholder", StringComparison.OrdinalIgnoreCase) < 0;
+            key.IndexOf("mock", StringComparison.OrdinalIgnoreCase) < 0 && key.IndexOf("placeholder", StringComparison.OrdinalIgnoreCase) < 0 && key.IndexOf("example", StringComparison.OrdinalIgnoreCase) < 0;
         public static JsonObject Object(JsonValue value) => value as JsonObject ?? throw new FormatException("Invalid server object");
         public static JsonArray Array(JsonValue value) => value as JsonArray ?? throw new FormatException("Invalid server array");
         public static string Text(JsonObject o, string name) => o.Get(name) is JsonString s ? s.Value : throw new FormatException("Invalid server string");

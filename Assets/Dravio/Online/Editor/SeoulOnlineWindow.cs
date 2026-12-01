@@ -14,7 +14,7 @@ namespace Dravio.EditorTools
         public static void Open()=>GetWindow<SeoulOnlineWindow>("Dravio Online");
         void OnEnable()=>EditorApplication.update+=Pump;
         void OnDisable(){EditorApplication.update-=Pump;session?.Dispose();session=null;key=email=password="";}
-        void Pump(){if(session!=null){session.Tick(focusedWindow==this);Repaint();}}
+        void Pump(){if(session!=null){session.SetReachable(Application.internetReachability!=NetworkReachability.NotReachable);session.Tick(focusedWindow==this);Repaint();}}
         static string Gold(long n)=>(n/1000000m).ToString("0.######",CultureInfo.InvariantCulture)+" G";
         void OnGUI()
         {
@@ -26,13 +26,15 @@ namespace Dravio.EditorTools
                 key=EditorGUILayout.PasswordField("Publishable key",key);
                 if(!SeoulWire.ValidKey(key))EditorGUILayout.LabelField("Dùng khóa sb_publishable_ của Dravio Seoul.");
                 using(new EditorGUI.DisabledScope(!SeoulWire.ValidKey(key)))
-                    if(GUILayout.Button("Khởi tạo kết nối")){session=new SeoulSession(key);key="";}
+                    if(GUILayout.Button("Khởi tạo kết nối")){session=new SeoulSession(key);key="";session.Probe();}
                 return;
             }
             EditorGUILayout.LabelField("Trạng thái",session.Phase.ToString());
             EditorGUILayout.LabelField(session.Message,EditorStyles.wordWrappedLabel);
             using(new EditorGUI.DisabledScope(session.Busy))
             {
+                if(session.Phase==OnlinePhase.Preflight&&GUILayout.Button("Kiểm tra kết nối"))session.Probe();
+                if(session.Phase==OnlinePhase.ServerSelect&&GUILayout.Button("Vào S01 — Khởi Nguyên"))session.EnterServer(OnlineEntryPolicy.ServerId);
                 if(session.Phase==OnlinePhase.Login)
                 {
                     email=EditorGUILayout.TextField("Email",email);

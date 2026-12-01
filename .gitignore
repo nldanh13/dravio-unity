@@ -36,3 +36,7 @@ Captures/
 
 # Local repository audit reports only; never ignore Unity assets or their GUID metadata.
 /.dravio-local/
+
+# Local public-client build configuration; never commit keys or generated key asset metadata.
+/Assets/Dravio/Resources/DravioOnlineConfig.txt
+/Assets/Dravio/Resources/DravioOnlineConfig.txt.meta

@@ -26,6 +26,7 @@ namespace Dravio.EditorTools
         {
             if(EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isCompiling)return;
             if(!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())return;
+            if(!OnlineClientSetup.Configured()){OnlineClientSetup.Open();Debug.LogWarning("[Dravio Online] Configure the public client key first.");return;}
             if(Ensure())Debug.Log("[Dravio Online] Press Play to enter the native Seoul alpha.");
         }
         static bool Validate(Scene scene)
@@ -94,6 +95,7 @@ namespace Dravio.EditorTools
             if(path.StartsWith(Path.GetFullPath(Application.dataPath)+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase))return false;
             if(target!=BuildTarget.Android&&target!=BuildTarget.StandaloneWindows64)return false;
             if(!path.EndsWith(target==BuildTarget.Android?".apk":".exe",StringComparison.OrdinalIgnoreCase))return false;
+            if(!OnlineClientSetup.Configured()){Debug.LogError("[Dravio Online] Configure the Seoul publishable client key before building.");return false;}
             if(!Ensure())return false;
             string product=PlayerSettings.productName,appId=PlayerSettings.GetApplicationIdentifier(NamedBuildTarget.Android);
             bool oldBundle=EditorUserBuildSettings.buildAppBundle,oldCustom=PlayerSettings.Android.useCustomKeystore;

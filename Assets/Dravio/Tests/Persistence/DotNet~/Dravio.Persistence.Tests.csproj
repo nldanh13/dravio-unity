@@ -19,6 +19,8 @@
     <Compile Include="../../../Persistence/**/*.cs" />
     <Compile Include="../../../Platform/*.cs" />
     <Compile Include="../../../Online/SeoulWire.cs" />
+    <Compile Include="../../../Online/OnlineEntryPolicy.cs" />
+    <Compile Include="OnlineEntryPolicyTests.cs" />
     <Compile Include="SeoulWireTests.cs" />
     <Compile Include="../*.cs;../Support/*.cs" />
     <!-- Theme packs: the theme choice is a player setting, never in the save (Unity: tests live in this ~ folder because
