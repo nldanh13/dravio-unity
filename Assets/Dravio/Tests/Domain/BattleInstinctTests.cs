@@ -117,6 +117,80 @@ namespace Dravio.Domain.Tests
         }
 
         [Test]
+        public void CachedForecastInvalidatesOnEveryPlanEditAndCommit()
+        {
+            var lab=new TacticalLab(Team());
+            var initialDraft=lab.Draft;var initialForecast=lab.Preview();
+            string original=Snapshot(initialDraft),expected=Snapshot(initialForecast);
+            Assert.That(lab.Draft,Is.Not.SameAs(initialDraft));
+            Assert.That(lab.Preview(),Is.Not.SameAs(initialForecast));
+            Assert.That(lab.TryPlan(new LabAction(0,LabActionKind.Cast,11,ElementType.Fire)),Is.True);
+            Assert.That(lab.Draft.Surface(11),Is.EqualTo(LabSurface.Steam));
+            Assert.That(Snapshot(lab.Preview()),Is.Not.EqualTo(expected));
+            Assert.That(lab.TryPlan(new LabAction(0,LabActionKind.Wait,5)),Is.False);
+            Assert.That(lab.Undo(),Is.True);
+            Assert.That(Snapshot(lab.Draft),Is.EqualTo(original));
+            Assert.That(Snapshot(lab.Preview()),Is.EqualTo(expected));
+            Assert.That(lab.TryPlan(new LabAction(0,LabActionKind.Move,6)),Is.True);
+            Assert.That(lab.TryPlan(new LabAction(1,LabActionKind.Wait,10)),Is.True);
+            lab.ClearPlan();
+            Assert.That(Snapshot(lab.Draft),Is.EqualTo(original));
+            Assert.That(Snapshot(lab.Preview()),Is.EqualTo(expected));
+            Assert.That(BattleInstinct.FillPlan(lab,new[]{P(InstinctFocus.Assault),P(InstinctFocus.Survival),P(InstinctFocus.Elemental)}),Is.EqualTo(3));
+            var forecast=lab.Preview();
+            Assert.That(lab.Commit(),Is.True);
+            Assert.That(Snapshot(lab.Current),Is.EqualTo(Snapshot(forecast)));
+            Assert.That(Snapshot(lab.Draft),Is.EqualTo(Snapshot(lab.Current)));
+            Assert.That(lab.Plan.Count,Is.Zero);
+            Assert.That(Snapshot(initialDraft),Is.EqualTo(original));
+            Assert.That(Snapshot(initialForecast),Is.EqualTo(expected));
+            Assert.That(lab.Preview().Round,Is.GreaterThan(lab.Current.Round));
+        }
+
+        [Test]
+        public void PlainForecastReportsBothBondParticipantsAndActualReactionCounts()
+        {
+            var lab=new TacticalLab(Team(),bonds:new[]{new LabBondLink(0,1,LabBondKind.Guard)});
+            var initial=LabForecastSummary.For(lab);
+            Assert.That(initial.PlannedAllies,Is.Zero);
+            Assert.That(initial.LivingAllies,Is.EqualTo(3));
+            Assert.That(initial.Complete,Is.False);
+            Assert.That(lab.TryPlan(new LabAction(0,LabActionKind.Bond,10,partner:1)),Is.True);
+            Assert.That(LabForecastSummary.For(lab).PlannedAllies,Is.EqualTo(2));
+            Assert.That(lab.Undo(),Is.True);
+            Assert.That(LabForecastSummary.For(lab).PlannedAllies,Is.Zero);
+            Assert.That(lab.TryPlan(new LabAction(0,LabActionKind.Cast,11,ElementType.Fire)),Is.True);
+            Assert.That(LabForecastSummary.For(lab).Reactions,Is.EqualTo(1));
+            Assert.That(lab.TryPlan(new LabAction(1,LabActionKind.Wait,10)),Is.True);
+            Assert.That(lab.TryPlan(new LabAction(2,LabActionKind.Wait,15)),Is.True);
+            var summary=LabForecastSummary.For(lab);
+            Assert.That(summary.Complete,Is.True);
+            Assert.That(summary.PlannedAllies,Is.EqualTo(3));
+            Assert.That(summary.Reactions,Is.EqualTo(1));
+            Assert.That(lab.Current.Units.Sum(u=>u.Reactions),Is.Zero);
+            Assert.That(lab.Commit(),Is.True);
+            Assert.That(lab.Current.Units.Where(u=>!u.Enemy).Sum(u=>u.Reactions),Is.EqualTo(summary.Reactions));
+        }
+
+        [Test]
+        public void PlainForecastUsesActualHpLossAndDoesNotCountUncommittedActions()
+        {
+            var lab=new TacticalLab(new[]{LabDragon.Sample("emberling")});
+            Assert.That(lab.TryPlan(new LabAction(0,LabActionKind.Move,6)),Is.True);
+            Assert.That(lab.Commit(),Is.True);
+            var before=lab.Current;
+            var actor=before.Units[0];
+            var target=before.Units.First(u=>u.Enemy&&u.Alive&&TacticalLab.Distance(actor.Cell,u.Cell)<=3);
+            Assert.That(lab.TryPlan(new LabAction(0,LabActionKind.Cast,target.Cell,ElementType.Fire,LabForm.Bolt,LabEffect.Ward)),Is.True);
+            var forecast=lab.Preview();var summary=LabForecastSummary.For(lab);
+            Assert.That(summary.EnemyHpLost,Is.EqualTo(forecast.Units.Where(u=>u.Enemy).Sum(u=>u.DamageTaken)-before.Units.Where(u=>u.Enemy).Sum(u=>u.DamageTaken)));
+            Assert.That(summary.AllyHpLost,Is.EqualTo(forecast.Units[0].DamageTaken-before.Units[0].DamageTaken));
+            Assert.That(summary.AllyHealing,Is.EqualTo(forecast.Units[0].HealingReceived-before.Units[0].HealingReceived));
+            Assert.That(summary.EnemyHpLost,Is.GreaterThan(0));
+            Assert.That(Snapshot(lab.Current),Is.EqualTo(Snapshot(before)));
+        }
+
+        [Test]
         public void FullSuggestedMatchIsBoundedAndRepeatable()
         {
             string Run()
