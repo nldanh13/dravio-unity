@@ -15,8 +15,8 @@ namespace Dravio.Domain.Battle
     }
     public readonly struct InstinctSuggestion
     {
-        public InstinctSuggestion(LabAction action,int score){Action=action;Score=score;}
-        public LabAction Action{get;} public int Score{get;}
+        public InstinctSuggestion(LabAction action,int score,int evaluated=0){Action=action;Score=score;Evaluated=evaluated;}
+        public LabAction Action{get;} public int Score{get;} public int Evaluated{get;}
     }
 
     /// <summary>Bounded greedy one-action lookahead, using exact T01–T04 combat resolution.
@@ -127,14 +127,17 @@ namespace Dravio.Domain.Battle
             var draft=lab.Draft;
             if(actor<0||actor>=draft.Units.Count||draft.Units[actor].Enemy||!draft.Units[actor].Alive||lab.HasActed(actor))return false;
             var baseline=lab.Preview();var profile=Profile(profiles,actor);
-            int best=int.MinValue;bool found=false;
+            int best=int.MinValue,evaluated=0;bool found=false;LabAction selected=default;
+            var intents=lab.Intents;
             foreach(var action in Candidates(draft,draft.Units[actor],profiles,baseline))
             {
                 if(!lab.TryForecast(action,out var forecast))continue;
-                int score=Score(baseline,forecast,action,profile,lab.Intents);
+                evaluated++;
+                int score=Score(baseline,forecast,action,profile,intents);
                 if(found&&score<=best)continue;
-                best=score;found=true;suggestion=new InstinctSuggestion(action,score);
+                best=score;found=true;selected=action;
             }
+            if(found)suggestion=new InstinctSuggestion(selected,best,evaluated);
             return found;
         }
         public static int FillPlan(TacticalLab lab,IReadOnlyList<InstinctProfile> profiles)
