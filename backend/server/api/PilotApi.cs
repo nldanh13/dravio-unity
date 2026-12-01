@@ -45,7 +45,7 @@ public static class PilotApi
         ServerStatus.Applied=>200,ServerStatus.Conflict=>409,ServerStatus.Invalid=>400,
         ServerStatus.Rejected=>422,ServerStatus.NotEnrolled=>404,_=>503
     });
-    public static void Map(WebApplication app,ServerCommandCore core,IPilotIdentity identity,IEnumerable<Guid> allowed)
+    public static void Map(WebApplication app,PlaySessions sessions,IPilotIdentity identity,IEnumerable<Guid> allowed)
     {
         // No wildcard enrollment, no client-supplied UID or save import.
         var allowlist=allowed.Where(id=>id!=Guid.Empty).ToHashSet();
@@ -66,6 +66,7 @@ public static class PilotApi
                 if(!allowlist.Contains(user.Account))return Error(403,"pilot_not_allowed");
                 return await execute(user.Account);
             }
+            catch(PlaySessionLost){return Error(423,"play_session_lost");}
             catch(OperationCanceledException) when(ctx.RequestAborted.IsCancellationRequested){throw;}
             catch(Exception)
             {
@@ -73,11 +74,38 @@ public static class PilotApi
                 return Error(503,"result_not_confirmed");
             }
         }
-        group.MapGet("/state",(Func<HttpContext,Task<IResult>>)(ctx=>Authorized(ctx,id=>Task.FromResult(Reply(core.Read(id))))));
+        string Key(HttpContext ctx)=>ctx.Request.Headers["X-Dravio-Play-Key"].Count==1
+            ?PlaySessions.Hash(ctx.Request.Headers["X-Dravio-Play-Key"].ToString()):null;
+        IResult WithPlay(HttpContext ctx,Guid uid,Func<ServerCommandCore,ServerReply> run)
+        {
+            var hash=Key(ctx);if(hash==null)return Error(423,"play_session_required");
+            return Reply(sessions.WithLease(uid,hash,run));
+        }
+        IResult Lease(PlayLease lease)=>Results.Json(lease,Wire,statusCode:lease.Status=="occupied"?409:200);
+        group.MapPost("/session/acquire",(Func<HttpContext,Task<IResult>>)(ctx=>Authorized(ctx,id=>{
+            var hash=Key(ctx);if(hash==null)return Task.FromResult(Error(400,"invalid_play_key"));
+            if(ctx.Request.ContentLength is >0||ctx.Request.Headers.TransferEncoding.Count>0)
+                return Task.FromResult(Error(400,"unexpected_body"));
+            long? generation=null;
+            if(ctx.Request.Headers.TryGetValue("X-Dravio-Takeover",out var raw))
+            {
+                if(raw.Count!=1||!long.TryParse(raw.ToString(),out long g)||g<0||g>9007199254740991L)
+                    return Task.FromResult(Error(400,"invalid_generation"));
+                generation=g;
+            }
+            return Task.FromResult(Lease(sessions.Acquire(id,hash,generation)));
+        })));
+        group.MapPost("/session/heartbeat",(Func<HttpContext,Task<IResult>>)(ctx=>Authorized(ctx,id=>{
+            var hash=Key(ctx);return Task.FromResult(hash==null?Error(423,"play_session_required"):Lease(sessions.Heartbeat(id,hash)));
+        })));
+        group.MapPost("/session/release",(Func<HttpContext,Task<IResult>>)(ctx=>Authorized(ctx,id=>{
+            var hash=Key(ctx);return Task.FromResult(hash==null?Error(423,"play_session_required"):Lease(sessions.Release(id,hash)));
+        })));
+        group.MapGet("/state",(Func<HttpContext,Task<IResult>>)(ctx=>Authorized(ctx,id=>Task.FromResult(WithPlay(ctx,id,core=>core.Read(id))))));
         group.MapPost("/enroll",(Func<HttpContext,Task<IResult>>)(ctx=>Authorized(ctx,id=>{
             if(ctx.Request.ContentLength is >0||ctx.Request.Headers.TransferEncoding.Count>0)
                 return Task.FromResult(Error(400,"unexpected_body"));
-            return Task.FromResult(Reply(core.Enroll(id)));
+            return Task.FromResult(WithPlay(ctx,id,core=>core.Enroll(id)));
         })));
         group.MapPost("/command",(Func<HttpContext,Task<IResult>>)(ctx=>Authorized(ctx,async id=>{
             if(!ctx.Request.HasJsonContentType())return Error(415,"json_required");
@@ -87,7 +115,7 @@ public static class PilotApi
             catch(JsonException){return Error(400,"invalid_command");}
             catch(BadHttpRequestException e){return Error(e.StatusCode==413?413:400,"invalid_body");}
             if(wire==null)return Error(400,"invalid_command");
-            return Reply(core.Execute(id,wire.ToCommand()));
+            return WithPlay(ctx,id,core=>core.Execute(id,wire.ToCommand()));
         })));
     }
 }

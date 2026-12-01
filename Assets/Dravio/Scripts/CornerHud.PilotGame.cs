@@ -18,12 +18,13 @@ namespace Dravio
         const string PilotEndpoint="";
         const bool PilotAllowLoopback=false;
 #endif
-        bool pilotMode;
+        bool pilotMode,pilotLeaseActive;
+        long? pilotOccupiedGeneration;
         PilotGameClient pilotClient;
         PilotGameFlow pilotFlow;
         void ResetPilotGame()
         {
-            pilotClient?.Dispose();pilotClient=null;pilotFlow=null;pilotMode=false;
+            pilotClient?.Dispose();pilotClient=null;pilotFlow=null;pilotMode=false;pilotLeaseActive=false;pilotOccupiedGeneration=null;
         }
         void OpenPilotGame()
         {
@@ -38,14 +39,43 @@ namespace Dravio
                 ResetPilotGame();
                 pilotClient=new PilotGameClient(PilotEndpoint,CloudProjectUrl,cloudFlow.Account,PilotAllowLoopback);
                 pilotFlow=new PilotGameFlow(cloudFlow.Account);pilotMode=true;
-                CloudStatus("Khu bảo tồn thử nghiệm riêng. Đọc trạng thái trước khi bắt đầu.","Separate pilot sanctuary. Read state first.");
+                CloudStatus("Xin quyền chơi trên thiết bị này trước.","Acquire play permission on this device first.");
             }
             catch(Exception){ResetPilotGame();CloudStatus("Cấu hình máy chủ không hợp lệ.","Invalid server configuration.");}
             DrawCloudBackup();
         }
+        void PilotAcquire(bool takeover=false)
+        {
+            var client=pilotClient;var flow=pilotFlow;
+            if(client==null||flow==null||takeover&&!pilotOccupiedGeneration.HasValue)return;
+            long? generation=takeover?pilotOccupiedGeneration:null;
+            RunCloud(async token=>{
+                var lease=await client.AcquireAsync(generation,token);
+                return ()=>{
+                    flow.Disconnect();pilotLeaseActive=lease.Status=="active";
+                    if(pilotLeaseActive)pilotFlow=new PilotGameFlow(flow.Account); // Read fresh after acquiring; never replay an old-lease operation automatically.
+                    pilotOccupiedGeneration=pilotLeaseActive?(long?)null:lease.Generation;
+                    CloudStatus(pilotLeaseActive?"Đã cấp quyền chơi. Đọc lại trạng thái.":"Tài khoản đang chơi trên thiết bị khác. Xác nhận chuyển phiên nếu muốn.",
+                        pilotLeaseActive?"Play permission acquired. Read state again.":"Account active elsewhere. Confirm transfer if you wish.");
+                };
+            });
+        }
+        void PilotRelease()
+        {
+            var client=pilotClient;if(client==null)return;
+            RunCloud(async token=>{
+                await client.ReleaseAsync(token);
+                return ()=>{ResetPilotGame();CloudStatus("Đã giải phóng phiên chơi.","Play session released.");};
+            });
+        }
+        void PilotHeartbeat()
+        {
+            var client=pilotClient;if(client==null||!pilotLeaseActive)return;
+            RunCloud(async token=>{await client.HeartbeatAsync(token);return ()=>CloudStatus("Phiên chơi còn hiệu lực.","Play session renewed.");});
+        }
         void PilotRead(bool enroll=false)
         {
-            var client=pilotClient;var flow=pilotFlow;if(client==null||flow==null)return;
+            var client=pilotClient;var flow=pilotFlow;if(client==null||flow==null||!pilotLeaseActive)return;
             RunCloud(async token=>{
                 var r=enroll?await client.EnrollAsync(token):await client.ReadAsync(token);
                 return ()=>{
@@ -95,7 +125,13 @@ namespace Dravio
                 CloudText("Rồng: ","Dragons: ")+s.Dragons.Count+"  ·  v"+view.Revision+
                 (!flow.Connected?CloudText(" · Bản xem cũ, chỉ đọc"," · Cached view, read only"):"");
             Write(p,summary,21,Ink,FontStyle.Normal,TextAnchor.UpperLeft,new Vector2(0,1),Vector2.one,new Vector2(24,-230),new Vector2(-24,-112));
-            if(flow?.Pending!=null)
+            if(!pilotLeaseActive)
+            {
+                InventoryButton(p,CloudText("Xin quyền chơi","Acquire play session"),24,-244,752,56,()=>PilotAcquire());
+                if(pilotOccupiedGeneration.HasValue)
+                    InventoryButton(p,CloudText("Xác nhận chuyển phiên sang máy này","Confirm transfer to this device"),24,-312,752,56,()=>PilotAcquire(true));
+            }
+            else if(flow?.Pending!=null)
             {
                 InventoryButton(p,CloudText("Gửi lại đúng lệnh cũ","Retry exact command"),24,-244,752,56,PilotSend);
                 InventoryButton(p,CloudText("Đọc lại để đối chiếu","Read to reconcile"),24,-312,752,56,()=>PilotRead());
@@ -124,8 +160,11 @@ namespace Dravio
                     }
                 }
             }
+            if(pilotLeaseActive)
+                InventoryButton(p,CloudText("Duy trì phiên","Keep session"),24,-438,366,48,PilotHeartbeat);
             Write(p,cloudNotice,17,Ink2,FontStyle.Normal,TextAnchor.UpperLeft,new Vector2(0,1),Vector2.one,new Vector2(24,-588),new Vector2(-24,-470));
-            InventoryButton(p,CloudText("Thoát thử nghiệm","Exit pilot"),24,-614,752,48,()=>{
+            InventoryButton(p,pilotLeaseActive?CloudText("Giải phóng phiên và thoát","Release session and exit"):CloudText("Thoát thử nghiệm","Exit pilot"),24,-614,752,48,()=>{
+                if(pilotLeaseActive){PilotRelease();return;}
                 ResetPilotGame();CloudStatus("Đã thoát. Save cục bộ không đổi.","Exited. Local save unchanged.");DrawCloudBackup();
             });
         }
