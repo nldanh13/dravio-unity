@@ -168,6 +168,9 @@ namespace Dravio
             toastUntil=Time.unscaledTime+seconds;
         }
 
+        /// <summary>Hides the toast at once (photo mode keeps it out of the saved picture).</summary>
+        public void HideToast(){if(toast!=null)toast.gameObject.SetActive(false);}
+
         // ---------------- widgets (same look as CornerHud) ----------------
 
         public static RectTransform Node(string name,Transform parent)
