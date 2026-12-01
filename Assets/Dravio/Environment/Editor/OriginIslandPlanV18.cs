@@ -1,0 +1,165 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace Dravio.EnvironmentArt.EditorTools
+{
+    /// <summary>
+    /// Origin island plan v18 (Docs/ORIGIN_ISLAND_PLAN_V18.md). Replaces the v12 "compact meadow" step inside
+    /// ApplySectCompoundV12: the main plateau keeps its size, every building is scaled to 0.7 of its authored size and
+    /// moved to a fixed spot around the rim, the four meadow plots are squared up (yaw 0) on their own spots, and the
+    /// central dragon court (OriginSanctuaryLocations.json flatRectXZ, where dragons spawn and wander) is kept as an
+    /// open lawn. Small loose props left in the court or under a new footprint are hidden, never deleted.
+    /// The lotus pond, its waterfall chain and the court gameplay data stay where they are.
+    /// </summary>
+    public static partial class TerrainBeautyPass
+    {
+        const float PlanScaleV18=.70f;
+
+        /// <summary>Dragon court = flatRectXZ of Environment/Data/OriginSanctuaryLocations.json (x -8.6..8.6, z -7..7.4).</summary>
+        static readonly Rect DragonYardV18=Rect.MinMaxRect(-8.6f,-7f,8.6f,7.4f);
+
+        /// <summary>Plot centres (x,z). M04 is the pondbank habitat, so it sits beside the lotus pond.</summary>
+        static readonly (string id,Vector2 xz)[] PlanPlotsV18={
+            ("PLOT_M01",new Vector2(-15f,-.75f)),("PLOT_M02",new Vector2(-6.5f,12f)),
+            ("PLOT_M03",new Vector2(5.75f,12.5f)),("PLOT_M04",new Vector2(15f,.25f))};
+
+        /// <summary>Building footprint centres (x,z) after the 0.7 scale. Measured offline against the Main_Plateau cap.</summary>
+        static readonly (string id,string anchor,string light,Vector2 xz)[] PlanBuildingsV18={
+            ("LM_SanctuaryCottage","LM_SanctuaryCottage","Light_Cottage",new Vector2(14.75f,7f)),
+            ("LM_GreenhouseTower","LM_GreenhouseTower","Light_Greenhouse",new Vector2(-16f,5.75f)),
+            ("LM_DragonNest","LM_DragonNest","",new Vector2(-13f,-7f)),
+            (CherryIdV8,"LM_CherryBlossom","",new Vector2(-13f,11f)),
+            ("LM_SunArchway","LM_SunArchway","Light_SunArch",new Vector2(-3f,-11f)),
+            ("SM_Prop_MarketStall","SM_Prop_MarketStall","",new Vector2(0f,13f))};
+
+        static SectFoot DragonYardFootV18(Transform owner)=>new SectFoot(owner,
+            new Vector3(DragonYardV18.center.x,0,DragonYardV18.center.y),new Vector3(DragonYardV18.width*.5f,0,DragonYardV18.height*.5f));
+
+        /// <summary>Movable pieces of the meadow (same unit rule as SectMoveTiers), minus terrain, plots and landmark proxies.</summary>
+        static List<Transform> PlanUnitsV18(Transform meadow)
+        {
+            var list=new List<Transform>();
+            void Visit(Transform t)
+            {
+                if(t.name=="Main_Plateau" || t.name=="Landmarks" || t.name=="HabitatPlots_PREVIEW_ONLY" ||
+                   t.name.IndexOf("PLOT_",StringComparison.Ordinal)>=0)return;
+                bool unit=t.GetComponent<Renderer>()!=null || t.GetComponent<Light>()!=null || PrefabUtility.IsAnyPrefabInstanceRoot(t.gameObject) ||
+                    t.name.StartsWith("LM_",StringComparison.Ordinal) || t.name.StartsWith("SM_",StringComparison.Ordinal) ||
+                    t.name.StartsWith("SK_",StringComparison.Ordinal);
+                if(unit){list.Add(t);return;}
+                foreach(Transform c in t)Visit(c);
+            }
+            foreach(Transform t in meadow)Visit(t);
+            return list;
+        }
+
+        static bool PlanWaterV18(Transform t)=>t.GetComponentsInChildren<Renderer>(true).Any(r=>r.sharedMaterial!=null && r.sharedMaterial.shader!=null &&
+            r.sharedMaterial.shader.name.IndexOf("Water",StringComparison.OrdinalIgnoreCase)>=0);
+
+        /// <summary>World-space scale about a base point: p' = to + (p - from) * k; localScale *= k when scaled.</summary>
+        static void PlanCarryV18(Transform t,Vector3 from,Vector3 to,float k,bool scale)
+        {
+            Undo.RecordObject(t,"Origin island plan v18");
+            t.position=to+(t.position-from)*k;
+            if(scale)t.localScale*=k;
+            if(PrefabUtility.IsPartOfPrefabInstance(t))PrefabUtility.RecordPrefabInstancePropertyModifications(t);
+        }
+
+        static int SectPlanMeadowV18(Scene scene,Transform meadow,Cap main)
+        {
+            int moved=0;
+            var basin=meadow.Find("Landmarks/LM_LotusPond/WaterBasin");
+            Bounds? lotus=SectBounds(basin,out var lb)?lb:(Bounds?)null;
+            bool NearLotus(Vector3 p)=>lotus.HasValue && Mathf.Abs(p.x-lotus.Value.center.x)<lotus.Value.extents.x+1.5f &&
+                Mathf.Abs(p.z-lotus.Value.center.z)<lotus.Value.extents.z+1.5f;
+            var claimed=new HashSet<Transform>();
+            var newFeet=new List<SectFoot>();
+
+            // 1. Plots: same spot rule as the v12 compaction (support + every object named for the plot), then square them up.
+            foreach(var (id,xz) in PlanPlotsV18)
+            {
+                var plot=meadow.Find("HabitatPlots_PREVIEW_ONLY/"+id);
+                var support=meadow.Find(id+"_Support");
+                if(plot==null || support==null)throw new System.IO.InvalidDataException("Missing plot/support "+id);
+                if(!main.Height(xz,out float ground)){Debug.LogWarning("[Dravio v18] "+id+" target is off the plateau; kept.");continue;}
+                var target=new Vector3(xz.x,ground+.12f,xz.y);
+                var delta=target-plot.position;
+                var named=meadow.GetComponentsInChildren<Transform>(true).Where(x=>x!=plot && !x.IsChildOf(plot) &&
+                    x.name.IndexOf(id,StringComparison.Ordinal)>=0).ToArray();
+                var set=new HashSet<Transform>(named);
+                var tops=named.Where(x=>{for(var q=x.parent;q!=null && q!=meadow;q=q.parent)if(set.Contains(q))return false;return true;}).ToList();
+                tops.Add(plot);
+                float yaw=Mathf.DeltaAngle(0,plot.eulerAngles.y);
+                foreach(var t in tops)
+                {
+                    SectMove(t,delta);
+                    if(Mathf.Abs(yaw)<.01f)continue;
+                    Undo.RecordObject(t,"Square plot v18");t.RotateAround(target,Vector3.up,-yaw);
+                    if(PrefabUtility.IsPartOfPrefabInstance(t))PrefabUtility.RecordPrefabInstancePropertyModifications(t);
+                }
+                foreach(var t in tops)claimed.Add(t);
+                float half=DioramaPresentationConfig.TryGetPlot(id,out var slot)?slot.Size*.5f:3.25f;
+                newFeet.Add(new SectFoot(plot,target,new Vector3(half,0,half)));
+                moved++;
+            }
+
+            // 2. Buildings: scale to 0.7 about their base and move to their planned spot. Small pieces that stood on the old
+            //    footprint (lanterns, stones, the landmark proxy, the retired FBX cherry) travel and shrink with them.
+            var units=PlanUnitsV18(meadow);
+            foreach(var item in PlanBuildingsV18)
+            {
+                var t=SectVisual(meadow,item.id);
+                if(t==null){var proxyOnly=meadow.Find("Landmarks/"+item.anchor);if(SectBounds(proxyOnly,out _,true))t=proxyOnly;}
+                if(t==null || !SectBounds(t,out var b,true)){Debug.LogWarning("[Dravio v18] Missing "+item.id);continue;}
+                if(!main.Height(item.xz,out float ground)){Debug.LogWarning("[Dravio v18] "+item.id+" target is off the plateau; kept.");continue;}
+                var from=new Vector3(b.center.x,b.min.y,b.center.z);
+                var to=new Vector3(item.xz.x,ground+.03f,item.xz.y);
+                var companions=new List<Transform>();
+                var proxy=meadow.Find("Landmarks/"+item.anchor);
+                if(proxy!=null && proxy!=t && !t.IsChildOf(proxy) && !proxy.IsChildOf(t))companions.Add(proxy);
+                if(item.id==CherryIdV8)
+                    companions.AddRange(meadow.Cast<Transform>().Where(x=>x!=t && (x.name==CherryIdV8 || x.name.StartsWith(CherryIdV8+" (",StringComparison.Ordinal)) &&
+                        Vector3.ProjectOnPlane(x.position-from,Vector3.up).magnitude<7f));
+                foreach(var u in units)
+                {
+                    if(u==t || u.IsChildOf(t) || t.IsChildOf(u) || claimed.Contains(u) || companions.Contains(u) || PlanWaterV18(u))continue;
+                    bool seen=SectBounds(u,out var ub,true);
+                    var centre=seen?ub.center:u.position;
+                    bool small=!seen || (ub.size.x<=b.size.x+1f && ub.size.z<=b.size.z+1f);
+                    if(small && !NearLotus(centre) && Mathf.Abs(centre.x-b.center.x)<b.extents.x+.6f && Mathf.Abs(centre.z-b.center.z)<b.extents.z+.6f)companions.Add(u);
+                }
+                Undo.RecordObject(t,"Origin island plan v18");
+                t.localScale*=PlanScaleV18;
+                SectBounds(t,out var after,true);
+                t.position+=to-new Vector3(after.center.x,after.min.y,after.center.z);
+                if(PrefabUtility.IsPartOfPrefabInstance(t))PrefabUtility.RecordPrefabInstancePropertyModifications(t);
+                foreach(var k in companions)PlanCarryV18(k,from,to,PlanScaleV18,k.GetComponent<Light>()==null);
+                if(!string.IsNullOrEmpty(item.light))
+                    foreach(var root in scene.GetRootGameObjects())
+                    foreach(var l in root.GetComponentsInChildren<Light>(true))
+                        if(l.name==item.light && !l.transform.IsChildOf(t) && !companions.Any(k=>l.transform.IsChildOf(k)))PlanCarryV18(l.transform,from,to,PlanScaleV18,false);
+                claimed.Add(t);foreach(var k in companions)claimed.Add(k);
+                SectBounds(t,out after,true);
+                newFeet.Add(new SectFoot(t,after.center,new Vector3(after.extents.x,0,after.extents.z)));
+                moved++;
+            }
+
+            // 3. Keep the dragon court and the new footprints clear: hide small loose props left there.
+            var yard=DragonYardFootV18(meadow);int hidden=0;
+            foreach(var u in PlanUnitsV18(meadow))
+            {
+                if(claimed.Contains(u) || u.GetComponent<Light>()!=null || PlanWaterV18(u) || !SectBounds(u,out var ub,true))continue;
+                if(ub.size.x>4f || ub.size.z>4f || ub.size.y>8f || NearLotus(ub.center))continue;
+                if(!yard.Contains(ub.center) && !newFeet.Any(f=>f.Contains(ub.center,.3f)))continue;
+                foreach(var r in u.GetComponentsInChildren<Renderer>(true))HideArt(r);
+                hidden++;
+            }
+            Debug.Log($"[Dravio v18] Origin island plan: {moved} plots/buildings placed (buildings x{PlanScaleV18}), {hidden} loose props hidden from the dragon court and footprints.");
+            return moved;
+        }
+    }
+}
