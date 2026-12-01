@@ -127,6 +127,12 @@ namespace Dravio
 
         static string ChoiceSummary(string key,bool vi)=>string.Join(vi?" / ":" / ",ChoiceOptions(key,vi).Select(o=>o.Label));
 
+        /// <summary>Count on the mailbox bubble: everything that needs the player (claims and gifts to pick).</summary>
+        public static int AttentionCount(GameState s,long nowMs)
+        {
+            int n=0;foreach(var i in Items(s,nowMs,true))if(i.Claimable || i.Kind==Kind.Choice)n++;return n;
+        }
+
         public static int ClaimableCount(GameState s,long nowMs)
         {
             int n=0;foreach(var i in Items(s,nowMs,true))if(i.Claimable)n++;return n;

@@ -203,9 +203,7 @@ namespace Dravio
             for(int i=0;i<2;i++)
             {
                 int k=i;
-                var t=Pill(panel,tabs[i],i==tab?C(DravioUiTokens.BorderWoodDark):C(DravioUiTokens.SurfaceParchmentAlt),
-                    i==tab?C(DravioUiTokens.SurfaceParchment):ink,()=>OpenGreenhouse(k));
-                Pin((RectTransform)t.transform,new Vector2(0,1),new Vector2(24+i*196,-16),new Vector2(184,Touch));
+                Tab(panel,tabs[i],24+i*196,-16,184,Touch,i==tab,()=>OpenGreenhouse(k));
             }
             var body=Box(panel,new Vector2(0,0),new Vector2(1,1),new Vector2(24,20),new Vector2(-24,-84));
             if(tab==0)ResearchTab(body,s,vi,ink,ink2);else BreedingTab(body,s,vi,ink,ink2);

@@ -28,7 +28,7 @@ namespace Dravio
             for(int i=0;i<BagPolicy.Tabs.Length;i++)
             {
                 var t=BagPolicy.Tabs[i];
-                InventoryButton(panel,BagPolicy.TabName(t,vi)+(t==tab?" ✓":""),24+i*214,-96,204,48,()=>OpenBag(t,0));
+                Tab(panel,BagPolicy.TabName(t,vi),24+i*214,-96,204,48,t==tab,()=>OpenBag(t,0));
             }
             if(cells.Count==0)
                 Write(panel,BagPolicy.EmptyText(tab,vi),18,Ink2,FontStyle.Normal,TextAnchor.MiddleCenter,Vector2.zero,Vector2.one,new Vector2(24,80),new Vector2(-24,-160));
@@ -81,7 +81,7 @@ namespace Dravio
                 Write(row,it.Detail+(string.IsNullOrEmpty(it.Reward)?"":" · "+it.Reward),13,Ink2,FontStyle.Normal,TextAnchor.UpperLeft,new Vector2(0,1),new Vector2(1,1),new Vector2(70,-60),new Vector2(-200,-32));
                 var kind=it.Kind;string id=it.Id;
                 var claim=it.Claim;
-                var b=Pill(row,it.Claimable?(vi?"Nhận":"Claim"):it.Kind==InboxPolicy.Kind.Choice?(vi?"Chọn quà":"Pick"):(vi?"Mở":"Open"),it.Claimable?C(DravioUiTokens.ActionTealPrimary):C(DravioUiTokens.BorderWoodLight),C(DravioUiTokens.SurfaceParchment),()=>
+                var b=Pill(row,it.Claimable?(vi?"Nhận":"Claim"):it.Kind==InboxPolicy.Kind.Choice?(vi?"Chọn quà":"Pick"):(vi?"Mở":"Open"),it.Claimable || it.Kind==InboxPolicy.Kind.Choice?C(DravioUiTokens.ActionUnlockGold):C(DravioUiTokens.BorderWoodLight),C(DravioUiTokens.SurfaceParchment),()=>
                 {
                     if(claim==null){if(kind==InboxPolicy.Kind.Egg)OpenNest(0);else if(kind==InboxPolicy.Kind.Choice)OpenRewardChoice(id);return;}
                     if(Send(claim))Hint(InboxPolicy.Summary(1,true),InboxPolicy.Summary(1,false));
@@ -92,9 +92,8 @@ namespace Dravio
             if(items.Count>rows)
                 Write(panel,(vi?"Và "+(items.Count-rows)+" mục khác · nhận bớt để xem tiếp":"And "+(items.Count-rows)+" more · claim some to see them"),14,Ink2,FontStyle.Italic,TextAnchor.MiddleLeft,
                     new Vector2(0,0),new Vector2(1,0),new Vector2(24,72),new Vector2(-24,96));
-            var all=Pill(panel,vi?"Nhận tất cả":"Claim all",C(DravioUiTokens.ActionTealPrimary),C(DravioUiTokens.SurfaceParchment),ClaimAllInbox);
+            var all=Pill(panel,vi?"Nhận tất cả":"Claim all",C(DravioUiTokens.ActionUnlockGold),C(DravioUiTokens.SurfaceParchment),ClaimAllInbox);
             Pin((RectTransform)all.transform,new Vector2(1,0),new Vector2(-24,20),new Vector2(260,Touch+4));
-            GameplayAssetArt.Surface((Image)all.targetGraphic,"ui_btn_primary",88,12);
             all.interactable=claimable>0;
         }
 
@@ -115,7 +114,7 @@ namespace Dravio
                 var img=pic.gameObject.AddComponent<Image>();img.raycastTarget=false;
                 if(!GameplayAssetArt.SetIcon(img,o.Icon,o.ItemIcon) && !GameplayAssetArt.SetIcon(img,"inventory")){img.sprite=circle;img.color=C(DravioUiTokens.AccentAntiqueGold);}
                 Write(card,o.Label,20,Ink,FontStyle.Bold,TextAnchor.MiddleCenter,new Vector2(0,0),new Vector2(1,0),new Vector2(10,90),new Vector2(-10,150));
-                var b=Pill(card,vi?"Chọn":"Choose",C(DravioUiTokens.ActionTealPrimary),C(DravioUiTokens.SurfaceParchment),()=>
+                var b=Pill(card,vi?"Chọn":"Choose",C(DravioUiTokens.ActionUnlockGold),C(DravioUiTokens.SurfaceParchment),()=>
                 {
                     if(Send(id=>new Dravio.Domain.Core.ChooseRewardCommand(id,key,option)))Hint("Đã nhận "+o.Label,"Received "+o.Label);
                     var latest=host.Session?.State;
@@ -123,7 +122,6 @@ namespace Dravio
                     if(next!=null)OpenRewardChoice(next);else OpenInbox();
                 });
                 Pin((RectTransform)b.transform,new Vector2(.5f,0),new Vector2(0,20),new Vector2(220,Touch+4));
-                GameplayAssetArt.Surface((Image)b.targetGraphic,"ui_btn_primary",88,12);
             }
             InventoryButton(panel,vi?"Để sau":"Later",24,-446,200,48,OpenInbox);
         }
@@ -159,8 +157,9 @@ namespace Dravio
             if(inboxLabel==null || Time.unscaledTime<nextInboxCount)return;
             nextInboxCount=Time.unscaledTime+.5f;
             var s=host.Session?.State;
-            int n=s==null?0:InboxPolicy.ClaimableCount(s,NowMs);
-            inboxLabel.text=(ui.Vietnamese?"Thư":"Mail")+(n>0?" ("+n+")":"");
+            int n=s==null?0:InboxPolicy.AttentionCount(s,NowMs);
+            inboxLabel.text=(ui.Vietnamese?"Thư":"Mail")+(n>0?" ("+n+")":""); // shown only when the icon is missing
+            if(inboxCount!=null){inboxCount.text=n>9?"9+":n.ToString();inboxCount.transform.parent.gameObject.SetActive(n>0);}
         }
     }
 }

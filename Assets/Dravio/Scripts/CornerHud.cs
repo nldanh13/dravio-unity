@@ -192,6 +192,7 @@ namespace Dravio
             passport=RoundButton(topLeft,"Passport","Hộ chiếu","Passport",C(DravioUiTokens.BorderWoodDark),
                 ()=>OpenPassport(living!=null?living.SelectedUid:null),out var passportLabel).gameObject;
             Pin((RectTransform)passport.transform,new Vector2(1,.5f),new Vector2(-8,0),new Vector2(58,58));passportLabel.fontSize=12;
+            IconOnly(passport.GetComponent<Button>(),passportLabel,"research");
         }
 
         void BuildTopRight()
@@ -206,17 +207,21 @@ namespace Dravio
             Resource("Dragons","Trên đảo","On island",s=>{var (u,c)=CornerHudPolicy.Dragons(s);return u+"/"+c;},
                 "Rồng trong habitat / chỗ trống · nâng bậc habitat để thêm chỗ","Dragons in habitats / room · upgrade habitats for more");
             // Mailbox: everything waiting to be claimed (CornerHud.Bag), with the claimable count on the label.
-            var mail=RoundButton(topRight,"Mail","Thư","Mail",C(DravioUiTokens.ActionUnlockGold),OpenInbox,out inboxLabel);
-            inboxLabel.color=Ink;
-            var mle=mail.gameObject.AddComponent<LayoutElement>();mle.minWidth=mle.preferredWidth=66;mle.flexibleWidth=0;
-            // Cozy extras: photo mode (C) and zen mode (Z) sit next to the settings gear.
-            var photo=RoundButton(topRight,"Photo","Ảnh","Photo",C(DravioUiTokens.ActionTealPrimary),()=>cozy.Photo.Toggle(),out _);
-            var ple=photo.gameObject.AddComponent<LayoutElement>();ple.minWidth=ple.preferredWidth=66;ple.flexibleWidth=0;
-            var zen=RoundButton(topRight,"Zen","Zen","Zen",C(DravioUiTokens.ActionTealPrimary),()=>cozy.Zen.Toggle(),out _);
-            var zle=zen.gameObject.AddComponent<LayoutElement>();zle.minWidth=zle.preferredWidth=66;zle.flexibleWidth=0;
-            var gear=RoundButton(topRight,"Settings","Cài đặt","Settings",C(DravioUiTokens.BorderWoodDark),
-                ()=>settings.gameObject.SetActive(!settings.gameObject.activeSelf),out _);
-            var le=gear.gameObject.AddComponent<LayoutElement>();le.minWidth=le.preferredWidth=74;le.flexibleWidth=0;
+            // Round icon buttons on wood discs (V18 icons): mailbox with a count bubble, photo (C), zen (Z), settings.
+            var mail=TopIcon("Mail","Thư","Mail","reward",OpenInbox,out inboxLabel);
+            inboxCount=CountBadge(mail);
+            TopIcon("Photo","Ảnh","Photo","inspect",()=>cozy.Photo.Toggle(),out _);
+            TopIcon("Zen","Zen","Zen","rest",()=>cozy.Zen.Toggle(),out _);
+            TopIcon("Settings","Cài đặt","Settings","settings",()=>settings.gameObject.SetActive(!settings.gameObject.activeSelf),out _);
+        }
+        Text inboxCount;
+
+        Button TopIcon(string name,string vi,string en,string icon,UnityEngine.Events.UnityAction run,out Text label)
+        {
+            var b=RoundButton(topRight,name,vi,en,C(DravioUiTokens.BorderWoodDark),run,out label);
+            var le=b.gameObject.AddComponent<LayoutElement>();le.minWidth=le.preferredWidth=44;le.flexibleWidth=0;
+            IconOnly(b,label,icon);
+            return b;
         }
 
         void Resource(string name,string vi,string en,System.Func<GameState,string> value,string tipVi,string tipEn)
@@ -322,6 +327,8 @@ namespace Dravio
             Pin((RectTransform)more.transform,new Vector2(1,1),new Vector2(-6,-6),new Vector2(34,34));moreText.fontSize=20;
             var close=RoundButton(careBar,"Close care","x","x",C(DravioUiTokens.ActionWarmDanger),()=>dismissed=living!=null?living.SelectedUid:null,out var closeText);
             Pin((RectTransform)close.transform,new Vector2(1,0),new Vector2(-6,6),new Vector2(34,34));closeText.fontSize=14;
+            if(GameplayAssetArt.Surface((Image)close.targetGraphic,"ui_btn_close",0)){((Image)close.targetGraphic).preserveAspect=true;closeText.enabled=false;}
+            IconOnly(more,moreText,"care");
             careBar.gameObject.SetActive(false);
         }
         Text[] careTexts;
@@ -345,14 +352,14 @@ namespace Dravio
             col.padding=new RectOffset(14,14,12,12);col.spacing=8;col.childControlWidth=col.childControlHeight=true;col.childForceExpandWidth=true;col.childForceExpandHeight=false;
             var lang=RoundButton(settings,"Language","English","Tiếng Việt",C(DravioUiTokens.ActionTealPrimary),()=>ui.ToggleLanguage(),out langText);
             lang.GetComponent<Image>().sprite=rounded;lang.GetComponent<Image>().type=Image.Type.Sliced;
-            lang.gameObject.AddComponent<LayoutElement>().preferredHeight=Touch;
+            lang.gameObject.AddComponent<LayoutElement>().preferredHeight=Touch;Skin(lang,Look.Primary);
             // Full settings card: volume, graphics, language, new game (DravioSettingsPanel), on the cozy overlay canvas.
             var more=RoundButton(settings,"More settings","Cài đặt khác…","More settings…",C(DravioUiTokens.BorderWoodDark),OpenFullSettings,out moreSettingsText);
             more.GetComponent<Image>().sprite=rounded;more.GetComponent<Image>().type=Image.Type.Sliced;
-            more.gameObject.AddComponent<LayoutElement>().preferredHeight=44;
+            more.gameObject.AddComponent<LayoutElement>().preferredHeight=44;Skin(more,Look.Secondary);
             var closeSettings=RoundButton(settings,"Close settings","Đóng","Close",C(DravioUiTokens.BorderWoodLight),()=>settings.gameObject.SetActive(false),out closeSettingsText);
             closeSettings.GetComponent<Image>().sprite=rounded;closeSettings.GetComponent<Image>().type=Image.Type.Sliced;
-            closeSettings.gameObject.AddComponent<LayoutElement>().preferredHeight=44;
+            closeSettings.gameObject.AddComponent<LayoutElement>().preferredHeight=44;Skin(closeSettings,Look.Secondary);
             settings.gameObject.SetActive(false);
         }
         Text langText,closeSettingsText,moreSettingsText;
@@ -387,7 +394,7 @@ namespace Dravio
             levelText.text=lv.ToString();
             ring.fillAmount=CornerHudPolicy.LevelProgress(s);
             nameText.text=(vi?"Khu bảo tồn Dravio\n":"Dravio Sanctuary\n")+(vi?"Cấp ":"Level ")+lv+" · "+Mathf.RoundToInt(ring.fillAmount*100)+"%";
-            passport.GetComponentInChildren<Text>().text=vi?"Hộ chiếu":"Passport";
+            passport.GetComponentInChildren<Text>(true).text=vi?"Hộ chiếu":"Passport";
             foreach(var r in resources)r.text.text=(vi?r.vi:r.en)+"\n"+r.value(s);
             // Resources share the top row with the badge: shrink on narrow canvases (960 on phones) instead of overlapping it.
             float row=Mathf.Clamp(root.rect.width-Margin-300-DravioUiTokens.Gap-Margin,480f,630f);
