@@ -30,6 +30,10 @@ size and gives it a clear plan: smaller buildings around the rim and an open law
   building light) move and shrink with it. Lights move but are not scaled.
 - Small loose props (under 4 m wide, 8 m tall, not water) left in the court or under a new footprint are hidden
   (renderer disabled), never deleted. Nothing near the lotus pond is touched.
+- v18b (after the first Unity check): the four meadow plots stand on the flat plateau, so their raised support discs
+  and the shells named for them are hidden (the seams drew lines across the lawn); v12/v14 build no skirt or
+  shoulder for a hidden support. Trees whose trunk is in the court or within 1.6 m of a plot/building footprint are
+  hidden too, and v12 dressing adds one backdrop tree per building at 0.7 size (was three full-size trees).
 - The v12 stepping-stone network and v12 dressing (trees, edge clumps, fences) treat the court as a footprint, so
   they stay out of it. Later passes (v13–v17) read the new positions as before.
 - Plot `Size` and the canonical layout data are unchanged; the runtime reads plot position and yaw from the scene.

@@ -57,6 +57,10 @@ namespace Dravio.EnvironmentArt.EditorTools
             return list;
         }
 
+        static bool PlanTreeV18(Transform t)=>t.name.IndexOf("Tree",StringComparison.OrdinalIgnoreCase)>=0 ||
+            t.name.StartsWith("ScenicGreen_",StringComparison.Ordinal) || t.name.IndexOf("Canopy",StringComparison.OrdinalIgnoreCase)>=0 ||
+            t.name.StartsWith("RimTrunk",StringComparison.Ordinal);
+
         static bool PlanWaterV18(Transform t)=>t.GetComponentsInChildren<Renderer>(true).Any(r=>r.sharedMaterial!=null && r.sharedMaterial.shader!=null &&
             r.sharedMaterial.shader.name.IndexOf("Water",StringComparison.OrdinalIgnoreCase)>=0);
 
@@ -87,6 +91,7 @@ namespace Dravio.EnvironmentArt.EditorTools
                 if(plot==null || support==null)throw new System.IO.InvalidDataException("Missing plot/support "+id);
                 if(!main.Height(xz,out float ground)){Debug.LogWarning("[Dravio v18] "+id+" target is off the plateau; kept.");continue;}
                 var target=new Vector3(xz.x,ground+.12f,xz.y);
+                float half0=DioramaPresentationConfig.TryGetPlot(id,out var slot0)?slot0.Size*.5f:3.25f;
                 var delta=target-plot.position;
                 var named=meadow.GetComponentsInChildren<Transform>(true).Where(x=>x!=plot && !x.IsChildOf(plot) &&
                     x.name.IndexOf(id,StringComparison.Ordinal)>=0).ToArray();
@@ -102,7 +107,12 @@ namespace Dravio.EnvironmentArt.EditorTools
                     if(PrefabUtility.IsPartOfPrefabInstance(t))PrefabUtility.RecordPrefabInstancePropertyModifications(t);
                 }
                 foreach(var t in tops)claimed.Add(t);
-                float half=DioramaPresentationConfig.TryGetPlot(id,out var slot)?slot.Size*.5f:3.25f;
+                // The plot now stands on the flat main plateau: its raised support disc (and the shells named for it)
+                // only drew seam lines across the lawn. Hide them; the plot pad and its collider stay.
+                if(main.Height(new Vector2(target.x-half0,target.z-half0),out _) && main.Height(new Vector2(target.x+half0,target.z+half0),out _) &&
+                   main.Height(new Vector2(target.x-half0,target.z+half0),out _) && main.Height(new Vector2(target.x+half0,target.z-half0),out _))
+                    foreach(var t in tops)if(t!=plot)foreach(var r in t.GetComponentsInChildren<Renderer>(true))HideArt(r);
+                float half=half0;
                 newFeet.Add(new SectFoot(plot,target,new Vector3(half,0,half)));
                 moved++;
             }
@@ -153,8 +163,18 @@ namespace Dravio.EnvironmentArt.EditorTools
             foreach(var u in PlanUnitsV18(meadow))
             {
                 if(claimed.Contains(u) || u.GetComponent<Light>()!=null || PlanWaterV18(u) || !SectBounds(u,out var ub,true))continue;
-                if(ub.size.x>4f || ub.size.z>4f || ub.size.y>8f || NearLotus(ub.center))continue;
-                if(!yard.Contains(ub.center) && !newFeet.Any(f=>f.Contains(ub.center,.3f)))continue;
+                if(NearLotus(ub.center))continue;
+                if(PlanTreeV18(u))
+                {
+                    // Trees: the trunk sits near the bounds centre; keep whole canopies off the court, plots and buildings.
+                    if(ub.size.x>12f || ub.size.z>12f)continue;
+                    if(!yard.Contains(ub.center) && !newFeet.Any(f=>f.Contains(ub.center,1.6f)))continue;
+                }
+                else
+                {
+                    if(ub.size.x>4f || ub.size.z>4f || ub.size.y>8f)continue;
+                    if(!yard.Contains(ub.center) && !newFeet.Any(f=>f.Contains(ub.center,.3f)))continue;
+                }
                 foreach(var r in u.GetComponentsInChildren<Renderer>(true))HideArt(r);
                 hidden++;
             }

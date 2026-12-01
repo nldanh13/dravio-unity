@@ -638,12 +638,13 @@ namespace Dravio.EnvironmentArt.EditorTools
             {
                 var building=SectVisual(meadow,id);if(tree==null || treeMat==null || !SectBounds(building,out var b,true))continue;
                 int placed=0;
-                for(int i=0;i<36 && placed<3;i++)
+                // v18: one backdrop tree per building, sized to the 0.7 buildings, with its whole canopy clear of plots and paths.
+                for(int i=0;i<36 && placed<1;i++)
                 {
-                    var p=b.center+back*(4.2f+(i/9)*1.25f)+side*((i%9-4)*1.35f);
-                    if(!main.Height(new Vector2(p.x,p.z),out float y) || !Clear(p,1.55f))continue;
-                    p.y=y;float h=6.5f+.55f*(trees%3);
-                    PlaceRockV4(scene,tree,group,p,new Vector3(4.1f,h,4.1f),trees*137.5f,treeMat,false);
+                    var p=b.center+back*(3.4f+(i/9)*1.1f)+side*((i%9-4)*1.2f);
+                    if(!main.Height(new Vector2(p.x,p.z),out float y) || !Clear(p,2.4f))continue;
+                    p.y=y;float h=(6.5f+.55f*(trees%3))*PlanScaleV18;
+                    PlaceRockV4(scene,tree,group,p,new Vector3(4.1f*PlanScaleV18,h,4.1f*PlanScaleV18),trees*137.5f,treeMat,false);
                     used.Add(p);trees++;placed++;
                 }
             }
@@ -761,7 +762,8 @@ namespace Dravio.EnvironmentArt.EditorTools
                 // Broad rock backing hides exposed beige core; the original sculpted cliff layers remain.
                 var shell=new SectMesh();SectSkirt(shell,main,Mathf.Min(10,main.Bounds.size.y),.12f);
                 foreach(Transform t in meadow)if(t.name.StartsWith("PLOT_M",StringComparison.Ordinal) &&
-                    t.name.EndsWith("_Support",StringComparison.Ordinal) && t.GetComponent<MeshFilter>()!=null)
+                    t.name.EndsWith("_Support",StringComparison.Ordinal) && t.GetComponent<MeshFilter>()!=null &&
+                    t.GetComponent<MeshRenderer>()!=null && t.GetComponent<MeshRenderer>().enabled)
                 {var cap=new Cap(t);SectSideMaterial(cap,rock);SectSkirt(shell,cap,1.6f,.06f);}
                 SectSideMaterial(main,rock);SectSave(mg,"ContinuousCourtyardCliff",shell,rock,created);
                 var neck=new SectMesh();SectNeck(neck,main,aquatic[0],9.5f);SectNeck(neck,aquatic[0],aquatic[1],8f);
