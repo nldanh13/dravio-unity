@@ -44,6 +44,10 @@ namespace Dravio
         float splashUntil;
         string loginEmail="";
         Font font;
+        Sprite rounded,circle;
+        RectTransform brand,modalShade;
+        Text growthLabel;
+        Image growthFill;
         Text status;
         ScrollRect scroll;
         ServerWorld displayed;
@@ -74,7 +78,14 @@ namespace Dravio
             }
             sync=new SanctuaryDragonSync(visuals);
             island=Camera.main!=null?Camera.main.GetComponent<IslandCamera>():null;
-            if(island!=null){island.showAnchorButtons=false;island.enabled=false;}
+            if(island!=null){island.showAnchorButtons=false;island.FrameWholeOrigin=true;island.enabled=false;}
+            // Existing generated scenes also get the listener repair without needing a manual component edit.
+            var camera=Camera.main;
+            if(camera!=null)
+            {
+                foreach(var l in FindObjectsByType<AudioListener>(FindObjectsInactive.Include))l.enabled=false;
+                var listener=camera.GetComponent<AudioListener>();if(listener==null)listener=camera.gameObject.AddComponent<AudioListener>();listener.enabled=true;
+            }
             if(!string.IsNullOrEmpty(sourceFingerprint))
             {
                 SanctuaryVisualStage.DebugOverride=null;SanctuaryVisualStage.ClearedGates.Clear();
@@ -88,6 +99,7 @@ namespace Dravio
                 Screen.autorotateToLandscapeLeft=true;Screen.autorotateToLandscapeRight=true;Screen.orientation=ScreenOrientation.AutoRotation;
             }
             font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            rounded=IslandHud.MakeSprite(48,14,14);circle=IslandHud.MakeSprite(128,64,0);
             if(FindAnyObjectByType<EventSystem>()==null)
             {
                 var e=new GameObject("Online EventSystem",typeof(EventSystem));
@@ -97,7 +109,7 @@ namespace Dravio
             root.transform.SetParent(transform,false);
             canvas=root.GetComponent<Canvas>();canvas.renderMode=RenderMode.ScreenSpaceOverlay;canvas.sortingOrder=800;
             var scaler=root.GetComponent<CanvasScaler>();scaler.uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution=new Vector2(1280,720);scaler.matchWidthOrHeight=.5f;
+            scaler.referenceResolution=new Vector2(1920,1080);scaler.matchWidthOrHeight=.5f;
             safe=Node("Safe area",root.transform);
             FitSafe();
             // Startup panels occupy the centre; the world HUD is shown only after a verified snapshot.
@@ -111,10 +123,14 @@ namespace Dravio
                 var fit=backdrop.gameObject.AddComponent<AspectRatioFitter>();fit.aspectMode=AspectRatioFitter.AspectMode.EnvelopeParent;fit.aspectRatio=art.rect.width/art.rect.height;
                 var shade=Node("Title shade",frontVeil);Stretch(shade);shade.gameObject.AddComponent<Image>().color=C(DravioUiTokens.BackdropDim,.35f);
             }
-            panel=Node("Online panel",safe);
+            brand=Node("Original title brand",safe);Stretch(brand);DravioTitleScreen.BuildBrandHeader(brand,font,true);
             BuildCorners();
+            modalShade=Node("Modal backdrop",safe);Stretch(modalShade);
+            var shadeImage=modalShade.gameObject.AddComponent<Image>();shadeImage.color=C(DravioUiTokens.BackdropDim,DravioUiTokens.BackdropAlpha);
+            var dismiss=modalShade.gameObject.AddComponent<Button>();dismiss.targetGraphic=shadeImage;dismiss.onClick.AddListener(()=>{drawerOpen=false;dirty=true;});
+            panel=Node("Online panel",safe);
             LayoutPanel(false);
-            panel.gameObject.AddComponent<Image>().color=Dark;
+            SanctuaryHudSkin.Card(panel.gameObject.AddComponent<Image>(),rounded,Dark,true);
             var layout=panel.gameObject.AddComponent<VerticalLayoutGroup>();
             layout.padding=new RectOffset(12,12,10,10);layout.spacing=5;layout.childForceExpandHeight=false;layout.childForceExpandWidth=true;
             title=Label(panel,"DRAVIO",34,50,Gold);title.alignment=TextAnchor.MiddleCenter;
@@ -133,44 +149,89 @@ namespace Dravio
         {
             if(frontVeil!=null)frontVeil.gameObject.SetActive(!world);
             if(corner!=null)corner.gameObject.SetActive(world);
+            if(brand!=null)brand.gameObject.SetActive(!world);
+            if(modalShade!=null)modalShade.gameObject.SetActive(world&&drawerOpen);
             panel.gameObject.SetActive(!world||drawerOpen);
-            panel.anchorMin=world?new Vector2(.66f,.10f):new Vector2(.28f,.12f);
-            panel.anchorMax=world?new Vector2(1,.86f):new Vector2(.72f,.88f);
+            // Original title logo above the login card, centered modals instead of a tall side panel.
+            panel.anchorMin=world?new Vector2(.25f,.12f):new Vector2(.32f,.07f);
+            panel.anchorMax=world?new Vector2(.75f,.88f):new Vector2(.68f,.66f);
             panel.offsetMin=new Vector2(4,8);panel.offsetMax=new Vector2(-8,-8);
-            if(title!=null)title.text=world?"DRAVIO · S01":"DRAVIO";
+            if(title!=null)title.text=world?"Khu bảo tồn · S01":"Kết nối thế giới";
         }
         void BuildCorners()
         {
             corner=Node("Online corner HUD",safe);Stretch(corner);
             var left=Node("Sanctuary",corner);
-            left.anchorMin=left.anchorMax=new Vector2(0,1);left.pivot=new Vector2(0,1);left.anchoredPosition=new Vector2(16,-16);left.sizeDelta=new Vector2(210,54);
-            left.gameObject.AddComponent<Image>().color=Dark;
-            var label=Label(left,"DRAVIO · S01",22,44,Gold);Stretch(label.rectTransform);label.alignment=TextAnchor.MiddleCenter;
-            var right=Node("Wallet",corner);
-            right.anchorMin=right.anchorMax=Vector2.one;right.pivot=Vector2.one;right.anchoredPosition=new Vector2(-16,-16);right.sizeDelta=new Vector2(340,64);
-            right.gameObject.AddComponent<Image>().color=Dark;
-            walletLabel=Label(right,"",20,54,Cream);Stretch(walletLabel.rectTransform);walletLabel.alignment=TextAnchor.MiddleCenter;
+            DravioSettingsPanel.Pin(left,new Vector2(0,1),new Vector2(16,-16),new Vector2(300,76));
+            SanctuaryHudSkin.Card(left.gameObject.AddComponent<Image>(),rounded,Dark,false);
+            var badge=Node("World badge",left);DravioSettingsPanel.Pin(badge,new Vector2(0,.5f),new Vector2(8,0),new Vector2(64,64));
+            SanctuaryHudSkin.Disc(badge.gameObject.AddComponent<Image>(),circle,Gold);
+            var badgeText=Label(badge,"S01",18,44,Color.white);Stretch(badgeText.rectTransform);badgeText.alignment=TextAnchor.MiddleCenter;badgeText.fontStyle=FontStyle.Bold;
+            var label=Label(left,"Khu Khởi Nguyên",20,44,Gold);Stretch(label.rectTransform);label.rectTransform.offsetMin=new Vector2(80,0);label.fontStyle=FontStyle.Bold;
+            var right=Node("Resources",corner);
+            DravioSettingsPanel.Pin(right,Vector2.one,new Vector2(-16,-16),new Vector2(490,76));
+            SanctuaryHudSkin.Card(right.gameObject.AddComponent<Image>(),rounded,Dark,true);
+            walletLabel=Label(right,"",22,54,Cream);Stretch(walletLabel.rectTransform);walletLabel.rectTransform.offsetMax=new Vector2(-72,0);walletLabel.alignment=TextAnchor.MiddleCenter;walletLabel.fontStyle=FontStyle.Bold;
+            // Same wood discs / V18 icons as CornerHud. Unimplemented actions are not counterfeit gameplay.
+            var settings=DiscButton(right,"Cài đặt","settings",()=>OpenPage(DrawerPage.Settings),out _);
+            DravioSettingsPanel.Pin((RectTransform)settings.transform,new Vector2(1,.5f),new Vector2(-8,0),new Vector2(56,56));
             CornerButton("Đồng cỏ",new Vector2(0,0),new Vector2(16,16),new Vector2(0,0),()=>island?.TryFocus(DioramaAnchor.Meadow));
-            collectCorner=CornerButton("Thu vàng",new Vector2(1,0),new Vector2(-186,16),new Vector2(1,0),()=>session?.Collect());
-            CornerButton("Quản lý",new Vector2(1,0),new Vector2(-16,16),new Vector2(1,0),()=>{drawerOpen=!drawerOpen;dirty=true;});
+            collectCorner=CornerButton("Thu vàng",new Vector2(0,0),new Vector2(190,16),new Vector2(0,0),()=>session?.Collect());
+            Dock("Kho rồng","inventory",DrawerPage.Dragons,0);
+            Dock("Ấp trứng","eggs",DrawerPage.Eggs,1);
+            Dock("Lai tạo","bond",DrawerPage.Breed,2);
+            Dock("Xây dựng","build",DrawerPage.Origin,3,false);
+            Dock("Cửa hàng","gold",DrawerPage.Origin,4,false);
+            Dock("Ký sự","quests",DrawerPage.Origin,5);
             quickCare=Node("Quick care",corner);
-            quickCare.anchorMin=quickCare.anchorMax=new Vector2(.5f,0);quickCare.pivot=new Vector2(.5f,0);
-            quickCare.anchoredPosition=new Vector2(0,16);quickCare.sizeDelta=new Vector2(360,104);
-            quickCare.gameObject.AddComponent<Image>().color=Dark;
-            quickName=Label(quickCare,"",17,38,Gold);
-            quickName.rectTransform.anchorMin=new Vector2(0,.55f);quickName.rectTransform.anchorMax=Vector2.one;
-            quickName.rectTransform.offsetMin=new Vector2(8,0);quickName.rectTransform.offsetMax=new Vector2(-8,0);quickName.alignment=TextAnchor.MiddleCenter;
-            quickFeed=CareButton("Cho ăn",new Vector2(.02f,.04f),new Vector2(.48f,.53f),false,out quickFeedText);
-            quickPet=CareButton("Vuốt ve",new Vector2(.52f,.04f),new Vector2(.98f,.53f),true,out quickPetText);
+            DravioSettingsPanel.Pin(quickCare,new Vector2(.5f,0),new Vector2(0,110),new Vector2(640,112));
+            SanctuaryHudSkin.Card(quickCare.gameObject.AddComponent<Image>(),rounded,Dark,true);
+            quickName=Label(quickCare,"",19,38,Gold);
+            quickName.rectTransform.anchorMin=new Vector2(0,.57f);quickName.rectTransform.anchorMax=new Vector2(.5f,1);
+            quickName.rectTransform.offsetMin=new Vector2(16,0);quickName.rectTransform.offsetMax=new Vector2(-6,0);quickName.fontStyle=FontStyle.Bold;
+            growthLabel=Label(quickCare,"",15,26,Cream);
+            growthLabel.rectTransform.anchorMin=new Vector2(0,.28f);growthLabel.rectTransform.anchorMax=new Vector2(.5f,.57f);
+            growthLabel.rectTransform.offsetMin=new Vector2(16,0);growthLabel.rectTransform.offsetMax=new Vector2(-12,0);
+            var track=Node("Growth track",quickCare);track.anchorMin=new Vector2(0,.12f);track.anchorMax=new Vector2(.5f,.25f);track.offsetMin=new Vector2(16,0);track.offsetMax=new Vector2(-12,0);
+            var trackImage=track.gameObject.AddComponent<Image>();trackImage.sprite=rounded;trackImage.type=Image.Type.Sliced;trackImage.color=C(DravioUiTokens.SurfaceLocked);
+            var fill=Node("Growth",track);Stretch(fill);growthFill=fill.gameObject.AddComponent<Image>();growthFill.color=C(DravioUiTokens.StatusSuccess);
+            quickFeed=CareButton("Cho ăn",new Vector2(.51f,.16f),new Vector2(.74f,.84f),false,out quickFeedText);
+            quickPet=CareButton("Vuốt ve",new Vector2(.76f,.16f),new Vector2(.98f,.84f),true,out quickPetText);
             var toast=Node("Server feedback",corner);toast.anchorMin=toast.anchorMax=new Vector2(.5f,.82f);
-            toast.sizeDelta=new Vector2(460,46);toast.gameObject.AddComponent<Image>().color=Dark;
+            toast.sizeDelta=new Vector2(460,46);SanctuaryHudSkin.Card(toast.gameObject.AddComponent<Image>(),rounded,Dark,true);
             toastText=Label(toast,"",18,44,Gold);Stretch(toastText.rectTransform);toastText.alignment=TextAnchor.MiddleCenter;
             toast.gameObject.SetActive(false);
+        }
+        void OpenPage(DrawerPage choice){page=choice;drawerOpen=true;confirmation=null;dirty=true;}
+        Button DiscButton(Transform parent,string text,string icon,Action click,out Text label)
+        {
+            var rt=Node(text,parent);var img=rt.gameObject.AddComponent<Image>();SanctuaryHudSkin.Disc(img,circle,Gold);
+            var b=rt.gameObject.AddComponent<Button>();b.targetGraphic=img;b.onClick.AddListener(()=>click());
+            rt.gameObject.AddComponent<Dravio.UI.DravioPressFeedback>();
+            label=Label(rt,text,14,40,Color.white);Stretch(label.rectTransform);label.alignment=TextAnchor.MiddleCenter;label.fontStyle=FontStyle.Bold;
+            var sprite=GameplayAssetArt.Icon(icon);
+            if(sprite!=null)
+            {
+                var iconRect=Node("V18 icon",rt);Stretch(iconRect);iconRect.offsetMin=new Vector2(10,10);iconRect.offsetMax=new Vector2(-10,-10);
+                GameplayAssetArt.SetIcon(iconRect.gameObject.AddComponent<Image>(),icon);label.text="";
+            }
+            return b;
+        }
+        void Dock(string text,string icon,DrawerPage choice,int index,bool supported=true)
+        {
+            var cell=Node(text,corner);
+            DravioSettingsPanel.Pin(cell,new Vector2(1,0),new Vector2(-16-(5-index)*78,16),new Vector2(74,86));
+            var b=DiscButton(cell,text,icon,()=>OpenPage(choice),out _);
+            DravioSettingsPanel.Pin((RectTransform)b.transform,new Vector2(.5f,1),Vector2.zero,new Vector2(62,62));
+            b.interactable=supported;
+            var plate=Node("Caption",cell);DravioSettingsPanel.Pin(plate,new Vector2(.5f,0),Vector2.zero,new Vector2(74,22));
+            var image=plate.gameObject.AddComponent<Image>();image.sprite=rounded;image.type=Image.Type.Sliced;image.color=Gold;image.raycastTarget=false;
+            var t=Label(plate,supported?text:text+" (khóa)",13,22,Color.white);Stretch(t.rectTransform);t.alignment=TextAnchor.MiddleCenter;t.fontStyle=FontStyle.Bold;
         }
         Button CareButton(string text,Vector2 min,Vector2 max,bool pet,out Text caption)
         {
             var rt=Node(text,quickCare);rt.anchorMin=min;rt.anchorMax=max;rt.offsetMin=rt.offsetMax=Vector2.zero;
-            var img=rt.gameObject.AddComponent<Image>();img.color=Green;
+            var img=rt.gameObject.AddComponent<Image>();SanctuaryHudSkin.Pill(img,rounded,Green);
             var button=rt.gameObject.AddComponent<Button>();button.targetGraphic=img;
             caption=Label(rt,text,16,42,Color.white);Stretch(caption.rectTransform);caption.alignment=TextAnchor.MiddleCenter;
             button.onClick.AddListener(()=>{if(admitted&&selected!=null)session?.Care(selected,pet);});
@@ -179,7 +240,7 @@ namespace Dravio
         Button CornerButton(string text,Vector2 anchor,Vector2 offset,Vector2 pivot,Action click)
         {
             var rt=Node(text,corner);rt.anchorMin=rt.anchorMax=anchor;rt.pivot=pivot;rt.anchoredPosition=offset;rt.sizeDelta=new Vector2(160,54);
-            var image=rt.gameObject.AddComponent<Image>();image.color=Green;
+            var image=rt.gameObject.AddComponent<Image>();SanctuaryHudSkin.Pill(image,rounded,Green);
             var button=rt.gameObject.AddComponent<Button>();button.targetGraphic=image;button.onClick.AddListener(()=>click());
             var t=Label(rt,text,16,48,Color.white);Stretch(t.rectTransform);t.alignment=TextAnchor.MiddleCenter;
             return button;
@@ -264,6 +325,8 @@ namespace Dravio
             if(d!=null)
             {
                 quickName.text=DragonName(d)+" · Gắn kết "+d.Bond;
+                growthLabel.text="Tăng trưởng "+d.Xp+"/"+d.Growth;
+                growthFill.rectTransform.anchorMax=new Vector2(d.Growth>0?Mathf.Clamp01((float)((double)d.Xp/d.Growth)):0,1);
                 var feed=OnlineHudPolicy.RemainingSeconds(d.FeedWait,session.SnapshotAgeMs);
                 var pet=OnlineHudPolicy.RemainingSeconds(d.PetWait,session.SnapshotAgeMs);
                 quickFeedText.text=feed==0?"Cho ăn":"Cho ăn · "+feed+"s";
@@ -275,7 +338,7 @@ namespace Dravio
             if(receipt!=null&&visuals.IsLive(receipt.DragonId))
                 visuals.Trigger(receipt.DragonId,receipt.Pet?DragonInteraction.Happy:DragonInteraction.Eat);
             string message=OnlineHudPolicy.Feedback(session.LastAction);
-            if(session.LastAction!=lastFeedback)
+            if(!session.Busy&&session.LastAction!=lastFeedback)
             {
                 lastFeedback=session.LastAction;
                 if(!string.IsNullOrEmpty(message)&&!session.Busy)
@@ -285,7 +348,7 @@ namespace Dravio
         }
         void OnApplicationPause(bool value){paused=value;if(!value)session?.Resume();}
         void OnApplicationFocus(bool value){if(value)session?.Resume();}
-        void OnDestroy(){sync?.Clear();session?.Dispose();session=null;if(visualStageOwned){SanctuaryVisualStage.Current=SanctuaryStageEvaluator.Last;SanctuaryVisualStage.DebugOverride=null;}}
+        void OnDestroy(){sync?.Clear();session?.Dispose();session=null;if(rounded!=null){var tex=rounded.texture;Destroy(rounded);Destroy(tex);}if(circle!=null){var tex=circle.texture;Destroy(circle);Destroy(tex);}if(visualStageOwned){SanctuaryVisualStage.Current=SanctuaryStageEvaluator.Last;SanctuaryVisualStage.DebugOverride=null;}}
         void Rebuild()
         {
             dirty=false;

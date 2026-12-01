@@ -19,7 +19,7 @@ namespace Dravio.EditorTools
     public static class DravioOnlinePilotBuilder
     {
         public const string Target="Assets/Dravio/Scenes/OriginOnlineGame.unity";
-        const string Recipe="uo7-open-game-v1";
+        const string Recipe="uo7-open-game-v2-presentation";
         const string Catalog="Assets/Dravio/Character/Data/DragonVisualCatalog.asset";
         const string Locations="Assets/Dravio/Environment/Data/OriginSanctuaryLocations.asset";
         [MenuItem("Dravio/Open Game",priority=0)]
@@ -83,6 +83,7 @@ namespace Dravio.EditorTools
                 return false;
             }
             if(MainCamera(scene)==null){Debug.LogError("[Dravio Online] Expected an enabled perspective MainCamera in "+scene.path);return false;}
+            if(Components<AudioListener>(scene).Count(l=>l.isActiveAndEnabled)!=1){Debug.LogError("[Dravio Online] Expected one active AudioListener.");return false;}
             return true;
         }
         [MenuItem("Dravio/Online/Validate Online Alpha scene")]
@@ -196,6 +197,11 @@ namespace Dravio.EditorTools
                 var island=camera.GetComponent<IslandCamera>();
                 if(island==null)island=camera.gameObject.AddComponent<IslandCamera>();
                 island.showAnchorButtons=false;
+                // Retain exactly one listener in the derived scene. No listener on a disabled/hidden root.
+                foreach(var l in Components<AudioListener>(scene))l.enabled=false;
+                var listener=camera.GetComponent<AudioListener>();
+                if(listener==null)listener=camera.gameObject.AddComponent<AudioListener>();
+                listener.enabled=true;
                 var go=new GameObject("Dravio Server Online");
                 if(go.scene!=scene)
                 {

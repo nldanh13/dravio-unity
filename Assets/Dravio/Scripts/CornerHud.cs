@@ -536,10 +536,8 @@ namespace Dravio
         RectTransform Panel(string name,Transform parent,Color fill)
         {
             var r=Node(name,parent);
-            var img=r.gameObject.AddComponent<Image>();img.sprite=rounded;img.type=Image.Type.Sliced;img.color=fill;
-            // Main panels retain readable parchment fallback; use authored header/card skins where appropriate.
-            if(name=="Resources" || name=="Quick care bar")GameplayAssetArt.Surface(img,"ui_card",88,16);
-            var o=r.gameObject.AddComponent<Outline>();o.effectColor=C(DravioUiTokens.BorderWoodDark);o.effectDistance=new Vector2(3,-3);
+            var img=r.gameObject.AddComponent<Image>();
+            SanctuaryHudSkin.Card(img,rounded,fill,name=="Resources"||name=="Quick care bar");
             return r;
         }
 
@@ -556,8 +554,7 @@ namespace Dravio
         Button RoundButton(Transform parent,string name,string vi,string en,Color fill,UnityEngine.Events.UnityAction run,out Text label)
         {
             var r=Node(name,parent);
-            var img=r.gameObject.AddComponent<Image>();img.sprite=circle;img.color=fill;
-            var o=r.gameObject.AddComponent<Outline>();o.effectColor=C(DravioUiTokens.AccentAntiqueGold,.9f);o.effectDistance=new Vector2(2,-2);
+            var img=r.gameObject.AddComponent<Image>();SanctuaryHudSkin.Disc(img,circle,fill);
             var b=r.gameObject.AddComponent<Button>();b.targetGraphic=img;b.onClick.AddListener(run);
             var colors=b.colors;colors.highlightedColor=new Color(1,1,1,.92f);colors.pressedColor=new Color(.85f,.85f,.85f);b.colors=colors;
             r.gameObject.AddComponent<Dravio.UI.DravioPressFeedback>();

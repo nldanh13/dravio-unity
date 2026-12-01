@@ -709,7 +709,7 @@ namespace Dravio
         }
 
         /// <summary>White anti-aliased circle (border 0) or rounded square (9-slice border = radius).</summary>
-        static Sprite MakeSprite(int size,float radius,int border)
+        internal static Sprite MakeSprite(int size,float radius,int border)
         {
             var tex=new Texture2D(size,size,TextureFormat.RGBA32,false){wrapMode=TextureWrapMode.Clamp,filterMode=FilterMode.Bilinear};
             var px=new Color32[size*size];
