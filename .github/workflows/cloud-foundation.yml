@@ -33,3 +33,4 @@ jobs:
           psql -h localhost -U postgres -d dravio_ci -v ON_ERROR_STOP=1 -f backend/cloud/test_bootstrap.sql
           psql -h localhost -U postgres -d dravio_ci -v ON_ERROR_STOP=1 -f backend/cloud/o01_schema.sql
           psql -h localhost -U postgres -d dravio_ci -v ON_ERROR_STOP=1 -f backend/cloud/o01_contract_test.sql
+          python3 backend/cloud/test_concurrent.py
