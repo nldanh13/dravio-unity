@@ -12,7 +12,7 @@ namespace Dravio.Domain.Tests
         static InstinctProfile P(InstinctFocus focus,InstinctBond bond=InstinctBond.Never)=>new InstinctProfile(focus,bond);
         static string ActionKey(LabAction a)=>a.Unit+":"+a.Kind+":"+a.Cell+":"+a.Element+":"+a.Form+":"+a.Effect+":"+a.Partner;
         static string Snapshot(LabBoard b)=>b.Round+"|"+b.Outcome+"|"+b.ObjectiveProgress+"|"+b.UsedBondMask+"|"+b.PracticedPairMask+"|"+
-            string.Join(";",b.Units.Select(u=>u.Id+":"+u.Cell+":"+u.Hp+":"+u.Shield+":"+u.Weakened+":"+u.DamageDealt+":"+u.DamageTaken+":"+u.ShieldAbsorbed+":"+u.HealingReceived+":"+u.Reactions+":"+u.Actions+":"+u.BondActions))+"|"+
+            string.Join(";",b.Units.Select(u=>u.Id+":"+u.Cell+":"+u.Hp+":"+u.Shield+":"+u.Weakened+":"+u.DamageDealt+":"+u.DamageTaken+":"+u.ShieldAbsorbed+":"+u.HealingReceived+":"+u.Reactions+":"+u.Actions+":"+u.BondActions+":"+u.RelicUses))+"|"+
             string.Join(";",Enumerable.Range(0,25).Select(i=>b.Terrain(i)+":"+b.Surface(i)+":"+b.Remaining(i)))+"|"+string.Join(";",b.Log);
 
         [Test]
