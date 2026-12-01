@@ -38,6 +38,7 @@ namespace Dravio
                 int col=i%4,row=i/4;
                 var cell=Panel("Bag cell",panel,c.Empty?C(DravioUiTokens.SurfaceLocked,.6f):C(DravioUiTokens.SurfaceParchmentAlt));
                 Pin(cell,new Vector2(0,1),new Vector2(24+col*214,-160-row*132),new Vector2(204,122));
+                SlotArt(cell.GetComponent<Image>(),c.Slot,c.Empty);
                 var pic=Node("Icon",cell);Pin(pic,new Vector2(0,1),new Vector2(10,-10),new Vector2(64,64));
                 var img=pic.gameObject.AddComponent<Image>();img.raycastTarget=false;
                 if(!GameplayAssetArt.SetIcon(img,c.Icon,c.ItemIcon) && !GameplayAssetArt.SetIcon(img,"inventory")){img.sprite=rounded;img.color=C(DravioUiTokens.SurfaceLocked);}

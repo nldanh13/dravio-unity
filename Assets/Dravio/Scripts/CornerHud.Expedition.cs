@@ -99,12 +99,13 @@ namespace Dravio
                 var bg=slot.gameObject.AddComponent<Image>();bg.sprite=rounded;bg.type=Image.Type.Sliced;
                 bg.color=selected?C(DravioUiTokens.ActionUnlockGold,.7f):ch.Eligible?C(DravioUiTokens.SurfaceParchmentAlt):C(DravioUiTokens.SurfaceLocked,.6f);
                 if(selected)slot.gameObject.AddComponent<Outline>().effectColor=C(DravioUiTokens.BorderWoodDark);
+                SlotArt(bg,selected?"legendary":"common",!ch.Eligible);
                 string uid=ch.Uid;
                 slot.gameObject.AddComponent<Button>().onClick.AddListener(()=>OpenExpedition(expRouteId,uid));
                 var art=Node("Art",slot);art.anchorMin=new Vector2(0,1);art.anchorMax=new Vector2(1,1);art.pivot=new Vector2(.5f,1);
                 art.offsetMin=new Vector2(6,-76);art.offsetMax=new Vector2(-6,-6);
                 var d=s.FindDragon(uid);if(d!=null)DrawDragonArt(art,s,d);
-                if(!ch.Eligible){var g=art.GetComponent<Graphic>();if(g!=null)g.color=new Color(1,1,1,.45f);}
+                if(!ch.Eligible)foreach(var g in art.GetComponentsInChildren<Graphic>()){var col=g.color;col.a*=.45f;g.color=col;}
                 Write(slot,ch.Name,13,ink,FontStyle.Bold,TextAnchor.LowerCenter,new Vector2(0,0),new Vector2(1,0),new Vector2(2,4),new Vector2(-2,38));
             }
 
