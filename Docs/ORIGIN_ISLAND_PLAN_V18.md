@@ -47,6 +47,7 @@ size and gives it a clear plan: smaller buildings around the rim and an open law
   their white top read as a flat beige band between the grass and the cliffs.
 - Aquatic plots that sit wholly on a dry tier top (PLOT_A01 on the sand terrace) are set on the tier and their
   support disc is hidden (it drew a curved ledge through the plot). Water tiers keep their sand-island supports.
+- Sky: the Astral portal is scaled 0.7 about its base (it towered over the buildings and a pillar hung past the island).
 - Ruins: sculpted floating-rock chunks that now stand inside the plaza are hidden.
 - Plot pads (the gameplay slot, not its support) slide up to 3 m across their own support top when an aquatic pad
   comes within 0.8 m of a higher tier's top outline (its cliff) or a sky pad lies under the v12 stone bridge.

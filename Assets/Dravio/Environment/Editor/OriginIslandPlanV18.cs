@@ -36,6 +36,17 @@ namespace Dravio.EnvironmentArt.EditorTools
             ("LM_SunArchway","LM_SunArchway","Light_SunArch",new Vector2(-3f,-11f)),
             ("SM_Prop_MarketStall","SM_Prop_MarketStall","",new Vector2(0f,13f))};
 
+        /// <summary>The Astral portal towered over the 0.7 buildings and one pillar hung past its island: scale it to 0.7 about its base.</summary>
+        static void PlanSkyPortalV18(Transform sky)
+        {
+            var portal=SectVisual(sky,"LM_AstralPortal");
+            if(portal==null || !SectBounds(portal,out var b,true)){Debug.LogWarning("[Dravio v18] Astral portal not found; size unchanged.");return;}
+            var foot=new Vector3(b.center.x,b.min.y,b.center.z);
+            PlanCarryV18(portal,foot,foot,PlanScaleV18,true);
+            SectBounds(portal,out var after,true);
+            SectMove(portal,foot-new Vector3(after.center.x,after.min.y,after.center.z));
+        }
+
         /// <summary>The ruins gate is a landmark like the meadow buildings: scale it to 0.7 about its base.</summary>
         static void PlanRuinsGateV18(Transform ruins)
         {
