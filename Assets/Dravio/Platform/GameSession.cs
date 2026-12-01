@@ -328,7 +328,9 @@ namespace Dravio.Platform
             cmd is MoveToShelterCommand || cmd is AssessCaseCommand || cmd is SetCarePlanCommand || cmd is StartCareCommand || cmd is ReviewCaseCommand ||
             cmd is DischargeDragonCommand ||
             // U8.2: đổi vàng lấy thức ăn ở sạp chợ.
-            cmd is BuyFoodCommand;
+            cmd is BuyFoodCommand ||
+            // Owner rule 2026-12: a picked gift (food/gold/materials) is saved at once.
+            cmd is ChooseRewardCommand;
 
         public string ExportText() => _manager != null && State != null ? _manager.ExportText(State) : null;
 

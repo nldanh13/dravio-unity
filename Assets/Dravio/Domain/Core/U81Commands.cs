@@ -162,3 +162,29 @@ namespace Dravio.Domain.Core
         public int ToTier { get; }
     }
 }
+
+namespace Dravio.Domain.Core
+{
+    /// <summary>Picks one gift for a pending offer (<see cref="Progression.RewardChoiceRules"/>): key "daily:&lt;day&gt;" or "story:&lt;id&gt;".</summary>
+    public sealed class ChooseRewardCommand : GameCommand
+    {
+        public ChooseRewardCommand(string requestId, string key, string option) : base(requestId) { Key = key; Option = option; }
+        public string Key { get; }
+        public string Option { get; }
+        public override string Type => "chooseReward";
+        internal override bool IsWellFormed() => Progression.RewardChoiceRules.IsKey(Key) && Progression.RewardChoiceRules.IsOption(Option);
+    }
+
+    public sealed class RewardChosen : DomainEvent
+    {
+        public RewardChosen(string key, string option, long food, long goldMicro, long eachMaterial)
+        { Key = key; Option = option; Food = food; GoldMicro = goldMicro; EachMaterial = eachMaterial; }
+        public override string Type => "rewardChosen";
+        public string Key { get; }
+        public string Option { get; }
+        public long Food { get; }
+        public long GoldMicro { get; }
+        /// <summary>Amount of each of <see cref="Progression.RewardChoiceRules.MaterialIds"/>.</summary>
+        public long EachMaterial { get; }
+    }
+}

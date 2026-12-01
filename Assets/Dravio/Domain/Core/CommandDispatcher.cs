@@ -205,6 +205,7 @@ namespace Dravio.Domain.Core
                 case StartFocusSessionCommand _: return ToError(FocusRules.Start(s, nowMs, events));
                 case CancelFocusSessionCommand _: return ToError(FocusRules.Cancel(s, events));
                 case ClaimFocusSessionCommand _: return ToError(FocusRules.Claim(s, nowMs, events));
+                case ChooseRewardCommand c: return ToError(RewardChoiceRules.Apply(s, c.Key, c.Option, events));
                 case BuyFoodCommand c: return SettleThen(s, nowMs, events, () => FoodRules.CheckBuy(s, c.Packs), () => FoodRules.ApplyBuy(s, c.Packs, events));
                 default:
                     // Không có kiểu lệnh tự khai báo hoàn thành/khám phá (recordDiscovery, completeTutorial, grantHabitatUnlock…).

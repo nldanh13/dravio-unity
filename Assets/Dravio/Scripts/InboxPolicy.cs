@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Dravio.Domain;
 using Dravio.Domain.Core;
 using Dravio.Domain.Progression;
@@ -9,12 +10,12 @@ namespace Dravio
     /// <summary>
     /// Cozy mailbox: everything waiting for the player in one list, with a "Nhận tất cả" button.
     /// Claimable rows map to one existing Domain command each (expedition, chapter milestone, achievement star, daily task,
-    /// daily chest); rows that need a choice (an egg needs a habitat) only point to their modal.
+    /// daily chest); rows that need a choice (a gift to pick, an egg needs a habitat) open their own modal.
     /// Presentation only: <see cref="NextClaim"/> mirrors the Domain checks, and the Domain re-checks every command.
     /// </summary>
     public static class InboxPolicy
     {
-        public enum Kind { Expedition, Story, Achievement, Daily, DailyChest, Egg }
+        public enum Kind { Choice, Expedition, Story, Achievement, Daily, DailyChest, Egg }
 
         public sealed class Item
         {
@@ -32,6 +33,11 @@ namespace Dravio
         {
             var list=new List<Item>();
             if(s==null)return list;
+
+            // Gifts waiting for a pick come first: they need the player, "claim all" leaves them.
+            foreach(var key in RewardChoiceRules.Pending(s))
+                list.Add(new Item{Kind=Kind.Choice,Id=key,Title=ChoiceTitle(s,key,vi),
+                    Detail=vi?"Chọn 1 trong 3 món quà":"Pick one of three gifts",Reward=ChoiceSummary(key,vi)});
 
             if(ExpeditionPresentation.CanClaim(s))
             {
@@ -90,6 +96,36 @@ namespace Dravio
                     Detail=vi?"Giải phóng ô trứng hoặc kho để nhận":"Free the egg slot or storage to receive them"});
             return list;
         }
+
+        public sealed class ChoiceOption{public string Option,Label,Icon;public bool ItemIcon;}
+
+        public static string ChoiceTitle(GameState s,string key,bool vi)
+        {
+            if(key!=null && key.StartsWith(RewardChoiceRules.StoryPrefix,StringComparison.Ordinal))
+            {
+                var def=StoryMilestones.Get(key.Substring(RewardChoiceRules.StoryPrefix.Length));
+                return (vi?"Quà chương · ":"Chapter gift · ")+(def!=null?def.TitleVi:key);
+            }
+            return vi?"Quà rương hôm nay":"Today's chest gift";
+        }
+
+        /// <summary>The three gifts of a key, with the amounts the Domain will grant.</summary>
+        public static List<ChoiceOption> ChoiceOptions(string key,bool vi)
+        {
+            var list=new List<ChoiceOption>();
+            foreach(var o in RewardChoiceRules.Options)
+            {
+                var (food,gold,each)=RewardChoiceRules.Amounts(key,o);
+                string label=o==RewardChoiceRules.Food?food+(vi?" thức ăn":" food")
+                    :o==RewardChoiceRules.Gold?gold+(vi?" vàng":" gold")
+                    :string.Join(" + ",RewardChoiceRules.MaterialIds.Select(m=>each+" "+BagPolicy.ItemName(m,vi)));
+                list.Add(new ChoiceOption{Option=o,Label=label,ItemIcon=true,
+                    Icon=o==RewardChoiceRules.Food?"fruit":o==RewardChoiceRules.Gold?"gold":"wood"});
+            }
+            return list;
+        }
+
+        static string ChoiceSummary(string key,bool vi)=>string.Join(vi?" / ":" / ",ChoiceOptions(key,vi).Select(o=>o.Label));
 
         public static int ClaimableCount(GameState s,long nowMs)
         {

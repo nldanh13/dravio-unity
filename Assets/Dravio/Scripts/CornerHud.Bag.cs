@@ -79,11 +79,11 @@ namespace Dravio
                 if(!GameplayAssetArt.SetIcon(img,InboxIcon(it.Kind),it.Kind==InboxPolicy.Kind.Egg)){img.sprite=circle;img.color=C(DravioUiTokens.AccentAntiqueGold);}
                 Write(row,it.Title,16,Ink,FontStyle.Bold,TextAnchor.UpperLeft,new Vector2(0,1),new Vector2(1,1),new Vector2(70,-32),new Vector2(-200,-6));
                 Write(row,it.Detail+(string.IsNullOrEmpty(it.Reward)?"":" · "+it.Reward),13,Ink2,FontStyle.Normal,TextAnchor.UpperLeft,new Vector2(0,1),new Vector2(1,1),new Vector2(70,-60),new Vector2(-200,-32));
-                var kind=it.Kind;
+                var kind=it.Kind;string id=it.Id;
                 var claim=it.Claim;
-                var b=Pill(row,it.Claimable?(vi?"Nhận":"Claim"):(vi?"Mở":"Open"),it.Claimable?C(DravioUiTokens.ActionTealPrimary):C(DravioUiTokens.BorderWoodLight),C(DravioUiTokens.SurfaceParchment),()=>
+                var b=Pill(row,it.Claimable?(vi?"Nhận":"Claim"):it.Kind==InboxPolicy.Kind.Choice?(vi?"Chọn quà":"Pick"):(vi?"Mở":"Open"),it.Claimable?C(DravioUiTokens.ActionTealPrimary):C(DravioUiTokens.BorderWoodLight),C(DravioUiTokens.SurfaceParchment),()=>
                 {
-                    if(claim==null){if(kind==InboxPolicy.Kind.Egg)OpenNest(0);return;}
+                    if(claim==null){if(kind==InboxPolicy.Kind.Egg)OpenNest(0);else if(kind==InboxPolicy.Kind.Choice)OpenRewardChoice(id);return;}
                     if(Send(claim))Hint(InboxPolicy.Summary(1,true),InboxPolicy.Summary(1,false));
                     OpenInbox();
                 });
@@ -98,11 +98,42 @@ namespace Dravio
             all.interactable=claimable>0;
         }
 
+        /// <summary>Pick-one-gift card: three big options, one tap sends <see cref="Dravio.Domain.Core.ChooseRewardCommand"/>.</summary>
+        void OpenRewardChoice(string key)
+        {
+            var s=host.Session?.State;if(s==null)return;bool vi=ui.Vietnamese;
+            if(!System.Linq.Enumerable.Contains(Dravio.Domain.Progression.RewardChoiceRules.Pending(s),key)){OpenInbox();return;}
+            var panel=OpenModal("Reward choice",new Vector2(900,520));
+            InventoryTitle(panel,InboxPolicy.ChoiceTitle(s,key,vi),vi?"Chọn 1 món. Món đã chọn không đổi lại được.":"Pick one gift. The choice is final.");
+            var options=InboxPolicy.ChoiceOptions(key,vi);
+            for(int i=0;i<options.Count;i++)
+            {
+                var o=options[i];string option=o.Option;
+                var card=Panel("Gift "+option,panel,C(DravioUiTokens.SurfaceParchmentAlt));
+                Pin(card,new Vector2(0,1),new Vector2(24+i*288,-110),new Vector2(276,300));
+                var pic=Node("Icon",card);Pin(pic,new Vector2(.5f,1),new Vector2(0,-20),new Vector2(120,120));
+                var img=pic.gameObject.AddComponent<Image>();img.raycastTarget=false;
+                if(!GameplayAssetArt.SetIcon(img,o.Icon,o.ItemIcon) && !GameplayAssetArt.SetIcon(img,"inventory")){img.sprite=circle;img.color=C(DravioUiTokens.AccentAntiqueGold);}
+                Write(card,o.Label,20,Ink,FontStyle.Bold,TextAnchor.MiddleCenter,new Vector2(0,0),new Vector2(1,0),new Vector2(10,90),new Vector2(-10,150));
+                var b=Pill(card,vi?"Chọn":"Choose",C(DravioUiTokens.ActionTealPrimary),C(DravioUiTokens.SurfaceParchment),()=>
+                {
+                    if(Send(id=>new Dravio.Domain.Core.ChooseRewardCommand(id,key,option)))Hint("Đã nhận "+o.Label,"Received "+o.Label);
+                    var latest=host.Session?.State;
+                    var next=latest==null?null:System.Linq.Enumerable.FirstOrDefault(Dravio.Domain.Progression.RewardChoiceRules.Pending(latest));
+                    if(next!=null)OpenRewardChoice(next);else OpenInbox();
+                });
+                Pin((RectTransform)b.transform,new Vector2(.5f,0),new Vector2(0,20),new Vector2(220,Touch+4));
+                GameplayAssetArt.Surface((Image)b.targetGraphic,"ui_btn_primary",88,12);
+            }
+            InventoryButton(panel,vi?"Để sau":"Later",24,-446,200,48,OpenInbox);
+        }
+
         static string InboxIcon(InboxPolicy.Kind k)=>k switch
         {
             InboxPolicy.Kind.Expedition=>"expedition",
             InboxPolicy.Kind.Egg=>"egg",
             InboxPolicy.Kind.Story=>"quests",
+            InboxPolicy.Kind.Choice=>"pack_starter",
             _=>"gold",
         };
 
@@ -116,7 +147,10 @@ namespace Dravio
                 claimed++;
             }
             Hint(InboxPolicy.Summary(claimed,true),InboxPolicy.Summary(claimed,false));
-            OpenInbox();
+            // A chest or chapter just claimed offers a gift: show the pick right away.
+            var latest=host.Session?.State;
+            string gift=latest==null?null:System.Linq.Enumerable.FirstOrDefault(Dravio.Domain.Progression.RewardChoiceRules.Pending(latest));
+            if(gift!=null)OpenRewardChoice(gift);else OpenInbox();
         }
 
         /// <summary>Mail button label with the claimable count, refreshed a few times a second.</summary>

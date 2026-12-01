@@ -677,6 +677,7 @@ namespace Dravio.Persistence.Schema
             // Cozy extras: optional, written only when used.
             if (p.Radiant.Count > 0) po.Set("radiant", Arr(p.Radiant));
             if (p.ClearedVeils.Count > 0) po.Set("clearedVeils", Arr(p.ClearedVeils));
+            if (p.RewardChoices.Count > 0) po.Set("rewardChoices", Arr(p.RewardChoices));
             if (p.IslandProps.Count > 0)
             {
                 var props = new JsonArray();
@@ -780,6 +781,16 @@ namespace Dravio.Persistence.Schema
             var doneRaw = po.Get("researchDone") == null ? new List<string>() : rr.StrList(po, "researchDone", "playerProgress.researchDone: invalid") ?? new List<string>();
             foreach (var r in Dravio.Domain.Progression.ResearchCatalog.All) if (doneRaw.Contains(r.Id)) p.ResearchDone.Add(r.Id);
             if (!CozyExtrasFromJson(po, s, p, errors)) return;
+            if (po.Get("rewardChoices") != null)
+            {
+                var choices = rr.StrList(po, "rewardChoices", "playerProgress.rewardChoices: invalid");
+                if (choices == null) return;
+                foreach (string k in choices)
+                {
+                    if (!Dravio.Domain.Progression.RewardChoiceRules.IsKey(k) || p.RewardChoices.Contains(k)) { errors.Add("playerProgress.rewardChoices: invalid"); return; }
+                    p.RewardChoices.Add(k);
+                }
+            }
             JsonValue br = po.Get("bondRules");
             if (br is JsonString bs && bs.Value == "ts") p.BondRules = Dravio.Domain.Progression.BondRuleSet.TypeScript;
             else if (br != null) { errors.Add("playerProgress.bondRules: invalid"); return; }

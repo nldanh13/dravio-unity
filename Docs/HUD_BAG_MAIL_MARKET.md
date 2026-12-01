@@ -14,5 +14,12 @@ Thay 2 nút "15 / 75 thức ăn" bằng −, ô số, +, Tối đa (theo vàng h
 ## Đội hình đấu trường (`BattleUiPolicy`)
 Khi bật Chiến thuật, rồng đã chọn ghi **Trước** (ô 1, hàng trước) / **Sau**. Rồng bận ghi rõ lý do: đang thám hiểm, đang được chăm sóc, đang lai tạo.
 
-Chưa làm: "chọn 1 trong nhiều phần thưởng" — là luật mới, cần chủ dự án quyết định nội dung và phải đặt sau state trong `playerProgress`.
+## Chọn 1 trong 3 món quà (luật riêng của game, chủ dự án duyệt 2026-12)
+- Khi nhận **rương ngày** hoặc một **nhiệm vụ chương**, XP vẫn như cũ, và người chơi được chọn thêm 1 món:
+  rương ngày: 30 thức ăn / 20 vàng / 3 gỗ + 3 hạt giống; nhiệm vụ chương: gấp 3 (90 / 60 / 9 + 9).
+- Domain: `Domain/Progression/RewardChoices.cs` (`RewardChoiceRules`), lệnh `ChooseRewardCommand` ("chooseReward"), event `RewardChosen`.
+  Quà đang chờ nằm ở `playerProgress.rewardChoices` (khóa `daily:<ngày>` / `story:<id>`), chỉ ghi khi có; không nâng Schema.
+  Save cũ không có quà chờ nên không phát quà bù cho các mốc đã nhận trước đó. Lệnh nhận rương/chương và luật TS không đổi.
+- UI: mục **Quà …** đứng đầu Hộp thư (nút "Chọn quà"); "Nhận tất cả" không tự chọn, nhưng mở luôn thẻ chọn quà sau khi nhận xong.
+  Thẻ chọn quà: 3 ô lớn, bấm "Chọn" là xong, không đổi lại được.
 Không đổi Domain, Persistence hay schema. Phần UI chưa được chạy trong Unity.
