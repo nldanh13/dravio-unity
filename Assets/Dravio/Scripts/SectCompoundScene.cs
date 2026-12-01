@@ -14,6 +14,7 @@ namespace Dravio
         public const string FusionMarker="TerrainFusion_v14";
         public const string ReadabilityMarker="WorldReadability_v15";
         public const string LivingCourtMarker="LivingCourt_v16";
+        public const string CompactMarker="CompactSanctuary_v21";
         public static readonly string[] Zones={"03_Zone1_OriginMeadow","04_Zone2_AquaticAbyss","05_Zone3_SkyAstral","06_Zone4_RuinedPlateau"};
         public static Transform Root(Scene scene,string name)=>scene.IsValid() && scene.isLoaded?
             scene.GetRootGameObjects().FirstOrDefault(g=>g.name==name)?.transform:null;
@@ -47,8 +48,10 @@ namespace Dravio
             bool fusion=Root(cam.gameObject.scene,Zones[0])?.Find(FusionMarker)!=null;
             bool tight=anchor==DioramaAnchor.Overview && fusion;
             bool readable=Root(cam.gameObject.scene,Zones[0])?.Find(ReadabilityMarker)!=null;
+            bool compact=anchor==DioramaAnchor.Meadow && Root(cam.gameObject.scene,Zones[0])?.Find(CompactMarker)!=null;
             if(readable && anchor!=DioramaAnchor.Overview)
                 pitch=anchor==DioramaAnchor.AquaticAbyss?38f:36f;
+            if(compact)pitch=44f;
             var points=new List<Vector3>();
             void Add(Bounds b)
             {
@@ -111,6 +114,7 @@ namespace Dravio
                 {
                     foreach(Transform t in zone)if(t.name.StartsWith("PLOT_M",StringComparison.Ordinal))Renderers(t,false);
                     Renderers(zone.Find("HabitatPlots_PREVIEW_ONLY"),true);
+                    if(compact)Renderers(zone.Find(CompactMarker),true);
                 }
                 if(tight || (readable && anchor==DioramaAnchor.Meadow))
                 {
@@ -141,8 +145,8 @@ namespace Dravio
             // Photo and Zen keep the scenic overview rather than forcing the steeper local pitch.
             target=limits.Clamp(new DioramaPoint(center.x,center.y,center.z));
             float aspect=Mathf.Max(.1f,cam.aspect);
-            fov=anchor==DioramaAnchor.Overview?34f:28f;
-            float w=tight?.89f:anchor==DioramaAnchor.Overview?.88f:.84f,h=tight?.84f:anchor==DioramaAnchor.Overview?.80f:.72f;
+            fov=anchor==DioramaAnchor.Overview||compact?34f:28f;
+            float w=compact?.84f:tight?.89f:anchor==DioramaAnchor.Overview?.88f:.84f,h=compact?.76f:tight?.84f:anchor==DioramaAnchor.Overview?.80f:.72f;
             var corners=points.Select(v=>new DioramaPoint(v.x,v.y,v.z)).ToArray();
             distance=DioramaCameraMath.FitScenePoints(corners,target,aspect,pitch,fov,w,h);
             if(distance>limits.ClampDistance(distance,anchor)+.01f && fov<34f)
