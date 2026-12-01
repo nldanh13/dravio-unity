@@ -68,15 +68,6 @@ namespace Dravio
         }
         void Start()
         {
-            if(Hybrid25DWorld.Active)
-            {
-                RefreshAudioListener();
-                if(originButton!=null)originButton.interactable=false;
-                if(oceanButton!=null)oceanButton.interactable=false;
-                if(skyButton!=null)skyButton.interactable=false;
-                if(viewStatus!=null)viewStatus.text="Hybrid Origin pilot / Thử nghiệm Khu Khởi Nguyên";
-                return;
-            }
             // Diorama 3D game scene: all realms are in this one scene, so the three buttons move the camera instead of
             // swapping environment scenes (the scene-swap path below needs the orthographic 2D shell).
             var main=Camera.main;
@@ -147,7 +138,7 @@ namespace Dravio
 
         void Refresh()
         {
-            if(viewStatus==null || diorama || Hybrid25DWorld.Active)return;
+            if(viewStatus==null || diorama)return;
             if(originButton!=null)originButton.interactable=configured && !switching && current!=ConnectedWorldPolicy.Origin;
             if(oceanButton!=null)oceanButton.interactable=!switching && current!=ConnectedWorldPolicy.Ocean && CanEnter(ConnectedWorldPolicy.Ocean);
             if(skyButton!=null)skyButton.interactable=!switching && current!=ConnectedWorldPolicy.Sky && CanEnter(ConnectedWorldPolicy.Sky);

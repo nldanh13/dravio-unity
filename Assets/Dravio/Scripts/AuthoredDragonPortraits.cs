@@ -3,16 +3,17 @@ using UnityEngine;
 
 namespace Dravio
 {
-    internal static class Hybrid25DPortraits
+    /// <summary>Hand-painted UI portraits (Resources/Portraits) preferred over off-screen model renders.</summary>
+    internal static class AuthoredDragonPortraits
     {
-        const string Folder="Hybrid25D/Portraits/";
+        const string Folder="Portraits/";
         static readonly Dictionary<string,Texture> cache=new Dictionary<string,Texture>();
         public static Texture ForSpecies(string speciesId)
         {
             string asset=speciesId switch
             {
                 "emberling"=>"UI_Portrait_Emberling_Red",
-                // Existing AzureBaby visual is mapped to droplet in v18.
+                // The AzureBaby painting is used for droplet.
                 "droplet"=>"UI_Portrait_Dragon_AzureBaby",
                 _=>null
             };

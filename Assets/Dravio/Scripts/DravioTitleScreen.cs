@@ -68,10 +68,10 @@ namespace Dravio
             scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight; scaler.matchWidthOrHeight = .5f;
             gameObject.AddComponent<GraphicRaycaster>();
             // Use the supplied scenic background when present. Keep the 3D island fallback.
-            var art=Resources.Load<Sprite>("Hybrid25D/Backdrop/T_Dravio_ScenicBackdrop_16x9");
+            var art=Resources.Load<Sprite>("TitleScreen/T_Dravio_ScenicBackdrop_16x9");
             if(art!=null)
             {
-                var background=DravioSettingsPanel.Node("Hybrid scenic backdrop",transform);DravioSettingsPanel.Stretch(background);
+                var background=DravioSettingsPanel.Node("Scenic backdrop",transform);DravioSettingsPanel.Stretch(background);
                 var img=background.gameObject.AddComponent<Image>();img.sprite=art;img.raycastTarget=false;
                 var fitter=background.gameObject.AddComponent<AspectRatioFitter>();fitter.aspectMode=AspectRatioFitter.AspectMode.EnvelopeParent;
                 fitter.aspectRatio=art.rect.width/art.rect.height;

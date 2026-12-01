@@ -1,4 +1,6 @@
 # v20 — Building & Habitat progression
+> **2026-12:** các phần Hybrid trong tài liệu này (sprite sảnh Lv1/2/3, màu nền habitat theo tier, thumbnail habitat) đã gỡ cùng pilot Hybrid 2.5D. Phần 3D giữ nguyên.
+
 ## Approved rules retained
 No schema migration, price change, new currency or gameplay bonus. Origin starts with its existing meadow; first-home M01 remains pre-unlocked (an explicit construction requirement would require a separate onboarding/domain decision). Habitat unlock/survey and tier upgrades use existing commands, free at level 5 / 10 for tiers 2 / 3. Capacity is shared by realm, not a hard per-habitat limit. Restoration follows the existing 60 cosmetic project catalog with gold and per-world materials; no additional benefits.
 ## Changes
