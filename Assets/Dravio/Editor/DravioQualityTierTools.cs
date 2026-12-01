@@ -39,6 +39,34 @@ namespace Dravio.EditorTools
                       "\nNext: Dravio > Công cụ > Quality > Add Quality Controller To Scene.");
         }
 
+        internal static string OnlinePath(DravioQualityTier tier)=>Folder+"/URP_Dravio_Online_"+tier+".asset";
+        internal static bool EnsureOnlineTiers()
+        {
+            if(AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(Source)==null)return false;
+            foreach(DravioQualityTier tier in System.Enum.GetValues(typeof(DravioQualityTier)))
+            {
+                string path=OnlinePath(tier);
+                if(AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(path)!=null)continue;
+                if(!AssetDatabase.CopyAsset(Source,path))return false;
+                var asset=AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(path);
+                if(asset==null)return false;
+                Apply(asset,DravioQualityTiers.Of(tier));
+                var so=new SerializedObject(asset);
+                if(tier!=DravioQualityTier.High)
+                {
+                    Set(so,"m_RenderScale",tier==DravioQualityTier.Low?.80f:.90f);
+                    Set(so,"m_ShadowDistance",tier==DravioQualityTier.Low?35f:55f);
+                    SetInt(so,"m_ShadowCascadeCount",tier==DravioQualityTier.Low?1:2);
+                    SetInt(so,"m_AdditionalLightShadowsSupported",0);
+                    SetInt(so,"m_AdditionalLightsPerObjectLimit",tier==DravioQualityTier.Low?0:2);
+                    SetInt(so,"m_SoftShadowsSupported",tier==DravioQualityTier.Low?0:1);
+                }
+                so.ApplyModifiedPropertiesWithoutUndo();
+                EditorUtility.SetDirty(asset);
+            }
+            AssetDatabase.SaveAssets();
+            return true;
+        }
         static void Apply(UniversalRenderPipelineAsset asset,DravioQualityProfile p)
         {
             var so=new SerializedObject(asset);

@@ -185,15 +185,16 @@ namespace Dravio.EditorTools
             int made=0;
             foreach(var root in CherryRoots())
             {
-                if(root.GetComponent<LODGroup>()!=null){log.AppendLine("- LOD cây `"+root.name+"`: đã có, bỏ qua.");continue;}
-                var lod0=root.GetComponentsInChildren<MeshRenderer>(true).Where(r=>r.GetComponent<MeshFilter>()!=null && r.GetComponent<MeshFilter>().sharedMesh!=null).ToList();
+                if(root.GetComponentInChildren<LODGroup>(true)!=null){log.AppendLine("- LOD cây `"+root.name+"`: đã có nhóm LOD, bỏ qua.");continue;}
+                var lod0=root.GetComponentsInChildren<MeshRenderer>(false).Where(r=>r.enabled&&r.GetComponent<MeshFilter>()!=null&&r.GetComponent<MeshFilter>().sharedMesh!=null).ToList();
                 if(lod0.Count==0)continue;
                 var lod1=new List<Renderer>();
                 foreach(var r in lod0)
                 {
                     var mesh=r.GetComponent<MeshFilter>().sharedMesh;
+                    if(mesh.subMeshCount!=1||r.sharedMaterials.Length!=1||mesh.GetTopology(0)!=MeshTopology.Triangles){lod1.Add(r);continue;}
                     var simple=Simplify(mesh,log);
-                    if(simple==null)continue;
+                    if(simple==null){lod1.Add(r);continue;}
                     var go=new GameObject(r.name+"_LOD1");
                     Undo.RegisterCreatedObjectUndo(go,"Dravio LOD1");
                     go.transform.SetParent(r.transform.parent,false);
@@ -205,7 +206,7 @@ namespace Dravio.EditorTools
                     lod1.Add(mr);
                     made+=(int)(simple.triangles.Length/3);
                 }
-                if(lod1.Count==0)continue;
+                if(lod1.Count==0||lod1.All(r=>lod0.Contains(r)))continue;
                 var group=Undo.AddComponent<LODGroup>(root.gameObject);
                 // The tree fills a large part of the screen when zoomed in: LOD0 up close, LOD1 at overview zoom.
                 group.SetLODs(new[]{new LOD(.35f,lod0.Cast<Renderer>().ToArray()),new LOD(.01f,lod1.ToArray())});
@@ -227,6 +228,7 @@ namespace Dravio.EditorTools
             if(v==null || v.Length==0 || tri==null || tri.Length==0){log.AppendLine("- Lưới `"+mesh.name+"` không đọc được (Read/Write tắt?): bỏ qua LOD.");return null;}
             var pos=new float[v.Length*3];for(int i=0;i<v.Length;i++){pos[i*3]=v[i].x;pos[i*3+1]=v[i].y;pos[i*3+2]=v[i].z;}
             var r=MeshClusterSimplifier.ToShare(pos,tri,Lod1Share);
+            if(r.Triangles.Length<3||r.Triangles.Length>=tri.Length){log.AppendLine("- LOD không hợp lệ hoặc không giảm được lưới; giữ bản gốc.");return null;}
             T[] Pick<T>(T[] src)=>src==null||src.Length!=v.Length?null:r.Kept.Select(k=>src[k]).ToArray();
             var m=new Mesh{name=mesh.name+"_LOD1",indexFormat=r.Kept.Length>65000?IndexFormat.UInt32:IndexFormat.UInt16};
             m.vertices=Pick(v);

@@ -44,6 +44,7 @@ namespace Dravio
         float nextHudAt;
         string shownStatus="";
         bool forceHud=true;
+        DravioQualityController graphicsQuality;
         SeoulSession session;
         SanctuaryDragonSync sync;
         Canvas canvas;
@@ -86,6 +87,7 @@ namespace Dravio
                 enabled=false;return;
             }
             sync=new SanctuaryDragonSync(visuals);
+            graphicsQuality=GetComponent<DravioQualityController>();
             island=Camera.main!=null?Camera.main.GetComponent<IslandCamera>():null;
             if(island!=null){island.showAnchorButtons=false;island.FrameWholeOrigin=true;island.enabled=false;}
             // Existing generated scenes also get the listener repair without needing a manual component edit.
@@ -539,7 +541,15 @@ namespace Dravio
                 }
                 ActionButton("Đồng bộ lại",()=>session.Refresh(),!session.Busy);
                 if(page!=DrawerPage.Settings)return;
-                Info("Giới hạn đồ họa · "+preferredFps+" FPS");
+                if(graphicsQuality!=null&&graphicsQuality.Configured)
+                {
+                    Info("Chất lượng đồ họa · "+DravioQualityRuntime.Current);
+                    ActionButton("Low · Tiết kiệm pin",()=>ChangeQuality(DravioQualityTier.Low));
+                    ActionButton("Medium · Cân bằng",()=>ChangeQuality(DravioQualityTier.Medium));
+                    ActionButton("High · Chi tiết cao",()=>ChangeQuality(DravioQualityTier.High));
+                }
+                else Info("Chưa có cấu hình đồ họa. Mở lại Dravio > Open Game.");
+                Info("Giới hạn khung hình · "+preferredFps+" FPS");
                 ActionButton("Tiết kiệm · 30 FPS",()=>{preferredFps=30;ApplyFrameLimit();dirty=true;});
                 if(!Application.isMobilePlatform)ActionButton("Mượt · 60 FPS",()=>{preferredFps=60;ApplyFrameLimit();dirty=true;});
                 ActionButton("Bật / tắt thống kê FPS (F3)",()=>DravioFpsOverlay.Toggle());
@@ -547,6 +557,11 @@ namespace Dravio
             Info("Các chức năng Unity chưa có API (cửa hàng, xây dựng, thám hiểm, chiến đấu...) không xuất hiện trong Alpha này.",72);
             ActionButton("Đăng xuất",()=>session.SignOut(),!session.Busy);
             ConfirmButton("Đăng xuất mọi thiết bị","Các phiên đăng nhập khác cũng sẽ bị thu hồi.",()=>session.SignOut(true),!session.Busy);
+        }
+        void ChangeQuality(DravioQualityTier tier)
+        {
+            if(graphicsQuality==null||!graphicsQuality.Configured)return;
+            graphicsQuality.SetTier(tier);dirty=true;
         }
         void BuildPageTabs()
         {
