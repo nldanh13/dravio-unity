@@ -157,16 +157,16 @@ namespace Dravio
             var snapshot=cloudFlow?.Snapshot;
             if(!cloudRestore||snapshot==null||!cloudSession.Persistent||cloudSession.Status!=SessionStatus.Ready||cloudSession.State?.SaveId!=cloudRestoreSaveId)
             {cloudRestore=false;CloudStatus("Tiến trình đã đổi; hãy xem lại.","Save changed; review again.");DrawCloudBackup();return;}
-            cloudRestore=false;
+            cloudRestore=false;var session=cloudSession;
             try
             {
-                cloudSession.PrepareImport(snapshot.Payload);
-                if(cloudSession.ImportPreview==null)throw new InvalidOperationException();
-                cloudSession.ConfirmImport();
-                if(cloudSession.ImportError.HasValue||cloudSession.Status!=SessionStatus.Ready)throw new InvalidOperationException();
+                session.PrepareImport(snapshot.Payload);
+                if(session.ImportPreview==null)throw new InvalidOperationException();
+                session.ConfirmImport();
+                if(session.ImportError.HasValue||session.Status!=SessionStatus.Ready)throw new InvalidOperationException();
                 CloudStatus("Đã khôi phục trên máy. Cloud không đổi.","Restored locally. Cloud unchanged.");
             }
-            catch(Exception){cloudSession.CancelImport();CloudStatus("Khôi phục chưa được xác nhận. Kiểm tra bản sao cục bộ.","Restore not confirmed. Check local backup.");}
+            catch(Exception){session.CancelImport();CloudStatus("Khôi phục chưa được xác nhận. Kiểm tra bản sao cục bộ.","Restore not confirmed. Check local backup.");}
             if(cloudLifetime!=null)DrawCloudBackup();
         }
         void DrawCloudBackup()
