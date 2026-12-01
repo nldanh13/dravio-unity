@@ -47,6 +47,54 @@ namespace Dravio.EnvironmentArt.EditorTools
             SectMove(gate,foot-new Vector3(after.center.x,after.min.y,after.center.z));
         }
 
+        /// <summary>
+        /// Aquatic and sky tiers: a landmark or prop standing on a plot (the windmill covered a corner of PLOT_S01) is slid
+        /// across its own tier until it clears every plot of the zone by 0.5 m. Kept where it is when no spot within 8 m
+        /// stays on a tier at the same height.
+        /// </summary>
+        static int PlanClearTierPlotsV18(Transform zone,string[] tierNames)
+        {
+            var caps=tierNames.Select(n=>zone.Find(n)).Where(t=>t!=null && t.GetComponent<MeshFilter>()!=null).Select(t=>new Cap(t)).ToArray();
+            var plots=new List<SectFoot>();
+            var holder=zone.Find("HabitatPlots_PREVIEW_ONLY");
+            if(holder==null || caps.Length==0)return 0;
+            foreach(Transform p in holder)
+                if(DioramaPresentationConfig.TryGetPlot(p.name,out var slot))
+                {
+                    var rotated=new DioramaPresentationConfig.PlotSlot(slot.Id,slot.Zone,p.position.x,p.position.y,p.position.z,slot.Size,p.eulerAngles.y);
+                    plots.Add(new SectFoot(p,p.position,SectHalfPlot(rotated)));
+                }
+            var items=zone.Cast<Transform>().Concat(zone.Find("Landmarks")?.Cast<Transform>()??Enumerable.Empty<Transform>())
+                .Where(t=>(t.name.StartsWith("LM_",StringComparison.Ordinal) || t.name.StartsWith("SM_Prop_",StringComparison.Ordinal)) &&
+                    t.name.IndexOf("PLOT_",StringComparison.Ordinal)<0).ToArray();
+            int moved=0;
+            foreach(var t in items)
+            {
+                if(!SectBounds(t,out var b,true) || b.size.x>12f || b.size.z>12f)continue;
+                var half=new Vector3(b.extents.x*.8f,0,b.extents.z*.8f);
+                var hit=plots.FirstOrDefault(f=>f.Intersects(b.center,half,.5f));
+                if(hit==null)continue;
+                var dir=Vector3.ProjectOnPlane(b.center-hit.Center,Vector3.up);
+                if(dir.sqrMagnitude<.01f)dir=Vector3.right;dir.Normalize();
+                bool done=false;
+                for(float d=.5f;d<=8f && !done;d+=.5f)
+                for(int a=0;a<7 && !done;a++)
+                {
+                    var turn=Quaternion.Euler(0,(a%2==0?1:-1)*((a+1)/2)*25f,0);
+                    var c=b.center+turn*dir*d;
+                    if(plots.Any(f=>f.Intersects(c,half,.5f)))continue;
+                    float best=float.NaN;
+                    foreach(var cap in caps)
+                        if(cap.Height(new Vector2(c.x,c.z),out float h) && Mathf.Abs(h-b.min.y)<.8f){best=h;break;}
+                    if(float.IsNaN(best))continue;
+                    SectMove(t,new Vector3(c.x-b.center.x,best-b.min.y,c.z-b.center.z));
+                    moved++;done=true;
+                }
+                if(!done)Debug.LogWarning("[Dravio v18] "+t.name+" overlaps "+hit.Owner.name+" and no clear spot was found; kept.");
+            }
+            return moved;
+        }
+
         static SectFoot DragonYardFootV18(Transform owner)=>new SectFoot(owner,
             new Vector3(DragonYardV18.center.x,0,DragonYardV18.center.y),new Vector3(DragonYardV18.width*.5f,0,DragonYardV18.height*.5f));
 

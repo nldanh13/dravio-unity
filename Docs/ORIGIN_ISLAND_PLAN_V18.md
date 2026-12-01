@@ -41,6 +41,12 @@ size and gives it a clear plan: smaller buildings around the rim and an open law
   the lotus pond approach fails (the pond borders the open court).
 - Ruins: target moved 6 m further south-east to (33, -4.5, -27) from the main centre, so the plateau no longer sits
   under the lotus waterfall, and the ruins gate is scaled 0.7 about its base (v15 still keeps that size).
+- Aquatic and sky tiers: after the tier move, an `LM_*` / `SM_Prop_*` model that overlaps a plot of its zone (the
+  windmill on PLOT_S01) slides across its own tier until it clears every plot by 0.5 m (at most 8 m, same height).
+- HUD (runtime, not editor): building name chips in the 3D game sit above the visible model's bounds instead of a
+  fixed height above the first object with the landmark's name, so "Kho"/"Bách khoa" follow the moved, smaller
+  buildings. The care bar's three meter labels no longer use best-fit text, which drew nothing when the Vietnamese
+  line was taller than its 18 px box.
 - The v12 stepping-stone network and v12 dressing (trees, edge clumps, fences) treat the court as a footprint, so
   they stay out of it. Later passes (v13–v17) read the new positions as before.
 - Plot `Size` and the canonical layout data are unchanged; the runtime reads plot position and yaw from the scene.

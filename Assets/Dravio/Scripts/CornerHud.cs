@@ -313,6 +313,9 @@ namespace Dravio
                 var label=Label(careBar,13,Ink2,TextAnchor.MiddleLeft,FontStyle.Normal);
                 var lr=label.rectTransform;
                 lr.anchorMin=lr.anchorMax=lr.pivot=new Vector2(0,1);lr.anchoredPosition=new Vector2(16,y);lr.sizeDelta=new Vector2(86,18);
+                // Best fit + truncate drew nothing when the Vietnamese line ("Năng lượng") was taller than the 18 px box,
+                // leaving three unnamed bars. One fixed-size line that may overflow its box is always visible.
+                label.resizeTextForBestFit=false;label.verticalOverflow=VerticalWrapMode.Overflow;label.horizontalOverflow=HorizontalWrapMode.Overflow;
                 var track=Node("Bar",careBar);track.anchorMin=track.anchorMax=track.pivot=new Vector2(0,1);
                 track.anchoredPosition=new Vector2(104,y-2);track.sizeDelta=new Vector2(180,14);
                 var tb=track.gameObject.AddComponent<Image>();tb.sprite=rounded;tb.type=Image.Type.Sliced;tb.color=C(DravioUiTokens.SurfaceLocked);

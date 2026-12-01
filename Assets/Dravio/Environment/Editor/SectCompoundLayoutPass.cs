@@ -748,6 +748,7 @@ namespace Dravio.EnvironmentArt.EditorTools
                 // v18: 6 m further south-east (was 27,-4.5,-21) so the ruins no longer sit under the lotus waterfall.
                 var rt=new SectTier(ruins.Find("Ruined_Plateau"),center+new Vector3(33,-4.5f,-27));
                 SectMoveTiers(ocean,ot,2);SectMoveTiers(sky,st,3);SectMove(ruins,rt.Delta);PlanRuinsGateV18(ruins);
+                PlanClearTierPlotsV18(ocean,on);PlanClearTierPlotsV18(sky,sn);
                 SectShiftLight(scene,"Light_AbyssCrystal",ot[2].Delta);SectShiftLight(scene,"Light_AbyssShrooms",ot[2].Delta);
                 SectShiftLight(scene,"Light_AstralPortal",st[3].Delta);
                 // v18: fixed island plan (smaller buildings around an open dragon court) instead of the 0.70 radial compaction.
