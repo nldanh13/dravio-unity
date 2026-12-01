@@ -98,7 +98,10 @@ namespace Dravio
                 else if(hud.BuildModeOn){hud.ToggleBuild();MobileBack.Consume();}
             }
             Refresh();
+            RefreshActiveTasks();
             RefreshLiveNest();
+            RefreshLiveExpedition();
+            RefreshInboxBadge();
             TickArena();
             UpdateBuildTray();
         }
@@ -154,6 +157,7 @@ namespace Dravio
             BuildActions();
             BuildCareBar();
             BuildSettings();
+            BuildActiveTasks();
             hud.PageOverride=PageOverride;
 
             hintPlate=Panel("Hint",root,Parchment);
@@ -185,7 +189,7 @@ namespace Dravio
         void BuildTopRight()
         {
             topRight=Panel("Resources",root,Parchment);
-            Pin(topRight,new Vector2(1,1),new Vector2(-Margin,-Margin),new Vector2(560,56));
+            Pin(topRight,new Vector2(1,1),new Vector2(-Margin,-Margin),new Vector2(630,56));
             var row=topRight.gameObject.AddComponent<HorizontalLayoutGroup>();
             row.padding=new RectOffset(10,8,6,6);row.spacing=8;row.childControlWidth=row.childControlHeight=true;
             row.childForceExpandWidth=false;row.childForceExpandHeight=true;
@@ -193,6 +197,9 @@ namespace Dravio
             Resource("Gold","Vàng","Gold",CornerHudPolicy.Gold,"Rồng trong habitat sinh vàng theo thời gian","Dragons in habitats earn gold over time");
             Resource("Dragons","Trên đảo","On island",s=>{var (u,c)=CornerHudPolicy.Dragons(s);return u+"/"+c;},
                 "Rồng trong habitat / chỗ trống · nâng bậc habitat để thêm chỗ","Dragons in habitats / room · upgrade habitats for more");
+            // Mailbox: everything waiting to be claimed (CornerHud.Bag), with the claimable count on the label.
+            var mail=RoundButton(topRight,"Mail","Thư","Mail",C(DravioUiTokens.ActionUnlockGold),OpenInbox,out inboxLabel);
+            var mle=mail.gameObject.AddComponent<LayoutElement>();mle.minWidth=mle.preferredWidth=66;mle.flexibleWidth=0;
             // Cozy extras: photo mode (C) and zen mode (Z) sit next to the settings gear.
             var photo=RoundButton(topRight,"Photo","Ảnh","Photo",C(DravioUiTokens.ActionTealPrimary),()=>cozy.Photo.Toggle(),out _);
             var ple=photo.gameObject.AddComponent<LayoutElement>();ple.minWidth=ple.preferredWidth=66;ple.flexibleWidth=0;

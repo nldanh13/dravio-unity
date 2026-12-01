@@ -73,12 +73,28 @@ namespace Dravio
                 list.Add(new Candidate
                 {
                     Uid = d.Uid, Name = PassportPolicy.NameOf(d), Info = "Lv " + lv+" · "+PassportPolicy.ElementList(BattleElements.Affinities(s,d),vi),
-                    Blocked = err == null ? null : Reason(err.Code, vi),
+                    Blocked = err == null ? null : err.Code == DomainErrorCode.DragonBusy ? BusyReason(s, d, vi) : Reason(err.Code, vi),
                 });
             }
             list.Sort((a, b) => a.CanFight == b.CanFight ? string.CompareOrdinal(a.Uid,b.Uid) : a.CanFight ? -1 : 1);
             return list;
         }
+
+        /// <summary>Why a busy dragon cannot join: which activity holds it, so the player knows where to look.</summary>
+        public static string BusyReason(GameState s, DragonState d, bool vi)
+        {
+            if (d.Activity == DragonActivity.Expedition)
+                return vi ? "Đang thám hiểm, chưa thể ra trận" : "On an expedition";
+            if (d.Activity == DragonActivity.Care || d.Location.Kind == LocationKind.Care || s.OpenCaseOf(d.Uid) != null)
+                return vi ? "Đang được chăm sóc" : "In care";
+            if (d.Activity == DragonActivity.Breeding)
+                return vi ? "Đang lai tạo" : "Breeding";
+            return Reason(DomainErrorCode.DragonBusy, vi);
+        }
+
+        /// <summary>Formation label of a picked dragon: slot 1 holds the front row in tactical fights (BattleRow), the rest the back row.</summary>
+        public static string SlotLabel(int slot, bool tactical, bool vi) =>
+            slot < 0 ? "" : !tactical ? "#" + (slot + 1) : slot == 0 ? (vi ? "Trước" : "Front") : (vi ? "Sau" : "Back");
 
         public static string Reason(DomainErrorCode code, bool vi) => code switch
         {

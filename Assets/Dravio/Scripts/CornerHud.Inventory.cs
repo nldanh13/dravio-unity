@@ -120,44 +120,30 @@ namespace Dravio
             InventoryButton(panel,"›",794,-564,82,44,()=>OpenHabitatPicker(uid,page+1),page+1<pages);
             Write(panel,(page+1)+"/"+pages,16,Ink,FontStyle.Bold,TextAnchor.MiddleCenter,new Vector2(1,0),new Vector2(1,0),new Vector2(-248,12),new Vector2(-110,56));
         }
+        int marketPacks=1;
         void OpenMarket()
         {
             var s=host.Session?.State;if(s==null)return;bool vi=ui.Vietnamese;
             var panel=OpenModal("Market",new Vector2(850,560));
             InventoryTitle(panel,vi?"Cửa hàng & túi vật phẩm":"Market & items",vi?"Vàng "+CornerHudPolicy.Gold(s)+" · Thức ăn "+CornerHudPolicy.Food(s):"Gold "+CornerHudPolicy.Gold(s)+" · Food "+CornerHudPolicy.Food(s));
-            InventoryButton(panel,vi?"Mua 15 thức ăn · 10 G":"Buy 15 food · 10 G",24,-100,802,56,()=>{if(Send(id=>new BuyFoodCommand(id,1)))OpenMarket();},FoodRules.CheckBuy(s,1)==null,"fruit",true);
-            InventoryButton(panel,vi?"Mua 75 thức ăn · 50 G":"Buy 75 food · 50 G",24,-164,802,56,()=>{if(Send(id=>new BuyFoodCommand(id,5)))OpenMarket();},FoodRules.CheckBuy(s,5)==null,"fruit",true);
+            // Quantity picker: − / + / max, then one BuyFoodCommand for the whole order (the Domain checks gold and the order cap).
+            int maxPacks=QuantityPolicy.MaxFoodPacks(s);marketPacks=QuantityPolicy.Clamp(marketPacks,maxPacks);
+            InventoryButton(panel,"-",24,-100,72,56,()=>{marketPacks=QuantityPolicy.Clamp(marketPacks-1,maxPacks);OpenMarket();},marketPacks>1);
+            var amount=Panel("Food amount",panel,C(DravioUiTokens.SurfaceParchmentAlt));Pin(amount,new Vector2(0,1),new Vector2(104,-100),new Vector2(120,56));
+            var at=Label(amount,20,Ink,TextAnchor.MiddleCenter,FontStyle.Bold);at.text="x"+marketPacks;
+            InventoryButton(panel,"+",232,-100,72,56,()=>{marketPacks=QuantityPolicy.Clamp(marketPacks+1,maxPacks);OpenMarket();},marketPacks<maxPacks);
+            InventoryButton(panel,vi?"Tối đa":"Max",312,-100,110,56,()=>{marketPacks=maxPacks;OpenMarket();},marketPacks<maxPacks);
+            InventoryButton(panel,QuantityPolicy.FoodOrder(marketPacks,vi),432,-100,394,56,()=>{int n=marketPacks;if(Send(id=>new BuyFoodCommand(id,n)))OpenMarket();},FoodRules.CheckBuy(s,marketPacks)==null,"fruit",true);
+            Write(panel,vi?"Mỗi gói: "+FoodRules.PackFood+" thức ăn · "+FoodRules.PackPriceG+" G":"Per pack: "+FoodRules.PackFood+" food · "+FoodRules.PackPriceG+" G",
+                14,Ink2,FontStyle.Normal,TextAnchor.MiddleLeft,new Vector2(0,1),new Vector2(1,1),new Vector2(24,-196),new Vector2(-24,-162));
             InventoryButton(panel,vi?"Gói trứng & tổ ấp":"Egg packs & hatchery",24,-228,802,56,()=>OpenNest(0),true,"egg",true);
-            InventoryButton(panel,vi?"Túi vật phẩm · xem tài nguyên":"Item bag · view resources",24,-292,802,56,()=>OpenItems(0),true,"inventory");
+            InventoryButton(panel,vi?"Túi · vật liệu, thức ăn, trứng, trang trí":"Bag · materials, food, eggs, decor",24,-292,802,56,()=>OpenBag(BagPolicy.Tab.Materials),true,"inventory");
             InventoryButton(panel,vi?"Gói trứng hướng dẫn · 100 G":"Tutorial egg pack · 100 G",24,-356,802,56,()=>{if(Send(id=>new BuyTutorialPackCommand(id)))OpenNest(0);},!InitialStateFactory.HasFirstEgg(s)&&StarterPack.CheckBuy(s)==null,"pack_starter",true);
             Write(panel,vi?"Trứng đã mua xuất hiện trong Tổ trứng. Thức ăn được dùng khi chăm sóc rồng.":"Purchased eggs appear in the hatchery. Food is used to care for dragons.",16,Ink2,FontStyle.Normal,TextAnchor.MiddleCenter,Vector2.zero,Vector2.one,new Vector2(24,20),new Vector2(-24,-426));
         }
-        static string ItemName(string id,bool vi)=>!vi?id:id switch
-        {
-            "wood"=>"Gỗ","seed"=>"Hạt giống","stone"=>"Đá","crystal"=>"Pha lê","coral"=>"San hô","stardust"=>"Bụi sao",
-            "fruit"=>"Trái cây","leaf"=>"Lá","aquatic"=>"Thủy thảo","aether"=>"Tinh khí","blueprint"=>"Bản thiết kế",_=>id
-        };
-        void OpenItems(int page)
-        {
-            var s=host.Session?.State;if(s==null)return;bool vi=ui.Vietnamese;
-            var items=s.Player.Inventory.OrderBy(x=>x.Key).ToList();
-            int pages=Mathf.Max(1,(items.Count+7)/8);page=Mathf.Clamp(page,0,pages-1);
-            var panel=OpenModal("Item inventory",new Vector2(900,570));
-            InventoryTitle(panel,vi?"Túi vật phẩm":"Item bag",vi?"Vàng "+CornerHudPolicy.Gold(s)+" · Thức ăn "+CornerHudPolicy.Food(s):"Gold "+CornerHudPolicy.Gold(s)+" · Food "+CornerHudPolicy.Food(s));
-            if(items.Count==0)Write(panel,vi?"Chưa có vật liệu. Nhận thưởng nhiệm vụ hoặc thám hiểm để thu thập.":"No materials yet. Earn quest and expedition rewards.",20,Ink2,FontStyle.Normal,TextAnchor.MiddleCenter,Vector2.zero,Vector2.one,new Vector2(24,88),new Vector2(-24,-96));
-            for(int i=0;i<8 && page*8+i<items.Count;i++)
-            {
-                var item=items[page*8+i];var row=Panel("Item slot",panel,C(DravioUiTokens.SurfaceParchmentAlt));
-                Pin(row,new Vector2(0,1),new Vector2(24+(i%2)*432,-98-(i/2)*96),new Vector2(420,84));
-                var pic=Node("Item icon",row);Pin(pic,new Vector2(0,1),new Vector2(8,-8),new Vector2(68,68));
-                var img=pic.gameObject.AddComponent<Image>();if(!GameplayAssetArt.SetIcon(img,item.Key,true))GameplayAssetArt.SetIcon(img,"inventory");
-                Write(row,ItemName(item.Key,vi)+" · "+CornerHudPolicy.Compact(item.Value),18,Ink,FontStyle.Bold,TextAnchor.MiddleLeft,Vector2.zero,Vector2.one,new Vector2(86,6),new Vector2(-12,-6));
-            }
-            InventoryButton(panel,vi?"Cửa hàng":"Market",24,-508,240,44,OpenMarket);
-            InventoryButton(panel,"‹",580,-508,100,44,()=>OpenItems(page-1),page>0);
-            InventoryButton(panel,"›",776,-508,100,44,()=>OpenItems(page+1),page+1<pages);
-            Write(panel,(page+1)+"/"+pages,16,Ink,FontStyle.Bold,TextAnchor.MiddleCenter,new Vector2(1,0),new Vector2(1,0),new Vector2(-220,18),new Vector2(-124,62));
-        }
+        static string ItemName(string id,bool vi)=>BagPolicy.ItemName(id,vi);
+        /// <summary>Old entry points (Build hub, Market) now open the tabbed bag on its Materials tab.</summary>
+        void OpenItems(int page)=>OpenBag(BagPolicy.Tab.Materials);
         void OpenMore()
         {
             bool vi=ui.Vietnamese;var stage=SanctuaryVisualStage.Effective;
@@ -168,10 +154,13 @@ namespace Dravio
 #endif
             InventoryTitle(panel,vi?"Khám phá thêm":"More activities",vi?"Chức năng chưa mở sẽ giải thích điều kiện.":"Locked activities explain their requirements.");
             InventoryButton(panel,vi?"Nghiên cứu / Nhà kính":"Research / Greenhouse",24,-98,382,56,()=>{if(CornerHudPolicy.ShowGreenhouse(stage))OpenGreenhouse(0);else OpenVeilCard(null);},true,"research");
-            InventoryButton(panel,vi?"Thám hiểm":"Expedition",430,-98,382,56,()=>Open(HudPage.Manage),true,"expedition");
+            InventoryButton(panel,vi?"Thám hiểm":"Expedition",430,-98,382,56,()=>OpenExpedition(),true,"expedition");
             InventoryButton(panel,vi?"Giao chiến PvE":"PvE battle",24,-166,382,56,()=>{if(stage>=SanctuaryStage.Act1A_MeadowCompanion)OpenArena();else Hint("Mở sau khi có bạn đồng hành Đồng Cỏ","Unlocks with Meadow Companion");},true,"world");
             InventoryButton(panel,vi?"Trang trí":"Decorate",430,-166,382,56,()=>{if(stage>=SanctuaryStage.Act0B_FirstHome){CloseModal(true);cozy.Decorate.Toggle();}else Hint("Ấp rồng đầu tiên trước","Hatch your first dragon first");},true,"build");
-            InventoryButton(panel,vi?"Đài nghiên cứu chiến thuật (thử nghiệm)":"Tactical Lab (prototype)",24,-444,788,62,OpenTacticalLab,true,"world");
+            // Row 3 left is the fifth realm button (below); Bag fills the right half, Mailbox and the lab share the next row.
+            InventoryButton(panel,vi?"Túi":"Bag",430,-370,382,56,()=>OpenBag(BagPolicy.Tab.Materials),true,"inventory");
+            InventoryButton(panel,vi?"Hộp thư":"Mailbox",24,-444,382,62,OpenInbox,true,"gold",true);
+            InventoryButton(panel,vi?"Phòng chiến thuật (thử)":"Tactical Lab (prototype)",430,-444,382,62,OpenTacticalLab,true,"world");
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             InventoryButton(panel,vi?"Tài khoản & sao lưu (thử nghiệm)":"Account & backup (staging)",24,-518,788,56,OpenCloudBackup,true);
 #endif

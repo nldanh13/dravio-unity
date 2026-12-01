@@ -100,6 +100,13 @@
     <Compile Include="ThemePackPolicyTests.cs" />
     <Compile Include="../../Scripts/BattleUiPolicy.cs" />
     <Compile Include="BattleUiPolicyTests.cs" />
+    <Compile Include="../../Scripts/ActiveTaskPolicy.cs" />
+    <Compile Include="ActiveTaskPolicyTests.cs" />
+    <Compile Include="../../Scripts/ExpeditionPlannerPolicy.cs" />
+    <Compile Include="ExpeditionPlannerPolicyTests.cs" />
+    <Compile Include="../../Scripts/BagPolicy.cs" />
+    <Compile Include="../../Scripts/InboxPolicy.cs" />
+    <Compile Include="BagAndInboxPolicyTests.cs" />
     <None Include="../../Environment/Data/OriginSanctuaryLocations.json" Link="LabMaps/OriginSanctuaryLocations.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Environment/Zones/Ocean/Data/OceanLocations.json" Link="LabMaps/OceanLocations.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Environment/Zones/Sky/Data/SkyLocations.json" Link="LabMaps/SkyLocations.json" CopyToOutputDirectory="PreserveNewest" />
