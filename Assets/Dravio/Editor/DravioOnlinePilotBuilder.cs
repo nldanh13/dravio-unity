@@ -19,7 +19,7 @@ namespace Dravio.EditorTools
     public static class DravioOnlinePilotBuilder
     {
         public const string Target="Assets/Dravio/Scenes/OriginOnlineGame.unity";
-        const string Recipe="uo7-open-game-mobile-rendering-v1";
+        const string Recipe="uo7-open-game-mobile-rendering-tropical-v21";
         const string Catalog="Assets/Dravio/Character/Data/DragonVisualCatalog.asset";
         const string Locations="Assets/Dravio/Environment/Data/OriginSanctuaryLocations.asset";
         [MenuItem("Dravio/Open Game",priority=0)]
