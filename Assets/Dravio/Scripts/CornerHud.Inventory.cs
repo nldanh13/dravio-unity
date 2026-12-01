@@ -55,6 +55,7 @@ namespace Dravio
             InventoryTitle(panel,vi?"Kho rồng":"Dragon inventory",vi?$"Sở hữu {all.Count} · Trên đảo {island} · Trong kho {storage}":$"Owned {all.Count} · On island {island} · In storage {storage}");
             string[] tabs=vi?new[]{"Tất cả","Trên đảo","Trong kho"}:new[]{"All","On island","Storage"};
             for(int i=0;i<3;i++){int f=i;InventoryButton(panel,tabs[i]+(i==filter?" ✓":""),24+i*180,-92,166,44,()=>OpenInventory(f,0));}
+            InventoryButton(panel,vi?"Đồ giám":"Codex",564,-92,166,44,()=>OpenCodex(null,0),true,"quests");
             if(list.Count==0)Write(panel,vi?"Chưa có rồng trong mục này. Hãy ấp trứng hoặc chọn mục Tất cả.":"No dragons here. Hatch an egg or select All.",20,Ink2,FontStyle.Normal,TextAnchor.MiddleCenter,Vector2.zero,Vector2.one,new Vector2(24,80),new Vector2(-24,-150));
             for(int i=0;i<perPage && page*perPage+i<list.Count;i++)
             {
