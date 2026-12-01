@@ -92,6 +92,11 @@ namespace Dravio.Domain.Battle
             var first=new GeneCircuit(elements[0],LabForm.Bolt,LabEffect.Push);
             var list=new List<GeneCircuit>{first};
             // Prefer a different element, otherwise a different unlocked module.
+            foreach(var e in elements)
+            {
+                if(e==first.Element)continue;
+                list.Add(new GeneCircuit(e,LabForm.Bolt,LabEffect.Push));return list.AsReadOnly();
+            }
             foreach(var e in elements)foreach(var f in forms)foreach(var fx in effects)
             {
                 var second=new GeneCircuit(e,f,fx);
