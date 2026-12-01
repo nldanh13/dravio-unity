@@ -117,6 +117,8 @@
     <Compile Include="PerfStatsTests.cs" />
     <Compile Include="../../Editor/Optimization/MeshClusterSimplifier.cs" />
     <Compile Include="MeshClusterSimplifierTests.cs" />
+    <Compile Include="../../Scripts/PlazaDecorPolicy.cs" />
+    <Compile Include="PlazaDecorPolicyTests.cs" />
     <None Include="../../Environment/Data/OriginSanctuaryLocations.json" Link="LabMaps/OriginSanctuaryLocations.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Environment/Zones/Ocean/Data/OceanLocations.json" Link="LabMaps/OceanLocations.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Environment/Zones/Sky/Data/SkyLocations.json" Link="LabMaps/SkyLocations.json" CopyToOutputDirectory="PreserveNewest" />
