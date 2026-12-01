@@ -11,3 +11,5 @@ This is a screen-state flow in the existing Unity Online scene (not seven duplic
 - This is closed Alpha: signup/password recovery/email OTP stay disabled pending approved SMTP/templates. Session tokens memory-only; no automatic login across restart until native secure storage is implemented (not PlayerPrefs).
 - Application.version shown; no remote minimum-version policy/maintenance flag, patch CDN or authoritative shard directory yet. S01 is one logical server, not multiple databases. Actual gameplay RTT and availability not inferred from Auth health.
 - Native screen-state logic covered by pure .NET policy tests; actual Unity Editor compilation, UI visual layout, real health/auth/select/takeover/disconnect flow and Windows/Android builds must be tested. Current Online pilot world is not full existing gameplay parity or release-ready. No paid services, no production deployment.
+
+Additional safeguards: an occupied slot is sticky across disconnects; takeover control follows network/backoff state; resuming a backgrounded app requires revalidation before new commands; numeric Retry-After is respected with bounded backoff. No automatic lease transfer.

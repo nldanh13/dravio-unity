@@ -42,7 +42,7 @@ namespace Dravio.EditorTools
                     if(GUILayout.Button("Đăng nhập")){session.SignIn(email,password);password="";}
                 }
                 if(session.Phase==OnlinePhase.Occupied||session.Phase==OnlinePhase.SessionEnded)
-                    if(GUILayout.Button("Chơi trên thiết bị này")&&EditorUtility.DisplayDialog("Chuyển quyền chơi","Phiên chơi cũ sẽ mất quyền. Tiếp tục?","Chuyển","Hủy"))session.Takeover();
+                    if(session.CanTakeover&&GUILayout.Button("Chơi trên thiết bị này")&&EditorUtility.DisplayDialog("Chuyển quyền chơi","Phiên chơi cũ sẽ mất quyền. Tiếp tục?","Chuyển","Hủy"))session.Takeover();
                 if(session.Phase==OnlinePhase.Ready||session.Phase==OnlinePhase.Reconnecting)
                     if(GUILayout.Button("Đọc lại từ máy chủ"))session.Refresh();
                 if(session.Phase!=OnlinePhase.Login&&GUILayout.Button("Đăng xuất thiết bị này"))session.SignOut();

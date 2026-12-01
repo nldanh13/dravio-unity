@@ -26,7 +26,7 @@ namespace Dravio
         Canvas canvas;
         RectTransform safe,content,panel,frontVeil;
         Text title;
-        bool admitted,lastCanProbe,lastCanSignIn,lastCanEnter,bootStarted;
+        bool admitted,lastCanProbe,lastCanSignIn,lastCanEnter,lastCanTakeover,bootStarted;
         float splashUntil;
         string loginEmail="";
         Font font;
@@ -167,12 +167,12 @@ namespace Dravio
             session.SetReachable(Application.internetReachability!=NetworkReachability.NotReachable);
             session.Tick(!paused&&Application.isFocused);
             var w=session.World;
-            if(w!=displayed||session.Phase!=lastPhase||session.Busy!=lastBusy||session.CanAct!=lastCanAct||session.CanProbe!=lastCanProbe||session.CanSignIn!=lastCanSignIn||session.CanEnterServer!=lastCanEnter||dirty)
+            if(w!=displayed||session.Phase!=lastPhase||session.Busy!=lastBusy||session.CanAct!=lastCanAct||session.CanProbe!=lastCanProbe||session.CanSignIn!=lastCanSignIn||session.CanEnterServer!=lastCanEnter||session.CanTakeover!=lastCanTakeover||dirty)
                 Rebuild();
             status.text=PhaseText(session.Phase)+" • "+session.Message+(session.Busy?"\nĐang xử lý…":"");
         }
-        void OnApplicationPause(bool value){paused=value;if(!value&&session!=null)session.Refresh();}
-        void OnApplicationFocus(bool value){if(value&&session!=null)session.Refresh();}
+        void OnApplicationPause(bool value){paused=value;if(!value)session?.Resume();}
+        void OnApplicationFocus(bool value){if(value)session?.Resume();}
         void OnDestroy(){sync?.Clear();session?.Dispose();session=null;}
         void Rebuild()
         {
@@ -192,7 +192,7 @@ namespace Dravio
             var visibleWorld=admitted?w:null;
             if(visibleWorld!=displayed){displayed=visibleWorld;Render(visibleWorld);confirmation=null;}
             if(lastPhase!=phase){confirmation=null;if(phase==OnlinePhase.Login){selected=partner=null;}}
-            lastPhase=phase;lastBusy=session.Busy;lastCanAct=session.CanAct;lastCanProbe=session.CanProbe;lastCanSignIn=session.CanSignIn;lastCanEnter=session.CanEnterServer;
+            lastPhase=phase;lastBusy=session.Busy;lastCanAct=session.CanAct;lastCanProbe=session.CanProbe;lastCanSignIn=session.CanSignIn;lastCanEnter=session.CanEnterServer;lastCanTakeover=session.CanTakeover;
             status.text=PhaseText(phase)+" • "+session.Message;
             if(phase==OnlinePhase.Preflight)
             {
@@ -231,7 +231,7 @@ namespace Dravio
             if(phase==OnlinePhase.Occupied||phase==OnlinePhase.SessionEnded)
             {
                 Info("Tài khoản đang dùng ở phiên khác. Nhấn để chuyển quyền chơi.",64);
-                ConfirmButton("Chuyển quyền chơi","Thiết bị cũ sẽ mất quyền chơi.",()=>session.Takeover(),!session.Busy);
+                ConfirmButton("Chuyển quyền chơi","Thiết bị cũ sẽ mất quyền chơi.",()=>session.Takeover(),session.CanTakeover);
             }
             if(admitted&&w!=null)
             {

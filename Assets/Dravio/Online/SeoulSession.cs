@@ -27,6 +27,7 @@ namespace Dravio.Online
         public bool CanProbe=>!disposed&&reachable&&!Busy&&Phase==OnlinePhase.Preflight&&Now>=nextCheck;
         public bool CanSignIn=>!disposed&&reachable&&!Busy&&healthChecked&&Phase==OnlinePhase.Login&&Now>=nextCheck;
         public bool CanEnterServer=>!disposed&&reachable&&!Busy&&access!=null&&!entered&&Phase==OnlinePhase.ServerSelect&&Now>=nextCheck;
+        public bool CanTakeover=>!disposed&&entered&&reachable&&!Busy&&access!=null&&Now>=nextCheck&&(Phase==OnlinePhase.Occupied||Phase==OnlinePhase.SessionEnded);
         long received,manualCheckAt;
         public string LastAction { get; private set; }="";
         public long SnapshotAgeMs=>Math.Max(0,Now-received);
@@ -103,6 +104,8 @@ namespace Dravio.Online
                 long code=r.responseCode;var result=r.result;
                 bool healthRequest=r.url==SeoulWire.Url+"/auth/v1/health";
                 bool authRequest=r.url.StartsWith(SeoulWire.Url+"/auth/v1/token",StringComparison.Ordinal);
+                long retryWait=10000;
+                if(code==429&&long.TryParse(r.GetResponseHeader("Retry-After"),out long seconds))retryWait=Math.Max(10000,Math.Min(300,Math.Max(0,seconds))*1000);
                 string response=r.downloadHandler?.text;
                 r.Dispose();
                 try
@@ -110,9 +113,9 @@ namespace Dravio.Online
                     if(result!=UnityWebRequest.Result.Success)
                     {
                         if(signingOut){Retry("Đăng xuất chưa xác nhận");return;}
-                        if(healthRequest){HealthRoundTripMs=null;healthChecked=false;Reset(code==401||code==403?"Cấu hình kết nối không được chấp nhận.":"Chưa kết nối được dịch vụ xác thực Seoul.");nextCheck=Now+2000;return;}
+                        if(healthRequest){HealthRoundTripMs=null;healthChecked=false;Reset(code==401||code==403?"Cấu hình kết nối không được chấp nhận.":"Chưa kết nối được dịch vụ xác thực Seoul.");nextCheck=Now+(code==429?retryWait:2000);return;}
                         if(code==401||code==403||(authRequest&&(code==400||code==422))){Reset("Xác thực không thành công. Đăng nhập lại.");return;}
-                        Retry(code==429?"Máy chủ giới hạn yêu cầu.":"Không kết nối được với máy chủ.",code==429?10000:0);return;
+                        Retry(code==429?"Máy chủ giới hạn yêu cầu.":"Không kết nối được với máy chủ.",code==429?retryWait:0);return;
                     }
                     done(healthRequest||code==204||string.IsNullOrEmpty(response)?JsonValue.Null:JsonParser.Parse(response));
                 }
@@ -177,7 +180,7 @@ namespace Dravio.Online
             else if(s=="available"||s=="occupied")
             {
                 if(startup&&s=="available"&&(!initialClaim.HasValue||initialClaim.Value==g)){initialClaim=g;Claim(g);return;}
-                if(startup){startup=false;initialClaim=null;World=null;Phase=OnlinePhase.Occupied;Message="Xác nhận quyền chơi trên thiết bị này.";return;}
+                if(startup){startup=false;lost=true;initialClaim=null;World=null;Phase=OnlinePhase.Occupied;Message="Xác nhận quyền chơi trên thiết bị này.";return;}
                 End(g);
             }
             else throw new FormatException();
@@ -197,7 +200,7 @@ namespace Dravio.Online
         }
         public void Takeover()
         {
-            if(disposed||!entered||!reachable||Busy||access==null||Now<nextCheck||(Phase!=OnlinePhase.Occupied&&Phase!=OnlinePhase.SessionEnded))return;
+            if(!CanTakeover)return;
             Phase=OnlinePhase.Checking;Message="Đang chuyển quyền chơi";
             // Never auto-reclaim after an uncertain explicit claim; require another explicit action.
             lost=true;startup=false;initialClaim=null;
@@ -218,6 +221,16 @@ namespace Dravio.Online
             World=world;received=Now;Phase=OnlinePhase.Ready;Message=uncertain?"Đã đồng bộ lại. Kiểm tra kết quả lệnh trước khi thử lại.":"Đã kết nối · dữ liệu máy chủ";
             uncertain=false;delay=2000;nextCheck=Now+30000;
             });
+        }
+        public void Resume()
+        {
+            if(disposed||!entered||lost||access==null)return;
+            if(Phase==OnlinePhase.Ready)
+            {
+                Phase=OnlinePhase.Reconnecting;Message="Đang xác minh lại phiên chơi…";
+                // Respect existing throttling if the last manual check was very recent.
+                nextCheck=Math.Max(Now,manualCheckAt);
+            }
         }
         public void Refresh()
         {
