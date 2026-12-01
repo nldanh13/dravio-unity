@@ -6,7 +6,7 @@ using UnityEngine.Networking;
 
 namespace Dravio.Online
 {
-    public enum OnlinePhase { Login, Checking, Occupied, Ready, Reconnecting, SessionEnded }
+    public enum OnlinePhase { Preflight, Login, ServerSelect, Checking, Occupied, Ready, Reconnecting, SessionEnded }
 
     /// <summary>Unity main-thread pump. No disk save, domain tick or optimistic mutation.
     /// A lost lease is sticky until a new explicit takeover. One in-flight HTTP call at a time.</summary>
@@ -20,12 +20,19 @@ namespace Dravio.Online
         string access,refresh;
         long expires,nextCheck,delay=2000,generation,observed;
         long? initialClaim;
-        bool startup,lost,disposed,signingOut,reachable=true,uncertain;
+        bool startup,lost,disposed,signingOut,reachable=true,uncertain,healthChecked,entered;
+        long probeStarted;
+        public long? HealthRoundTripMs { get; private set; }
+        public bool Reachable=>reachable;
+        public bool CanProbe=>!disposed&&reachable&&!Busy&&Phase==OnlinePhase.Preflight&&Now>=nextCheck;
+        public bool CanSignIn=>!disposed&&reachable&&!Busy&&healthChecked&&Phase==OnlinePhase.Login&&Now>=nextCheck;
+        public bool CanEnterServer=>!disposed&&reachable&&!Busy&&access!=null&&!entered&&Phase==OnlinePhase.ServerSelect&&Now>=nextCheck;
+        public bool CanTakeover=>!disposed&&entered&&reachable&&!Busy&&access!=null&&Now>=nextCheck&&(Phase==OnlinePhase.Occupied||Phase==OnlinePhase.SessionEnded);
         long received,manualCheckAt;
         public string LastAction { get; private set; }="";
         public long SnapshotAgeMs=>Math.Max(0,Now-received);
-        public bool CanAct=>!disposed&&reachable&&!Busy&&!lost&&Phase==OnlinePhase.Ready&&World!=null&&expires>Now+60000;
-        public OnlinePhase Phase { get; private set; }=OnlinePhase.Login;
+        public bool CanAct=>entered&&!disposed&&reachable&&!Busy&&!lost&&Phase==OnlinePhase.Ready&&World!=null&&expires>Now+60000;
+        public OnlinePhase Phase { get; private set; }=OnlinePhase.Preflight;
         public ServerWorld World { get; private set; }
         public string Message { get; private set; }="";
         public bool Busy => request!=null;
@@ -40,16 +47,16 @@ namespace Dravio.Online
         static JsonObject Expected(long n)=>Body().Set("p_expected",JsonValue.From(n));
         static JsonObject GenerationBody(long n)=>Body().Set("p_generation",JsonValue.From(n));
 
-        void Send(string path,JsonObject body,string bearer,Action<JsonValue> success)
+        void Send(string path,JsonObject body,string bearer,Action<JsonValue> success,string method="POST")
         {
             if(!reachable)throw new InvalidOperationException("Network unavailable");
             if(disposed||Busy) throw new InvalidOperationException("Request already active or disposed");
-            var r=new UnityWebRequest(SeoulWire.Url+path,"POST");
+            var r=new UnityWebRequest(SeoulWire.Url+path,method);
             try
             {
-                r.uploadHandler=new UploadHandlerRaw(Encoding.UTF8.GetBytes(JsonWriter.Stringify(body)));
+                if(body!=null)r.uploadHandler=new UploadHandlerRaw(Encoding.UTF8.GetBytes(JsonWriter.Stringify(body)));
                 r.downloadHandler=new DownloadHandlerBuffer();
-                r.SetRequestHeader("Content-Type","application/json");
+                if(body!=null)r.SetRequestHeader("Content-Type","application/json");
                 r.SetRequestHeader("apikey",key);
                 if(!string.IsNullOrEmpty(bearer)) r.SetRequestHeader("Authorization","Bearer "+bearer);
                 r.timeout=12;r.redirectLimit=0;
@@ -61,14 +68,14 @@ namespace Dravio.Online
         void Reset(string message)
         {
             access=refresh=null;expires=0;generation=observed=0;startup=lost=false;initialClaim=null;World=null;
-            Phase=OnlinePhase.Login;Message=message;nextCheck=0;delay=2000;uncertain=false;LastAction="";
+            entered=false;Phase=healthChecked?OnlinePhase.Login:OnlinePhase.Preflight;Message=message;nextCheck=0;delay=2000;uncertain=false;LastAction="";
         }
         void Retry(string message,long wait=0)
         {
             Message=message;
             if(signingOut){signingOut=false;Reset("Đã thoát cục bộ; chưa xác nhận thu hồi phiên trên máy chủ.");return;}
             if(access==null){Reset(message);nextCheck=Now+wait;return;}
-            Phase=lost?OnlinePhase.SessionEnded:OnlinePhase.Reconnecting;
+            Phase=!entered?OnlinePhase.ServerSelect:lost?OnlinePhase.SessionEnded:OnlinePhase.Reconnecting;
             nextCheck=Now+Math.Max(wait,delay);delay=Math.Min(30000,delay*2);
         }
         public void SetReachable(bool online)
@@ -84,7 +91,7 @@ namespace Dravio.Online
                 }
                 Retry("Mất mạng. Không gửi lệnh gameplay.");
             }
-            else if(access!=null&&!lost){Phase=OnlinePhase.Reconnecting;nextCheck=Math.Max(nextCheck,Now);}
+            else if(access!=null&&!lost){Phase=entered?OnlinePhase.Reconnecting:OnlinePhase.ServerSelect;nextCheck=Math.Max(nextCheck,Now);}
         }
         public void Tick(bool visible=true)
         {
@@ -95,7 +102,10 @@ namespace Dravio.Online
                 var r=request;var done=onSuccess;
                 request=null;operation=null;onSuccess=null;
                 long code=r.responseCode;var result=r.result;
+                bool healthRequest=r.url==SeoulWire.Url+"/auth/v1/health";
                 bool authRequest=r.url.StartsWith(SeoulWire.Url+"/auth/v1/token",StringComparison.Ordinal);
+                long retryWait=10000;
+                if(code==429&&long.TryParse(r.GetResponseHeader("Retry-After"),out long seconds))retryWait=Math.Max(10000,Math.Min(300,Math.Max(0,seconds))*1000);
                 string response=r.downloadHandler?.text;
                 r.Dispose();
                 try
@@ -103,15 +113,16 @@ namespace Dravio.Online
                     if(result!=UnityWebRequest.Result.Success)
                     {
                         if(signingOut){Retry("Đăng xuất chưa xác nhận");return;}
+                        if(healthRequest){HealthRoundTripMs=null;healthChecked=false;Reset(code==401||code==403?"Cấu hình kết nối không được chấp nhận.":"Chưa kết nối được dịch vụ xác thực Seoul.");nextCheck=Now+(code==429?retryWait:2000);return;}
                         if(code==401||code==403||(authRequest&&(code==400||code==422))){Reset("Xác thực không thành công. Đăng nhập lại.");return;}
-                        Retry(code==429?"Máy chủ giới hạn yêu cầu.":"Không kết nối được với máy chủ.",code==429?10000:0);return;
+                        Retry(code==429?"Máy chủ giới hạn yêu cầu.":"Không kết nối được với máy chủ.",code==429?retryWait:0);return;
                     }
-                    done(code==204||string.IsNullOrEmpty(response)?JsonValue.Null:JsonParser.Parse(response));
+                    done(healthRequest||code==204||string.IsNullOrEmpty(response)?JsonValue.Null:JsonParser.Parse(response));
                 }
                 catch { Retry("Phản hồi máy chủ không hợp lệ."); }
                 return;
             }
-            if(visible && access!=null && !lost && (Phase==OnlinePhase.Ready||Phase==OnlinePhase.Reconnecting||Phase==OnlinePhase.Checking) && Now>=nextCheck)
+            if(visible && entered && access!=null && !lost && (Phase==OnlinePhase.Ready||Phase==OnlinePhase.Reconnecting||Phase==OnlinePhase.Checking) && Now>=nextCheck)
                 Safe(Check);
         }
         void Safe(Action action)
@@ -126,15 +137,31 @@ namespace Dravio.Online
             if(string.IsNullOrWhiteSpace(a)||string.IsNullOrWhiteSpace(r)||ttl==0||ttl>86400)throw new FormatException();
             access=a;refresh=r;expires=Now+ttl*1000;
         }
+        public void Probe()
+        {
+            if(!CanProbe)return;
+            probeStarted=Now;HealthRoundTripMs=null;Message="Đang kiểm tra dịch vụ xác thực Seoul…";
+            Safe(()=>Send("/auth/v1/health",null,null,_=>{
+                healthChecked=true;HealthRoundTripMs=Math.Max(0,Now-probeStarted);
+                Phase=OnlinePhase.Login;Message="Kết nối xác thực khả dụng.";delay=2000;nextCheck=0;
+            },"GET"));
+        }
         public void SignIn(string email,string password)
         {
-            if(disposed||!reachable||Busy||Phase!=OnlinePhase.Login||Now<nextCheck)return;
+            if(!CanSignIn)return;
             if(string.IsNullOrWhiteSpace(email)||string.IsNullOrEmpty(password)){Message="Nhập email và mật khẩu.";return;}
-            startup=true;initialClaim=null;Message="Đang xác thực";Phase=OnlinePhase.Checking;
-            Safe(()=>Send("/auth/v1/token?grant_type=password",Body().Set("email",JsonValue.From(email.Trim())).Set("password",JsonValue.From(password)),null,v=>{SetTokens(v);Check();}));
+            startup=false;initialClaim=null;Message="Đang xác thực";Phase=OnlinePhase.Checking;
+            Safe(()=>Send("/auth/v1/token?grant_type=password",Body().Set("email",JsonValue.From(email.Trim())).Set("password",JsonValue.From(password)),null,v=>{SetTokens(v);Phase=OnlinePhase.ServerSelect;Message="Chọn máy chủ để vào thế giới.";nextCheck=0;}));
+        }
+        public void EnterServer(string id)
+        {
+            if(!CanEnterServer||!OnlineEntryPolicy.IsServer(id))return;
+            entered=true;startup=true;initialClaim=null;Phase=OnlinePhase.Checking;Message="Đang xác thực quyền chơi…";
+            Safe(Check);
         }
         void Check()
         {
+            if(!entered)throw new InvalidOperationException("Select the server first");
             if(expires<=Now+60000)
             {
                 Send("/auth/v1/token?grant_type=refresh_token",Body().Set("refresh_token",JsonValue.From(refresh)),null,v=>{SetTokens(v);Status();});
@@ -153,7 +180,7 @@ namespace Dravio.Online
             else if(s=="available"||s=="occupied")
             {
                 if(startup&&s=="available"&&(!initialClaim.HasValue||initialClaim.Value==g)){initialClaim=g;Claim(g);return;}
-                if(startup){startup=false;initialClaim=null;World=null;Phase=OnlinePhase.Occupied;Message="Xác nhận quyền chơi trên thiết bị này.";return;}
+                if(startup){startup=false;lost=true;initialClaim=null;World=null;Phase=OnlinePhase.Occupied;Message="Xác nhận quyền chơi trên thiết bị này.";return;}
                 End(g);
             }
             else throw new FormatException();
@@ -173,7 +200,7 @@ namespace Dravio.Online
         }
         public void Takeover()
         {
-            if(disposed||!reachable||Busy||access==null||Now<nextCheck||(Phase!=OnlinePhase.Occupied&&Phase!=OnlinePhase.SessionEnded))return;
+            if(!CanTakeover)return;
             Phase=OnlinePhase.Checking;Message="Đang chuyển quyền chơi";
             // Never auto-reclaim after an uncertain explicit claim; require another explicit action.
             lost=true;startup=false;initialClaim=null;
@@ -183,16 +210,31 @@ namespace Dravio.Online
                 else Claim(observed);
             });
         }
-        void Load()=>Rpc("world_open_v5",GenerationBody(generation),v=>
+        void Load()
+        {
+            if(!entered)throw new InvalidOperationException("Select the server first");
+            Message="Đang tải tiến trình từ máy chủ…";
+            Rpc("world_open_v5",GenerationBody(generation),v=>
         {
             var world=SeoulWire.ParseWorld(v);
             if(world==null){End(generation);return;}
             World=world;received=Now;Phase=OnlinePhase.Ready;Message=uncertain?"Đã đồng bộ lại. Kiểm tra kết quả lệnh trước khi thử lại.":"Đã kết nối · dữ liệu máy chủ";
             uncertain=false;delay=2000;nextCheck=Now+30000;
-        });
+            });
+        }
+        public void Resume()
+        {
+            if(disposed||!entered||lost||access==null)return;
+            if(Phase==OnlinePhase.Ready)
+            {
+                Phase=OnlinePhase.Reconnecting;Message="Đang xác minh lại phiên chơi…";
+                // Respect existing throttling if the last manual check was very recent.
+                nextCheck=Math.Max(Now,manualCheckAt);
+            }
+        }
         public void Refresh()
         {
-            if(disposed||!reachable||Busy||access==null||Now<nextCheck&&Phase==OnlinePhase.Reconnecting)return;
+            if(disposed||!entered||!reachable||Busy||access==null||Now<nextCheck&&Phase==OnlinePhase.Reconnecting)return;
             if((Phase==OnlinePhase.Ready||Phase==OnlinePhase.Reconnecting)&&Now>=manualCheckAt){manualCheckAt=Now+2000;Safe(Check);}
         }
         public void SignOut(bool allDevices=false)

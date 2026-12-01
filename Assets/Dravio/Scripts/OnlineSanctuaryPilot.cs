@@ -24,7 +24,11 @@ namespace Dravio
         SeoulSession session;
         SanctuaryDragonSync sync;
         Canvas canvas;
-        RectTransform safe,content;
+        RectTransform safe,content,panel,frontVeil;
+        Text title;
+        bool admitted,lastCanProbe,lastCanSignIn,lastCanEnter,lastCanTakeover,bootStarted;
+        float splashUntil;
+        string loginEmail="";
         Font font;
         Text status;
         ScrollRect scroll;
@@ -70,13 +74,15 @@ namespace Dravio
             scaler.referenceResolution=new Vector2(1280,720);scaler.matchWidthOrHeight=.5f;
             safe=Node("Safe area",root.transform);
             FitSafe();
-            // Right-side action panel leaves the native 3D world visible.
-            var panel=Node("Online panel",safe);
-            panel.anchorMin=new Vector2(.64f,0);panel.anchorMax=Vector2.one;panel.offsetMin=new Vector2(4,8);panel.offsetMax=new Vector2(-8,-8);
+            // Startup panels occupy the centre; the world HUD is shown only after a verified snapshot.
+            frontVeil=Node("Entry backdrop",root.transform);Stretch(frontVeil);frontVeil.SetSiblingIndex(0);
+            frontVeil.gameObject.AddComponent<Image>().color=new Color(.035f,.075f,.055f,.73f);
+            panel=Node("Online panel",safe);
+            LayoutPanel(false);
             panel.gameObject.AddComponent<Image>().color=Dark;
             var layout=panel.gameObject.AddComponent<VerticalLayoutGroup>();
             layout.padding=new RectOffset(12,12,10,10);layout.spacing=5;layout.childForceExpandHeight=false;layout.childForceExpandWidth=true;
-            Label(panel,"DRAVIO • ONLINE ALPHA",24,38,Gold);
+            title=Label(panel,"DRAVIO",34,50,Gold);title.alignment=TextAnchor.MiddleCenter;
             status=Label(panel,"",16,58,Cream);
             var area=Node("Actions scroll",panel);var flex=area.gameObject.AddComponent<LayoutElement>();flex.flexibleHeight=1;flex.minHeight=80;
             scroll=area.gameObject.AddComponent<ScrollRect>();scroll.horizontal=false;scroll.movementType=ScrollRect.MovementType.Clamped;
@@ -85,7 +91,16 @@ namespace Dravio
             var group=content.gameObject.AddComponent<VerticalLayoutGroup>();group.spacing=6;group.childForceExpandHeight=false;group.childForceExpandWidth=true;
             var fitter=content.gameObject.AddComponent<ContentSizeFitter>();fitter.verticalFit=ContentSizeFitter.FitMode.PreferredSize;
             scroll.viewport=viewport;scroll.content=content;
+            splashUntil=Time.realtimeSinceStartup+.7f;
             Rebuild();
+        }
+        void LayoutPanel(bool world)
+        {
+            if(frontVeil!=null)frontVeil.gameObject.SetActive(!world);
+            panel.anchorMin=world?new Vector2(.64f,0):new Vector2(.28f,.12f);
+            panel.anchorMax=world?Vector2.one:new Vector2(.72f,.88f);
+            panel.offsetMin=new Vector2(4,8);panel.offsetMax=new Vector2(-8,-8);
+            if(title!=null)title.text=world?"DRAVIO · S01":"DRAVIO";
         }
         static RectTransform Node(string name,Transform parent)
         {
@@ -137,16 +152,27 @@ namespace Dravio
         {
             if(canvas==null)return;
             if(Screen.safeArea!=lastSafe)FitSafe();
+            if(!bootStarted&&Time.realtimeSinceStartup>=splashUntil)
+            {
+                bootStarted=true;var config=Resources.Load<TextAsset>("DravioOnlineConfig");
+                if(config!=null&&SeoulWire.ValidKey(config.text.Trim()))
+                {
+                    session=new SeoulSession(config.text.Trim());
+                    session.SetReachable(Application.internetReachability!=NetworkReachability.NotReachable);
+                    session.Probe();
+                }
+                Rebuild();
+            }
             if(session==null)return;
             session.SetReachable(Application.internetReachability!=NetworkReachability.NotReachable);
             session.Tick(!paused&&Application.isFocused);
             var w=session.World;
-            if(w!=displayed||session.Phase!=lastPhase||session.Busy!=lastBusy||session.CanAct!=lastCanAct||dirty)
+            if(w!=displayed||session.Phase!=lastPhase||session.Busy!=lastBusy||session.CanAct!=lastCanAct||session.CanProbe!=lastCanProbe||session.CanSignIn!=lastCanSignIn||session.CanEnterServer!=lastCanEnter||session.CanTakeover!=lastCanTakeover||dirty)
                 Rebuild();
-            status.text=session.Phase+" • "+session.Message+(session.Busy?"\nĐang xử lý…":"");
+            status.text=PhaseText(session.Phase)+" • "+session.Message+(session.Busy?"\nĐang xử lý…":"");
         }
-        void OnApplicationPause(bool value){paused=value;if(!value&&session!=null)session.Refresh();}
-        void OnApplicationFocus(bool value){if(value&&session!=null)session.Refresh();}
+        void OnApplicationPause(bool value){paused=value;if(!value)session?.Resume();}
+        void OnApplicationFocus(bool value){if(value)session?.Resume();}
         void OnDestroy(){sync?.Clear();session?.Dispose();session=null;}
         void Rebuild()
         {
@@ -155,33 +181,59 @@ namespace Dravio
             foreach(Transform c in content){c.gameObject.SetActive(false);Destroy(c.gameObject);}
             if(session==null)
             {
-                status.text="Kết nối dự án Seoul";
-                Info("Bản Alpha Unity · chỉ dùng publishable key.",48);
-                var key=Field("sb_publishable_…",true);
-                ActionButton("Kết nối",()=>{
-                    if(!SeoulWire.ValidKey(key.text)){status.text="Khóa không hợp lệ. Không dùng secret key.";return;}
-                    session=new SeoulSession(key.text);key.text="";dirty=true;
-                });
+                LayoutPanel(false);
+                status.text=bootStarted?"Chưa có cấu hình kết nối client":"Đang khởi động";
+                Info(bootStarted?"Bản cài đặt chưa được cấu hình. Nhà phát triển cần cấu hình S01 trong Unity và build lại.":"Khu bảo tồn rồng · Online Alpha",70);
                 return;
             }
             var w=session.World;var phase=session.Phase;
-            if(w!=displayed){displayed=w;Render(w);confirmation=null;}
-            if(lastPhase!=phase)confirmation=null;
-            lastPhase=phase;lastBusy=session.Busy;lastCanAct=session.CanAct;
-            status.text=phase+" • "+session.Message;
+            admitted=OnlineEntryPolicy.ShowWorld(admitted,phase==OnlinePhase.Ready,w!=null,phase==OnlinePhase.Reconnecting);
+            LayoutPanel(admitted);
+            var visibleWorld=admitted?w:null;
+            if(visibleWorld!=displayed){displayed=visibleWorld;Render(visibleWorld);confirmation=null;}
+            if(lastPhase!=phase){confirmation=null;if(phase==OnlinePhase.Login){selected=partner=null;}}
+            lastPhase=phase;lastBusy=session.Busy;lastCanAct=session.CanAct;lastCanProbe=session.CanProbe;lastCanSignIn=session.CanSignIn;lastCanEnter=session.CanEnterServer;lastCanTakeover=session.CanTakeover;
+            status.text=PhaseText(phase)+" • "+session.Message;
+            if(phase==OnlinePhase.Preflight)
+            {
+                Info("S01 · "+OnlineEntryPolicy.ServerName+"\n"+OnlineEntryPolicy.Region,52);
+                Info("Phiên bản "+Application.version+" · Alpha. Kiểm tra dịch vụ xác thực; chính sách cập nhật từ máy chủ chưa được bật.",70);
+                ActionButton("Kiểm tra lại",()=>session.Probe(),session.CanProbe);
+                return;
+            }
             if(phase==OnlinePhase.Login)
             {
-                var email=Field("Email đã xác minh");var password=Field("Mật khẩu",true);
-                ActionButton("Đăng nhập",()=>{session.SignIn(email.text,password.text);password.text="";},!session.Busy);
-                ActionButton("Đổi khóa",()=>{session.Dispose();session=null;displayed=null;selected=partner=null;Render(null);Rebuild();},!session.Busy);
+                Info("Đăng nhập khu bảo tồn của bạn",40);
+                var email=Field("Email đã xác minh",false,loginEmail);
+                email.onValueChanged.AddListener(value=>loginEmail=value);
+                var password=Field("Mật khẩu",true);
+                ActionButton("Đăng nhập",()=>{session.SignIn(email.text,password.text);password.text="";},session.CanSignIn);
+                Info("Alpha kín: dùng tài khoản đã xác minh. Đăng ký và quên mật khẩu qua email chưa bật.",60);
+                return;
+            }
+            if(phase==OnlinePhase.ServerSelect)
+            {
+                Info("Chọn máy chủ",40);
+                Info("S01 — "+OnlineEntryPolicy.ServerName+"\n"+OnlineEntryPolicy.Region,60);
+                Info(session.HealthRoundTripMs.HasValue?"Kiểm tra Auth lúc khởi động: "+session.HealthRoundTripMs.Value+" ms (không phải ping gameplay).":"Đã xác thực tài khoản.",54);
+                Info("Hiện chỉ có một thế giới Alpha. Không tạo nhân vật hoặc máy chủ giả.",52);
+                ActionButton("Vào thế giới",()=>session.EnterServer(OnlineEntryPolicy.ServerId),session.CanEnterServer);
+                ActionButton("Đăng xuất",()=>session.SignOut(),!session.Busy);
+                return;
+            }
+            if(!admitted&&(phase==OnlinePhase.Checking||phase==OnlinePhase.Reconnecting))
+            {
+                Info("Đang tải khu bảo tồn",50);
+                Info(phase==OnlinePhase.Reconnecting?"Đang kết nối lại. Chưa có quyền chơi hoặc dữ liệu xác nhận.":"Xác thực phiên chơi, tải vàng và rồng từ máy chủ…",78);
+                ActionButton("Đăng xuất",()=>session.SignOut(),!session.Busy);
                 return;
             }
             if(phase==OnlinePhase.Occupied||phase==OnlinePhase.SessionEnded)
             {
                 Info("Tài khoản đang dùng ở phiên khác. Nhấn để chuyển quyền chơi.",64);
-                ConfirmButton("Chuyển quyền chơi","Thiết bị cũ sẽ mất quyền chơi.",()=>session.Takeover(),!session.Busy);
+                ConfirmButton("Chuyển quyền chơi","Thiết bị cũ sẽ mất quyền chơi.",()=>session.Takeover(),session.CanTakeover);
             }
-            if(w!=null)
+            if(admitted&&w!=null)
             {
                 bool act=session.CanAct;
                 Info("Vàng: "+G(w.GoldMicro)+" • "+w.Occupied+"/"+w.Capacity,42);
@@ -252,6 +304,20 @@ namespace Dravio
             Info("Các chức năng Unity chưa có API (cửa hàng, xây dựng, thám hiểm, chiến đấu...) không xuất hiện trong Alpha này.",72);
             ActionButton("Đăng xuất",()=>session.SignOut(),!session.Busy);
             ConfirmButton("Đăng xuất mọi thiết bị","Các phiên đăng nhập khác cũng sẽ bị thu hồi.",()=>session.SignOut(true),!session.Busy);
+        }
+        static string PhaseText(OnlinePhase phase)
+        {
+            switch(phase)
+            {
+                case OnlinePhase.Preflight:return "Kiểm tra kết nối";
+                case OnlinePhase.Login:return "Đăng nhập";
+                case OnlinePhase.ServerSelect:return "Chọn máy chủ";
+                case OnlinePhase.Checking:return "Đang tải";
+                case OnlinePhase.Occupied:return "Phiên đang sử dụng";
+                case OnlinePhase.SessionEnded:return "Phiên đã kết thúc";
+                case OnlinePhase.Reconnecting:return "Kết nối lại";
+                default:return "S01 · Khởi Nguyên";
+            }
         }
         void Render(ServerWorld w)
         {

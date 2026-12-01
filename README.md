@@ -28,3 +28,6 @@ Commit Unity assets with their .meta files, Packages and ProjectSettings. Keep L
 See [Unity Online — Seoul](Docs/UO1_UNITY_ONLINE.md). The separate Unity Editor connection probe does not replace or mutate the existing 3D game/local saves. No web client required.
 
 [Native Unity Online Alpha scene and development builds](Docs/UO2_UO5_ONLINE_PILOT.md) — use Dravio > Online > Open Online Alpha; no web client.
+
+## UO6 — Online entry flow
+Use **Dravio > Online > Cấu hình kết nối (một lần)** on the build machine, then **Open Online Alpha**. Players see splash, connection check, login, S01 selection, play-session authorization, loading, then the 3D world. No API-key field in the game. See [UO6](Docs/UO6_NATIVE_ENTRY.md).
