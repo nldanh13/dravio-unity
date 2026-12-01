@@ -63,7 +63,7 @@ namespace Dravio.EditorTools
             // Renderers that only show at a lower LOD are counted apart: near the camera only LOD0 draws.
             var lodHidden=new HashSet<Renderer>();
             int lodGroups=0;
-            foreach(var g in Object.FindObjectsByType<LODGroup>(FindObjectsInactive.Exclude,FindObjectsSortMode.None))
+            foreach(var g in Object.FindObjectsByType<LODGroup>(FindObjectsInactive.Exclude))
             {
                 if(!g.enabled)continue;lodGroups++;
                 var lods=g.GetLODs();
@@ -75,19 +75,19 @@ namespace Dravio.EditorTools
             var shaders=new HashSet<Shader>();
             int shadowCasters=0,skinned=0,renderersCount=0;
             long lowerLodTris=0;
-            foreach(var r in Object.FindObjectsByType<Renderer>(FindObjectsInactive.Exclude,FindObjectsSortMode.None))
+            foreach(var r in Object.FindObjectsByType<Renderer>(FindObjectsInactive.Exclude))
             {
                 if(!r.enabled || r is ParticleSystemRenderer || r is TrailRenderer || r is LineRenderer)continue;
                 Mesh mesh=null;
                 if(r is SkinnedMeshRenderer smr)mesh=smr.sharedMesh;
                 else{var mf=r.GetComponent<MeshFilter>();if(mf!=null)mesh=mf.sharedMesh;} // Unity null: no ?. on components
-                long tris=Triangles(mesh);
-                if(lodHidden.Contains(r)){lowerLodTris+=tris;continue;}
+                long meshTris=Triangles(mesh);
+                if(lodHidden.Contains(r)){lowerLodTris+=meshTris;continue;}
                 renderersCount++;
                 if(r.shadowCastingMode!=UnityEngine.Rendering.ShadowCastingMode.Off)shadowCasters++;
                 if(r is SkinnedMeshRenderer)skinned++;
                 foreach(var m in r.sharedMaterials)if(m!=null){materials.Add(m);if(m.shader!=null)shaders.Add(m.shader);}
-                items.Add(new Item{Path=PathOf(r.transform),Tris=tris,Skinned=r is SkinnedMeshRenderer,Materials=r.sharedMaterials.Length});
+                items.Add(new Item{Path=PathOf(r.transform),Tris=meshTris,Skinned=r is SkinnedMeshRenderer,Materials=r.sharedMaterials.Length});
             }
 
             // Textures referenced by the materials in use (what the scene actually loads).
@@ -97,9 +97,9 @@ namespace Dravio.EditorTools
             var texList=textures.Select(t=>(t,bytes:Profiler.GetRuntimeMemorySizeLong(t))).OrderByDescending(x=>x.bytes).ToList();
             long texBytes=texList.Sum(x=>x.bytes);
 
-            var particles=Object.FindObjectsByType<ParticleSystem>(FindObjectsInactive.Exclude,FindObjectsSortMode.None);
+            var particles=Object.FindObjectsByType<ParticleSystem>(FindObjectsInactive.Exclude);
             long maxParticles=particles.Sum(p=>(long)p.main.maxParticles);
-            var lights=Object.FindObjectsByType<Light>(FindObjectsInactive.Exclude,FindObjectsSortMode.None).Where(l=>l.enabled).ToList();
+            var lights=Object.FindObjectsByType<Light>(FindObjectsInactive.Exclude).Where(l=>l.enabled).ToList();
             int shadowLights=lights.Count(l=>l.shadows!=LightShadows.None);
 
             long tris=items.Sum(i=>i.Tris);
