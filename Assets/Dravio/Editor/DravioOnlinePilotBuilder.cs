@@ -100,11 +100,25 @@ namespace Dravio.EditorTools
             }
             if(Ensure())Debug.Log("[Dravio Online] Rebuilt. Press Play.");
         }
+        // OpenScene(Single) is the Editor operation that selects the new scene.
+        // Do not call SetActiveScene again or rely on its boolean return in Edit Mode.
+        static bool OpenLoadedSingle(string path,out Scene scene)
+        {
+            var opened=EditorSceneManager.OpenScene(path,OpenSceneMode.Single);
+            scene=SceneManager.GetActiveScene();
+            if(scene.IsValid()&&scene.isLoaded&&scene.path==path)return true;
+            // Some Editor callbacks/scene handles may change during the open. Resolve by path.
+            var loaded=SceneManager.GetSceneByPath(path);
+            var setup=EditorSceneManager.GetSceneManagerSetup();
+            var state=string.Join("; ",setup.Select(x=>x.path+" loaded="+x.isLoaded+" active="+x.isActive));
+            Debug.LogError("[Dravio Online] Could not open active scene "+path+". Returned valid="+opened.IsValid()+", loaded="+opened.isLoaded+", path="+opened.path+"; resolved loaded="+loaded.isLoaded+"; active="+scene.path+"; editor setup="+state);
+            return false;
+        }
         static bool Ensure()
         {
             if(AssetDatabase.LoadAssetAtPath<SceneAsset>(Target)!=null)
             {
-                if(Validate(EditorSceneManager.OpenScene(Target,OpenSceneMode.Single)))return true;
+                if(OpenLoadedSingle(Target,out var existing)&&Validate(existing))return true;
                 Debug.LogError("[Dravio Online] Existing generated scene is invalid. Use Dravio > Online > Rebuild Online Alpha (keep backup).");
                 return false;
             }
@@ -120,9 +134,13 @@ namespace Dravio.EditorTools
             bool installed=false;
             try
             {
-                if(!AssetDatabase.CopyAsset(source,working)){Debug.LogError("[Dravio Online] Could not copy preview scene.");return false;}
-                var scene=EditorSceneManager.OpenScene(working,OpenSceneMode.Single);
-                if(!SceneManager.SetActiveScene(scene)){Debug.LogError("[Dravio Online] Could not activate working scene.");return false;}
+                // Save an explicit Unity scene copy, then synchronously import the new asset.
+                // No preview objects are changed until the copy is actually loaded.
+                if(!EditorSceneManager.SaveScene(original,working,true)){Debug.LogError("[Dravio Online] Could not save preview scene copy.");return false;}
+                AssetDatabase.ImportAsset(working,ImportAssetOptions.ForceSynchronousImport|ImportAssetOptions.ForceUpdate);
+                if(AssetDatabase.LoadAssetAtPath<SceneAsset>(working)==null){Debug.LogError("[Dravio Online] Working scene import failed: "+working);return false;}
+                if(!OpenLoadedSingle(working,out var scene))return false;
+                Debug.Log("[Dravio Online] Working scene opened: "+scene.path);
                 if(HasLegacy(scene))return false;
                 foreach(var root in scene.GetRootGameObjects())
                     if(root.name=="00_Systems_PREVIEW_ONLY"||root.name=="09_Dragons_And_Navigation_PLACEHOLDERS")
@@ -136,7 +154,12 @@ namespace Dravio.EditorTools
                 var camera=MainCamera(scene);
                 if(camera==null){Debug.LogError("[Dravio Online] Expected enabled perspective MainCamera.");return false;}
                 var go=new GameObject("Dravio Server Online");
-                if(go.scene!=scene)SceneManager.MoveGameObjectToScene(go,scene);
+                if(go.scene!=scene)
+                {
+                    UnityEngine.Object.DestroyImmediate(go);
+                    Debug.LogError("[Dravio Online] Editor created the controller outside the working scene. Exit Prefab Mode, then reopen Online Alpha.");
+                    return false;
+                }
                 go.SetActive(true);
                 var manager=go.AddComponent<DragonVisualManager>();
                 var pilot=go.AddComponent<OnlineSanctuaryPilot>();
@@ -146,14 +169,15 @@ namespace Dravio.EditorTools
                 EditorUtility.SetDirty(manager);EditorUtility.SetDirty(pilot);EditorSceneManager.MarkSceneDirty(scene);
                 if(!Validate(scene)||!EditorSceneManager.SaveScene(scene))return false;
                 // Reopen the saved working scene and verify serialization, not merely in-memory links.
-                scene=EditorSceneManager.OpenScene(working,OpenSceneMode.Single);
-                if(!Validate(scene))return false;
-                EditorSceneManager.OpenScene(source,OpenSceneMode.Single);
+                if(!OpenLoadedSingle(working,out scene)||!Validate(scene))return false;
+                if(!OpenLoadedSingle(source,out _))return false;
                 if(AssetDatabase.LoadAssetAtPath<SceneAsset>(Target)!=null){Debug.LogError("[Dravio Online] Target appeared during generation; refusing overwrite.");return false;}
                 string error=AssetDatabase.MoveAsset(working,Target);
                 if(!string.IsNullOrEmpty(error)){Debug.LogError("[Dravio Online] Could not install generated scene: "+error);return false;}
                 installed=true;
-                return Validate(EditorSceneManager.OpenScene(Target,OpenSceneMode.Single));
+                if(!OpenLoadedSingle(Target,out var final)||!Validate(final))return false;
+                Debug.Log("[Dravio Online] Created and validated "+Target);
+                return true;
             }
             catch(Exception e){Debug.LogException(e);return false;}
             finally
@@ -161,8 +185,9 @@ namespace Dravio.EditorTools
                 // Clean up only this attempt's generated asset, never an existing user scene or backup.
                 if(!installed&&AssetDatabase.LoadAssetAtPath<SceneAsset>(working)!=null)
                 {
-                    if(SceneManager.GetActiveScene().path==working)EditorSceneManager.OpenScene(source,OpenSceneMode.Single);
-                    AssetDatabase.DeleteAsset(working);
+                    if(SceneManager.GetSceneByPath(working).isLoaded)EditorSceneManager.OpenScene(source,OpenSceneMode.Single);
+                    if(!SceneManager.GetSceneByPath(working).isLoaded)AssetDatabase.DeleteAsset(working);
+                    else Debug.LogWarning("[Dravio Online] Preserved temporary scene because it is still loaded: "+working);
                 }
             }
         }
