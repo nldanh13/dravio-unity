@@ -1,0 +1,20 @@
+name: Authoritative server command core
+on:
+  pull_request:
+    paths:
+      - 'backend/server/**'
+      - 'Assets/Dravio/Domain/**'
+      - 'Assets/Dravio/Persistence/**'
+      - '.github/workflows/server-command-core.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  server-core:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - run: dotnet test backend/server/Dravio.Server.Tests.csproj --logger "console;verbosity=detailed"
