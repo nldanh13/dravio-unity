@@ -47,6 +47,61 @@ namespace Dravio.Persistence.Tests
             Assert.Throws<ArgumentException>(()=>new CloudBackupClient(Origin+"api/",Key));
         }
         [Test]
+        public async Task RegistrationDoesNotCreateLocalSessionOrUploadSave()
+        {
+            var h=new Handler();using var c=new CloudBackupClient(Origin,Key,h);
+            h.Next=async req=>{
+                Assert.That(req.RequestUri.AbsolutePath,Is.EqualTo("/auth/v1/signup"));
+                Assert.That(req.Headers.Authorization,Is.Null);
+                var data=(JsonObject)JsonParser.Parse(await req.Content.ReadAsStringAsync());
+                Assert.That(((JsonString)data.Get("email")).Value,Is.EqualTo("test@example.com"));
+                return Reply("{\"id\":\""+User+"\"}");
+            };
+            await c.RequestRegistrationAsync("test@example.com","fake-password");
+            Assert.That(h.Calls,Is.EqualTo(1));
+        }
+        [Test]
+        public async Task FlowRequiresReadAndPreservesExactUploadAfterAmbiguousFailure()
+        {
+            var h=new Handler();using var c=new CloudBackupClient(Origin,Key,h);
+            var account=await Login(c,h);var flow=new CloudBackupFlow(account);
+            string payload=Payload();Guid operation=Guid.NewGuid();
+            Assert.Throws<InvalidOperationException>(()=>flow.Prepare(payload,operation));
+            h.Next=_=>Task.FromResult(Reply("[]"));
+            flow.Observe(await c.ReadAsync(account));
+            var pending=flow.Prepare(payload,operation);
+            Assert.That(pending.Expected,Is.Zero);Assert.That(pending.UserId,Is.EqualTo(User));
+            Assert.Throws<InvalidOperationException>(()=>flow.Prepare(payload,Guid.NewGuid()));
+            string first=null;
+            h.Next=async req=>{
+                first=await req.Content.ReadAsStringAsync();
+                throw new HttpRequestException();
+            };
+            Assert.ThrowsAsync<CloudBackupException>(async()=>await c.WriteAsync(account,pending.Expected,pending.RequestId,pending.Payload));
+            Assert.That(flow.Pending,Is.SameAs(pending));
+            h.Next=async req=>{
+                Assert.That(await req.Content.ReadAsStringAsync(),Is.EqualTo(first));
+                return Reply("{\"status\":\"saved\",\"revision\":1}");
+            };
+            flow.Complete(pending,await c.WriteAsync(account,pending.Expected,pending.RequestId,pending.Payload));
+            Assert.That(flow.Pending,Is.Null);Assert.That(flow.Snapshot.Revision,Is.EqualTo(1));
+            Assert.That(flow.Snapshot.Payload,Is.EqualTo(payload));
+        }
+        [Test]
+        public async Task ConflictRequiresFreshReadAndNewExplicitConfirmation()
+        {
+            var h=new Handler();using var c=new CloudBackupClient(Origin,Key,h);
+            var account=await Login(c,h);var flow=new CloudBackupFlow(account);
+            h.Next=_=>Task.FromResult(Reply("[]"));flow.Observe(await c.ReadAsync(account));
+            var pending=flow.Prepare(Payload(),Guid.NewGuid());
+            h.Next=_=>Task.FromResult(Reply("{\"status\":\"conflict\",\"revision\":4}"));
+            var result=await c.WriteAsync(account,pending.Expected,pending.RequestId,pending.Payload);
+            flow.Complete(pending,result);
+            Assert.That(flow.HasRead,Is.False);Assert.That(flow.Pending,Is.Null);Assert.That(flow.Snapshot,Is.Null);
+            Assert.Throws<InvalidOperationException>(()=>flow.Prepare(Payload(),Guid.NewGuid()));
+            Assert.Throws<InvalidOperationException>(()=>flow.Complete(pending,result));
+        }
+        [Test]
         public async Task ReadOnlyOwnRowAndPreserveExactSaveText()
         {
             var h=new Handler();using var c=new CloudBackupClient(Origin,Key,h);

@@ -75,6 +75,7 @@ namespace Dravio
         void CloseModal(bool instant)
         {
             if(modal==null)return;
+            if(cloudPanel!=null&&modal.panel==cloudPanel&&!cloudRedraw)ResetCloudBackup();
             if(closingModal!=null && closingModal.root!=null)Destroy(closingModal.root.gameObject);
             closingModal=null;
             if(instant){Destroy(modal.root.gameObject);modal=null;return;}
