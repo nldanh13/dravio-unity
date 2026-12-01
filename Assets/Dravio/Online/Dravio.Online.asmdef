@@ -1,0 +1,16 @@
+{
+    "name": "Dravio.Online",
+    "rootNamespace": "Dravio.Online",
+    "references": [
+        "Dravio.Persistence"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
