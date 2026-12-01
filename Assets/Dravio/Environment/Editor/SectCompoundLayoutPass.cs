@@ -362,7 +362,7 @@ namespace Dravio.EnvironmentArt.EditorTools
         // One grid route network, preserving plot/building footprints and the water basin.
         static List<Vector3> SectPaths(Transform meadow,Transform group,Cap main,Material stone,List<string> created)
         {
-            var feet=SectMeadowFeet(meadow);
+            var feet=SectMeadowFeet(meadow);feet.Add(DragonYardFootV18(meadow));
             var caps=new[]{main}.Concat(meadow.Cast<Transform>().Where(t=>t.name.StartsWith("PLOT_M",StringComparison.Ordinal) &&
                 t.name.EndsWith("_Support",StringComparison.Ordinal) && t.GetComponent<MeshFilter>()!=null).Select(t=>new Cap(t))).ToArray();
             const float step=.85f;
@@ -620,7 +620,7 @@ namespace Dravio.EnvironmentArt.EditorTools
 
         static void SectDress(Scene scene,Transform meadow,Transform group,Cap main,List<Vector3> path,Material foliageMat)
         {
-            var feet=SectMeadowFeet(meadow);
+            var feet=SectMeadowFeet(meadow);feet.Add(DragonYardFootV18(meadow));
             var foliage=AssetDatabase.LoadAssetAtPath<GameObject>(Folder+"/"+Models[2]+".obj");
             var tree=AssetDatabase.LoadAssetAtPath<GameObject>(DioramaAssetManifest.NormalizedFolder+"/SM_Tree_Meadow_A.prefab");
             var treeMat=AssetDatabase.LoadAssetAtPath<Material>(DioramaAssetManifest.ImportRoot+"/01_Zone1_Meadow/SM_Tree_Meadow_A.mat");
@@ -747,7 +747,8 @@ namespace Dravio.EnvironmentArt.EditorTools
                 SectMoveTiers(ocean,ot,2);SectMoveTiers(sky,st,3);SectMove(ruins,rt.Delta);
                 SectShiftLight(scene,"Light_AbyssCrystal",ot[2].Delta);SectShiftLight(scene,"Light_AbyssShrooms",ot[2].Delta);
                 SectShiftLight(scene,"Light_AstralPortal",st[3].Delta);
-                int moved=SectCompactMeadow(scene,meadow,main);
+                // v18: fixed island plan (smaller buildings around an open dragon court) instead of the 0.70 radial compaction.
+                int moved=SectPlanMeadowV18(scene,meadow,main);
                 var aquatic=on.Select(n=>new Cap(ocean.Find(n))).ToArray();
                 var upper=sn.Select(n=>new Cap(sky.Find(n))).ToArray();
                 var ruin=new Cap(ruins.Find("Ruined_Plateau"));
@@ -818,7 +819,7 @@ namespace Dravio.EnvironmentArt.EditorTools
                 SectVeils(scene,aquatic,upper,ruin);
                 // The actual roots and the same plot IDs remain in the scene. Runtime UI reads moved plot transforms.
                 AssetDatabase.SaveAssets();EditorSceneManager.MarkSceneDirty(scene);Undo.CollapseUndoOperations(undo);
-                Debug.Log($"[Dravio Sect v12] Connected 4 zones, {moved}/9 compacted plot/landmark placements, lotus={lotus}; backup={backup}. Verify camera, routes and interaction before accepting.");
+                Debug.Log($"[Dravio Sect v12] Connected 4 zones, {moved}/10 planned plot/building placements, lotus={lotus}; backup={backup}. Verify camera, routes and interaction before accepting.");
                 return true;
             }
             catch(Exception ex)
