@@ -43,8 +43,21 @@ namespace Dravio.EditorTools
                 if(hosts.Length!=1||residents.Length!=1||cameras.Length!=1)
                     throw new InvalidOperationException("Expected one session host, one living presenter and one main camera");
                 var manager=roots.SelectMany(r=>r.GetComponentsInChildren<DragonVisualManager>(true)).FirstOrDefault();
-                if(manager==null||manager.catalog==null||!manager.catalog.entries.Any(e=>e!=null&&e.speciesId=="emberling"&&e.prefab!=null))
-                    throw new InvalidOperationException("Import the living dragon catalog before playing Hybrid (no static dragon fallback).");
+                if(manager==null)
+                    throw new InvalidOperationException("No DragonVisualManager in the scene; rebuild with Dravio > Công cụ > Advanced > Rebuild 3D Game Scene");
+                // The catalog asset is generated per machine, so a scene copied before it existed keeps a null reference.
+                // Pick it up from its fixed path, and run Import Batch Manifest once if it is missing or has no emberling.
+                if(!HasEmberling(manager.catalog))
+                    manager.catalog=AssetDatabase.LoadAssetAtPath<DragonVisualCatalog>(global::Dravio.Character.Editor.LivingAssetBatchImporter.DragonCatalogPath);
+                if(!HasEmberling(manager.catalog))
+                {
+                    Debug.Log("[Dravio v19] Living dragon catalog missing; running Import Batch Manifest.");
+                    global::Dravio.Character.Editor.LivingAssetBatchImporter.RunDefault();
+                    manager.catalog=AssetDatabase.LoadAssetAtPath<DragonVisualCatalog>(global::Dravio.Character.Editor.LivingAssetBatchImporter.DragonCatalogPath);
+                }
+                if(!HasEmberling(manager.catalog))
+                    throw new InvalidOperationException("Living dragon catalog has no emberling prefab after Import Batch Manifest; read Assets/Dravio/Character/Imported/unity-import-report.txt (no static dragon fallback).");
+                EditorUtility.SetDirty(manager);
                 var camera=cameras[0];
                 if(!camera.orthographic||camera.GetComponent<SanctuaryCameraFit>()==null)
                     throw new InvalidOperationException("Expected original orthographic camera and navigation framing");
@@ -87,6 +100,8 @@ namespace Dravio.EditorTools
                 }
             }
         }
+        static bool HasEmberling(DragonVisualCatalog catalog)=>
+            catalog!=null&&catalog.entries.Any(e=>e!=null&&e.speciesId=="emberling"&&e.prefab!=null);
         static Sprite Load(string path)=>AssetDatabase.LoadAssetAtPath<Sprite>(Hybrid25DImport.Target(path));
     }
 }
