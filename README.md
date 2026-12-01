@@ -1,6 +1,6 @@
 # Dravio — Unity Edition
 
-Cozy Ancient Fantasy dragon sanctuary simulation. Unity 6000.6.10f1, Universal Render Pipeline. The original TypeScript project remains the migration reference: https://github.com/nldanh13/dravio.
+Cozy Ancient Fantasy dragon sanctuary simulation. Unity 6000.6.10f1, Universal Render Pipeline. Unity is the sole game client. The historical TypeScript repository is retained only for backend contract and migration reference, not for gameplay or deployment: https://github.com/nldanh13/dravio.
 
 ## Quick start (current game)
 
@@ -23,3 +23,6 @@ In the 3D game, realm buttons (map, Management page) move the camera; clouds cov
 Commit Unity assets with their .meta files, Packages and ProjectSettings. Keep Library, Temp, Logs, UserSettings, local builds and secrets out of Git. Only include third-party assets with redistribution rights.
 
 [Historical U0–U4 setup and migration notes](https://github.com/nldanh13/dravio-unity/blob/c66d27f5e9609dd1da9bdca1201fbdcb708139ee/README.md#run-the-u0-prototype)
+
+## Online integration (UO1)
+See [Unity Online — Seoul](Docs/UO1_UNITY_ONLINE.md). The separate Unity Editor connection probe does not replace or mutate the existing 3D game/local saves. No web client required.
