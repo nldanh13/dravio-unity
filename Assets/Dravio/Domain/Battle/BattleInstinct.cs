@@ -45,11 +45,11 @@ namespace Dravio.Domain.Battle
                 if(intent.Attack&&intent.Cell==u.Cell&&board.Units[intent.Unit].Alive)count++;
             return count;
         }
-        static bool BondAllowed(InstinctProfile profile,LabBoard draft,LabBoard baseline,int id)
+        public static bool AllowsBond(InstinctProfile first,InstinctProfile second,int hpFirst,int hpSecond,int forecastFirst,int forecastSecond)
         {
-            if(profile.Bond==InstinctBond.Allowed)return true;
-            if(profile.Bond!=InstinctBond.Emergency)return false;
-            return draft.Units[id].Hp<=12||baseline.Units[id].Hp<draft.Units[id].Hp&&baseline.Units[id].Hp<=12;
+            if(first.Bond==InstinctBond.Never||second.Bond==InstinctBond.Never)return false;
+            if(first.Bond==InstinctBond.Allowed&&second.Bond==InstinctBond.Allowed)return true;
+            return hpFirst<=12||hpSecond<=12||forecastFirst<=12||forecastSecond<=12;
         }
         static IEnumerable<LabAction> Candidates(LabBoard board,LabUnit u,IReadOnlyList<InstinctProfile> profiles,LabBoard baseline)
         {
@@ -73,18 +73,13 @@ namespace Dravio.Domain.Battle
                     int partner=link.Other(u.Id);
                     if(partner<0||(board.UsedBondMask&link.Mask)!=0)continue;
                     var first=Profile(profiles,u.Id);var second=Profile(profiles,partner);
-                    if(first.Bond==InstinctBond.Never||second.Bond==InstinctBond.Never)continue;
-                    bool urgent=BondAllowed(first,board,baseline,u.Id)||BondAllowed(second,board,baseline,partner);
-                    // Either emergency-only participant requires a genuine low-HP emergency.
-                    bool low=board.Units[u.Id].Hp<=12||board.Units[partner].Hp<=12||
-                        baseline.Units[u.Id].Hp<=12||baseline.Units[partner].Hp<=12;
-                    if(!urgent||((first.Bond==InstinctBond.Emergency||second.Bond==InstinctBond.Emergency)&&!low))continue;
+                    if(!AllowsBond(first,second,u.Hp,board.Units[partner].Hp,baseline.Units[u.Id].Hp,baseline.Units[partner].Hp))continue;
                     if(link.Kind!=LabBondKind.Confluence&&cell!=board.Units[partner].Cell)continue;
                     yield return new LabAction(u.Id,LabActionKind.Bond,cell,partner:partner);
                 }
             }
         }
-        static int Score(LabBoard draft,LabBoard baseline,LabBoard result,LabAction action,InstinctProfile profile,IReadOnlyList<LabIntent> intents)
+        static int Score(LabBoard baseline,LabBoard result,LabAction action,InstinctProfile profile,IReadOnlyList<LabIntent> intents)
         {
             int damage=0,safety=0,reactions=0,control=0;
             for(int i=0;i<result.Units.Count;i++)
@@ -130,7 +125,7 @@ namespace Dravio.Domain.Battle
             foreach(var action in Candidates(draft,draft.Units[actor],profiles,baseline))
             {
                 if(!lab.TryForecast(action,out var forecast))continue;
-                int score=Score(draft,baseline,forecast,action,profile,lab.Intents);
+                int score=Score(baseline,forecast,action,profile,lab.Intents);
                 if(found&&score<=best)continue;
                 best=score;found=true;suggestion=new InstinctSuggestion(action,score);
             }
