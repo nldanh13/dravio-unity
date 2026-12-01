@@ -25,7 +25,7 @@ namespace Dravio
             for(int i=0;i<tabs.Count;i++)
             {
                 var t=tabs[i];
-                InventoryButton(panel,DragonCodexPolicy.TabName(t,vi),24+i*172,-96,162,44,()=>OpenCodex(t,0),t!=tab);
+                InventoryButton(panel,DragonCodexPolicy.TabName(t,vi)+(t==tab?" ✓":""),24+i*172,-96,162,44,()=>OpenCodex(t,0));
             }
             for(int i=0;i<CodexPerPage && page*CodexPerPage+i<cards.Count;i++)
                 CodexCard(panel,s,cards[page*CodexPerPage+i],-152-i*160,vi);
@@ -57,7 +57,7 @@ namespace Dravio
             for(int i=0;i<DragonCodexPolicy.Stages.Length;i++)
             {
                 float size=78+i*14;
-                var slot=Node("Stage "+i,card);Pin(slot,new Vector2(0,1),new Vector2(266+i*132,-(150-size)/2f-8),new Vector2(size,size));
+                var slot=Node("Stage "+i,card);Pin(slot,new Vector2(0,1),new Vector2(266+i*132,-(130-size)/2f-4),new Vector2(size,size)); // centred in the 130 above the stage label
                 var bg=slot.gameObject.AddComponent<Image>();bg.sprite=circle;bg.raycastTarget=false;
                 bg.color=c.Seen[i]?C(DravioUiTokens.SurfaceParchment):new Color(.18f,.16f,.14f,.55f);
                 var art=Node("Art",slot);Stretch(art);art.offsetMin=new Vector2(4,4);art.offsetMax=new Vector2(-4,-4);

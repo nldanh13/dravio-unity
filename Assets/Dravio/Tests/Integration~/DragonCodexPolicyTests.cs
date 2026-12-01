@@ -55,6 +55,8 @@ namespace Dravio.Tests
             int byTab=tabs.Skip(1).Sum(t=>DragonCodexPolicy.Cards(s,t,true).Count);
             Assert.That(byTab,Is.EqualTo(all.Count),"every species sits in exactly one element tab");
             Assert.That(DragonCodexPolicy.Progress(s,true),Does.StartWith("Đã gặp "));
+            Assert.That(mine.Packs.Select(p=>p.Name).First(),Is.EqualTo("Khởi đầu"),"pack names follow the language");
+            Assert.That(DragonCodexPolicy.Cards(s,null,false).Single(c=>c.SpeciesId==first).Packs.First().Name,Is.EqualTo("Starter"));
         }
 
         [Test]
