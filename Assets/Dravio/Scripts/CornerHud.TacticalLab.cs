@@ -162,7 +162,7 @@ namespace Dravio
             if(lab==null||host.Session?.State?.SaveId!=labSave)return;
             bool vi=ui.Vietnamese;var current=lab.Draft;
             if(labActor>=current.Units.Count||current.Units[labActor].Enemy||!current.Units[labActor].Alive||lab.HasActed(labActor))
-                foreach(var candidate in current.Units)if(!candidate.Enemy&&candidate.Alive&&!lab.HasActed(candidate.Id)){labActor=candidate.Id;labElement=0;labCircuitIndex=0;break;}
+                foreach(var candidate in current.Units)if(!candidate.Enemy&&candidate.Alive&&!lab.HasActed(candidate.Id)){labActor=candidate.Id;labElement=0;labCircuitIndex=0;labKind=LabActionKind.Cast;break;}
             var active=current.Units[labActor];labElement=Mathf.Clamp(labElement,0,active.Dragon.Affinities.Count-1);
             var castElement=active.Dragon.Affinities[labElement];var castForm=labForm;var castEffect=labEffect;
             if(active.Dragon.CircuitMode)
@@ -215,7 +215,7 @@ namespace Dravio
             foreach(var ally in current.Units)
             {
                 if(ally.Enemy)continue;int id=ally.Id;
-                InventoryButton(p,(id==labActor?"▶ ":"")+ally.Dragon.Name+" · "+(labAdvancedBoard?MobilityName(ally.Dragon.Mobility,vi)+" · ":"")+ally.Hp+"/30"+(labAdvancedBoard&&ally.Dragon.Relic!=LabRelic.None?" · "+RelicName(ally.Dragon.Relic,vi)+(ally.Dragon.Relic==LabRelic.WindCompass&&ally.RelicUses>0?" (✓)":""):"")+(lab.HasActed(id)?" ✓":""),580,-100-row*48,590,42,()=>{labActor=id;labElement=0;labCircuitIndex=0;labPreview=false;ShowLab();},ally.Alive&&!lab.HasActed(id));row++;
+                InventoryButton(p,(id==labActor?"▶ ":"")+ally.Dragon.Name+" · "+(labAdvancedBoard?MobilityName(ally.Dragon.Mobility,vi)+" · ":"")+ally.Hp+"/30"+(labAdvancedBoard&&ally.Dragon.Relic!=LabRelic.None?" · "+RelicName(ally.Dragon.Relic,vi)+(ally.Dragon.Relic==LabRelic.WindCompass&&ally.RelicUses>0?" (✓)":""):"")+(lab.HasActed(id)?" ✓":""),580,-100-row*48,590,42,()=>{labActor=id;labElement=0;labCircuitIndex=0;labKind=LabActionKind.Cast;labPreview=false;ShowLab();},ally.Alive&&!lab.HasActed(id));row++;
             }
             if(!labAdvancedBoard&&active.Dragon.CircuitMode)
             {
@@ -230,7 +230,8 @@ namespace Dravio
                     var link=TacticalLab.Link(current,labActor,chosenPartner);
                     InventoryButton(p,BondName(link,vi)+" · "+current.Units[chosenPartner].Dragon.Name,580,-304,590,44,
                         ()=>{labPartner=partners[(partners.IndexOf(chosenPartner)+1)%partners.Count];labPreview=false;ShowLab();});
-                    InventoryButton(p,vi?"Về kỹ năng":"Back to skills",580,-354,590,44,()=>{labKind=LabActionKind.Cast;labPreview=false;ShowLab();});
+                    Write(p,BondDetail(link,vi),15,Ink,FontStyle.Normal,TextAnchor.MiddleLeft,new Vector2(0,1),new Vector2(1,1),new Vector2(580,-402),new Vector2(-230,-354));
+                    InventoryButton(p,vi?"Về kỹ năng":"Back to skills",970,-354,200,44,()=>{labKind=LabActionKind.Cast;labPreview=false;ShowLab();});
                 }
                 else
                 {
@@ -292,6 +293,7 @@ namespace Dravio
                 Write(p,detail,17,Ink,FontStyle.Normal,TextAnchor.UpperLeft,new Vector2(0,1),new Vector2(1,1),new Vector2(580,-554),new Vector2(-26,-462));
             }
             string result=view.Outcome switch{LabOutcome.Won=>vi?"Thắng":"Victory",LabOutcome.Lost=>vi?"Thua":"Defeat",LabOutcome.Draw=>vi?"Hòa":"Draw",_=>""};
+            if(labPreview&&current.Outcome==LabOutcome.Ongoing&&result.Length>0)result=(vi?"Dự báo: ":"Forecast: ")+result;
             Write(p,result,18,Ink,FontStyle.Bold,TextAnchor.MiddleCenter,new Vector2(0,1),new Vector2(1,1),new Vector2(580,-586),new Vector2(-26,-554));
             InventoryButton(p,vi?"Hoàn tác":"Undo",580,-592,185,46,()=>{lab.Undo();labPreview=false;ShowLab();},lab.Plan.Count>0);
             InventoryButton(p,labPreview?(vi?"Về kế hoạch":"Back to plan"):(vi?"Xem trước":"Preview"),775,-592,185,46,()=>{labPreview=!labPreview;ShowLab();});

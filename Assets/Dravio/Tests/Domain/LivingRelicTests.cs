@@ -100,6 +100,35 @@ namespace Dravio.Domain.Tests
         }
 
         [Test]
+        public void CrystalDamagesOccupiedSecondWetTileExactlyOnce()
+        {
+            TacticalLab Run(LabRelic relic)
+            {
+                var lab=new TacticalLab(new[]{Dragon(ElementType.Fire),Dragon(ElementType.Water),Dragon(ElementType.Sky,relic)});
+                Assert.That(lab.TryPlan(Move(0,6)),Is.True);
+                Assert.That(lab.TryPlan(Move(1,11)),Is.True);
+                Assert.That(lab.TryPlan(Move(2,16)),Is.True);
+                Assert.That(lab.Commit(),Is.True);
+                Assert.That(lab.Current.At(18).Enemy,Is.True);
+                Assert.That(lab.TryPlan(Cast(0,16,ElementType.Fire)),Is.True);
+                Assert.That(lab.TryPlan(new LabAction(1,LabActionKind.Cast,18,ElementType.Water,LabForm.Bolt,LabEffect.Ward)),Is.True);
+                Assert.That(lab.Draft.Surface(18),Is.EqualTo(LabSurface.Water));
+                Assert.That(lab.TryPlan(Cast(2,16,ElementType.Sky)),Is.True);
+                Assert.That(lab.Draft.Surface(16),Is.EqualTo(LabSurface.Lightning));
+                return lab;
+            }
+            var normal=Run(LabRelic.None);var crystal=Run(LabRelic.ResonanceCrystal);
+            Assert.That(normal.Draft.At(18).Hp,Is.EqualTo(20));
+            Assert.That(crystal.Draft.At(18).Hp,Is.EqualTo(16));
+            Assert.That(normal.Draft.Units[2].DamageDealt,Is.Zero);
+            Assert.That(crystal.Draft.Units[2].DamageDealt,Is.EqualTo(4));
+            Assert.That(crystal.Draft.Units[2].RelicUses,Is.EqualTo(1));
+            string expected=Snapshot(crystal.Preview());
+            Assert.That(crystal.Commit(),Is.True);
+            Assert.That(Snapshot(crystal.Current),Is.EqualTo(expected));
+        }
+
+        [Test]
         public void MirrorPaintsEnemyTileWithoutDirectHitAndCannotPaintOffBoard()
         {
             var lab=new TacticalLab(new[]{Dragon(ElementType.Fire,LabRelic.AstralMirror)});
