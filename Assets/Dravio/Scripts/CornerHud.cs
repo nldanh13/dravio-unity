@@ -90,6 +90,7 @@ namespace Dravio
             root.gameObject.SetActive(true);
             escHandled=false;
             UpdateModals();
+            TickPilotHeartbeat();
             if(!escHandled && !DravioTitleScreen.Open && !MobileBack.ConsumedThisFrame && Keyboard.current!=null && Keyboard.current.escapeKey.wasPressedThisFrame)
             {
                 if(DravioSettingsPanel.CloseTopmost())MobileBack.Consume();

@@ -28,7 +28,7 @@ public sealed class PilotHttpTests
             Assert.That(req.RequestUri.ToString(),Is.EqualTo("https://pilot-test.supabase.co/auth/v1/user"));
             Assert.That(req.Headers.GetValues("apikey").Single(),Is.EqualTo("sb_publishable_fake"));
             string bearer=req.Headers.Authorization?.Parameter;
-            var uid=bearer switch{"a"=>A,"a2"=>A,"a3"=>A,"b"=>B,"c"=>C,"anonymous"=>A,"unconfirmed"=>A,_=>Guid.Empty};
+            var uid=bearer switch{"a"=>A,"a2"=>A,"a3"=>A,"a4"=>A,"a5"=>A,"a6"=>A,"b"=>B,"c"=>C,"anonymous"=>A,"unconfirmed"=>A,_=>Guid.Empty};
             var status=bearer=="down"?HttpStatusCode.ServiceUnavailable:uid==Guid.Empty?HttpStatusCode.Unauthorized:HttpStatusCode.OK;
             return Task.FromResult(new HttpResponseMessage(status){Content=new StringContent(JsonSerializer.Serialize(new
             {
@@ -37,11 +37,13 @@ public sealed class PilotHttpTests
             }),Encoding.UTF8,"application/json")});
         }
     }
+    static Guid Device(string token)=>Guid.Parse("00000000-0000-4000-8000-0000000000"+(token switch{"a"=> "61","a2"=>"62","a3"=>"63","a4"=>"64","a5"=>"65","a6"=>"66","b"=>"67",_=>"68"}));
     static async Task<(HttpStatusCode Status,JsonElement Body)> Send(HttpClient client,HttpMethod method,string route,string token=null,object body=null,long? takeover=null,bool omitKey=false)
     {
         using var req=new HttpRequestMessage(method,"/pilot/v1/"+route);
         if(token!=null)req.Headers.Authorization=new AuthenticationHeaderValue("Bearer",token);
-        if(!omitKey&&token!=null)req.Headers.Add("X-Dravio-Play-Key",new string(token=="a2"?'2':token=="a3"?'3':token=="b"?'b':'a',64));
+        if(!omitKey&&token!=null)req.Headers.Add("X-Dravio-Play-Key",new string(token=="a2"?'2':token=="a3"?'3':token=="a4"?'4':token=="a5"?'5':token=="a6"?'6':token=="b"?'b':'a',64));
+        if(token!=null){req.Headers.Add("X-Dravio-Device",Device(token).ToString("D"));req.Headers.Add("X-Dravio-Platform","editor");}
         if(takeover.HasValue)req.Headers.Add("X-Dravio-Takeover",takeover.Value.ToString());
         if(body!=null)req.Content=JsonContent.Create(body);
         using var response=await client.SendAsync(req);
@@ -149,6 +151,25 @@ public sealed class PilotHttpTests
             Assert.That((await Send(client,HttpMethod.Post,"session/acquire","a3")).Status,Is.EqualTo(HttpStatusCode.OK));
             TestContext.Progress.WriteLine("A01_SESSION: transfer, competing confirmations, release, expiry and old key fencing passed");
 
+            var overview=await Send(client,HttpMethod.Get,"devices","a");
+            Assert.That(overview.Body.GetProperty("devices").GetArrayLength(),Is.EqualTo(3));
+            Assert.That(overview.Body.GetProperty("devices").EnumerateArray().Count(x=>x.GetProperty("active").GetBoolean()),Is.EqualTo(1));
+            Assert.That((await Send(client,HttpMethod.Get,"devices","b")).Body.GetProperty("devices").GetArrayLength(),Is.EqualTo(1));
+            Assert.That((await Send(client,HttpMethod.Delete,"devices/"+Device("b"),"a")).Status,Is.EqualTo(HttpStatusCode.NotFound));
+            Assert.That((await Send(client,HttpMethod.Delete,"devices/"+Device("a3"),"a")).Status,Is.EqualTo(HttpStatusCode.Conflict));
+            long g=(await Send(client,HttpMethod.Post,"session/heartbeat","a3")).Body.GetProperty("generation").GetInt64();
+            var fourth=await Send(client,HttpMethod.Post,"session/acquire","a4",takeover:g);
+            var fifth=await Send(client,HttpMethod.Post,"session/acquire","a5",takeover:fourth.Body.GetProperty("generation").GetInt64());
+            Assert.That(fifth.Status,Is.EqualTo(HttpStatusCode.OK));
+            var capped=await Send(client,HttpMethod.Post,"session/acquire","a6",takeover:fifth.Body.GetProperty("generation").GetInt64());
+            Assert.That(capped.Body.GetProperty("status").GetString(),Is.EqualTo("deviceLimit"));
+            Assert.That((await Send(client,HttpMethod.Delete,"devices/"+Device("a2"),"a6")).Status,Is.EqualTo(HttpStatusCode.OK));
+            Assert.That((await Send(client,HttpMethod.Post,"session/acquire","a6",takeover:fifth.Body.GetProperty("generation").GetInt64())).Status,Is.EqualTo(HttpStatusCode.OK));
+            var list=(await Send(client,HttpMethod.Get,"devices","a6")).Body;
+            Assert.That(list.GetProperty("devices").GetArrayLength(),Is.EqualTo(5));
+            Assert.That(list.GetProperty("events").EnumerateArray().Any(x=>x.GetProperty("kind").GetString()=="removed"),Is.True);
+            Assert.That(list.GetProperty("events").GetArrayLength(),Is.LessThanOrEqualTo(20));
+            TestContext.Progress.WriteLine("A03_DEVICES: cap, account isolation, active protection and security events passed");
             // The worker credential may not read the old cloud backup or auth table.
             using var db=data.OpenConnection();
             using var cmd=db.CreateCommand();cmd.CommandText="select count(*) from public.dravio_cloud_backups";

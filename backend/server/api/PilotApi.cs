@@ -81,7 +81,7 @@ public static class PilotApi
             var hash=Key(ctx);if(hash==null)return Error(423,"play_session_required");
             return Reply(sessions.WithLease(uid,hash,run));
         }
-        IResult Lease(PlayLease lease)=>Results.Json(lease,Wire,statusCode:lease.Status=="occupied"?409:200);
+        IResult Lease(PlayLease lease)=>Results.Json(lease,Wire,statusCode:lease.Status=="occupied"||lease.Status=="deviceLimit"?409:200);
         group.MapPost("/session/acquire",(Func<HttpContext,Task<IResult>>)(ctx=>Authorized(ctx,id=>{
             var hash=Key(ctx);if(hash==null)return Task.FromResult(Error(400,"invalid_play_key"));
             if(ctx.Request.ContentLength is >0||ctx.Request.Headers.TransferEncoding.Count>0)
@@ -93,13 +93,22 @@ public static class PilotApi
                     return Task.FromResult(Error(400,"invalid_generation"));
                 generation=g;
             }
-            return Task.FromResult(Lease(sessions.Acquire(id,hash,generation)));
+            if(ctx.Request.Headers["X-Dravio-Device"].Count!=1||!Guid.TryParse(ctx.Request.Headers["X-Dravio-Device"].ToString(),out var device)||device==Guid.Empty||
+                ctx.Request.Headers["X-Dravio-Platform"].Count!=1||!PlaySessions.ValidPlatform(ctx.Request.Headers["X-Dravio-Platform"].ToString()))
+                return Task.FromResult(Error(400,"invalid_device"));
+            return Task.FromResult(Lease(sessions.Acquire(id,hash,generation,device,ctx.Request.Headers["X-Dravio-Platform"].ToString())));
         })));
         group.MapPost("/session/heartbeat",(Func<HttpContext,Task<IResult>>)(ctx=>Authorized(ctx,id=>{
             var hash=Key(ctx);return Task.FromResult(hash==null?Error(423,"play_session_required"):Lease(sessions.Heartbeat(id,hash)));
         })));
         group.MapPost("/session/release",(Func<HttpContext,Task<IResult>>)(ctx=>Authorized(ctx,id=>{
             var hash=Key(ctx);return Task.FromResult(hash==null?Error(423,"play_session_required"):Lease(sessions.Release(id,hash)));
+        })));
+        group.MapGet("/devices",(Func<HttpContext,Task<IResult>>)(ctx=>Authorized(ctx,id=>Task.FromResult(Results.Json(sessions.Devices(id),Wire)))));
+        group.MapDelete("/devices/{device:guid}",(Func<HttpContext,Guid,Task<IResult>>)((ctx,device)=>Authorized(ctx,id=>{
+            if(device==Guid.Empty)return Task.FromResult(Error(400,"invalid_device"));
+            string status=sessions.RemoveDevice(id,device);
+            return Task.FromResult(Results.Json(new{status},Wire,statusCode:status=="removed"?200:status=="activeDevice"?409:404));
         })));
         group.MapGet("/state",(Func<HttpContext,Task<IResult>>)(ctx=>Authorized(ctx,id=>Task.FromResult(WithPlay(ctx,id,core=>core.Read(id))))));
         group.MapPost("/enroll",(Func<HttpContext,Task<IResult>>)(ctx=>Authorized(ctx,id=>{
