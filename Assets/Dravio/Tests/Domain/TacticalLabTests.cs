@@ -8,7 +8,7 @@ namespace Dravio.Domain.Tests
     public sealed class TacticalLabTests
     {
         static TacticalLab Lab()=>new TacticalLab(new[]{LabDragon.Sample("emberling"),LabDragon.Sample("droplet"),LabDragon.Sample("zephyr")});
-        static string Snapshot(LabBoard b)=>b.Round+"|"+b.Outcome+"|"+b.Scenario+"|"+b.ObjectiveProgress+"|"+string.Join(";",b.Units.Select(u=>u.Id+":"+u.Cell+":"+u.Hp+":"+u.Shield+":"+u.Weakened))+"|"+string.Join(";",Enumerable.Range(0,25).Select(i=>b.Terrain(i)+":"+b.Surface(i)+":"+b.Remaining(i)))+"|"+string.Join(";",b.Log);
+        static string Snapshot(LabBoard b)=>b.Round+"|"+b.Outcome+"|"+b.Scenario+"|"+b.ObjectiveProgress+"|"+b.UsedBondMask+"|"+b.PracticedPairMask+"|"+string.Join(";",b.Units.Select(u=>u.Id+":"+u.Cell+":"+u.Hp+":"+u.Shield+":"+u.Weakened))+"|"+string.Join(";",Enumerable.Range(0,25).Select(i=>b.Terrain(i)+":"+b.Surface(i)+":"+b.Remaining(i)))+"|"+string.Join(";",b.Log);
 
         [TestCase(LabSurface.Fire,ElementType.Water,LabSurface.Steam)]
         [TestCase(LabSurface.Water,ElementType.Fire,LabSurface.Steam)]
