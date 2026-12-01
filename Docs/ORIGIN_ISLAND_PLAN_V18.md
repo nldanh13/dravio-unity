@@ -48,6 +48,10 @@ size and gives it a clear plan: smaller buildings around the rim and an open law
 - Aquatic plots that sit wholly on a dry tier top (PLOT_A01 on the sand terrace) are set on the tier and their
   support disc is hidden (it drew a curved ledge through the plot). Water tiers keep their sand-island supports.
 - Ruins: sculpted floating-rock chunks that now stand inside the plaza are hidden.
+- Plot pads (the gameplay slot, not its support) slide up to 3 m across their own support top when an aquatic pad
+  comes within 0.8 m of a higher tier's top outline (its cliff) or a sky pad lies under the v12 stone bridge.
+- Sky island tops are their plot supports with plain greybox sides: each rim gets the main island's sculpted cliff
+  model every ~2.4 m, tops tucked 7 cm under the grass, in the v12 warm-rock material.
 - HUD (runtime, not editor): building name chips in the 3D game sit above the visible model's bounds instead of a
   fixed height above the first object with the landmark's name, so "Kho"/"Bách khoa" follow the moved, smaller
   buildings. The care bar's three meter labels no longer use best-fit text, which drew nothing when the Vietnamese

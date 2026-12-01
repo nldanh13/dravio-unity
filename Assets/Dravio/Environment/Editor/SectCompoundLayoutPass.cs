@@ -819,6 +819,7 @@ namespace Dravio.EnvironmentArt.EditorTools
                 SectLanding(main,aquatic[0],out var p0,out var p1);
                 var stairs=new SectMesh();SectSteps(stairs,p0,p1,2.1f);SectSave(og,"StoneStepsToSandTerrace",stairs,stone,created);
                 SectWind(scene,sky,sg,meadow,main,upper,stone,created);
+                PlanSkyPadsV18(sky,sg);PlanSkyCliffsV18(scene,sky,sg,cliff,rock);PlanAquaticPadsV18(ocean,on);
                 SectCascade(ocean,og,aquatic,created);
                 bool lotus=SectLotus(scene,meadow,mg,main,cliff,rock,created);
                 SectDress(scene,meadow,mg,main,path,AssetDatabase.LoadAssetAtPath<Material>(Folder+"/M_"+Models[2]+".mat"));

@@ -178,6 +178,113 @@ namespace Dravio.EnvironmentArt.EditorTools
             return count;
         }
 
+        /// <summary>
+        /// Slides a plot's pad (the gameplay slot, not its support) across its own support top, up to 3 m, until
+        /// <paramref name="blocked"/> no longer holds for the pad square. The pad must stay wholly on the support top.
+        /// </summary>
+        static int PlanSlidePlotsV18(Transform zone,Func<Transform,Vector3,float,Vector3?> blocked)
+        {
+            var holder=zone.Find("HabitatPlots_PREVIEW_ONLY");if(holder==null)return 0;
+            int moved=0;
+            foreach(Transform plot in holder)
+            {
+                var support=zone.Find(plot.name+"_Support");
+                if(support==null || support.GetComponent<MeshFilter>()==null || support.GetComponent<MeshRenderer>()==null ||
+                   !DioramaPresentationConfig.TryGetPlot(plot.name,out var slot))continue;
+                var cap=new Cap(support);
+                float half=slot.Size*.5f*(Mathf.Abs(Mathf.Cos(plot.eulerAngles.y*Mathf.Deg2Rad))+Mathf.Abs(Mathf.Sin(plot.eulerAngles.y*Mathf.Deg2Rad)));
+                var from=blocked(plot,plot.position,half);if(from==null)continue;
+                var dir=Vector3.ProjectOnPlane(plot.position-from.Value,Vector3.up);
+                if(dir.sqrMagnitude<.01f)dir=Vector3.ProjectOnPlane(cap.Bounds.center-plot.position,Vector3.up);
+                if(dir.sqrMagnitude<.01f)continue;dir.Normalize();
+                bool done=false;
+                for(float d=.25f;d<=3f && !done;d+=.25f)
+                for(int a=0;a<5 && !done;a++)
+                {
+                    var c=plot.position+Quaternion.Euler(0,(a%2==0?1:-1)*((a+1)/2)*30f,0)*dir*d;
+                    bool on=true;float h0=0;
+                    foreach(var q in new[]{new Vector2(c.x,c.z),new Vector2(c.x-half,c.z-half),new Vector2(c.x+half,c.z-half),
+                        new Vector2(c.x-half,c.z+half),new Vector2(c.x+half,c.z+half)})
+                    {
+                        if(!cap.Height(q,out float y) || (q.x==c.x && q.y==c.z?false:Mathf.Abs(y-h0)>.3f)){on=false;break;}
+                        if(q.x==c.x && q.y==c.z)h0=y;
+                    }
+                    if(!on || blocked(plot,c,half)!=null)continue;
+                    SectMove(plot,new Vector3(c.x-plot.position.x,0,c.z-plot.position.z));
+                    moved++;done=true;
+                }
+                if(!done)Debug.LogWarning("[Dravio v18] "+plot.name+": no clear spot on its support; pad kept.");
+            }
+            return moved;
+        }
+
+        /// <summary>Aquatic pads that touch the cliff of a higher tier (within 0.8 m of its top outline) move away from it.</summary>
+        static int PlanAquaticPadsV18(Transform ocean,string[] tierNames)
+        {
+            var caps=tierNames.Select(n=>ocean.Find(n)).Where(t=>t!=null && t.GetComponent<MeshFilter>()!=null && t.GetComponent<MeshRenderer>()!=null)
+                .Select(t=>new Cap(t)).ToArray();
+            Vector3? Higher(Transform plot,Vector3 c,float half)
+            {
+                float r=half+.8f;
+                foreach(var cap in caps)
+                {
+                    if(cap.Vertices[cap.Triangles[0]].y<c.y+.5f)continue;
+                    for(int i=0;i<16;i++)
+                    {
+                        float a=i*Mathf.PI/8;var q=new Vector2(c.x+Mathf.Cos(a)*r,c.z+Mathf.Sin(a)*r);
+                        if(cap.Height(q,out _))return new Vector3(q.x,c.y,q.y);
+                    }
+                }
+                return null;
+            }
+            return PlanSlidePlotsV18(ocean,Higher);
+        }
+
+        /// <summary>Sky pads that the v12 stone bridge lands on move back from the bridge.</summary>
+        static int PlanSkyPadsV18(Transform sky,Transform group)
+        {
+            var bridges=group.GetComponentsInChildren<Transform>(true).Where(t=>t.parent==group &&
+                t.name.StartsWith("SM_StoneBridge_Arch",StringComparison.Ordinal)).Select(t=>SectBounds(t,out var b,true)?b:(Bounds?)null)
+                .Where(b=>b.HasValue).Select(b=>b.Value).ToArray();
+            if(bridges.Length==0)return 0;
+            Vector3? OnBridge(Transform plot,Vector3 c,float half)
+            {
+                foreach(var b in bridges)
+                    if(Mathf.Abs(c.x-b.center.x)<half+b.extents.x+.3f && Mathf.Abs(c.z-b.center.z)<half+b.extents.z+.3f)return b.center;
+                return null;
+            }
+            return PlanSlidePlotsV18(sky,OnBridge);
+        }
+
+        /// <summary>
+        /// Sky island tops are their plot supports, whose sides were plain greybox. Wrap each rim with the same sculpted
+        /// cliff model the main island uses, tops tucked just under the grass.
+        /// </summary>
+        static int PlanSkyCliffsV18(Scene scene,Transform sky,Transform group,GameObject cliff,Material rock)
+        {
+            if(cliff==null || rock==null)return 0;
+            int placed=0;
+            foreach(Transform t in sky)
+            {
+                if(!t.name.StartsWith("PLOT_S",StringComparison.Ordinal) || !t.name.EndsWith("_Support",StringComparison.Ordinal) ||
+                   t.GetComponent<MeshFilter>()==null || t.GetComponent<MeshRenderer>()==null || !t.GetComponent<MeshRenderer>().enabled)continue;
+                var cap=new Cap(t);List<Vector3> rim;
+                try{rim=SectRim(cap);}catch(System.IO.InvalidDataException){continue;}
+                float top=cap.Vertices[cap.Triangles[0]].y;var centre=cap.Bounds.center;
+                var last=new Vector3(float.NaN,0,0);
+                for(int i=0;i<rim.Count;i++)
+                {
+                    var p=rim[i];
+                    if(!float.IsNaN(last.x) && Vector3.ProjectOnPlane(p-last,Vector3.up).magnitude<2.4f)continue;
+                    var dir=Vector3.ProjectOnPlane(p-centre,Vector3.up);if(dir.sqrMagnitude<.01f)continue;dir.Normalize();
+                    var at=new Vector3(p.x,top-.07f,p.z)+dir*.05f;
+                    PlaceRockV4(scene,cliff,group,at,new Vector3(3.1f,2.6f+.3f*(placed%3),1.5f),Mathf.Atan2(dir.x,dir.z)*Mathf.Rad2Deg+90f,rock,true);
+                    last=p;placed++;
+                }
+            }
+            return placed;
+        }
+
         static SectFoot DragonYardFootV18(Transform owner)=>new SectFoot(owner,
             new Vector3(DragonYardV18.center.x,0,DragonYardV18.center.y),new Vector3(DragonYardV18.width*.5f,0,DragonYardV18.height*.5f));
 
