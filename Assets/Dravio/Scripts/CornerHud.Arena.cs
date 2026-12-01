@@ -134,7 +134,7 @@ namespace Dravio
                     var portrait=Node("Team portrait",cell);Pin(portrait,new Vector2(0,.5f),new Vector2(5,0),new Vector2(54,54));DrawDragonArt(portrait,s,dragon);
                 }
                 int slot=arenaTeam.IndexOf(uid);
-                Write(cell, (slot>=0?"#"+(slot+1)+" ":"")+c.Name, 16, fg, FontStyle.Bold, TextAnchor.MiddleCenter, new Vector2(0, .4f), new Vector2(1, 1), new Vector2(60, 0), new Vector2(-6, -6));
+                Write(cell, (slot>=0?BattleUiPolicy.SlotLabel(slot,arenaTactical,vi)+" · ":"")+c.Name, 16, fg, FontStyle.Bold, TextAnchor.MiddleCenter, new Vector2(0, .4f), new Vector2(1, 1), new Vector2(60, 0), new Vector2(-6, -6));
                 Write(cell, c.Info + (c.Blocked != null ? " · " + c.Blocked : picked ? (vi ? " · đã chọn" : " · picked") : ""), 13,
                     picked ? fg : ink2, FontStyle.Normal, TextAnchor.MiddleCenter, new Vector2(0, 0), new Vector2(1, .45f), new Vector2(60, 6), new Vector2(-6, 0));
             }
