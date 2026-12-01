@@ -268,6 +268,9 @@ namespace Dravio
 
         static Color Col(DravioPalette.Rgb c,float a)=>new Color(c.R/255f,c.G/255f,c.B/255f,a);
 
+        /// <summary>Shared particle material for other effects (dragon auras and bursts) so they batch with the world VFX.</summary>
+        public static Material SharedMaterial(DioramaVfxSprite sprite,bool additive,float intensity=1f)=>MaterialFor(sprite,additive,intensity);
+
         static Material MaterialFor(DioramaVfxSprite sprite,bool additive,float intensity)
         {
             var key=(sprite,additive,intensity);
