@@ -24,7 +24,7 @@ namespace Dravio.EditorTools
         const string RootName="Decor_Plaza_v1";
         const string DecorDir="Assets/Dravio/Art/Decor";
         const string FencePath="Assets/Dravio/Environment/Models/Diorama_MeadowFence.fbx";
-        const string LanternPath=DecorDir+"/PF_PlazaLantern.prefab";
+        const string LanternPath=DecorDir+"/PF_PlazaLantern_v2.prefab"; // v2: one mesh (wood + glow sub-meshes) instead of four parts
         static readonly string[] FlowerPaths=
         {
             "Assets/Dravio/Environment/Prefabs/SM_ENV_Flower_Patch_Pink.prefab",
@@ -140,27 +140,52 @@ namespace Dravio.EditorTools
             var shader=Shader.Find("Universal Render Pipeline/Lit");
             if(shader==null)return null;
             Directory.CreateDirectory(DecorDir);
-            var wood=new Material(shader){name="Decor_LanternWood",enableInstancing=true};
-            wood.SetColor("_BaseColor",new Color(.42f,.27f,.16f));wood.SetFloat("_Smoothness",.2f);
-            AssetDatabase.CreateAsset(wood,DecorDir+"/Decor_LanternWood.mat");
-            var glow=new Material(shader){name="Decor_LanternGlow",enableInstancing=true};
-            glow.SetColor("_BaseColor",new Color(1f,.86f,.55f));
-            glow.EnableKeyword("_EMISSION");glow.SetColor("_EmissionColor",new Color(1f,.72f,.32f)*2.2f);
-            glow.globalIlluminationFlags=MaterialGlobalIlluminationFlags.None;
-            AssetDatabase.CreateAsset(glow,DecorDir+"/Decor_LanternGlow.mat");
+            var wood=AssetDatabase.LoadAssetAtPath<Material>(DecorDir+"/Decor_LanternWood.mat");
+            if(wood==null)
+            {
+                wood=new Material(shader){name="Decor_LanternWood",enableInstancing=true};
+                wood.SetColor("_BaseColor",new Color(.42f,.27f,.16f));wood.SetFloat("_Smoothness",.2f);
+                AssetDatabase.CreateAsset(wood,DecorDir+"/Decor_LanternWood.mat");
+            }
+            var glow=AssetDatabase.LoadAssetAtPath<Material>(DecorDir+"/Decor_LanternGlow.mat");
+            if(glow==null)
+            {
+                glow=new Material(shader){name="Decor_LanternGlow",enableInstancing=true};
+                glow.SetColor("_BaseColor",new Color(1f,.86f,.55f));
+                glow.EnableKeyword("_EMISSION");glow.SetColor("_EmissionColor",new Color(1f,.72f,.32f)*2.2f);
+                glow.globalIlluminationFlags=MaterialGlobalIlluminationFlags.None;
+                AssetDatabase.CreateAsset(glow,DecorDir+"/Decor_LanternGlow.mat");
+            }
+
+            // Four simple shapes merged into ONE mesh with two sub-meshes (wood, glow): one renderer per lantern.
+            var parts=new List<(PrimitiveType type,Vector3 pos,Vector3 scale,bool glow)>
+            {
+                (PrimitiveType.Cylinder,new Vector3(0f,.55f,0f),new Vector3(.12f,.55f,.12f),false),
+                (PrimitiveType.Cube,new Vector3(0f,1.12f,0f),new Vector3(.32f,.05f,.32f),false),
+                (PrimitiveType.Cube,new Vector3(0f,1.45f,0f),new Vector3(.36f,.07f,.36f),false),
+                (PrimitiveType.Cube,new Vector3(0f,1.28f,0f),new Vector3(.24f,.26f,.24f),true),
+            };
+            var woodParts=new List<CombineInstance>();var glowParts=new List<CombineInstance>();
+            var temps=new List<GameObject>();
+            foreach(var (type,pos,scale,isGlow) in parts)
+            {
+                var tmp=GameObject.CreatePrimitive(type);temps.Add(tmp);
+                var ci=new CombineInstance{mesh=tmp.GetComponent<MeshFilter>().sharedMesh,transform=Matrix4x4.TRS(pos,Quaternion.identity,scale)};
+                (isGlow?glowParts:woodParts).Add(ci);
+            }
+            var woodMesh=new Mesh();woodMesh.CombineMeshes(woodParts.ToArray(),true,true);
+            var glowMesh=new Mesh();glowMesh.CombineMeshes(glowParts.ToArray(),true,true);
+            var mesh=new Mesh{name="SM_PlazaLantern"};
+            mesh.CombineMeshes(new[]{new CombineInstance{mesh=woodMesh,transform=Matrix4x4.identity},new CombineInstance{mesh=glowMesh,transform=Matrix4x4.identity}},false,false);
+            mesh.RecalculateBounds();
+            foreach(var t in temps)Object.DestroyImmediate(t);
+            Object.DestroyImmediate(woodMesh);Object.DestroyImmediate(glowMesh);
+            if(AssetDatabase.LoadAssetAtPath<Mesh>(DecorDir+"/SM_PlazaLantern.asset")!=null)AssetDatabase.DeleteAsset(DecorDir+"/SM_PlazaLantern.asset");
+            AssetDatabase.CreateAsset(mesh,DecorDir+"/SM_PlazaLantern.asset");
 
             var root=new GameObject("PF_PlazaLantern");
-            void Part(PrimitiveType type,string name,Vector3 pos,Vector3 scale,Material mat)
-            {
-                var p=GameObject.CreatePrimitive(type);p.name=name;
-                Object.DestroyImmediate(p.GetComponent<Collider>());
-                p.transform.SetParent(root.transform,false);p.transform.localPosition=pos;p.transform.localScale=scale;
-                var r=p.GetComponent<MeshRenderer>();r.sharedMaterial=mat;r.shadowCastingMode=ShadowCastingMode.Off;
-            }
-            Part(PrimitiveType.Cylinder,"Post",new Vector3(0f,.55f,0f),new Vector3(.12f,.55f,.12f),wood);
-            Part(PrimitiveType.Cube,"Base",new Vector3(0f,1.12f,0f),new Vector3(.32f,.05f,.32f),wood);
-            Part(PrimitiveType.Cube,"Lamp",new Vector3(0f,1.28f,0f),new Vector3(.24f,.26f,.24f),glow);
-            Part(PrimitiveType.Cube,"Roof",new Vector3(0f,1.45f,0f),new Vector3(.36f,.07f,.36f),wood);
+            root.AddComponent<MeshFilter>().sharedMesh=mesh;
+            var mr=root.AddComponent<MeshRenderer>();mr.sharedMaterials=new[]{wood,glow};mr.shadowCastingMode=ShadowCastingMode.Off;
             var prefab=PrefabUtility.SaveAsPrefabAsset(root,LanternPath);
             Object.DestroyImmediate(root);
             return prefab;

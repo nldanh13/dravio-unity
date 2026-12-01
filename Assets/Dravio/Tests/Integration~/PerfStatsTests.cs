@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using NUnit.Framework;
 
 namespace Dravio.Tests
@@ -30,6 +31,19 @@ namespace Dravio.Tests
             Assert.That(LightBudgetPolicy.Keep(d,DravioQualityTier.Medium),Is.EquivalentTo(new[]{3,1}));
             Assert.That(LightBudgetPolicy.Keep(d,DravioQualityTier.High).Count,Is.EqualTo(4));
             Assert.That(LightBudgetPolicy.Keep(null,DravioQualityTier.High),Is.Empty);
+        }
+
+        [Test]
+        public void Static_renderers_merge_per_material()
+        {
+            var r=new List<(bool,IReadOnlyList<int>)>
+            {
+                (false,new[]{1,2}),      // dynamic, two materials: 2 draws
+                (false,new int[0]),      // dynamic, no material: still 1
+                (true,new[]{5}),(true,new[]{5}),(true,new[]{5,6}), // static: materials 5 and 6 → 2 draws
+            };
+            Assert.That(PerfBudgetPolicy.DrawsAfterStaticBatching(r),Is.EqualTo(5));
+            Assert.That(PerfBudgetPolicy.DrawsAfterStaticBatching(null),Is.EqualTo(0));
         }
 
         [Test]
