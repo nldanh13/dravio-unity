@@ -406,7 +406,8 @@ namespace Dravio
             int lv=CornerHudPolicy.Level(s);
             levelText.text=lv.ToString();
             ring.fillAmount=CornerHudPolicy.LevelProgress(s);
-            nameText.text=(vi?"Khu bảo tồn Dravio\n":"Dravio Sanctuary\n")+(vi?"Cấp ":"Level ")+lv+" · "+Mathf.RoundToInt(ring.fillAmount*100)+"%";
+            // Two short lines: the passport button now shares the badge, so the long name wrapped to three.
+            nameText.text="Dravio\n"+(vi?"Cấp ":"Level ")+lv+" · "+Mathf.RoundToInt(ring.fillAmount*100)+"%";
             passport.GetComponentInChildren<Text>(true).text=vi?"Hộ chiếu":"Passport";
             foreach(var r in resources)r.text.text=(vi?r.vi:r.en)+"\n"+r.value(s);
             // Resources share the top row with the badge: shrink on narrow canvases (960 on phones) instead of overlapping it.
