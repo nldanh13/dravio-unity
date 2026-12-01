@@ -39,6 +39,13 @@ namespace Dravio
         // Online pilot owns only Origin. Wider Meadow framing is presentation, not a realm unlock.
         public bool FrameWholeOrigin { get; set; }
         SanctuaryStage FramingStage=>FrameWholeOrigin&&SanctuaryVisualStage.Effective<SanctuaryStage.Act1A_MeadowCompanion?SanctuaryStage.Act1A_MeadowCompanion:SanctuaryVisualStage.Effective;
+        DioramaStageLimits FramingLimits()
+        {
+            var limits=SanctuaryStageEvaluator.Limits(FramingStage);
+            // Increase only the Origin camera distance; preserve the existing pan and unlock gates.
+            if(!FrameWholeOrigin||FramingStage>SanctuaryStage.Act1B_Greenhouse)return limits;
+            return new DioramaStageLimits(limits.MinX,limits.MaxX,limits.MinZ,limits.MaxZ,72f,limits.DefaultDistance,limits.MaxDistance,limits.MaxDistance);
+        }
 
         /// <summary>Current presentation mode for the main camera (orthographic gameplay stays Legacy2D).</summary>
         public static WorldPresentationMode ModeFor(Camera cam)=>DioramaPresentationConfig.Resolve(cam!=null && !cam.orthographic);
@@ -186,7 +193,7 @@ namespace Dravio
                 if(rig==null)rig=new DioramaCameraRig(DioramaAnchor.Overview);
                 if(SectCompoundScene.IsApplied(cam.gameObject.scene) && SanctuaryStageEvaluator.AnchorUnlocked(rig.Anchor,SanctuaryVisualStage.Effective))
                 {
-                    rig.Limits=SanctuaryStageEvaluator.Limits(FramingStage);
+                    rig.Limits=FramingLimits();
                     FocusResolved(rig.Anchor,0f);
                 }
                 cam.nearClipPlane=DioramaCameraMath.NearClip;cam.farClipPlane=DioramaCameraMath.FarClip;
@@ -207,7 +214,7 @@ namespace Dravio
             if(rigStage==stage)return;
             bool first=rigStage==null;
             rigStage=stage;
-            rig.Limits=SanctuaryStageEvaluator.Limits(FramingStage);
+            rig.Limits=FramingLimits();
             if(!SanctuaryStageEvaluator.AnchorUnlocked(rig.Anchor,stage))FocusResolved(DioramaAnchor.Meadow,first?0f:DioramaCameraMath.TransitionSeconds);
         }
 
