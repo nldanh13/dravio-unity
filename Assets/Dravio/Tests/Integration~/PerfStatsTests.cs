@@ -23,6 +23,16 @@ namespace Dravio.Tests
         }
 
         [Test]
+        public void Extra_lights_follow_the_quality_tier()
+        {
+            var d=new[]{9f,2f,5f,1f};
+            Assert.That(LightBudgetPolicy.Keep(d,DravioQualityTier.Low),Is.Empty);
+            Assert.That(LightBudgetPolicy.Keep(d,DravioQualityTier.Medium),Is.EquivalentTo(new[]{3,1}));
+            Assert.That(LightBudgetPolicy.Keep(d,DravioQualityTier.High).Count,Is.EqualTo(4));
+            Assert.That(LightBudgetPolicy.Keep(null,DravioQualityTier.High),Is.Empty);
+        }
+
+        [Test]
         public void Budgets_and_verdicts()
         {
             var mid=PerfBudgetPolicy.For(PerfBudgetPolicy.Target.MobileMid);

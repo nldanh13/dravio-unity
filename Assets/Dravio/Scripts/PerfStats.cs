@@ -91,4 +91,25 @@ namespace Dravio
         public static string Compact(long n)=>n>=1_000_000?(n/1_000_000.0).ToString("0.##",CultureInfo.InvariantCulture)+"M"
             :n>=10_000?(n/1000.0).ToString("0.#",CultureInfo.InvariantCulture)+"k":n.ToString(CultureInfo.InvariantCulture);
     }
+
+    /// <summary>
+    /// Which extra (non-sun) lights stay on per quality tier: Low none, Medium the 2 nearest to the camera, High all.
+    /// The sun (main directional light) is never touched. Pure; the runtime part is DravioLightBudget.
+    /// </summary>
+    public static class LightBudgetPolicy
+    {
+        public static int MaxExtra(DravioQualityTier tier)=>tier switch{DravioQualityTier.Low=>0,DravioQualityTier.Medium=>2,_=>int.MaxValue};
+
+        /// <summary>Indices (into <paramref name="distances"/>) of the extra lights to keep on, nearest first.</summary>
+        public static HashSet<int> Keep(IReadOnlyList<float> distances,DravioQualityTier tier)
+        {
+            var keep=new HashSet<int>();
+            int max=MaxExtra(tier);
+            if(distances==null || max<=0)return keep;
+            var order=new List<int>();for(int i=0;i<distances.Count;i++)order.Add(i);
+            order.Sort((a,b)=>distances[a]!=distances[b]?distances[a].CompareTo(distances[b]):a.CompareTo(b));
+            for(int i=0;i<order.Count && keep.Count<max;i++)keep.Add(order[i]);
+            return keep;
+        }
+    }
 }
