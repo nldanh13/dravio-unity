@@ -24,7 +24,7 @@ namespace Dravio
 {
     // Presentation only. GameSession remains the sole writer of canonical state.
     // U5.3.6: cached bounded ground routes; no cross-habitat or unapproved medium transitions.
-    public sealed class LivingSanctuaryPresentation : MonoBehaviour
+    public sealed partial class LivingSanctuaryPresentation : MonoBehaviour
     {
         [SerializeField] DravioSessionHost host;
         [SerializeField] SanctuaryLocationData locations;
@@ -75,6 +75,8 @@ namespace Dravio
             public Vector3 position,target;
             public Quaternion rotation;
             public bool walking,canSleep,hasTarget,usedPoint;
+            /// <summary>Winged and its model has a Fly clip: may take ambient flights (LivingSanctuaryPresentation.Flight.cs).</summary>
+            public bool canFly;
             public float rest;
             public int occupant;
             public BehaviorDecision decision;
@@ -411,6 +413,7 @@ namespace Dravio
                 resident.personality=DragonPersonalityPresentation.StyleFromName(d.Personality.ToString());
                 resident.walking=entry.rigged && entry.clips!=null && entry.clips.Contains("Walk");
                 resident.canSleep=entry.rigged && entry.clips!=null && entry.clips.Contains("Sleep");
+                resident.canFly=entry.rigged && entry.clips!=null && entry.clips.Contains("Fly") && biology.Locomotion.Contains(Locomotion.Fly);
                 if(!resident.canSleep)resident.manualRestUntil=0;
                 resident.genotype=d.Genotype?.Select(g=>new GenotypeEntry(g.Key,g.Value.ToString())).ToArray()??Array.Empty<GenotypeEntry>();
             }
@@ -549,6 +552,7 @@ namespace Dravio
         {
             if(Social!=null && Social.Contains(uid))StopSocial("resident-removed");
             if(residents.TryGetValue(uid,out var r))ReleasePoint(r);
+            flights.Remove(uid);
             residents.Remove(uid);
         }
         void ReleasePoint(Resident r)
@@ -1012,13 +1016,16 @@ namespace Dravio
             int traceAdaptiveBefore=adaptiveAttempts,traceRescueBefore=adaptiveRescues;
             traceAttempts=traceArrivals=traceBlocked=0;
 #endif
+            ScheduleFlight();
             frames.Clear();
             routeBudget=1; // bounded work per rendered frame, even with many residents
             foreach(var r in residents.Values)
             {
                 float speed,turnRate,vertical=0;bool look=false;Vector3 lookTarget=Vector3.zero;
                 DragonBehaviorIntent intent;
+                Vector3 shownPosition=r.position;Quaternion shownRotation=r.rotation;
                 if(r.Spatial){SpatialStep(r,dt,out speed,out turnRate,out vertical);intent=DragonBehaviorIntent.None;}
+                else if(FlightStep(r,dt,out shownPosition,out shownRotation,out speed,out turnRate,out vertical,out intent)){}
                 else if(Social!=null && Social.Contains(r.uid))intent=SocialIntent(r,dt,out speed,out turnRate,out look,out lookTarget);
                 else intent=GroundIntent(r,dt,out speed,out turnRate,out look,out lookTarget);
                 r.shownIntent=intent;
@@ -1026,7 +1033,7 @@ namespace Dravio
                 if(tracing && speed>0f)traceMoving++;
 #endif
                 frames.Add(new SanctuaryDragonFrame{uid=r.uid,speciesId=r.species,variantId=r.variant,stage=r.stage,
-                    genotype=r.genotype,visible=true,position=r.position,rotation=r.rotation,intent=intent,
+                    genotype=r.genotype,visible=true,position=shownPosition,rotation=shownRotation,intent=intent,
                     locomotion=r.Spatial?SpatialClip(r):DragonLocomotion.Idle,
                     personality=r.personality,speed=speed,turnRateDegPerSec=turnRate,verticalSpeed=vertical,hasLookTarget=look,lookTarget=lookTarget});
             }
@@ -1044,6 +1051,9 @@ namespace Dravio
                 {spatialFaults.Add(r.uid);unavailable[r.uid]="spatial-clip-fault";manager.Despawn(r.uid);removals.Add(r.uid);continue;}
                 manager.SetMotionShape(r.uid,SpatialMode(r),frame.turnRateDegPerSec,frame.verticalSpeed,frame.speed);
             }
+            // Ambient flights pitch and bank like the air medium.
+            foreach(var frame in frames)
+                if(flights.ContainsKey(frame.uid))manager.SetMotionShape(frame.uid,DragonMotionMode.Air,frame.turnRateDegPerSec,frame.verticalSpeed,frame.speed);
             foreach(var id in removals)RemoveResident(id);
             if(removals.Count>0)RefreshProfile();
 #if UNITY_EDITOR
