@@ -25,6 +25,7 @@ namespace Dravio
             if(cloudEmail!=null)cloudEmail.text="";
             cloudEmail=cloudPassword=null;
             cloudLifetime?.Cancel();cloudLifetime?.Dispose();cloudLifetime=null;
+            ResetPilotGame();
             cloudClient?.Dispose();cloudClient=null;cloudFlow=null;cloudSession=null;
             cloudPanel=null;cloudBusy=cloudRetry=cloudRestore=false;cloudNotice="";cloudRestoreSaveId=null;
         }
@@ -57,6 +58,7 @@ namespace Dravio
             {
                 if(CloudAlive(life))
                 {
+                    if(pilotMode)pilotFlow?.Disconnect();
                     if(cloudFlow?.Pending!=null)cloudRetry=true;
                     CloudStatus("Không xác nhận được kết quả. Kiểm tra mạng hoặc đăng nhập lại. Bản sao trên máy không đổi.",
                         "Result not confirmed. Check network or sign in again. Local save unchanged.");
@@ -178,6 +180,7 @@ namespace Dravio
             finally{cloudRedraw=false;}
             var p=cloudPanel;bool vi=ui.Vietnamese;
             cloudEmail=cloudPassword=null;
+            if(pilotMode){DrawPilotBody(p);return;}
             InventoryTitle(p,CloudText("Tài khoản & sao lưu","Account & backup"),CloudText("Thử nghiệm Seoul · Chơi offline vẫn được","Seoul staging · Offline play still works"));
             if(cloudBusy)
             {
@@ -217,7 +220,8 @@ namespace Dravio
                     InventoryButton(p,CloudText("Đọc cloud","Read cloud"),24,-310,752,54,CloudRead);
                     InventoryButton(p,CloudText("Sao lưu","Upload backup"),24,-374,366,54,CloudPrepareUpload,cloudFlow.HasRead&&cloudSession.Status==SessionStatus.Ready);
                     InventoryButton(p,CloudText("Khôi phục","Restore"),410,-374,366,54,CloudPrepareRestore,snap!=null&&cloudSession.Persistent&&cloudSession.Status==SessionStatus.Ready);
-                    InventoryButton(p,CloudText("Đăng xuất trên máy","Sign out locally"),24,-438,752,48,()=>{cloudFlow=null;CloudStatus("Đã đăng xuất trên máy.","Signed out locally.");DrawCloudBackup();});
+                    InventoryButton(p,CloudText("Đăng xuất","Sign out"),24,-438,366,48,()=>{cloudFlow=null;CloudStatus("Đã đăng xuất trên máy.","Signed out locally.");DrawCloudBackup();});
+                    InventoryButton(p,CloudText("Kinh tế online thử nghiệm","Online economy pilot"),410,-438,366,48,OpenPilotGame);
                 }
             }
             Write(p,cloudNotice,16,Ink2,FontStyle.Normal,TextAnchor.UpperLeft,new Vector2(0,1),new Vector2(1,1),new Vector2(24,-600),new Vector2(-24,-500));
