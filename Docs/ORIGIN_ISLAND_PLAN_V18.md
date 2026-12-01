@@ -43,6 +43,11 @@ size and gives it a clear plan: smaller buildings around the rim and an open law
   under the lotus waterfall, and the ruins gate is scaled 0.7 about its base (v15 still keeps that size).
 - Aquatic and sky tiers: after the tier move, an `LM_*` / `SM_Prop_*` model that overlaps a plot of its zone (the
   windmill on PLOT_S01) slides across its own tier until it clears every plot by 0.5 m (at most 8 m, same height).
+- The v3 warm-rock shells (`V3_Shell_*`, meadow and aquatic) get a moss top tint (`M_SectV12_ShellMossTopV18`):
+  their white top read as a flat beige band between the grass and the cliffs.
+- Aquatic plots that sit wholly on a dry tier top (PLOT_A01 on the sand terrace) are set on the tier and their
+  support disc is hidden (it drew a curved ledge through the plot). Water tiers keep their sand-island supports.
+- Ruins: sculpted floating-rock chunks that now stand inside the plaza are hidden.
 - HUD (runtime, not editor): building name chips in the 3D game sit above the visible model's bounds instead of a
   fixed height above the first object with the landmark's name, so "Kho"/"Bách khoa" follow the moved, smaller
   buildings. The care bar's three meter labels no longer use best-fit text, which drew nothing when the Vietnamese

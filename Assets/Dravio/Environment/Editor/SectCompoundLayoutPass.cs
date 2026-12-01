@@ -749,6 +749,7 @@ namespace Dravio.EnvironmentArt.EditorTools
                 var rt=new SectTier(ruins.Find("Ruined_Plateau"),center+new Vector3(33,-4.5f,-27));
                 SectMoveTiers(ocean,ot,2);SectMoveTiers(sky,st,3);SectMove(ruins,rt.Delta);PlanRuinsGateV18(ruins);
                 PlanClearTierPlotsV18(ocean,on);PlanClearTierPlotsV18(sky,sn);
+                PlanFlattenTierPlotsV18(ocean,on);PlanRuinsChunksV18(ruins);
                 SectShiftLight(scene,"Light_AbyssCrystal",ot[2].Delta);SectShiftLight(scene,"Light_AbyssShrooms",ot[2].Delta);
                 SectShiftLight(scene,"Light_AstralPortal",st[3].Delta);
                 // v18: fixed island plan (smaller buildings around an open dragon court) instead of the 0.70 radial compaction.
@@ -756,6 +757,7 @@ namespace Dravio.EnvironmentArt.EditorTools
                 var aquatic=on.Select(n=>new Cap(ocean.Find(n))).ToArray();
                 var upper=sn.Select(n=>new Cap(sky.Find(n))).ToArray();
                 var ruin=new Cap(ruins.Find("Ruined_Plateau"));
+                PlanShellTopV18(new[]{meadow,ocean},created);
                 var mg=Group(meadow,SectCompoundScene.Marker);var og=Group(ocean,SectCompoundScene.Marker);
                 var sg=Group(sky,SectCompoundScene.Marker);var rg=Group(ruins,SectCompoundScene.Marker);
                 var rock=SectMaterial("WarmRock",source,created);

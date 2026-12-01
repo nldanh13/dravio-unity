@@ -95,6 +95,89 @@ namespace Dravio.EnvironmentArt.EditorTools
             return moved;
         }
 
+        /// <summary>
+        /// The v3 warm-rock backing around the island tops has a white top tint, so its upward-facing rim read as a flat beige
+        /// band between the grass and the cliffs. Give the meadow and aquatic shells a moss top like the sculpted cliffs.
+        /// </summary>
+        static int PlanShellTopV18(Transform[] zones,List<string> created)
+        {
+            var source=AssetDatabase.LoadAssetAtPath<Material>(Folder+"/M_V3_WarmRock.mat");
+            if(source==null)return 0;
+            var moss=SectMaterial("ShellMossTopV18",source,created);
+            ColorV4(moss,"_TopColor",Hex("#788A51"));SetV4(moss,"_MossCoverage",.12f);EditorUtility.SetDirty(moss);
+            int count=0;
+            foreach(var zone in zones)
+            {
+                var art=zone!=null?zone.Find("TerrainBeautyArt_v3"):null;if(art==null)continue;
+                foreach(Transform t in art)
+                {
+                    var r=t.GetComponent<MeshRenderer>();
+                    if(r==null || !r.enabled || !t.name.StartsWith("V3_Shell_",StringComparison.Ordinal))continue;
+                    var mats=r.sharedMaterials;bool changed=false;
+                    for(int i=0;i<mats.Length;i++)if(mats[i]==source){mats[i]=moss;changed=true;}
+                    if(changed){AssignV4(r,mats);count++;}
+                }
+            }
+            return count;
+        }
+
+        /// <summary>
+        /// Aquatic plots that sit wholly on a dry tier top (PLOT_A01 on the sand terrace): the support disc only drew a
+        /// curved ledge through the plot. Set the plot on the tier and hide the disc. Water tiers keep their sand islands.
+        /// </summary>
+        static int PlanFlattenTierPlotsV18(Transform zone,string[] tierNames)
+        {
+            var caps=tierNames.Select(n=>zone.Find(n)).Where(t=>t!=null && t.GetComponent<MeshFilter>()!=null && t.GetComponent<MeshRenderer>()!=null)
+                .Where(t=>{var r=t.GetComponent<MeshRenderer>();var m=r.sharedMaterials.Length>0?r.sharedMaterials[0]:null;
+                    return r.enabled && m!=null && m.name.IndexOf("Water",StringComparison.OrdinalIgnoreCase)<0 && m.name.IndexOf("Pool",StringComparison.OrdinalIgnoreCase)<0;})
+                .Select(t=>new Cap(t)).ToArray();
+            var holder=zone.Find("HabitatPlots_PREVIEW_ONLY");
+            if(holder==null || caps.Length==0)return 0;
+            int count=0;
+            foreach(Transform plot in holder)
+            {
+                if(!DioramaPresentationConfig.TryGetPlot(plot.name,out var slot))continue;
+                var support=zone.Find(plot.name+"_Support");if(support==null)continue;
+                float h=slot.Size*.5f*1.42f;var c=plot.position;
+                foreach(var cap in caps)
+                {
+                    var samples=new[]{new Vector2(c.x,c.z),new Vector2(c.x-h,c.z-h),new Vector2(c.x+h,c.z-h),new Vector2(c.x-h,c.z+h),new Vector2(c.x+h,c.z+h)};
+                    var heights=new List<float>();
+                    foreach(var q in samples)if(cap.Height(q,out float y))heights.Add(y);
+                    if(heights.Count<samples.Length || heights.Max()-heights.Min()>.3f)continue;
+                    var delta=Vector3.up*(heights[0]+.12f-c.y);
+                    var named=zone.GetComponentsInChildren<Transform>(true).Where(x=>x!=plot && !x.IsChildOf(plot) &&
+                        x.name.IndexOf(plot.name,StringComparison.Ordinal)>=0).ToArray();
+                    var set=new HashSet<Transform>(named);
+                    foreach(var t in named)
+                    {
+                        bool nested=false;for(var p=t.parent;p!=null && p!=zone;p=p.parent)if(set.Contains(p)){nested=true;break;}
+                        if(nested)continue;
+                        foreach(var r in t.GetComponentsInChildren<Renderer>(true))HideArt(r);
+                    }
+                    SectMove(plot,delta);count++;
+                    break;
+                }
+            }
+            return count;
+        }
+
+        /// <summary>Sculpted floating-rock chunks that now stand inside the ruins plaza (they read as placeholders): hide them.</summary>
+        static int PlanRuinsChunksV18(Transform ruins)
+        {
+            var plateau=ruins.Find("Ruined_Plateau");if(plateau==null || plateau.GetComponent<MeshFilter>()==null)return 0;
+            var cap=new Cap(plateau);int count=0;
+            foreach(var t in ruins.GetComponentsInChildren<Transform>(true))
+            {
+                if(!t.name.StartsWith(Models[0],StringComparison.Ordinal) || !SectBounds(t,out var b,true))continue;
+                if(t.parent!=null && t.parent.name.StartsWith(Models[0],StringComparison.Ordinal))continue;
+                if(!cap.Height(new Vector2(b.center.x,b.center.z),out float y) || b.min.y>y+.4f || b.max.y<y-.2f)continue;
+                foreach(var r in t.GetComponentsInChildren<Renderer>(true))HideArt(r);
+                count++;
+            }
+            return count;
+        }
+
         static SectFoot DragonYardFootV18(Transform owner)=>new SectFoot(owner,
             new Vector3(DragonYardV18.center.x,0,DragonYardV18.center.y),new Vector3(DragonYardV18.width*.5f,0,DragonYardV18.height*.5f));
 
