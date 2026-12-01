@@ -87,6 +87,10 @@ discarding the scene:
 - the stone steps from the main plateau to the sand terrace are rebuilt 3.2 m wide (was 2.1 m) in a light sandstone
   (`M_SectV12_SandstoneStepsV20`, #E6D6AF, no moss) on the same landing points; the old steps are hidden;
 - each uploaded coral cluster is sunk by 35% of its height so its grey rock base goes under the water.
+- every enabled v12/v14 water ribbon (lotus spillway, lotus shore curtain, aquatic cascades) is rebuilt as two curved
+  layers with the same material: an outer sheet bulging 0.22× its width away from the cliff and a core 0.62× as wide
+  bulging 0.38× with offset streaks. Where a fall lands on a terrace (within 0.7 m), a foam ring and three low splash
+  cards (`M_SectV12_FallFoamV20`) sit at its foot. The flat ribbon is hidden. Dragons keep their size (by request).
 
 The photo-mode postcard frame (`SanctuaryPhotoMode`) now sizes the name plate to its line (220–640 px) and puts a
 smaller stamp (96 px) on the paper border's corner instead of over the picture.
