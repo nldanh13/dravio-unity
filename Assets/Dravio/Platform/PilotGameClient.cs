@@ -3,6 +3,7 @@ using System.IO;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text;
+using System.Security.Cryptography;
 using System.Threading;
 using System.Threading.Tasks;
 using Dravio.Domain;
@@ -15,7 +16,14 @@ namespace Dravio.Platform
     public enum PilotAction { Refresh, ClaimFirstEgg, Collect, BuyFood, Pet, Rename, SetProduction, BuyUpgrade }
     public sealed class PilotProtocolException : Exception
     {
-        public PilotProtocolException(string message):base(message){}
+        public PilotProtocolException(string message,bool sessionLost=false):base(message){SessionLost=sessionLost;}
+        public bool SessionLost{get;}
+    }
+    public sealed class PilotLease
+    {
+        internal PilotLease(string status,long generation){Status=status;Generation=generation;}
+        public string Status{get;}
+        public long Generation{get;}
     }
     public sealed class PilotReply
     {
@@ -54,6 +62,8 @@ namespace Dravio.Platform
         readonly Uri origin;
         readonly CloudAccount account;
         readonly HttpClient http;
+        readonly string playKey=NewPlayKey();
+        static string NewPlayKey(){var bytes=new byte[32];using(var rng=RandomNumberGenerator.Create())rng.GetBytes(bytes);return BitConverter.ToString(bytes).Replace("-","").ToLowerInvariant();}
         public PilotGameClient(string endpoint,string authOrigin,CloudAccount account,bool allowLoopback=false)
             :this(endpoint,authOrigin,account,new HttpClientHandler{AllowAutoRedirect=false,UseCookies=false},allowLoopback){}
         public PilotGameClient(string endpoint,string authOrigin,CloudAccount account,HttpMessageHandler handler,bool allowLoopback=false)
@@ -84,12 +94,14 @@ namespace Dravio.Platform
             {
                 timeout.CancelAfter(TimeSpan.FromSeconds(30));
                 req.Headers.Authorization=new AuthenticationHeaderValue("Bearer",account.Token);
+                req.Headers.Add("X-Dravio-Play-Key",playKey);
                 if(command!=null)req.Content=new StringContent(command.Body,Encoding.UTF8,"application/json");
                 try
                 {
                     using(var res=await http.SendAsync(req,HttpCompletionOption.ResponseHeadersRead,timeout.Token).ConfigureAwait(false))
                     {
                         int code=(int)res.StatusCode;
+                        if(code==423)throw new PilotProtocolException("Play session lost",true);
                         if(code!=200&&code!=409&&code!=422&&code!=404&&code!=400)
                             throw new PilotProtocolException(code==401||code==403?"Session or pilot permission denied":"Server result not confirmed");
                         if(res.Content.Headers.ContentLength>MaxResponse)throw new PilotProtocolException("Response too large");
@@ -136,6 +148,41 @@ namespace Dravio.Platform
                 catch(IOException){throw new PilotProtocolException("Response interrupted; result unknown");}
             }
         }
+        async Task<PilotLease> LeaseAsync(string route,long? generation,CancellationToken cancel)
+        {
+            using(var timeout=CancellationTokenSource.CreateLinkedTokenSource(cancel))
+            using(var req=new HttpRequestMessage(HttpMethod.Post,new Uri(origin,"/pilot/v1/session/"+route)))
+            {
+                timeout.CancelAfter(TimeSpan.FromSeconds(15));
+                req.Headers.Authorization=new AuthenticationHeaderValue("Bearer",account.Token);
+                req.Headers.Add("X-Dravio-Play-Key",playKey);
+                if(generation.HasValue)req.Headers.Add("X-Dravio-Takeover",generation.Value.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                using(var res=await http.SendAsync(req,HttpCompletionOption.ResponseHeadersRead,timeout.Token).ConfigureAwait(false))
+                {
+                    int code=(int)res.StatusCode;
+                    if(code==423)throw new PilotProtocolException("Play session lost",true);
+                    if(code!=200&&code!=409)throw new PilotProtocolException("Session result not confirmed");
+                    if(res.Content.Headers.ContentLength>8192)throw new PilotProtocolException("Session response too large");
+                    using(var stream=await res.Content.ReadAsStreamAsync().ConfigureAwait(false))
+                    using(var bytes=new MemoryStream())
+                    {
+                        var buffer=new byte[1024];int n;
+                        while((n=await stream.ReadAsync(buffer,0,buffer.Length,timeout.Token).ConfigureAwait(false))>0)
+                        {if(bytes.Length+n>8192)throw new PilotProtocolException("Session response too large");bytes.Write(buffer,0,n);}
+                        if(!JsonParser.TryParse(Encoding.UTF8.GetString(bytes.ToArray()),out var parsed)||!(parsed is JsonObject o))
+                            throw new PilotProtocolException("Invalid session response");
+                        string status=Str(o,"status");
+                        if(code==409?(route!="acquire"||status!="occupied"):(status!=(route=="release"?"released":"active")))
+                            throw new PilotProtocolException("Unexpected session response");
+                        return new PilotLease(status,Number(o,"generation"));
+                    }
+                }
+            }
+        }
+        public Task<PilotLease> AcquireAsync(long? confirmedGeneration=null,CancellationToken cancel=default)
+            =>LeaseAsync("acquire",confirmedGeneration,cancel);
+        public Task<PilotLease> HeartbeatAsync(CancellationToken cancel=default)=>LeaseAsync("heartbeat",null,cancel);
+        public Task<PilotLease> ReleaseAsync(CancellationToken cancel=default)=>LeaseAsync("release",null,cancel);
         public Task<PilotReply> ReadAsync(CancellationToken cancel=default)=>Send(HttpMethod.Get,"state",null,cancel);
         public Task<PilotReply> EnrollAsync(CancellationToken cancel=default)=>Send(HttpMethod.Post,"enroll",null,cancel);
         public Task<PilotReply> ExecuteAsync(PilotRequest request,CancellationToken cancel=default)
