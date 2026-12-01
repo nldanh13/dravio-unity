@@ -123,7 +123,11 @@ namespace Dravio.EditorTools
             {
                 if(!EditorUtility.DisplayDialog(Title,"Dựng lại scene game 3D? Bản hiện tại được đổi tên thành bản sao lưu, không bị xóa.","Dựng lại","Thôi"))return;
                 if(!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())return;
-                EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
+                // Leave the game scene before renaming it, onto a saved scene: the diorama step refuses to run
+                // while an untitled scene is open ("Không mở được scene diorama").
+                string world=WorldDioramaSilhouettePreviewBuilder.FullWorldScenePath;
+                if(AssetDatabase.LoadAssetAtPath<SceneAsset>(world)!=null)EditorSceneManager.OpenScene(world,OpenSceneMode.Single);
+                else EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
                 string backup=Target.Replace(".unity","_backup_"+DateTime.Now.ToString("yyyyMMdd_HHmmss")+".unity");
                 string error=AssetDatabase.MoveAsset(Target,backup);
                 if(!string.IsNullOrEmpty(error)){EditorUtility.DisplayDialog(Title,"Không đổi tên được bản cũ: "+error,"OK");return;}
