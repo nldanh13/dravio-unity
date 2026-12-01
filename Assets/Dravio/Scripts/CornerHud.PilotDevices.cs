@@ -37,7 +37,7 @@ namespace Dravio
         float pilotNextHeartbeat;
         void TickPilotHeartbeat()
         {
-            if(!pilotMode||!pilotLeaseActive||cloudBusy||!Application.isFocused||pilotClient==null||Time.realtimeSinceStartup<pilotNextHeartbeat)return;
+            if(!pilotMode||!pilotLeaseActive||cloudBusy||pilotRemoveConfirm.HasValue||!Application.isFocused||pilotClient==null||Time.realtimeSinceStartup<pilotNextHeartbeat)return;
             pilotNextHeartbeat=Time.realtimeSinceStartup+60f;
             // No automatic takeover. A failed heartbeat makes the pilot view read-only via RunCloud.
             var client=pilotClient;
