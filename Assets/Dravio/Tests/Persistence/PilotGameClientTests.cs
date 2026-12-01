@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Text;
@@ -116,6 +117,28 @@ namespace Dravio.Persistence.Tests
             Assert.Throws<ArgumentException>(()=>other.ExecuteAsync(pending));
             h.Next=_=>Task.FromResult(Response("applied",3,pending.Id));
             Assert.ThrowsAsync<PilotProtocolException>(async()=>await c.ExecuteAsync(pending));
+        }
+        [Test]
+        public async Task SessionAcquisitionRequiresExplicitGenerationAndUsesStablePrivateKey()
+        {
+            var account=await Account();var h=new Handler();using var c=new PilotGameClient(Api,Auth,account,h);
+            string key=null;
+            h.Next=req=>{
+                key=req.Headers.GetValues("X-Dravio-Play-Key").Single();
+                Assert.That(key.Length,Is.EqualTo(64));
+                Assert.That(req.Headers.Contains("X-Dravio-Takeover"),Is.False);
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.Conflict){Content=new StringContent("{\"status\":\"occupied\",\"generation\":7}")});
+            };
+            var occupied=await c.AcquireAsync();Assert.That(occupied.Status,Is.EqualTo("occupied"));
+            h.Next=req=>{
+                Assert.That(req.Headers.GetValues("X-Dravio-Play-Key").Single(),Is.EqualTo(key));
+                Assert.That(req.Headers.GetValues("X-Dravio-Takeover").Single(),Is.EqualTo("7"));
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK){Content=new StringContent("{\"status\":\"active\",\"generation\":8}")});
+            };
+            Assert.That((await c.AcquireAsync(occupied.Generation)).Generation,Is.EqualTo(8));
+            h.Next=req=>Task.FromResult(new HttpResponseMessage((HttpStatusCode)423){Content=new StringContent("{}")});
+            var e=Assert.ThrowsAsync<PilotProtocolException>(async()=>await c.ReadAsync());
+            Assert.That(e.SessionLost,Is.True);
         }
         [Test]
         public async Task MissingStateIsExplicitAndEnrollmentSendsNoSave()

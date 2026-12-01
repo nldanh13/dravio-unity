@@ -54,11 +54,11 @@ namespace Dravio
                 var apply=await operation(life.Token);
                 if(CloudAlive(life))apply?.Invoke();
             }
-            catch(Exception)
+            catch(Exception ex)
             {
                 if(CloudAlive(life))
                 {
-                    if(pilotMode)pilotFlow?.Disconnect();
+                    if(pilotMode){pilotFlow?.Disconnect();if(ex is PilotProtocolException p&&p.SessionLost){pilotLeaseActive=false;pilotOccupiedGeneration=null;}}
                     if(cloudFlow?.Pending!=null)cloudRetry=true;
                     CloudStatus("Không xác nhận được kết quả. Kiểm tra mạng hoặc đăng nhập lại. Bản sao trên máy không đổi.",
                         "Result not confirmed. Check network or sign in again. Local save unchanged.");
