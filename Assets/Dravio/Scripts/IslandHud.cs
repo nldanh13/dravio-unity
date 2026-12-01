@@ -281,7 +281,8 @@ namespace Dravio
                     b.rect.gameObject.SetActive(true);
                     b.rect.anchoredPosition=local;
                     b.name.text=data.Name;
-                    b.stage.text=data.Attention!=BubbleAttention.None?data.AttentionText(vi):data.Stage(vi);
+                    string meal=living!=null?living.MealBubbleStatus(a.Key,vi):null;
+                    b.stage.text=meal??(data.Attention!=BubbleAttention.None?data.AttentionText(vi):data.Stage(vi));
                     b.stage.color=data.Attention!=BubbleAttention.None?new Color(1f,.80f,.62f):Ivory;
                     b.markBg.gameObject.SetActive(data.Attention!=BubbleAttention.None);
                     b.markBg.color=data.Attention==BubbleAttention.NextStep?Gold:Alert;
