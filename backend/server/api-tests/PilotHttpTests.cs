@@ -28,7 +28,7 @@ public sealed class PilotHttpTests
             Assert.That(req.RequestUri.ToString(),Is.EqualTo("https://pilot-test.supabase.co/auth/v1/user"));
             Assert.That(req.Headers.GetValues("apikey").Single(),Is.EqualTo("sb_publishable_fake"));
             string bearer=req.Headers.Authorization?.Parameter;
-            var uid=bearer switch{"a"=>A,"b"=>B,"c"=>C,"anonymous"=>A,"unconfirmed"=>A,_=>Guid.Empty};
+            var uid=bearer switch{"a"=>A,"a2"=>A,"a3"=>A,"b"=>B,"c"=>C,"anonymous"=>A,"unconfirmed"=>A,_=>Guid.Empty};
             var status=bearer=="down"?HttpStatusCode.ServiceUnavailable:uid==Guid.Empty?HttpStatusCode.Unauthorized:HttpStatusCode.OK;
             return Task.FromResult(new HttpResponseMessage(status){Content=new StringContent(JsonSerializer.Serialize(new
             {
@@ -37,10 +37,12 @@ public sealed class PilotHttpTests
             }),Encoding.UTF8,"application/json")});
         }
     }
-    static async Task<(HttpStatusCode Status,JsonElement Body)> Send(HttpClient client,HttpMethod method,string route,string token=null,object body=null)
+    static async Task<(HttpStatusCode Status,JsonElement Body)> Send(HttpClient client,HttpMethod method,string route,string token=null,object body=null,long? takeover=null,bool omitKey=false)
     {
         using var req=new HttpRequestMessage(method,"/pilot/v1/"+route);
         if(token!=null)req.Headers.Authorization=new AuthenticationHeaderValue("Bearer",token);
+        if(!omitKey&&token!=null)req.Headers.Add("X-Dravio-Play-Key",new string(token=="a2"?'2':token=="a3"?'3':token=="b"?'b':'a',64));
+        if(takeover.HasValue)req.Headers.Add("X-Dravio-Takeover",takeover.Value.ToString());
         if(body!=null)req.Content=JsonContent.Create(body);
         using var response=await client.SendAsync(req);
         Assert.That(response.Headers.CacheControl?.NoStore,Is.True);
@@ -68,7 +70,7 @@ public sealed class PilotHttpTests
         builder.WebHost.UseUrls("http://127.0.0.1:0");
         PilotApi.Configure(builder);
         await using var app=builder.Build();
-        PilotApi.Map(app,core,identity,new[]{A,B});
+        PilotApi.Map(app,new PlaySessions(data,clock),identity,new[]{A,B});
         await app.StartAsync();
         try
         {
@@ -78,6 +80,14 @@ public sealed class PilotHttpTests
                 Assert.That((await Send(client,HttpMethod.Post,"enroll",bad)).Status,Is.EqualTo(HttpStatusCode.Unauthorized));
             Assert.That((await Send(client,HttpMethod.Post,"enroll","c")).Status,Is.EqualTo(HttpStatusCode.Forbidden));
             Assert.That((await Send(client,HttpMethod.Post,"enroll","down")).Status,Is.EqualTo(HttpStatusCode.ServiceUnavailable));
+            Assert.That((int)(await Send(client,HttpMethod.Get,"state","a")).Status,Is.EqualTo(423));
+            Assert.That((await Send(client,HttpMethod.Post,"session/acquire","a")).Status,Is.EqualTo(HttpStatusCode.OK));
+            Assert.That((await Send(client,HttpMethod.Post,"session/acquire","b")).Status,Is.EqualTo(HttpStatusCode.OK));
+            var occupied=await Send(client,HttpMethod.Post,"session/acquire","a2");
+            Assert.That(occupied.Status,Is.EqualTo(HttpStatusCode.Conflict));
+            long generation=occupied.Body.GetProperty("generation").GetInt64();
+            Assert.That((int)(await Send(client,HttpMethod.Post,"enroll","a2")).Status,Is.EqualTo(423));
+            Assert.That((int)(await Send(client,HttpMethod.Get,"state","a",omitKey:true)).Status,Is.EqualTo(423));
             Assert.That((await Send(client,HttpMethod.Get,"state","a")).Status,Is.EqualTo(HttpStatusCode.NotFound));
             var first=await Send(client,HttpMethod.Post,"enroll","a");
             Assert.That(first.Status,Is.EqualTo(HttpStatusCode.OK));
@@ -113,6 +123,16 @@ public sealed class PilotHttpTests
             Assert.That(restarted.Read(B).Revision,Is.Zero);
             Assert.That((await Send(client,HttpMethod.Get,"state","b")).Body.GetProperty("snapshot").GetString(),Is.EqualTo(second.Body.GetProperty("snapshot").GetString()));
             Assert.That(Revision((await Send(client,HttpMethod.Get,"state","a")).Body),Is.EqualTo(4));
+            var moved=await Send(client,HttpMethod.Post,"session/acquire","a2",takeover:generation);
+            Assert.That(moved.Status,Is.EqualTo(HttpStatusCode.OK));
+            Assert.That((int)(await Send(client,HttpMethod.Post,"command","a",new{requestId=Guid.NewGuid(),expectedRevision=4,kind="collect"})).Status,Is.EqualTo(423));
+            Assert.That((int)(await Send(client,HttpMethod.Post,"session/heartbeat","a")).Status,Is.EqualTo(423));
+            Assert.That((await Send(client,HttpMethod.Post,"session/acquire","a3",takeover:generation)).Status,Is.EqualTo(HttpStatusCode.Conflict));
+            Assert.That(Revision((await Send(client,HttpMethod.Get,"state","a2")).Body),Is.EqualTo(4));
+            Assert.That((await Send(client,HttpMethod.Post,"session/release","a2")).Status,Is.EqualTo(HttpStatusCode.OK));
+            Assert.That((int)(await Send(client,HttpMethod.Get,"state","a2")).Status,Is.EqualTo(423));
+            Assert.That((await Send(client,HttpMethod.Post,"session/acquire","a3")).Status,Is.EqualTo(HttpStatusCode.OK));
+            TestContext.Progress.WriteLine("A01_SESSION: explicit transfer fences old device and stale confirmation; release allows new session");
             // The worker credential may not read the old cloud backup or auth table.
             using var db=data.OpenConnection();
             using var cmd=db.CreateCommand();cmd.CommandText="select count(*) from public.dravio_cloud_backups";

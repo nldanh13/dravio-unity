@@ -23,9 +23,9 @@ using var dataSource=NpgsqlDataSource.Create(cs.ConnectionString);
 using var authHttp=new HttpClient(new HttpClientHandler{AllowAutoRedirect=false,UseCookies=false})
 {Timeout=TimeSpan.FromSeconds(5),MaxResponseContentBufferSize=262144};
 var identity=new SupabaseIdentity(authHttp,Required("DRAVIO_SUPABASE_URL"),Required("DRAVIO_SUPABASE_PUBLISHABLE_KEY"));
-var core=new ServerCommandCore(new PostgresServerStateStore(()=>dataSource.CreateConnection()),new UtcClock());
+var sessions=new PlaySessions(dataSource,new UtcClock());
 var app=builder.Build();
-PilotApi.Map(app,core,identity,allowed);
+PilotApi.Map(app,sessions,identity,allowed);
 app.Run();
 
 sealed class UtcClock:IClock

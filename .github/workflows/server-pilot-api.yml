@@ -42,6 +42,7 @@ jobs:
           psql -h localhost -U postgres -d dravio_ci -v ON_ERROR_STOP=1 -f backend/cloud/o01_schema.sql
           psql -h localhost -U postgres -d dravio_ci -v ON_ERROR_STOP=1 -f backend/server/o02_server_state.sql
           psql -h localhost -U postgres -d dravio_ci -v ON_ERROR_STOP=1 -f backend/server/api/o02_worker_role.sql
+          psql -h localhost -U postgres -d dravio_ci -v ON_ERROR_STOP=1 -f backend/server/api/a01_play_session.sql
           psql -h localhost -U postgres -d dravio_ci -v ON_ERROR_STOP=1 -c "create role dravio_ci_worker login password 'ci-worker-only'; grant dravio_game_worker to dravio_ci_worker;"
           psql -h localhost -U postgres -d dravio_ci -v ON_ERROR_STOP=1 -c "insert into auth.users(id) values ('00000000-0000-4000-8000-000000000051'),('00000000-0000-4000-8000-000000000052'),('00000000-0000-4000-8000-000000000053');"
       - name: Real HTTP and PostgreSQL with simulated Auth endpoint
