@@ -79,7 +79,16 @@ namespace Dravio.Domain.Battle
         public int Cell{get;internal set;} public int Hp{get;internal set;}
         public int Shield{get;internal set;} public bool Weakened{get;internal set;}
         public bool Alive=>Hp>0;
-        internal LabUnit Copy()=>new LabUnit(Id,Enemy,Dragon,Cell){Hp=Hp,Shield=Shield,Weakened=Weakened};
+        public int DamageDealt{get;internal set;}
+        public int DamageTaken{get;internal set;}
+        public int ShieldAbsorbed{get;internal set;}
+        public int HealingReceived{get;internal set;}
+        public int Reactions{get;internal set;}
+        public int Actions{get;internal set;}
+        public int BondActions{get;internal set;}
+        internal LabUnit Copy()=>new LabUnit(Id,Enemy,Dragon,Cell){Hp=Hp,Shield=Shield,Weakened=Weakened,
+            DamageDealt=DamageDealt,DamageTaken=DamageTaken,ShieldAbsorbed=ShieldAbsorbed,HealingReceived=HealingReceived,
+            Reactions=Reactions,Actions=Actions,BondActions=BondActions};
     }
 
     public readonly struct LabIntent
@@ -260,6 +269,7 @@ namespace Dravio.Domain.Battle
         {
             var ally=b.units[a.Partner];var link=Link(b,u.Id,ally.Id);
             b.UsedBondMask|=link.Mask;
+            ally.Actions++;u.BondActions++;ally.BondActions++;
             switch(link.Kind)
             {
                 case LabBondKind.Guard:
@@ -274,14 +284,22 @@ namespace Dravio.Domain.Battle
             b.log.Add("Bond "+link.Kind+" · "+u.Dragon.Name+" + "+ally.Dragon.Name+
                 (link.Kind==LabBondKind.Confluence?" · "+link.Surface:""));
         }
+        // Evaluate a legal extension without changing the authoritative board or current plan.
+        public bool TryForecast(LabAction action,out LabBoard forecast)
+        {
+            forecast=null;if(!CanPlan(action))return false;
+            var b=Draft;if(plan.Count==0)b.log.Clear();Apply(b,action);
+            var actions=new List<LabAction>(plan){action};forecast=ResolveForecast(b,actions);return true;
+        }
         public bool TryPlan(LabAction a){if(!CanPlan(a))return false;plan.Add(a);return true;}
         public bool Undo(){if(plan.Count==0)return false;plan.RemoveAt(plan.Count-1);return true;}
         public void ClearPlan()=>plan.Clear();
-        private static void Damage(LabBoard b,LabUnit u,int amount)
+        private static void Damage(LabBoard b,LabUnit u,int amount,LabUnit source=null)
         {
             if(!u.Alive||amount<=0)return;
             int absorbed=Math.Min(u.Shield,amount);u.Shield-=absorbed;
             int lost=Math.Min(u.Hp,amount-absorbed);u.Hp-=lost;
+            u.DamageTaken+=lost;u.ShieldAbsorbed+=absorbed;if(source!=null)source.DamageDealt+=lost;
             b.log.Add(u.Dragon.Name+" #"+(u.Id+1)+" -"+lost+" HP"+(absorbed>0?" ("+absorbed+" shield)":""));
         }
         private static void Push(LabBoard b,LabUnit caster,LabUnit target)
@@ -296,6 +314,7 @@ namespace Dravio.Domain.Battle
         private static void Apply(LabBoard b,LabAction a)
         {
             var u=b.units[a.Unit];if(!u.Alive)return;
+            u.Actions++;
             if(a.Kind==LabActionKind.Bond){ApplyBond(b,u,a);return;}
             if(a.Kind==LabActionKind.Move){u.Cell=a.Cell;b.log.Add(u.Dragon.Name+" → "+(a.Cell%5+1)+","+(a.Cell/5+1));return;}
             if(a.Kind==LabActionKind.Wait){b.log.Add(u.Dragon.Name+" wait");return;}
@@ -314,7 +333,7 @@ namespace Dravio.Domain.Battle
             foreach(var target in targets)
             {
                 int dmg=b.Surface(target.Cell)==LabSurface.Steam?Math.Max(1,power/2):power;
-                Damage(b,target,dmg);
+                Damage(b,target,dmg,u);
                 if(target.Alive&&a.Effect==LabEffect.Push)Push(b,u,target);
                 if(target.Alive&&a.Effect==LabEffect.Weaken)target.Weakened=true;
             }
@@ -324,14 +343,14 @@ namespace Dravio.Domain.Battle
             foreach(int cell in cells)
             {
                 var old=b.Surface(cell);var next=React(old,a.Element);Paint(b,cell,next);
-                if(next!=ElementSurface(a.Element))b.log.Add(next+" @"+(cell%5+1)+","+(cell/5+1));
+                if(next!=ElementSurface(a.Element)){u.Reactions++;b.log.Add(next+" @"+(cell%5+1)+","+(cell/5+1));}
                 if(next==LabSurface.Lightning)
                     for(int i=0;i<25;i++)if(Distance(cell,i)==1&&beforeSurfaces[i]==LabSurface.Water)lightning.Add(i);
                 if(next==LabSurface.Spores)spores.Add(cell);
             }
             // Stable cell order and at most one chain hit per tile per cast.
             for(int i=0;i<25;i++)if(lightning.Contains(i))
-            {var t=b.At(i);if(t!=null&&t.Enemy!=u.Enemy)Damage(b,t,4);}
+            {var t=b.At(i);if(t!=null&&t.Enemy!=u.Enemy)Damage(b,t,4,u);}
             foreach(int cell in spores)
                 for(int i=0;i<25;i++)if(Distance(cell,i)==1&&b.Surface(i)==LabSurface.Clear)Paint(b,i,LabSurface.Nature);
         }
@@ -360,11 +379,11 @@ namespace Dravio.Domain.Battle
                 if(!intent.Attack){if(MoveLegal(b,enemy,intent.Cell))enemy.Cell=intent.Cell;continue;}
                 if(Distance(enemy.Cell,intent.Cell)>3)continue;
                 var target=b.At(intent.Cell);int power=enemy.Weakened?4:7;enemy.Weakened=false;
-                if(target!=null&&!target.Enemy)Damage(b,target,b.Surface(target.Cell)==LabSurface.Steam?Math.Max(1,power/2):power);
+                if(target!=null&&!target.Enemy)Damage(b,target,b.Surface(target.Cell)==LabSurface.Steam?Math.Max(1,power/2):power,enemy);
             }
             foreach(var u in b.units)if(u.Alive)
             {
-                if(b.Surface(u.Cell)==LabSurface.Growth)u.Hp=Math.Min(30,u.Hp+3);
+                if(b.Surface(u.Cell)==LabSurface.Growth){int heal=Math.Min(30-u.Hp,3);u.Hp+=heal;u.HealingReceived+=heal;}
                 if(b.Surface(u.Cell)==LabSurface.Ash)Damage(b,u,3);
             }
             for(int i=0;i<25;i++)if(b.ttl[i]>0&&--b.ttl[i]==0)b.surfaces[i]=LabSurface.Clear;
@@ -388,13 +407,13 @@ namespace Dravio.Domain.Battle
             else if(b.Round>=MaxRounds)b.Outcome=LabOutcome.Lost;
             else b.Round++;
         }
-        public LabBoard Preview()
+        private LabBoard ResolveForecast(LabBoard b,IReadOnlyList<LabAction> actions)
         {
-            var b=Draft;if(b.Outcome==LabOutcome.Ongoing)
+            if(b.Outcome==LabOutcome.Ongoing)
             {
-                if(plan.Count==0)b.log.Clear();FinishRound(b,intents);
+                FinishRound(b,intents);
                 int activeMask=0;
-                foreach(var action in plan)if(action.Kind!=LabActionKind.Wait)
+                foreach(var action in actions)if(action.Kind!=LabActionKind.Wait)
                 {activeMask|=1<<action.Unit;if(action.Kind==LabActionKind.Bond)activeMask|=1<<action.Partner;}
                 for(int a=0;a<3&&a<b.units.Length&&!b.units[a].Enemy;a++)
                     for(int other=a+1;other<3&&other<b.units.Length&&!b.units[other].Enemy;other++)
@@ -405,6 +424,11 @@ namespace Dravio.Domain.Battle
                     }
             }
             return b;
+        }
+        public LabBoard Preview()
+        {
+            var b=Draft;if(b.Outcome==LabOutcome.Ongoing&&plan.Count==0)b.log.Clear();
+            return ResolveForecast(b,plan);
         }
         public bool Commit()
         {
