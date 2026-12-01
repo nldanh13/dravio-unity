@@ -288,7 +288,8 @@ namespace Dravio.Domain.Battle
         public bool TryForecast(LabAction action,out LabBoard forecast)
         {
             forecast=null;if(!CanPlan(action))return false;
-            var b=Draft;Apply(b,action);FinishRound(b,intents);forecast=b;return true;
+            var b=Draft;if(plan.Count==0)b.log.Clear();Apply(b,action);
+            var actions=new List<LabAction>(plan){action};forecast=ResolveForecast(b,actions);return true;
         }
         public bool TryPlan(LabAction a){if(!CanPlan(a))return false;plan.Add(a);return true;}
         public bool Undo(){if(plan.Count==0)return false;plan.RemoveAt(plan.Count-1);return true;}
@@ -406,13 +407,13 @@ namespace Dravio.Domain.Battle
             else if(b.Round>=MaxRounds)b.Outcome=LabOutcome.Lost;
             else b.Round++;
         }
-        public LabBoard Preview()
+        private LabBoard ResolveForecast(LabBoard b,IReadOnlyList<LabAction> actions)
         {
-            var b=Draft;if(b.Outcome==LabOutcome.Ongoing)
+            if(b.Outcome==LabOutcome.Ongoing)
             {
-                if(plan.Count==0)b.log.Clear();FinishRound(b,intents);
+                FinishRound(b,intents);
                 int activeMask=0;
-                foreach(var action in plan)if(action.Kind!=LabActionKind.Wait)
+                foreach(var action in actions)if(action.Kind!=LabActionKind.Wait)
                 {activeMask|=1<<action.Unit;if(action.Kind==LabActionKind.Bond)activeMask|=1<<action.Partner;}
                 for(int a=0;a<3&&a<b.units.Length&&!b.units[a].Enemy;a++)
                     for(int other=a+1;other<3&&other<b.units.Length&&!b.units[other].Enemy;other++)
@@ -423,6 +424,11 @@ namespace Dravio.Domain.Battle
                     }
             }
             return b;
+        }
+        public LabBoard Preview()
+        {
+            var b=Draft;if(b.Outcome==LabOutcome.Ongoing&&plan.Count==0)b.log.Clear();
+            return ResolveForecast(b,plan);
         }
         public bool Commit()
         {

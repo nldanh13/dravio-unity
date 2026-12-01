@@ -84,7 +84,7 @@ namespace Dravio
             return LabDragon.WithCircuit(species,profile,profile.Default());
         }
         void StartLab(IReadOnlyList<LabDragon> team,List<string> ids=null,IReadOnlyList<LabBondLink> links=null)
-        {lab=new TacticalLab(team,labScenario,links);labBondUids=ids==null?null:new List<string>(ids);labBondRecorded=false;labPartner=-1;labActor=0;labElement=0;labCircuitIndex=0;labKind=LabActionKind.Cast;labForm=LabForm.Bolt;labEffect=LabEffect.Push;labPreview=false;labNotice="";ShowLab();}
+        {lab=new TacticalLab(team,labScenario,links);ResetLabInstincts();labBondUids=ids==null?null:new List<string>(ids);labBondRecorded=false;labPartner=-1;labActor=0;labElement=0;labCircuitIndex=0;labKind=LabActionKind.Cast;labForm=LabForm.Bolt;labEffect=LabEffect.Push;labPreview=false;labNotice="";ShowLab();}
         static string ScenarioName(LabScenario scenario,bool vi)=>scenario switch
         {
             LabScenario.ShrineGuard=>vi?"Giữ đền":"Hold shrine",
@@ -224,7 +224,8 @@ namespace Dravio
             InventoryButton(p,vi?"Hoàn tác":"Undo",580,-592,185,46,()=>{lab.Undo();labPreview=false;ShowLab();},lab.Plan.Count>0);
             InventoryButton(p,labPreview?(vi?"Về kế hoạch":"Back to plan"):(vi?"Xem trước":"Preview"),775,-592,185,46,()=>{labPreview=!labPreview;ShowLab();});
             InventoryButton(p,vi?"Chốt lượt":"Confirm",970,-592,200,46,()=>{if(lab.Commit()){labPreview=false;labNotice="";RecordCompletedBonds();}ShowLab();},lab.Ready);
-            InventoryButton(p,vi?"Chọn đội / chơi lại":"Team / restart",24,-654,540,60,ShowLabRoster);
+            InventoryButton(p,vi?"Chọn đội / chơi lại":"Team / restart",24,-654,264,60,ShowLabRoster);
+            InventoryButton(p,vi?"Bản năng / Thống kê":"Instinct / Stats",300,-654,264,60,ShowLabInstincts);
             InventoryButton(p,vi?"Xóa kế hoạch":"Clear plan",580,-654,285,60,()=>{lab.ClearPlan();labPreview=false;ShowLab();},lab.Plan.Count>0);
             InventoryButton(p,vi?"Sổ phản ứng":"Reaction guide",875,-654,295,60,ShowLabGuide);
         }
