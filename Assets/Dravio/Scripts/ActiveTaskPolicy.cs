@@ -81,6 +81,20 @@ namespace Dravio
             return rows;
         }
 
+        /// <summary>Progress ring on the "Tổ ấp" plate in the world: the nest egg's progress, or full when an egg can hatch.</summary>
+        public sealed class NestBadge{public float Progress;public bool Ready;public string Text;}
+
+        /// <summary>null when the nest holds no egg (the plate then shows its name only).</summary>
+        public static NestBadge Nest(GameState s,long nowMs,bool vi)
+        {
+            var eggs=NestPolicy.Eggs(s,nowMs,vi);
+            if(eggs.Count==0)return null;
+            foreach(var e in eggs)if(e.CanHatch)return new NestBadge{Progress=1f,Ready=true,Text=vi?"Nở được!":"Ready!"};
+            var first=eggs[0];
+            long left=s.BreedingNest!=null?Math.Max(0,s.BreedingNest.FinishAtMs-nowMs):0;
+            return new NestBadge{Progress=first.Progress,Ready=false,Text=ExpeditionPresentation.Remaining(left)};
+        }
+
         /// <summary>Text on the small header chip: "2 việc · 1 xong" / "2 tasks · 1 done".</summary>
         public static string Header(IReadOnlyList<Row> rows,bool vi)
         {

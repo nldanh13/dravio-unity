@@ -31,6 +31,8 @@ namespace Dravio
             if(page==HudPage.Research){OpenGreenhouse(0);return true;}
             if(Hybrid25DWorld.Active && page==HudPage.Manage){OpenMarket();return true;}
             if(Hybrid25DWorld.Active && page==HudPage.Biology){OpenRestoration(false);return true;}
+            // The "Bách khoa" building opens the dragon codex; its "Hồ sơ nghiên cứu" button still reaches the Biology page.
+            if(page==HudPage.Biology){OpenCodex(null,0);return true;}
             return false;
         }
 

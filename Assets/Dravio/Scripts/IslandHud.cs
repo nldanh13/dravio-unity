@@ -70,7 +70,7 @@ namespace Dravio
         IslandScenery scenery;
         RectTransform zoomPad;
         readonly List<BuildingChip> buildingChips=new List<BuildingChip>();
-        sealed class BuildingChip{public RectTransform rect;public Text text;public IslandBuilding item;}
+        sealed class BuildingChip{public RectTransform rect;public Text text;public IslandBuilding item;public GameObject ring;public Image ringFill;}
 
         sealed class Bubble{public RectTransform rect;public Text name,stage,mark;public Image markBg;public string uid;}
         sealed class Popup{public RectTransform rect;public Text text;public string uid;public float born=-1;}
@@ -240,7 +240,7 @@ namespace Dravio
                         bubble.name.preferredHeight+bubble.stage.preferredHeight+18);
             foreach(var building in buildingChips)
                 if(building.rect.gameObject.activeSelf)
-                    FitLabel(building.rect,building.text.preferredWidth+28,building.text.preferredHeight+14);
+                    FitLabel(building.rect,building.text.preferredWidth+28+(building.ring!=null&&building.ring.activeSelf?30:0),building.text.preferredHeight+14);
         }
 
         void FitLabel(RectTransform node,float width,float height)
@@ -467,6 +467,15 @@ namespace Dravio
                     c.rect.anchoredPosition=local;
                     c.text.text=Hybrid25DWorld.Active && item.Id=="store"?(vi?"Cửa hàng":"Market"):item.Label(vi);
                     if(Hybrid25DWorld.Active && item.Id=="codex")c.text.text=(vi?"Đại điện ":"Hall ")+BuildingProgressPolicy.HallAppearance(host.Session?.State?.SanctuaryProjectsBuilt??0);
+                    // Nest progress ring on the hatchery plate (ActiveTaskPolicy.Nest): fills while the egg incubates, gold when it can hatch.
+                    var badge=item.Id=="hatchery"?ActiveTaskPolicy.Nest(host.Session?.State,System.DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),vi):null;
+                    c.ring.SetActive(badge!=null);
+                    if(badge!=null)
+                    {
+                        c.ringFill.fillAmount=Mathf.Clamp01(badge.Progress);
+                        c.ringFill.color=badge.Ready?new Color(.95f,.74f,.25f):new Color(.36f,.74f,.45f);
+                        c.text.text+=" · "+badge.Text;
+                    }
                     if(Hybrid25DWorld.Active && item.Id=="hatchery")
                     {
                         var state=host.Session?.State;
@@ -490,6 +499,17 @@ namespace Dravio
             row.childControlWidth=row.childControlHeight=true;row.childForceExpandWidth=row.childForceExpandHeight=false;
             var fit=c.rect.gameObject.AddComponent<ContentSizeFitter>();
             fit.horizontalFit=fit.verticalFit=ContentSizeFitter.FitMode.PreferredSize;
+            row.spacing=6;
+            // Progress ring (hidden unless the building has a timer).
+            var ring=Node("Progress ring",c.rect);
+            var rle=ring.gameObject.AddComponent<LayoutElement>();rle.minWidth=rle.preferredWidth=rle.minHeight=rle.preferredHeight=24;
+            var track=ring.gameObject.AddComponent<Image>();track.sprite=circle;track.color=new Color(0f,0f,0f,.35f);track.raycastTarget=false;
+            var fillNode=Node("Fill",ring);fillNode.anchorMin=Vector2.zero;fillNode.anchorMax=Vector2.one;fillNode.offsetMin=fillNode.offsetMax=Vector2.zero;
+            c.ringFill=fillNode.gameObject.AddComponent<Image>();c.ringFill.sprite=circle;c.ringFill.raycastTarget=false;
+            c.ringFill.type=Image.Type.Filled;c.ringFill.fillMethod=Image.FillMethod.Radial360;c.ringFill.fillOrigin=(int)Image.Origin360.Top;c.ringFill.fillClockwise=true;
+            var hole=Node("Hole",ring);hole.anchorMin=hole.anchorMax=new Vector2(.5f,.5f);hole.sizeDelta=new Vector2(14,14);
+            var holeImg=hole.gameObject.AddComponent<Image>();holeImg.sprite=circle;holeImg.color=new Color(.30f,.20f,.10f,1f);holeImg.raycastTarget=false;
+            c.ring=ring.gameObject;c.ring.SetActive(false);
             c.text=Label(c.rect,16,Ivory,FontStyle.Bold);c.text.horizontalOverflow=HorizontalWrapMode.Overflow;
             var button=c.rect.gameObject.AddComponent<Button>();button.targetGraphic=bg;
             button.onClick.AddListener(()=>TapBuilding(c));
