@@ -7,7 +7,7 @@ namespace Dravio.Domain.Battle
     public enum LabSurface { Clear, Fire, Water, Nature, Sky, Astral, Steam, Ice, Lightning, Growth, Ash, Spores }
     public enum LabForm { Bolt, Burst, Chain }
     public enum LabEffect { Push, Weaken, Ward }
-    public enum LabActionKind { Move, Cast, Wait }
+    public enum LabActionKind { Move, Cast, Wait, Bond }
     public enum LabOutcome { Ongoing, Won, Lost, Draw }
     public enum LabScenario { MeadowDuel, ShrineGuard, RiverCrossing }
     public enum LabTerrain { Land, DeepWater, Rock }
@@ -15,10 +15,10 @@ namespace Dravio.Domain.Battle
 
     public readonly struct LabAction
     {
-        public LabAction(int unit,LabActionKind kind,int cell,ElementType element=ElementType.Fire,LabForm form=LabForm.Bolt,LabEffect effect=LabEffect.Push)
-        {Unit=unit;Kind=kind;Cell=cell;Element=element;Form=form;Effect=effect;}
+        public LabAction(int unit,LabActionKind kind,int cell,ElementType element=ElementType.Fire,LabForm form=LabForm.Bolt,LabEffect effect=LabEffect.Push,int partner=-1)
+        {Unit=unit;Kind=kind;Cell=cell;Element=element;Form=form;Effect=effect;Partner=partner;}
         public int Unit{get;} public LabActionKind Kind{get;} public int Cell{get;}
-        public ElementType Element{get;} public LabForm Form{get;} public LabEffect Effect{get;}
+        public ElementType Element{get;} public LabForm Form{get;} public LabEffect Effect{get;} public int Partner{get;}
     }
 
     public sealed class LabDragon
@@ -95,6 +95,10 @@ namespace Dravio.Domain.Battle
         internal LabSurface[] surfaces=new LabSurface[25];
         internal int[] ttl=new int[25];
         internal LabTerrain[] terrain=new LabTerrain[25];
+        internal LabBondLink[] links=Array.Empty<LabBondLink>();
+        public IReadOnlyList<LabBondLink> Links=>Array.AsReadOnly(links);
+        public int UsedBondMask{get;internal set;}
+        public int PracticedPairMask{get;internal set;}
         public LabScenario Scenario{get;internal set;}
         public int ObjectiveCell=>Scenario==LabScenario.ShrineGuard?12:Scenario==LabScenario.RiverCrossing?4:-1;
         public int ObjectiveProgress{get;internal set;}
@@ -110,7 +114,7 @@ namespace Dravio.Domain.Battle
         public LabUnit At(int cell){foreach(var u in units)if(u.Alive&&u.Cell==cell)return u;return null;}
         internal LabBoard Copy()
         {
-            var b=new LabBoard{units=new LabUnit[units.Length],surfaces=(LabSurface[])surfaces.Clone(),ttl=(int[])ttl.Clone(),terrain=(LabTerrain[])terrain.Clone(),Scenario=Scenario,ObjectiveProgress=ObjectiveProgress,log=new List<string>(log),Round=Round,Outcome=Outcome};
+            var b=new LabBoard{units=new LabUnit[units.Length],surfaces=(LabSurface[])surfaces.Clone(),ttl=(int[])ttl.Clone(),terrain=(LabTerrain[])terrain.Clone(),links=(LabBondLink[])links.Clone(),UsedBondMask=UsedBondMask,PracticedPairMask=PracticedPairMask,Scenario=Scenario,ObjectiveProgress=ObjectiveProgress,log=new List<string>(log),Round=Round,Outcome=Outcome};
             for(int i=0;i<units.Length;i++)b.units[i]=units[i].Copy();return b;
         }
     }
@@ -125,7 +129,7 @@ namespace Dravio.Domain.Battle
         private LabBoard board;
         private readonly List<LabAction> plan=new List<LabAction>();
         private List<LabIntent> intents;
-        public TacticalLab(IReadOnlyList<LabDragon> team,LabScenario scenario=LabScenario.MeadowDuel)
+        public TacticalLab(IReadOnlyList<LabDragon> team,LabScenario scenario=LabScenario.MeadowDuel,IReadOnlyList<LabBondLink> bonds=null)
         {
             if(team==null||team.Count<1||team.Count>3)throw new ArgumentException("team");
             var units=new List<LabUnit>();int[] start={5,10,15};
@@ -134,7 +138,20 @@ namespace Dravio.Domain.Battle
             units.Add(new LabUnit(team.Count+1,true,LabDragon.Sample("emberling"),14));
             units.Add(new LabUnit(team.Count+2,true,LabDragon.Sample("droplet"),19));
             if(!Enum.IsDefined(typeof(LabScenario),scenario))throw new ArgumentException("scenario");
-            board=new LabBoard{units=units.ToArray(),Scenario=scenario};
+            var links=new List<LabBondLink>();int mask=0;
+            if(bonds!=null)foreach(var link in bonds)
+            {
+                if(link==null||link.Second>=team.Count||(mask&link.Mask)!=0)throw new ArgumentException("invalid practice bonds");
+                if(link.Kind==LabBondKind.Confluence)
+                {
+                    bool possible=false;
+                    foreach(var x in team[link.First].Affinities)foreach(var y in team[link.Second].Affinities)
+                        if(React(ElementSurface(x),y)==link.Surface)possible=true;
+                    if(!possible)throw new ArgumentException("unavailable bond reaction");
+                }
+                links.Add(link);mask|=link.Mask;
+            }
+            board=new LabBoard{units=units.ToArray(),Scenario=scenario,links=links.ToArray()};
             if(scenario==LabScenario.ShrineGuard)
             {
                 board.terrain[7]=board.terrain[17]=LabTerrain.Rock;
@@ -152,7 +169,7 @@ namespace Dravio.Domain.Battle
         public LabBoard Current=>board.Copy();
         public IReadOnlyList<LabAction> Plan=>plan.AsReadOnly();
         public IReadOnlyList<LabIntent> Intents=>intents.AsReadOnly();
-        public bool HasActed(int id){foreach(var a in plan)if(a.Unit==id)return true;return false;}
+        public bool HasActed(int id){foreach(var a in plan)if(a.Unit==id||(a.Kind==LabActionKind.Bond&&a.Partner==id))return true;return false;}
         public bool Ready
         {
             get
@@ -165,14 +182,14 @@ namespace Dravio.Domain.Battle
         }
         public static bool ValidCell(int cell)=>cell>=0&&cell<25;
         public static int Distance(int a,int b)=>Math.Abs(a%5-b%5)+Math.Abs(a/5-b/5);
-        private static LabSurface Base(ElementType e)=>e switch
+        public static LabSurface ElementSurface(ElementType e)=>e switch
         {
             ElementType.Fire=>LabSurface.Fire,ElementType.Water=>LabSurface.Water,ElementType.Nature=>LabSurface.Nature,
             ElementType.Sky=>LabSurface.Sky,_=>LabSurface.Astral
         };
         public static LabSurface React(LabSurface old,ElementType element)
         {
-            var next=Base(element);
+            var next=ElementSurface(element);
             bool Pair(LabSurface a,LabSurface b)=>(old==a&&next==b)||(old==b&&next==a);
             if(Pair(LabSurface.Fire,LabSurface.Water))return LabSurface.Steam;
             if(Pair(LabSurface.Water,LabSurface.Sky))return LabSurface.Ice;
@@ -183,9 +200,9 @@ namespace Dravio.Domain.Battle
             return next;
         }
         private static void Paint(LabBoard b,int cell,LabSurface surface,int turns=2){b.surfaces[cell]=surface;b.ttl[cell]=turns;}
-        private static bool Landable(LabBoard b,LabUnit u,int cell)
+        private static bool Landable(LabBoard b,LabUnit u,int cell,bool ignoreOccupancy=false)
         {
-            if(!ValidCell(cell)||b.At(cell)!=null||b.Terrain(cell)==LabTerrain.Rock)return false;
+            if(!ValidCell(cell)||(!ignoreOccupancy&&b.At(cell)!=null)||b.Terrain(cell)==LabTerrain.Rock)return false;
             if(b.Terrain(cell)==LabTerrain.DeepWater&&!u.Dragon.Can(LabMobility.Swim)&&!u.Dragon.Can(LabMobility.Fly))return false;
             return b.Surface(cell)!=LabSurface.Ice||u.Dragon.Can(LabMobility.Fly)||(b.Scenario==LabScenario.MeadowDuel&&u.Dragon.Has(ElementType.Sky));
         }
@@ -215,11 +232,47 @@ namespace Dravio.Domain.Battle
             if(board.Outcome!=LabOutcome.Ongoing||a.Unit<0||a.Unit>=board.units.Length||HasActed(a.Unit)||!ValidCell(a.Cell))return false;
             var b=Draft;var u=b.units[a.Unit];
             if(!u.Alive||u.Enemy)return false;
+            if(a.Kind==LabActionKind.Bond)return CanBond(b,u,a);
+            if(a.Partner!=-1)return false;
             if(a.Kind==LabActionKind.Wait)return a.Cell==u.Cell;
             if(a.Kind==LabActionKind.Move)return MoveLegal(b,u,a.Cell);
             if(a.Kind!=LabActionKind.Cast||!u.Dragon.AllowsCast(a.Element,a.Form,a.Effect))return false;
             int range=a.Form==LabForm.Burst?2:3;
             return Distance(u.Cell,a.Cell)<=range;
+        }
+        public static LabBondLink Link(LabBoard b,int first,int second)
+        {
+            foreach(var link in b.Links)if(link.Includes(first)&&link.Other(first)==second)return link;
+            return null;
+        }
+        bool CanBond(LabBoard b,LabUnit u,LabAction a)
+        {
+            if(a.Partner<0||a.Partner>=b.units.Length||a.Partner==u.Id||HasActed(a.Partner))return false;
+            var ally=b.units[a.Partner];if(!ally.Alive||ally.Enemy||Distance(u.Cell,ally.Cell)>2)return false;
+            var link=Link(b,u.Id,ally.Id);
+            if(link==null||(b.UsedBondMask&link.Mask)!=0)return false;
+            if(link.Kind==LabBondKind.Confluence)
+                return Distance(u.Cell,a.Cell)<=2&&Distance(ally.Cell,a.Cell)<=2&&b.Terrain(a.Cell)!=LabTerrain.Rock;
+            if(a.Cell!=ally.Cell)return false;
+            return link.Kind!=LabBondKind.Relay||(Landable(b,u,ally.Cell,true)&&Landable(b,ally,u.Cell,true));
+        }
+        static void ApplyBond(LabBoard b,LabUnit u,LabAction a)
+        {
+            var ally=b.units[a.Partner];var link=Link(b,u.Id,ally.Id);
+            b.UsedBondMask|=link.Mask;
+            switch(link.Kind)
+            {
+                case LabBondKind.Guard:
+                    u.Shield=Math.Max(u.Shield,7);ally.Shield=Math.Max(ally.Shield,7);
+                    u.Weakened=ally.Weakened=false;break;
+                case LabBondKind.Relay:
+                    int cell=u.Cell;u.Cell=ally.Cell;ally.Cell=cell;
+                    u.Shield=Math.Max(u.Shield,4);ally.Shield=Math.Max(ally.Shield,4);break;
+                case LabBondKind.Confluence:
+                    Paint(b,a.Cell,link.Surface,3);break;
+            }
+            b.log.Add("Bond "+link.Kind+" · "+u.Dragon.Name+" + "+ally.Dragon.Name+
+                (link.Kind==LabBondKind.Confluence?" · "+link.Surface:""));
         }
         public bool TryPlan(LabAction a){if(!CanPlan(a))return false;plan.Add(a);return true;}
         public bool Undo(){if(plan.Count==0)return false;plan.RemoveAt(plan.Count-1);return true;}
@@ -243,6 +296,7 @@ namespace Dravio.Domain.Battle
         private static void Apply(LabBoard b,LabAction a)
         {
             var u=b.units[a.Unit];if(!u.Alive)return;
+            if(a.Kind==LabActionKind.Bond){ApplyBond(b,u,a);return;}
             if(a.Kind==LabActionKind.Move){u.Cell=a.Cell;b.log.Add(u.Dragon.Name+" → "+(a.Cell%5+1)+","+(a.Cell/5+1));return;}
             if(a.Kind==LabActionKind.Wait){b.log.Add(u.Dragon.Name+" wait");return;}
             var cells=new List<int>{a.Cell};
@@ -270,7 +324,7 @@ namespace Dravio.Domain.Battle
             foreach(int cell in cells)
             {
                 var old=b.Surface(cell);var next=React(old,a.Element);Paint(b,cell,next);
-                if(next!=Base(a.Element))b.log.Add(next+" @"+(cell%5+1)+","+(cell/5+1));
+                if(next!=ElementSurface(a.Element))b.log.Add(next+" @"+(cell%5+1)+","+(cell/5+1));
                 if(next==LabSurface.Lightning)
                     for(int i=0;i<25;i++)if(Distance(cell,i)==1&&beforeSurfaces[i]==LabSurface.Water)lightning.Add(i);
                 if(next==LabSurface.Spores)spores.Add(cell);
@@ -335,7 +389,23 @@ namespace Dravio.Domain.Battle
             else b.Round++;
         }
         public LabBoard Preview()
-        {var b=Draft;if(b.Outcome==LabOutcome.Ongoing){if(plan.Count==0)b.log.Clear();FinishRound(b,intents);}return b;}
+        {
+            var b=Draft;if(b.Outcome==LabOutcome.Ongoing)
+            {
+                if(plan.Count==0)b.log.Clear();FinishRound(b,intents);
+                int activeMask=0;
+                foreach(var action in plan)if(action.Kind!=LabActionKind.Wait)
+                {activeMask|=1<<action.Unit;if(action.Kind==LabActionKind.Bond)activeMask|=1<<action.Partner;}
+                for(int a=0;a<3&&a<b.units.Length&&!b.units[a].Enemy;a++)
+                    for(int other=a+1;other<3&&other<b.units.Length&&!b.units[other].Enemy;other++)
+                    {
+                        var u=b.units[a];var v=b.units[other];
+                        if((activeMask&(1<<a))!=0&&(activeMask&(1<<other))!=0&&u.Alive&&v.Alive&&Distance(u.Cell,v.Cell)<=1)
+                            b.PracticedPairMask|=LabBondRules.PairMask(a,other);
+                    }
+            }
+            return b;
+        }
         public bool Commit()
         {
             if(!Ready)return false;
