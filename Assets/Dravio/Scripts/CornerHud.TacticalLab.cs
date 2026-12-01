@@ -26,7 +26,7 @@ namespace Dravio
         void OpenTacticalLab()
         {
             var s=host.Session?.State;if(s==null)return;
-            if(labSave!=s.SaveId){lab=null;labTeam.Clear();labSave=s.SaveId;labPage=0;labScenario=LabScenario.MeadowDuel;labCircuitMode=true;}
+            if(labSave!=s.SaveId){lab=null;labTeam.Clear();labSave=s.SaveId;labPage=0;labScenario=LabScenario.MeadowDuel;labCircuitMode=true;Array.Clear(labLoanerRelics,0,labLoanerRelics.Length);}
             ShowLabRoster();
         }
         void ShowLabRoster()
@@ -61,21 +61,22 @@ namespace Dravio
                     if(labCircuitMode)
                     {
                         var profile=GeneCircuitProfile.From(state,d);
-                        team.Add(LabDragon.WithCircuit(PassportPolicy.NameOf(d),profile,ReadCircuit(state.SaveId,uid,profile)));
+                        team.Add(LabDragon.WithCircuit(PassportPolicy.NameOf(d),profile,ReadCircuit(state.SaveId,uid,profile)).WithRelic(ReadRelic(state.SaveId,uid)));
                     }
-                    else team.Add(new LabDragon(PassportPolicy.NameOf(d),BattleElements.Affinities(state,d),LabDragon.MobilityOf(SpeciesCatalog.Get(d.SpeciesId))));
+                    else team.Add(new LabDragon(PassportPolicy.NameOf(d),BattleElements.Affinities(state,d),LabDragon.MobilityOf(SpeciesCatalog.Get(d.SpeciesId))).WithRelic(ReadRelic(state.SaveId,uid)));
                 }
                 if(team.Count>0)StartLab(team,ids,OwnedLinks(state,ids,team));
             },labTeam.Count>0);
             InventoryButton(p,vi?"Thử đội mẫu":"Try loaner team",520,-500,456,54,()=>{
-                var team=new[]{LabLoaner("emberling"),LabLoaner("droplet"),LabLoaner("zephyr")};
+                var team=new[]{LabLoaner("emberling").WithRelic(labLoanerRelics[0]),LabLoaner("droplet").WithRelic(labLoanerRelics[1]),LabLoaner("zephyr").WithRelic(labLoanerRelics[2])};
                 var links=new[]{LabBondRules.Describe(0,1,Personality.Calm,Personality.Calm,team[0].Affinities,team[1].Affinities),LabBondRules.Describe(0,2,Personality.Calm,Personality.Playful,team[0].Affinities,team[2].Affinities),LabBondRules.Describe(1,2,Personality.Calm,Personality.Playful,team[1].Affinities,team[2].Affinities)};
                 StartLab(team,null,links);
             });
             InventoryButton(p,(vi?"Bản đồ: ":"Map: ")+ScenarioName(labScenario,vi),24,-564,460,48,()=>{labScenario=(LabScenario)(((int)labScenario+1)%3);ShowLabRoster();});
             InventoryButton(p,labCircuitMode?(vi?"Kỹ năng: Circuit":"Skills: Circuit"):(vi?"Kỹ năng: Tự do":"Skills: Sandbox"),520,-564,456,48,()=>{labCircuitMode=!labCircuitMode;ShowLabRoster();});
-            InventoryButton(p,vi?"Liên kết đồng đội":"Dragon bonds",24,-626,460,44,ShowBondRoster,labTeam.Count>=2);
-            InventoryButton(p,vi?"Tiếp tục buổi tập":"Resume practice",520,-626,456,44,ShowLab,lab!=null);
+            InventoryButton(p,vi?"Liên kết đồng đội":"Dragon bonds",24,-626,302,44,ShowBondRoster,labTeam.Count>=2);
+            InventoryButton(p,vi?"Cổ vật sống":"Living relics",338,-626,302,44,ShowRelicRoster);
+            InventoryButton(p,vi?"Tiếp tục buổi tập":"Resume practice",652,-626,324,44,ShowLab,lab!=null);
         }
         LabDragon LabLoaner(string species)
         {
@@ -186,7 +187,7 @@ namespace Dravio
             foreach(var ally in current.Units)
             {
                 if(ally.Enemy)continue;int id=ally.Id;
-                InventoryButton(p,(id==labActor?"▶ ":"")+ally.Dragon.Name+" · "+MobilityName(ally.Dragon.Mobility,vi)+" · "+ally.Hp+"/30"+(lab.HasActed(id)?" ✓":""),580,-100-row*48,590,42,()=>{labActor=id;labElement=0;labCircuitIndex=0;labPreview=false;ShowLab();},ally.Alive&&!lab.HasActed(id));row++;
+                InventoryButton(p,(id==labActor?"▶ ":"")+ally.Dragon.Name+" · "+MobilityName(ally.Dragon.Mobility,vi)+" · "+ally.Hp+"/30"+(ally.Dragon.Relic!=LabRelic.None?" · "+RelicName(ally.Dragon.Relic,vi)+(ally.Dragon.Relic==LabRelic.WindCompass&&ally.RelicUses>0?" (✓)":""):"")+(lab.HasActed(id)?" ✓":""),580,-100-row*48,590,42,()=>{labActor=id;labElement=0;labCircuitIndex=0;labPreview=false;ShowLab();},ally.Alive&&!lab.HasActed(id));row++;
             }
             InventoryButton(p,(vi?"Di chuyển":"Move")+(labKind==LabActionKind.Move?" ✓":""),580,-250,138,46,()=>{labKind=LabActionKind.Move;labPreview=false;ShowLab();});
             InventoryButton(p,(vi?"Thi triển":"Cast")+(labKind==LabActionKind.Cast?" ✓":""),728,-250,138,46,()=>{labKind=LabActionKind.Cast;labPreview=false;ShowLab();});
@@ -196,7 +197,7 @@ namespace Dravio
             {
                 var link=TacticalLab.Link(current,labActor,chosenPartner);
                 InventoryButton(p,(vi?"Đồng đội: ":"Partner: ")+current.Units[chosenPartner].Dragon.Name+" · "+BondName(link,vi),580,-304,590,44,()=>{labPartner=partners[(partners.IndexOf(chosenPartner)+1)%partners.Count];labPreview=false;ShowLab();});
-                Write(p,BondDetail(link,vi)+(vi?" · cách nhau tối đa 2 ô":" · pair within 2 cells"),16,Ink,FontStyle.Normal,TextAnchor.MiddleLeft,new Vector2(0,1),new Vector2(1,1),new Vector2(580,-402),new Vector2(-26,-354));
+                Write(p,BondDetail(link,vi)+((active.Dragon.Relic==LabRelic.CompanionPendant||current.Units[chosenPartner].Dragon.Relic==LabRelic.CompanionPendant)?(vi?" · cách nhau tối đa 3 ô":" · pair within 3 cells"):(vi?" · cách nhau tối đa 2 ô":" · pair within 2 cells")),16,Ink,FontStyle.Normal,TextAnchor.MiddleLeft,new Vector2(0,1),new Vector2(1,1),new Vector2(580,-402),new Vector2(-26,-354));
             }
             else if(active.Dragon.CircuitMode)
             {

@@ -8,6 +8,7 @@ namespace Dravio.Domain.Battle
     public enum LabForm { Bolt, Burst, Chain }
     public enum LabEffect { Push, Weaken, Ward }
     public enum LabActionKind { Move, Cast, Wait, Bond }
+    public enum LabRelic { None, WindCompass, ResonanceCrystal, AncientSeed, AstralMirror, CompanionPendant }
     public enum LabOutcome { Ongoing, Won, Lost, Draw }
     public enum LabScenario { MeadowDuel, ShrineGuard, RiverCrossing }
     public enum LabTerrain { Land, DeepWater, Rock }
@@ -32,6 +33,13 @@ namespace Dravio.Domain.Battle
             Name=name;Affinities=copy.AsReadOnly();Mobility=mobility;
         }
         public string Name{get;}
+        public LabRelic Relic{get;private set;}
+        // Immutable match loadout: equipping returns a new practice dragon.
+        public LabDragon WithRelic(LabRelic relic)
+        {
+            if(!Enum.IsDefined(typeof(LabRelic),relic))throw new ArgumentException("relic");
+            return new LabDragon(Name,Affinities,Mobility){Circuits=Circuits,Relic=relic};
+        }
         public IReadOnlyList<GeneCircuit> Circuits{get;private set;}
         public bool CircuitMode=>Circuits!=null;
         public IReadOnlyList<ElementType> Affinities{get;}
@@ -86,9 +94,10 @@ namespace Dravio.Domain.Battle
         public int Reactions{get;internal set;}
         public int Actions{get;internal set;}
         public int BondActions{get;internal set;}
+        public int RelicUses{get;internal set;}
         internal LabUnit Copy()=>new LabUnit(Id,Enemy,Dragon,Cell){Hp=Hp,Shield=Shield,Weakened=Weakened,
             DamageDealt=DamageDealt,DamageTaken=DamageTaken,ShieldAbsorbed=ShieldAbsorbed,HealingReceived=HealingReceived,
-            Reactions=Reactions,Actions=Actions,BondActions=BondActions};
+            Reactions=Reactions,Actions=Actions,BondActions=BondActions,RelicUses=RelicUses};
     }
 
     public readonly struct LabIntent
@@ -216,7 +225,7 @@ namespace Dravio.Domain.Battle
             return b.Surface(cell)!=LabSurface.Ice||u.Dragon.Can(LabMobility.Fly)||(b.Scenario==LabScenario.MeadowDuel&&u.Dragon.Has(ElementType.Sky));
         }
 
-        public static bool CanMove(LabBoard b,LabUnit u,int cell)
+        static bool NaturalMove(LabBoard b,LabUnit u,int cell)
         {
             if(b==null||u==null||!u.Alive||!Landable(b,u,cell))return false;
             int dist=Distance(u.Cell,cell);
@@ -231,7 +240,23 @@ namespace Dravio.Domain.Battle
             }
             return false;
         }
+        // Compass provides one extra two-step dry-land move per match. It does not grant flight,
+        // bypass an occupied tile, or change push/relay landing legality.
+        static bool CompassMove(LabBoard b,LabUnit u,int cell)
+        {
+            if(b==null||u==null||!u.Alive||u.Dragon.Relic!=LabRelic.WindCompass||u.RelicUses!=0||
+                !Landable(b,u,cell)||b.Terrain(u.Cell)!=LabTerrain.Land||b.Terrain(cell)!=LabTerrain.Land||
+                Distance(u.Cell,cell)!=2)return false;
+            for(int middle=0;middle<25;middle++)
+                if(Distance(u.Cell,middle)==1&&Distance(middle,cell)==1&&b.Terrain(middle)==LabTerrain.Land&&Landable(b,u,middle))return true;
+            return false;
+        }
+        public static bool CanMove(LabBoard b,LabUnit u,int cell)=>NaturalMove(b,u,cell)||CompassMove(b,u,cell);
         private static bool MoveLegal(LabBoard b,LabUnit u,int cell)=>CanMove(b,u,cell);
+        static void RelicUsed(LabBoard b,LabUnit u)
+        {
+            u.RelicUses++;b.log.Add("Relic "+u.Dragon.Relic+" · "+u.Dragon.Name);
+        }
         public LabBoard Draft
         {
             get{var b=board.Copy();if(plan.Count>0){b.log.Clear();foreach(var a in plan)Apply(b,a);}return b;}
@@ -257,7 +282,9 @@ namespace Dravio.Domain.Battle
         bool CanBond(LabBoard b,LabUnit u,LabAction a)
         {
             if(a.Partner<0||a.Partner>=b.units.Length||a.Partner==u.Id||HasActed(a.Partner))return false;
-            var ally=b.units[a.Partner];if(!ally.Alive||ally.Enemy||Distance(u.Cell,ally.Cell)>2)return false;
+            var ally=b.units[a.Partner];
+            int range=u.Dragon.Relic==LabRelic.CompanionPendant||ally.Dragon.Relic==LabRelic.CompanionPendant?3:2;
+            if(!ally.Alive||ally.Enemy||Distance(u.Cell,ally.Cell)>range)return false;
             var link=Link(b,u.Id,ally.Id);
             if(link==null||(b.UsedBondMask&link.Mask)!=0)return false;
             if(link.Kind==LabBondKind.Confluence)
@@ -269,6 +296,8 @@ namespace Dravio.Domain.Battle
         {
             var ally=b.units[a.Partner];var link=Link(b,u.Id,ally.Id);
             b.UsedBondMask|=link.Mask;
+            if(Distance(u.Cell,ally.Cell)>2)
+                RelicUsed(b,u.Dragon.Relic==LabRelic.CompanionPendant?u:ally);
             ally.Actions++;u.BondActions++;ally.BondActions++;
             switch(link.Kind)
             {
@@ -316,7 +345,7 @@ namespace Dravio.Domain.Battle
             var u=b.units[a.Unit];if(!u.Alive)return;
             u.Actions++;
             if(a.Kind==LabActionKind.Bond){ApplyBond(b,u,a);return;}
-            if(a.Kind==LabActionKind.Move){u.Cell=a.Cell;b.log.Add(u.Dragon.Name+" → "+(a.Cell%5+1)+","+(a.Cell/5+1));return;}
+            if(a.Kind==LabActionKind.Move){if(!NaturalMove(b,u,a.Cell)&&CompassMove(b,u,a.Cell))RelicUsed(b,u);u.Cell=a.Cell;b.log.Add(u.Dragon.Name+" → "+(a.Cell%5+1)+","+(a.Cell/5+1));return;}
             if(a.Kind==LabActionKind.Wait){b.log.Add(u.Dragon.Name+" wait");return;}
             var cells=new List<int>{a.Cell};
             if(a.Form==LabForm.Burst)
@@ -338,16 +367,37 @@ namespace Dravio.Domain.Battle
                 if(target.Alive&&a.Effect==LabEffect.Weaken)target.Weakened=true;
             }
             if(a.Effect==LabEffect.Ward)u.Shield=Math.Max(u.Shield,4);
+            // The mirror adds paint, not another direct hit. Extend away from caster.
+            if(a.Form==LabForm.Bolt&&u.Dragon.Relic==LabRelic.AstralMirror)
+            {
+                int dx=a.Cell%5-u.Cell%5,dy=a.Cell/5-u.Cell/5;
+                int x=a.Cell%5,y=a.Cell/5;
+                if(dx!=0||dy!=0)
+                {
+                    if(Math.Abs(dx)>=Math.Abs(dy))x+=Math.Sign(dx);else y+=Math.Sign(dy);
+                    if(x>=0&&x<5&&y>=0&&y<5&&b.Terrain(y*5+x)!=LabTerrain.Rock){cells.Add(y*5+x);RelicUsed(b,u);}
+                }
+            }
             // Resolve reactions after direct effects. One reaction per painted tile.
+            bool seedUsed=false,crystalUsed=false;
             var lightning=new HashSet<int>();var spores=new List<int>();var beforeSurfaces=(LabSurface[])b.surfaces.Clone();
             foreach(int cell in cells)
             {
-                var old=b.Surface(cell);var next=React(old,a.Element);Paint(b,cell,next);
+                var old=b.Surface(cell);var next=React(old,a.Element);
+                bool seed=next==LabSurface.Growth&&u.Dragon.Relic==LabRelic.AncientSeed;
+                Paint(b,cell,next,seed?3:2);seedUsed|=seed;
                 if(next!=ElementSurface(a.Element)){u.Reactions++;b.log.Add(next+" @"+(cell%5+1)+","+(cell/5+1));}
                 if(next==LabSurface.Lightning)
-                    for(int i=0;i<25;i++)if(Distance(cell,i)==1&&beforeSurfaces[i]==LabSurface.Water)lightning.Add(i);
+                    for(int i=0;i<25;i++)
+                    {
+                        int distance=Distance(cell,i);
+                        if(distance==0||beforeSurfaces[i]!=LabSurface.Water)continue;
+                        if(distance==1||(distance==2&&u.Dragon.Relic==LabRelic.ResonanceCrystal))
+                        {lightning.Add(i);if(distance==2)crystalUsed=true;}
+                    }
                 if(next==LabSurface.Spores)spores.Add(cell);
             }
+            if(seedUsed||crystalUsed)RelicUsed(b,u);
             // Stable cell order and at most one chain hit per tile per cast.
             for(int i=0;i<25;i++)if(lightning.Contains(i))
             {var t=b.At(i);if(t!=null&&t.Enemy!=u.Enemy)Damage(b,t,4,u);}
