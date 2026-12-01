@@ -93,6 +93,23 @@ namespace Dravio.Persistence.Tests
         }
 
         [Test]
+        public void Pending_reward_choices_round_trip_and_are_absent_by_default()
+        {
+            GameState s = Played();
+            Assert.That(((JsonObject)GameStateJson.ToJson(s).Get("playerProgress")).Get("rewardChoices"), Is.Null, "not written when empty");
+            s.PlayerProgress.RewardChoices.Add(RewardChoiceRules.DailyKey("2026-12-01"));
+            s.PlayerProgress.RewardChoices.Add(RewardChoiceRules.StoryKey("STORY_02_WARM_MEAL"));
+            string text = JsonWriter.Stringify(GameStateJson.ToJson(s));
+            Assert.That(text, Does.Contain("\"rewardChoices\":[\"daily:2026-12-01\",\"story:STORY_02_WARM_MEAL\"]"));
+            var errors = new List<string>();
+            GameState back = GameStateJson.FromJson((JsonObject)JsonParser.Parse(text), errors);
+            Assert.That(errors, Is.Empty);
+            Assert.That(back.PlayerProgress.RewardChoices, Is.EqualTo(s.PlayerProgress.RewardChoices));
+            Assert.That(Read("\"xp\":1234", "\"xp\":1234,\"rewardChoices\":[\"gift:x\"]").errors, Has.Some.StartsWith("playerProgress.rewardChoices"));
+            Assert.That(Read("\"xp\":1234", "\"xp\":1234,\"rewardChoices\":[\"daily:a\",\"daily:a\"]").errors, Has.Some.StartsWith("playerProgress.rewardChoices"));
+        }
+
+        [Test]
         public void Food_and_bond_rules_round_trip_and_default_when_absent()
         {
             GameState s = Played();

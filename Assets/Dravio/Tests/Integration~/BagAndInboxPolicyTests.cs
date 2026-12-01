@@ -97,6 +97,25 @@ namespace Dravio.Tests
         }
 
         [Test]
+        public void Gift_choices_are_listed_first_and_never_claimed_by_claim_all()
+        {
+            var s=New();
+            string story=RewardChoiceRules.StoryKey("STORY_01_FIRST_HEARTBEAT"),daily=RewardChoiceRules.DailyKey("2026-12-01");
+            s.PlayerProgress.RewardChoices.Add(story);s.PlayerProgress.RewardChoices.Add(daily);
+            var items=InboxPolicy.Items(s,Now,true);
+            Assert.That(items.Take(2).Select(i=>(i.Kind,i.Id,i.Claimable)),Is.EqualTo(new[]{(InboxPolicy.Kind.Choice,story,false),(InboxPolicy.Kind.Choice,daily,false)}));
+            Assert.That(items[0].Title,Does.StartWith("Quà chương · "));
+            Assert.That(items[1].Title,Is.EqualTo("Quà rương hôm nay"));
+            Assert.That(InboxPolicy.NextClaim(s,Now,true)?.Kind,Is.Not.EqualTo(InboxPolicy.Kind.Choice));
+            Assert.That(InboxPolicy.ChoiceOptions(daily,true).Select(o=>o.Label),Is.EqualTo(new[]{"30 thức ăn","20 vàng","3 Gỗ + 3 Hạt giống"}));
+            Assert.That(InboxPolicy.ChoiceOptions(story,false).Select(o=>o.Label),Is.EqualTo(new[]{"90 food","60 gold","9 wood + 9 seed"}));
+            var clock=new FixedClock(Now);
+            var r=CommandDispatcher.Dispatch(s,new ChooseRewardCommand("pick",story,RewardChoiceRules.Food),clock);
+            Assert.That(r.Ok,Is.True,r.Error?.ToString());
+            Assert.That(InboxPolicy.Items(r.State,Now,true).Count(i=>i.Kind==InboxPolicy.Kind.Choice),Is.EqualTo(1));
+        }
+
+        [Test]
         public void Eggs_waiting_point_to_the_nest_instead_of_claiming()
         {
             var s=InitialStateFactory.CreateFirstEgg("inbox-egg",Now,Rng.Create(17));

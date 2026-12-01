@@ -78,12 +78,14 @@ namespace Dravio.Domain.Progression
         public List<string> Radiant { get; set; } = new List<string>();
         /// <summary>(islandProps) Cozy extras: đồ trang trí đặt tự do trên đảo, theo thứ tự đặt (<see cref="IslandPropRules"/>).</summary>
         public List<IslandPropPlacement> IslandProps { get; set; } = new List<IslandPropPlacement>();
+        /// <summary>(rewardChoices) Gifts waiting for the player's pick, oldest first (<see cref="RewardChoiceRules"/>).</summary>
+        public List<string> RewardChoices { get; set; } = new List<string>();
         /// <summary>(focus) Cozy extras: phiên tập trung Pomodoro (<see cref="FocusRules"/>).</summary>
         public FocusState Focus { get; set; } = new FocusState();
 
         public bool IsEmpty => TotalXp == 0 && Counters.Count == 0 && AchievementStars.Count == 0 && StoryClaimed.Count == 0
             && Daily.Day == null && Dragons.Count == 0 && HabitatTiers.Count == 0 && Food == FoodRules.StarterFood && BondRules == BondRuleSet.Cozy && ResearchDone.Count == 0
-            && Radiant.Count == 0 && IslandProps.Count == 0 && ClearedVeils.Count == 0 && (Focus == null || Focus.IsEmpty);
+            && Radiant.Count == 0 && IslandProps.Count == 0 && ClearedVeils.Count == 0 && RewardChoices.Count == 0 && (Focus == null || Focus.IsEmpty);
 
         public long Counter(string id) => Counters.TryGetValue(id, out long n) ? n : 0;
 
@@ -107,6 +109,7 @@ namespace Dravio.Domain.Progression
             c.ClearedVeils = new List<string>(ClearedVeils);
             c.Radiant = new List<string>(Radiant);
             c.IslandProps = new List<IslandPropPlacement>(IslandProps);
+            c.RewardChoices = new List<string>(RewardChoices);
             c.Focus = Focus?.Clone() ?? new FocusState();
             return c;
         }
