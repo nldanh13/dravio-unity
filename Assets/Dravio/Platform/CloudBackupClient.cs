@@ -115,6 +115,13 @@ namespace Dravio.Platform
                 catch(IOException){throw new CloudBackupException("Cloud response interrupted");}
             }
         }
+        // Signup may return an obfuscated existing-user response. Never treat it as login.
+        public async Task RequestRegistrationAsync(string email,string password,CancellationToken cancel=default)
+        {
+            if(string.IsNullOrWhiteSpace(email)||string.IsNullOrEmpty(password))throw new ArgumentException("Credentials required");
+            var data=new JsonObject().Set("email",JsonValue.From(email.Trim())).Set("password",JsonValue.From(password));
+            Object(await Send(HttpMethod.Post,"/auth/v1/signup",data,null,cancel).ConfigureAwait(false));
+        }
         // Auth account must already exist and satisfy project email-confirmation policy.
         // Password is never stored by this client. Session is in-memory and may expire.
         public async Task<CloudAccount> SignInAsync(string email,string password,CancellationToken cancel=default)
