@@ -85,7 +85,7 @@ namespace Dravio
             if(hud==null){hud=GetComponent<IslandHud>();if(hud==null)return;}
             bool on=Enabled && hud.InDioramaMode && hud.HudFont!=null;
             hud.CornerMode=on;
-            if(!on){if(root!=null)root.gameObject.SetActive(false);if(backdrop!=null)backdrop.gameObject.SetActive(false);return;}
+            if(!on){hud.OverlayHidden=false;Dravio.LivingWorld.DragonLifeCues.HiddenByModal=false;if(root!=null)root.gameObject.SetActive(false);if(backdrop!=null)backdrop.gameObject.SetActive(false);return;}
             if(!built)Build();
             root.gameObject.SetActive(true);
             escHandled=false;
@@ -98,6 +98,10 @@ namespace Dravio
                 else if(hud.BuildModeOn){hud.ToggleBuild();MobileBack.Consume();}
             }
             Refresh();
+            // A modal or the drawer covers the island: hide its labels and the OnGUI emotes that would draw on top.
+            bool covered=ModalOpen || !ui.Collapsed;
+            hud.OverlayHidden=covered;
+            Dravio.LivingWorld.DragonLifeCues.HiddenByModal=covered;
             RefreshActiveTasks();
             RefreshLiveNest();
             RefreshLiveExpedition();
@@ -123,7 +127,7 @@ namespace Dravio
                 float top=Margin+topRight.rect.height+8f;
                 if(banner.Card.anchorMin.x!=1f || Mathf.Abs(banner.Card.anchoredPosition.y+top)>.5f)banner.PinUnderResources(top,Margin);
                 // Hide the journey ribbon when the old drawer is open: do not cover its title.
-                bool showRibbon=ui.Collapsed && !ModalOpen && banner.Current!=null;
+                bool showRibbon=ui.Collapsed && !ModalOpen && !settings.gameObject.activeSelf && banner.Current!=null;
                 if(banner.Card.gameObject.activeSelf!=showRibbon)banner.Card.gameObject.SetActive(showRibbon);
             }
             // Single modal: the drawer page sits on a soft backdrop just under it.
@@ -164,6 +168,8 @@ namespace Dravio
             Pin(hintPlate,new Vector2(1,1),new Vector2(-Margin,-Margin-64),new Vector2(420,44));
             hintText=Label(hintPlate,15,Ink,TextAnchor.MiddleCenter,FontStyle.Bold);
             hintPlate.gameObject.SetActive(false);
+            // Island name plates and dragon bubbles keep off the corner panels (inactive ones are skipped).
+            hud.ReservedControls.AddRange(new[]{topLeft,topRight,(RectTransform)passport.transform,taskPanel,careBar,actions,settings,hintPlate});
         }
 
         void BuildTopLeft()
@@ -424,7 +430,7 @@ namespace Dravio
 
         // ---------------- actions ----------------
 
-        void OnDestroy()=>ResetCloudBackup();
+        void OnDestroy(){ResetCloudBackup();Dravio.LivingWorld.DragonLifeCues.HiddenByModal=false;}
 
         void Open(HudPage page)
         {

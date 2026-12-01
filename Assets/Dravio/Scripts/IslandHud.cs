@@ -184,7 +184,7 @@ namespace Dravio
             // Not gated on Hidden: in the Editor, focusing another window hides the session and would blank the
             // bubbles and chips while the island is still on screen. The sim is paused then; the overlay just stays.
             bool ready=s!=null && subscribed.Status==SessionStatus.Ready;
-            layer.gameObject.SetActive(ready && !BuildModeOn);
+            layer.gameObject.SetActive(ready && !BuildModeOn && !OverlayHidden);
             if(!ready)return;
             if(living!=null)living.ResidentAnchors(anchors);else anchors.Clear();
             if(anchors.Count==0)LegacyAnchor(s);
@@ -213,6 +213,10 @@ namespace Dravio
         static readonly int[] LabelRows={0,1,-1,2,-2,3,-3};
 
         readonly List<RectTransform> fixedControls=new List<RectTransform>();
+        /// <summary>Panels another HUD (CornerHud) draws over the island: map labels move off them or hide.</summary>
+        public readonly List<RectTransform> ReservedControls=new List<RectTransform>();
+        /// <summary>True while a modal covers the island: bubbles, chips and plates are not drawn.</summary>
+        public bool OverlayHidden;
         readonly Vector3[] corners=new Vector3[4];
 
         void ReserveControl(RectTransform control)
@@ -229,6 +233,7 @@ namespace Dravio
             occupiedLabels.Clear();
             if(banner!=null)ReserveControl(banner.Card);
             foreach(var control in fixedControls)ReserveControl(control);
+            foreach(var control in ReservedControls)ReserveControl(control);
             ReserveControl(zoomPad);
             // Keep routes and construction actions reachable before placing cosmetic labels.
             foreach(var chip in chips)
