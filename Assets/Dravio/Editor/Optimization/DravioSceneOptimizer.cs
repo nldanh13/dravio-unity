@@ -16,7 +16,7 @@ namespace Dravio.EditorTools
     ///  1. Large textures (above 2048) of the glTFast cherry tree are read back, saved as compressed 2048 PNGs and
     ///     used by copied materials (glTFast keeps embedded textures uncompressed: 4096² cost ~149 MB);
     ///  2. the cherry tree gets a LODGroup with a vertex-clustered LOD1 (~25% of the triangles) for overview zoom;
-    ///  3. small static props (largest side under 1 m) stop casting shadows; trees, buildings and dragons keep them.
+    ///  3. small static props (largest side under 2.5 m) stop casting shadows; trees, buildings and dragons keep them.
     /// Every scene change is recorded for Undo (Ctrl+Z); assets go to Assets/Dravio/Art/Optimized. Run it again safely:
     /// finished steps are skipped. A before/after summary is written to Logs/DravioOptimization.md.
     /// Extra lights are handled at runtime per quality tier (DravioLightBudget), not here.
@@ -27,7 +27,8 @@ namespace Dravio.EditorTools
         const string OutDir="Assets/Dravio/Art/Optimized";
         const string LogPath="Logs/DravioOptimization.md";
         const int MaxTexture=2048;
-        const float SmallProp=1f;
+        /// <summary>Props whose largest side is under this stop casting shadows (2.5 m: rocks, bushes, decor; trees, buildings and dragons keep theirs).</summary>
+        const float SmallProp=2.5f;
         const float Lod1Share=.25f;
         const string CherryRoot="CherrySourceGLB_v8";
 
@@ -36,7 +37,7 @@ namespace Dravio.EditorTools
         {
             if(EditorApplication.isPlayingOrWillChangePlaymode){EditorUtility.DisplayDialog(Title,"Thoát Play Mode trước rồi chạy lại (thay đổi trong Play Mode không được lưu).","OK");return;}
             if(!EditorUtility.DisplayDialog(Title,
-                "Tối ưu scene đang mở:\n• ảnh lớn của cây anh đào → 2048 có nén\n• thêm LOD cho cây anh đào\n• vật nhỏ (< 1 m) thôi đổ bóng\n\nHoàn tác được bằng Ctrl+Z. Nhớ lưu scene sau khi xem lại.","Tối ưu","Thôi"))return;
+                "Tối ưu scene đang mở:\n• ảnh lớn của cây anh đào → 2048 có nén\n• thêm LOD cho cây anh đào\n• vật nhỏ (< 2,5 m) thôi đổ bóng\n\nHoàn tác được bằng Ctrl+Z. Nhớ lưu scene sau khi xem lại.","Tối ưu","Thôi"))return;
             var log=new StringBuilder();
             var scene=EditorSceneManager.GetActiveScene();
             log.AppendLine("# Tối ưu scene · "+scene.name+" · "+DateTime.Now.ToString("yyyy-MM-dd HH:mm"));
