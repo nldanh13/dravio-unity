@@ -62,6 +62,19 @@ size and gives it a clear plan: smaller buildings around the rim and an open law
 - Plot `Size` and the canonical layout data are unchanged; the runtime reads plot position and yaw from the scene.
 - Aquatic and sky tier targets (v17b) are unchanged because the main plateau keeps its size.
 
+## v19: island declutter (`IslandDeclutterPassV19.cs`)
+A one-time pass after v17 (marker `03_Zone1_OriginMeadow/IslandDeclutter_v19`). It runs on a scene that already went
+through v12–v17, so Open Game applies it without discarding the scene. It only hides or rescales existing objects:
+- the dark stone ring around the dragon court and the v12 / Sun Arch stepping-stone trails (the light v15 roads stay);
+- every meadow fence piece (plot objects excluded);
+- mossy rock clumps: none in the court; the rest keep 3 m apart and stay only within 2.6 m of the rim or 1.6 m of the
+  lotus pond;
+- trees whose trunk is on a plot (+1 m) or in the court, or whose canopy covers the middle of a plot (the cherry stays);
+- the ruins gate, scaled 0.75 again about its base (0.53 of the authored size), so it no longer fills the foreground;
+- aquatic and sky: a sculpted cliff or rock chunk (under 10 m) that rises through a plot pad.
+
+Console line: `[Dravio v19] Island declutter: ...`.
+
 ## Applying
 The committed `OriginDioramaGameplay.unity` is pre-v12. Discard local changes to that scene, then run
 Dravio > Open Game: v12–v17 run once in order and save the scene.
