@@ -1,0 +1,36 @@
+name: Cloud backup contract
+on:
+  pull_request:
+    paths:
+      - 'backend/cloud/**'
+      - '.github/workflows/cloud-foundation.yml'
+      - 'Assets/Dravio/Platform/CloudBackupClient.cs'
+      - 'Assets/Dravio/Tests/Persistence/CloudBackupTests.cs'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  postgres-contract:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: ci-only
+          POSTGRES_DB: dravio_ci
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGPASSWORD: ci-only
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test owner isolation, atomic CAS and retry semantics
+        run: |
+          psql -h localhost -U postgres -d dravio_ci -v ON_ERROR_STOP=1 -f backend/cloud/test_bootstrap.sql
+          psql -h localhost -U postgres -d dravio_ci -v ON_ERROR_STOP=1 -f backend/cloud/o01_schema.sql
+          psql -h localhost -U postgres -d dravio_ci -v ON_ERROR_STOP=1 -f backend/cloud/o01_contract_test.sql
+          python3 backend/cloud/test_concurrent.py
