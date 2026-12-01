@@ -461,7 +461,8 @@ namespace Dravio.EnvironmentArt.EditorTools
                     mesh.Add(c+dir*half+side*width*.5f+Vector3.up*y);
                     mesh.Add(c-dir*half+side*width*.5f+Vector3.up*y);
                 }
-                mesh.Quad(k+4,k+7,k+6,k+5);for(int j=0;j<4;j++)mesh.Quad(k+j,k+(j+1)%4,k+(j+1)%4+4,k+j+4);
+                // Tread faces up (clockwise seen from above); the old k+4,k+7,k+6,k+5 order faced down and was culled.
+                mesh.Quad(k+4,k+5,k+6,k+7);for(int j=0;j<4;j++)mesh.Quad(k+j,k+(j+1)%4,k+(j+1)%4+4,k+j+4);
             }
         }
 

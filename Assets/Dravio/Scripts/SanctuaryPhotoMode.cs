@@ -233,6 +233,7 @@ namespace Dravio
         {
             capturing=true;
             barGroup.alpha=0f;
+            kit.HideToast(); // the "drag to turn" hint must not end up in the postcard
             yield return new WaitForEndOfFrame();
             var tex=ScreenCapture.CaptureScreenshotAsTexture();
             byte[] png=tex!=null?tex.EncodeToPNG():null;
