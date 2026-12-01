@@ -96,6 +96,12 @@ namespace Dravio.Domain.Battle
                     reactions+=now.Reactions-old.Reactions;
                 }
             }
+            int terrainValue=0;
+            for(int cell=0;cell<25;cell++)
+            {
+                if(result.Surface(cell)==LabSurface.Growth&&result.Remaining(cell)>baseline.Remaining(cell))
+                {var occupant=result.At(cell);if(occupant!=null&&!occupant.Enemy)terrainValue++;}
+            }
             int objective=(result.ObjectiveProgress-baseline.ObjectiveProgress)*14+(GoalDistance(baseline)-GoalDistance(result))*3;
             int approach=NearestEnemy(baseline,baseline.Units[action.Unit])-NearestEnemy(result,result.Units[action.Unit]);
             int evade=Threatened(baseline,intents,action.Unit)-Threatened(result,intents,action.Unit);
@@ -103,7 +109,7 @@ namespace Dravio.Domain.Battle
             {
                 InstinctFocus.Assault=>damage*6+safety*2+reactions+control*2+objective*2+approach*4+evade,
                 InstinctFocus.Survival=>damage*2+safety*6+reactions+control*3+objective*2+approach+evade*4,
-                InstinctFocus.Elemental=>damage*3+safety*3+reactions*14+control*2+objective*2+approach*2+evade,
+                InstinctFocus.Elemental=>damage*3+safety*3+reactions*14+terrainValue*2+control*2+objective*2+approach*2+evade,
                 InstinctFocus.Objective=>damage*2+safety*3+reactions*2+control+objective*7+approach+evade*2,
                 _=>damage*4+safety*4+reactions*4+control*2+objective*4+approach*2+evade*2
             };
