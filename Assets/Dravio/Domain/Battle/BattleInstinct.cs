@@ -38,6 +38,57 @@ namespace Dravio.Domain.Battle
                 if(u.Alive&&!u.Enemy)best=Math.Min(best,TacticalLab.Distance(u.Cell,board.ObjectiveCell));
             return best;
         }
+        // River guidance uses static terrain and anatomy only. Occupancy, transient ice and
+        // one-use compass are left to the exact legal-action resolver. Build once per suggestion.
+        const int Unreachable=26;
+        static bool RiverLand(LabBoard b,LabDragon dragon,int cell)
+            =>b.Terrain(cell)!=LabTerrain.Rock&&(b.Terrain(cell)!=LabTerrain.DeepWater||dragon.Can(LabMobility.Swim)||dragon.Can(LabMobility.Fly));
+        static bool RiverStep(LabBoard b,LabDragon dragon,int from,int to)
+        {
+            if(!RiverLand(b,dragon,from)||!RiverLand(b,dragon,to))return false;
+            int distance=TacticalLab.Distance(from,to);
+            if(distance==1)return true;
+            if(distance!=2)return false;
+            if(dragon.Can(LabMobility.Fly))return true;
+            for(int middle=0;middle<25;middle++)
+            {
+                if(TacticalLab.Distance(from,middle)!=1||TacticalLab.Distance(middle,to)!=1)continue;
+                if(dragon.Can(LabMobility.Burrow)&&b.Terrain(middle)==LabTerrain.Rock&&b.Terrain(to)==LabTerrain.Land)return true;
+                if(dragon.Can(LabMobility.Swim)&&b.Terrain(middle)==LabTerrain.DeepWater)return true;
+            }
+            return false;
+        }
+        static int[] RiverDistances(LabBoard b,LabDragon dragon)
+        {
+            var distance=new int[25];for(int i=0;i<25;i++)distance[i]=Unreachable;
+            int goal=b.ObjectiveCell;if(!RiverLand(b,dragon,goal))return distance;
+            var queue=new Queue<int>();distance[goal]=0;queue.Enqueue(goal);
+            // Reverse edges: swimming/burrowing may have directional landing constraints.
+            while(queue.Count>0)
+            {
+                int to=queue.Dequeue();
+                for(int from=0;from<25;from++)
+                    if(distance[from]==Unreachable&&RiverStep(b,dragon,from,to))
+                    {distance[from]=distance[to]+1;queue.Enqueue(from);}
+            }
+            return distance;
+        }
+        static int[][] RiverRoutes(LabBoard b)
+        {
+            if(b.Scenario!=LabScenario.RiverCrossing)return null;
+            var routes=new int[b.Units.Count][];
+            foreach(var u in b.Units)if(!u.Enemy&&u.Alive)routes[u.Id]=RiverDistances(b,u.Dragon);
+            return routes;
+        }
+        static int BestRiverDistance(LabBoard b,int[][] routes)
+        {
+            int best=Unreachable;
+            foreach(var u in b.Units)
+                if(u.Alive&&!u.Enemy&&routes[u.Id]!=null)best=Math.Min(best,routes[u.Id][u.Cell]);
+            return best;
+        }
+        static bool EnemiesRemain(LabBoard b)
+        {foreach(var u in b.Units)if(u.Enemy&&u.Alive)return true;return false;}
         static int Threatened(LabBoard board,IReadOnlyList<LabIntent> intents,int id)
         {
             var u=board.Units[id];int count=0;
@@ -79,7 +130,7 @@ namespace Dravio.Domain.Battle
                 }
             }
         }
-        static int Score(LabBoard baseline,LabBoard result,LabAction action,InstinctProfile profile,IReadOnlyList<LabIntent> intents)
+        static int Score(LabBoard baseline,LabBoard result,LabAction action,InstinctProfile profile,IReadOnlyList<LabIntent> intents,int[][] routes)
         {
             int damage=0,safety=0,reactions=0,control=0;
             for(int i=0;i<result.Units.Count;i++)
@@ -113,6 +164,23 @@ namespace Dravio.Domain.Battle
                 InstinctFocus.Objective=>damage*2+safety*3+reactions*2+control+objective*7+approach+evade*2,
                 _=>damage*4+safety*4+reactions*4+control*2+objective*4+approach*2+evade*2
             };
+            if(routes!=null)
+            {
+                int progress=BestRiverDistance(baseline,routes)-BestRiverDistance(result,routes);
+                var oldActor=baseline.Units[action.Unit];var newActor=result.Units[action.Unit];
+                var actorRoute=routes[action.Unit];
+                int personal=actorRoute!=null&&oldActor.Alive&&newActor.Alive?actorRoute[oldActor.Cell]-actorRoute[newActor.Cell]:0;
+                // Mission progress matters even when focus is Assault or Elemental.
+                // Survival and terminal penalties remain in effect.
+                score+=progress*64+personal*12;
+                if(!EnemiesRemain(baseline))
+                {
+                    // No farming reactions, shields or healing in an empty arena.
+                    // Let a dragon move out of a blocking ally's way even on a neutral step.
+                    score=progress*100+personal*24+safety*2;
+                    if(action.Kind==LabActionKind.Move)score+=2;
+                }
+            }
             if(result.Outcome==LabOutcome.Won&&baseline.Outcome!=LabOutcome.Won)score+=10000;
             if(result.Outcome==LabOutcome.Lost&&baseline.Outcome!=LabOutcome.Lost)score-=10000;
             // Joint moves spend two actions. Avoid wasting them on negligible gains.
@@ -128,12 +196,12 @@ namespace Dravio.Domain.Battle
             if(actor<0||actor>=draft.Units.Count||draft.Units[actor].Enemy||!draft.Units[actor].Alive||lab.HasActed(actor))return false;
             var baseline=lab.Preview();var profile=Profile(profiles,actor);
             int best=int.MinValue,evaluated=0;bool found=false;LabAction selected=default;
-            var intents=lab.Intents;
+            var intents=lab.Intents;var routes=RiverRoutes(draft);
             foreach(var action in Candidates(draft,draft.Units[actor],profiles,baseline))
             {
                 if(!lab.TryForecast(action,out var forecast))continue;
                 evaluated++;
-                int score=Score(baseline,forecast,action,profile,intents);
+                int score=Score(baseline,forecast,action,profile,intents,routes);
                 if(found&&score<=best)continue;
                 best=score;found=true;selected=action;
             }

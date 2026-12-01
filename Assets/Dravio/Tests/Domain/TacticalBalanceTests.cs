@@ -147,6 +147,21 @@ namespace Dravio.Domain.Tests
             Assert.That(rows.Count,Is.EqualTo(12));Summary("paired",rows,timer);
         }
         [Test]
+        public void RiverCommonBalancedBaselineDoesNotRegress()
+        {
+            // The recorded T06.6 baseline lost both level-10 Common Balanced trials at round 12.
+            // Require at least one actual objective victory; log both for review.
+            var rows=new List<Trial>();
+            for(int i=0;i<2;i++)
+            {
+                var r=Run(Build(Teams[i]),LabScenario.RiverCrossing,InstinctFocus.Balanced);
+                rows.Add(r);
+                TestContext.Progress.WriteLine("DRAVIO_RIVER_REGRESSION,"+Names[i]+","+r.Outcome+","+r.Rounds+","+r.Peak);
+            }
+            Assert.That(rows.Count(r=>r.Outcome==LabOutcome.Won),Is.GreaterThanOrEqualTo(1));
+        }
+
+        [Test]
         public void SameConfigurationRepeatsExactlyAndSandboxHasBoundedSearch()
         {
             var team=Build(Teams[0]);var a=Run(team,LabScenario.MeadowDuel,InstinctFocus.Balanced);
