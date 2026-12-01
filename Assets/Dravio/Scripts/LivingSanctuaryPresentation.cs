@@ -225,13 +225,33 @@ namespace Dravio
             feed=f;pet=p;sleep=sl;inspect=i;resume=re;rosterInspect=ri;nextDragon=next;observe=ob;nextTravel=nt;move=mv;store=st;
         }
 
+        const string CatalogAssetPath="Assets/Dravio/Character/Data/DragonVisualCatalog.asset";
+
+        /// <summary>Which link is missing, with the menu that fixes it (shown in the Console instead of a generic message).</summary>
+        string MissingPart()
+        {
+            if(host==null || locations==null || manager==null || legacy==null || adapter==null)
+                return "scene wiring incomplete (host/locations/manager/preview/domain); rebuild with Dravio > Công cụ > Advanced > Rebuild 3D Game Scene";
+            if(manager.catalog==null)
+                return "no "+CatalogAssetPath+"; run Dravio > Công cụ > Character > Import Batch Manifest";
+            if(!manager.catalog.entries.Any(e=>e!=null && e.speciesId=="emberling"))
+                return "the catalog has no emberling entry; run Import Batch Manifest and read Character/Imported/unity-import-report.txt";
+            return "the emberling catalog entry has no prefab; run Import Batch Manifest and read Character/Imported/unity-import-report.txt";
+        }
+
         void Awake()
         {
+#if UNITY_EDITOR
+            // The catalog asset is generated per machine (Import Batch Manifest), so a scene built before it existed keeps a
+            // null reference. In the Editor, pick it up from its fixed path instead of hiding every dragon.
+            if(manager!=null && manager.catalog==null)
+                manager.catalog=UnityEditor.AssetDatabase.LoadAssetAtPath<DragonVisualCatalog>(CatalogAssetPath);
+#endif
             // Do not break the playable legacy preview if the local manifest has not been imported.
             active=host!=null && locations!=null && manager!=null && legacy!=null && adapter!=null && manager.catalog!=null &&
                 manager.catalog.entries.Any(e=>e!=null && e.speciesId=="emberling" && e.prefab!=null);
             HideShowcaseModels();
-            if(!active){if(GameplayScene){HideLegacyVisual();Debug.LogError("[Dravio] Living catalog unavailable; import matching dragon assets. Static preview hidden to protect gameplay identity.");}FallbackText();return;}
+            if(!active){if(GameplayScene){HideLegacyVisual();Debug.LogError("[Dravio] Living catalog unavailable: "+MissingPart()+". Static preview hidden to protect gameplay identity.");}FallbackText();return;}
             sync=new SanctuaryDragonSync(manager);
             navigation=new SanctuaryNavigationSurface(locations);
             focus=Application.isFocused;
