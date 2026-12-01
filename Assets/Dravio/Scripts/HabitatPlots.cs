@@ -105,8 +105,6 @@ namespace Dravio
                 var element=HabitatLook.ElementOf(profile);
                 float y=GroundY(data,h)+Lift;
                 var color=open?ElementColor(element):new Color(.62f,.62f,.60f);
-                int tier=s.PlayerProgress?.HabitatTierOf(h.id)??1;
-                if(open && Hybrid25DWorld.Active && tier>1)color=Color.Lerp(color,new Color(.96f,.77f,.35f),(tier-1)*.25f);
                 var mesh=BuildMesh(h.polygonXZ,y,color,open?1f:.6f,open?.24f:(data.zoneId=="ocean"?.50f:0f));
                 var go=new GameObject(h.id,typeof(MeshFilter),typeof(MeshRenderer));
                 go.transform.SetParent(root.transform,false);

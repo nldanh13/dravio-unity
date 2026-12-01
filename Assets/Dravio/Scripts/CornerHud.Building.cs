@@ -24,7 +24,6 @@ namespace Dravio
             Write(panel,vi?"Dự án trang trí dùng vàng và vật liệu, không cộng buff.":"Cosmetic projects spend gold and materials; no gameplay buffs.",16,Ink2,FontStyle.Normal,TextAnchor.UpperLeft,new Vector2(0,1),new Vector2(1,1),new Vector2(30,-332),new Vector2(-30,-292));
             InventoryButton(panel,vi?"Túi vật phẩm":"Material inventory",24,-350,400,60,()=>OpenItems(0),true,"inventory");
             InventoryButton(panel,vi?"Quản lý & thám hiểm":"Manage & expeditions",440,-350,416,60,()=>Open(HudPage.Manage),true,"expedition");
-            if(Hybrid25DWorld.Active)Write(panel,vi?"Trong chế độ xây, kéo công trình đã mở để đổi vị trí.":"In build mode, drag unlocked buildings to reposition them.",15,Ink2,FontStyle.Normal,TextAnchor.MiddleCenter,new Vector2(0,0),new Vector2(1,0),new Vector2(24,12),new Vector2(-24,58));
         }
 
         static string ProjectGold(long micro)=> (micro/1000000).ToString("N0",CultureInfo.InvariantCulture)+" G";
@@ -49,12 +48,6 @@ namespace Dravio
                 Write(panel,vi?"Đã hoàn thành tất cả dự án.":"All restoration projects complete.",24,Ink,FontStyle.Bold,TextAnchor.MiddleCenter,Vector2.zero,Vector2.one,new Vector2(24,100),new Vector2(-24,-100));
             else
             {
-                var sprite=Hybrid25DWorld.Active?Hybrid25DWorld.Current.HallArt:null;
-                if(sprite!=null)
-                {
-                    var pic=Node("Hall art",panel);Pin(pic,new Vector2(1,1),new Vector2(-24,-100),new Vector2(205,180));
-                    var img=pic.gameObject.AddComponent<Image>();img.sprite=sprite;img.preserveAspect=true;img.raycastTarget=false;
-                }
                 Write(panel,(vi?"Dự án kế tiếp: ":"Next project: ")+(vi?q.NextProject.NameVi:q.NextProject.Id.Replace('_',' ')),22,Ink,FontStyle.Bold,TextAnchor.UpperLeft,new Vector2(0,1),new Vector2(1,1),new Vector2(24,-160),new Vector2(-246,-100));
                 Write(panel,(vi?"Giá: ":"Price: ")+ProjectGold(q.NextProjectCostGoldMicro??0)+"\n"+(vi?"Đang có: ":"Available: ")+ProjectGold(s.Player.Gold.Micro),19,Ink,FontStyle.Normal,TextAnchor.UpperLeft,new Vector2(0,1),new Vector2(1,1),new Vector2(24,-232),new Vector2(-246,-164));
                 string needs=q.NextProjectMaterialEach==0?(vi?"Không cần vật liệu":"No materials required"):string.Join("  ·  ",System.Linq.Enumerable.Select(q.NextProjectMaterials,m=>ItemName(m.MaterialId,vi)+" "+m.Have+"/"+m.Required));

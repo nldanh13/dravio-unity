@@ -160,7 +160,7 @@ namespace Dravio
         Transform displayEmberling;
         string pendingSelection;
         bool skinWarningShown;
-        bool GameplayScene=>gameObject.scene.name=="OriginDioramaGameplay"||gameObject.scene.name=="OriginHybrid25DGameplay";
+        bool GameplayScene=>gameObject.scene.name=="OriginDioramaGameplay";
         void HideShowcaseModels()
         {
             if(!GameplayScene)return;

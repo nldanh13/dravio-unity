@@ -1,4 +1,7 @@
 # v19 — Hybrid 2.5D playable Origin pilot
+> **Gỡ bỏ (2026-12):** pilot Hybrid 2.5D đã bị gỡ vì bản 3D đẹp hơn. Đã xóa scene playable/review, builder, menu Hybrid 2.5D, shader cutout và sprite công trình/habitat/cảnh vật.
+> Phần còn dùng được: ảnh nền màn hình tiêu đề `Assets/Dravio/Resources/TitleScreen/T_Dravio_ScenicBackdrop_16x9.jpg`, portrait 2D `Assets/Dravio/Resources/Portraits/` (Emberling, AzureBaby cho droplet; `AuthoredDragonPortraits`). File ZIP gốc vẫn nằm trên nhánh `assets/hybrid25d-upload`. Nội dung dưới đây là lịch sử.
+
 ## Decisions
 Keep 3D as the default release scene. Build a separate playable scene from the existing orthographic OriginLongTermGameplay scene, not from the static Hybrid25DReview. It inherits the session host, save store, UI, actual DragonVisualManager, navigation data, and behavior; no fake residents or duplicate economy. New games in both 3D and Hybrid start with the persisted first egg. Existing saves remain compatible. Only the local building layout is namespaced per Hybrid save ID.
 ## Open

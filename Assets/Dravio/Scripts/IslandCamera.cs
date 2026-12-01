@@ -211,12 +211,6 @@ namespace Dravio
         /// <summary>Focus an anchor if the current stage has opened it; returns false (no move) for a locked anchor.</summary>
         public bool TryFocus(DioramaAnchor anchor)
         {
-            if(Hybrid25DWorld.Active && (anchor==DioramaAnchor.Overview || anchor==DioramaAnchor.Meadow))
-            {
-                if(fit==null || !fit.enabled)return false;
-                zoom=anchor==DioramaAnchor.Overview?2.3f:IslandViewMath.DefaultZoom;
-                offset=Vector2.zero;fit.SetView(zoom,offset);return true;
-            }
             if(rig==null || !SanctuaryStageEvaluator.AnchorUnlocked(anchor,SanctuaryVisualStage.Effective))return false;
             FocusResolved(anchor);
             return true;
@@ -250,15 +244,6 @@ namespace Dravio
 
         public bool TryFocusPoint(DioramaAnchor anchor,Vector3 point)
         {
-            if(Hybrid25DWorld.Active && anchor==DioramaAnchor.Meadow && fit!=null && fit.enabled && view!=null && fit.FittedSize>0f)
-            {
-                zoom=IslandViewMath.DefaultZoom;
-                var delta=point-fit.anchorPosition;
-                float ox=Vector3.Dot(delta,view.transform.right),oy=Vector3.Dot(delta,view.transform.up);
-                var free=fit.FreeViewport;
-                IslandViewMath.Clamp(ref ox,ref oy,zoom,free.xMin,free.xMax,free.yMin,free.yMax,fit.FittedSize*Mathf.Max(.1f,view.aspect),fit.FittedSize);
-                offset=new Vector2(ox,oy);fit.SetView(zoom,offset);return true;
-            }
             if(rig==null || !SanctuaryStageEvaluator.AnchorUnlocked(anchor,SanctuaryVisualStage.Effective))return false;
             pressed=dragging=false;pinchDistance=0f;
             rig.FocusAt(anchor,new DioramaPoint(point.x,point.y,point.z),DioramaCameraMath.MinDistance,.65f,20f,32f);

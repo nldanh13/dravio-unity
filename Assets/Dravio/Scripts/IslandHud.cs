@@ -465,8 +465,7 @@ namespace Dravio
                     c.item=item;
                     c.rect.gameObject.SetActive(true);
                     c.rect.anchoredPosition=local;
-                    c.text.text=Hybrid25DWorld.Active && item.Id=="store"?(vi?"Cửa hàng":"Market"):item.Label(vi);
-                    if(Hybrid25DWorld.Active && item.Id=="codex")c.text.text=(vi?"Đại điện ":"Hall ")+BuildingProgressPolicy.HallAppearance(host.Session?.State?.SanctuaryProjectsBuilt??0);
+                    c.text.text=item.Label(vi);
                     // Nest progress ring on the hatchery plate (ActiveTaskPolicy.Nest): fills while the egg incubates, gold when it can hatch.
                     var badge=item.Id=="hatchery"?ActiveTaskPolicy.Nest(host.Session?.State,System.DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),vi):null;
                     c.ring.SetActive(badge!=null);
@@ -475,12 +474,6 @@ namespace Dravio
                         c.ringFill.fillAmount=Mathf.Clamp01(badge.Progress);
                         c.ringFill.color=badge.Ready?new Color(.95f,.74f,.25f):new Color(.36f,.74f,.45f);
                         c.text.text+=" · "+badge.Text;
-                    }
-                    if(Hybrid25DWorld.Active && item.Id=="hatchery")
-                    {
-                        var state=host.Session?.State;
-                        int eggs=(state?.PendingPack!=null?1:0)+(state?.BreedingNest!=null?1:0);
-                        c.text.text+=" · "+eggs+(vi?" trứng":" eggs");
                     }
                 }
             for(int i=used;i<buildingChips.Count;i++)buildingChips[i].rect.gameObject.SetActive(false);

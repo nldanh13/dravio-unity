@@ -29,8 +29,6 @@ namespace Dravio
         {
             if(TryOpenGameplayPage(page))return true;
             if(page==HudPage.Research){OpenGreenhouse(0);return true;}
-            if(Hybrid25DWorld.Active && page==HudPage.Manage){OpenMarket();return true;}
-            if(Hybrid25DWorld.Active && page==HudPage.Biology){OpenRestoration(false);return true;}
             // The "Bách khoa" building opens the dragon codex; its "Hồ sơ nghiên cứu" button still reaches the Biology page.
             if(page==HudPage.Biology){OpenCodex(null,0);return true;}
             return false;
@@ -310,7 +308,7 @@ namespace Dravio
 
         void UpdateBuildTray()
         {
-            bool on=hud.BuildModeOn && (hud.InDioramaMode || Hybrid25DWorld.Active);
+            bool on=hud.BuildModeOn && hud.InDioramaMode;
             if(tray==null)BuildTrayRoot();
             tray.gameObject.SetActive(on);
             if(!on){trayPick=null;confirm.gameObject.SetActive(false);trayState=null;return;}
@@ -355,20 +353,8 @@ namespace Dravio
             var ink=C(DravioUiTokens.TextInkPrimary);
             foreach(var c in BuildTrayPolicy.Cards(s,vi))
             {
-                if(Hybrid25DWorld.Active && HabitatCatalogZone(c.HabitatId)!="origin")continue;
                 var card=Panel("Habitat card",trayContent,c.HabitatId==trayPick?C(DravioUiTokens.ActionUnlockGold,.5f):C(DravioUiTokens.SurfaceParchmentAlt));
                 var le=card.gameObject.AddComponent<LayoutElement>();le.preferredWidth=le.minWidth=288;
-                if(Hybrid25DWorld.Active && c.HabitatId=="origin_meadow")
-                {
-                    var tier=s.PlayerProgress?.HabitatTierOf(c.HabitatId)??1;
-                    var sprite=tier>=3?Hybrid25DWorld.Current.meadow3:Hybrid25DWorld.Current.meadow1;
-                    if(sprite!=null)
-                    {
-                        le.preferredWidth=le.minWidth=370;
-                        var thumb=Node("Habitat art",card);Pin(thumb,new Vector2(1,.5f),new Vector2(-8,0),new Vector2(72,72));
-                        var img=thumb.gameObject.AddComponent<Image>();img.sprite=sprite;img.preserveAspect=true;img.raycastTarget=false;
-                    }
-                }
                 var stripe=Node("Element",card);stripe.anchorMin=new Vector2(0,0);stripe.anchorMax=new Vector2(0,1);stripe.pivot=new Vector2(0,.5f);
                 stripe.sizeDelta=new Vector2(8,-12);stripe.anchoredPosition=new Vector2(6,0);
                 stripe.gameObject.AddComponent<Image>().color=ElementColor(c.ElementType);
@@ -388,37 +374,19 @@ namespace Dravio
         {
             if(action==BuildTrayPolicy.Action.None || !enabled){Hint("Habitat này chưa làm được gì thêm","Nothing to do on this habitat yet");return;}
             trayPick=habitatId;trayAction=action;trayState=null;
-            if(Hybrid25DWorld.Active && TryHybridPlot(habitatId,out var p))hud.Camera3D?.TryFocusPoint(DioramaAnchor.Meadow,p);
-            else hud.Camera3D?.TryFocus(DioramaPresentationConfig.AnchorForZone(HabitatCatalogZone(habitatId)));
+            hud.Camera3D?.TryFocus(DioramaPresentationConfig.AnchorForZone(HabitatCatalogZone(habitatId)));
             bool vi=ui.Vietnamese;
             okLabel.text=vi?"✓ Xác nhận":"✓ Confirm";cancelLabel.text=vi?"✕ Hủy":"✕ Cancel";
         }
 
         static string HabitatCatalogZone(string habitatId)=>Dravio.Domain.Catalog.HabitatCatalog.ZoneOf(habitatId);
 
-        bool TryHybridPlot(string habitatId,out Vector3 point)
-        {
-            point=default;
-            var h=living?.Locations?.FindHabitat(habitatId);
-            if(h==null || h.centerXZ==null || h.centerXZ.Length<2)return false;
-            point=new Vector3(h.centerXZ[0],0,h.centerXZ[1]);
-            return true;
-        }
         void PlaceConfirm()
         {
             var cam=Camera.main;
             if(trayPick==null || cam==null){confirm.gameObject.SetActive(false);return;}
-            Vector3 point;
-            if(Hybrid25DWorld.Active)
-            {
-                if(!TryHybridPlot(trayPick,out point)){confirm.gameObject.SetActive(false);return;}
-                point+=Vector3.up*1.2f;
-            }
-            else
-            {
-                if(!SectCompoundScene.TryGetHabitatSlot(trayPick,out var slot)){confirm.gameObject.SetActive(false);return;}
-                point=new Vector3(slot.Centre.X,slot.Centre.Y+1.2f,slot.Centre.Z);
-            }
+            if(!SectCompoundScene.TryGetHabitatSlot(trayPick,out var slot)){confirm.gameObject.SetActive(false);return;}
+            var point=new Vector3(slot.Centre.X,slot.Centre.Y+1.2f,slot.Centre.Z);
             var screen=cam.WorldToScreenPoint(point);
             if(screen.z<0){confirm.gameObject.SetActive(false);return;}
             var canvas=root.GetComponentInParent<Canvas>();
