@@ -18,16 +18,24 @@ namespace Dravio.EditorTools
     /// Never copies a local GameSession or changes the normal 3D game scene/build list.</summary>
     public static class DravioOnlinePilotBuilder
     {
-        public const string Target="Assets/Dravio/Scenes/OriginOnlineAlpha.unity";
+        public const string Target="Assets/Dravio/Scenes/OriginOnlineGame.unity";
+        const string Recipe="uo7-open-game-v1";
         const string Catalog="Assets/Dravio/Character/Data/DragonVisualCatalog.asset";
         const string Locations="Assets/Dravio/Environment/Data/OriginSanctuaryLocations.asset";
+        [MenuItem("Dravio/Open Game",priority=0)]
         [MenuItem("Dravio/Online/Open Online Alpha")]
-        static void Open()
+        public static void Open()
         {
             if(EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isCompiling)return;
             if(!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())return;
             if(!OnlineClientSetup.Configured()){OnlineClientSetup.Open();Debug.LogWarning("[Dravio Online] Configure the public client key first.");return;}
-            if(Ensure())Debug.Log("[Dravio Online] Press Play to enter the native Seoul alpha.");
+            if(Ensure()){RegisterOnlineBuildScene();Debug.Log("[Dravio Online] Open Game is the server-backed 3D game. Press Play.");}
+        }
+        static void RegisterOnlineBuildScene()
+        {
+            var scenes=new[]{new EditorBuildSettingsScene(Target,true)}
+                .Concat(EditorBuildSettings.scenes.Where(x=>x.path!=Target).Select(x=>new EditorBuildSettingsScene(x.path,false))).ToArray();
+            EditorBuildSettings.scenes=scenes;
         }
         static T[] Components<T>(Scene scene) where T:Component
             =>scene.GetRootGameObjects().SelectMany(r=>r.GetComponentsInChildren<T>(true)).Where(c=>c!=null).ToArray();
@@ -45,7 +53,7 @@ namespace Dravio.EditorTools
             var hosts=Components<DravioSessionHost>(scene);
             var huds=Components<FantasyPreviewUI>(scene);
             var living=Components<LivingSanctuaryPresentation>(scene);
-            if(hosts.Length+huds.Length+living.Length==0)return false;
+            if(hosts.Length+huds.Length+living.Length+Components<SanctuaryDomainPreview>(scene).Length+Components<DragonCarePreview>(scene).Length+Components<SanctuaryStageDirector>(scene).Length+Components<ConnectedWorldController>(scene).Length==0)return false;
             Debug.LogError("[Dravio Online] Refusing legacy gameplay. Hosts: "+Describe(hosts)+"; HUD: "+Describe(huds)+"; Living: "+Describe(living));
             return true;
         }
@@ -95,7 +103,7 @@ namespace Dravio.EditorTools
                 if(!EditorUtility.DisplayDialog("Dravio Online","Tạo lại scene Online? Scene hiện tại sẽ được giữ nguyên dưới tên backup.","Tạo lại","Hủy"))return;
                 if(SceneManager.GetActiveScene().path==Target)
                 {
-                    string source=WorldDioramaSilhouettePreviewBuilder.FullWorldScenePath;
+                    string source=DioramaGameplayBuilder.Target;
                     if(AssetDatabase.LoadAssetAtPath<SceneAsset>(source)!=null)EditorSceneManager.OpenScene(source,OpenSceneMode.Single);
                     else EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
                 }
@@ -104,7 +112,7 @@ namespace Dravio.EditorTools
                 if(!string.IsNullOrEmpty(error)){Debug.LogError("[Dravio Online] Could not preserve backup: "+error);return;}
                 Debug.Log("[Dravio Online] Previous scene preserved at "+backup);
             }
-            if(Ensure())Debug.Log("[Dravio Online] Rebuilt. Press Play.");
+            if(Ensure()){RegisterOnlineBuildScene();Debug.Log("[Dravio Online] Rebuilt. Press Play.");}
         }
         // OpenScene(Single) is the Editor operation that selects the new scene.
         // Do not call SetActiveScene again or rely on its boolean return in Edit Mode.
@@ -122,21 +130,26 @@ namespace Dravio.EditorTools
         }
         static bool Ensure()
         {
-            if(AssetDatabase.LoadAssetAtPath<SceneAsset>(Target)!=null)
-            {
-                if(OpenLoadedSingle(Target,out var existing)&&Validate(existing))return true;
-                Debug.LogError("[Dravio Online] Existing generated scene is invalid. Use Dravio > Online > Rebuild Online Alpha (keep backup).");
-                return false;
-            }
-            // Only preflight paths before switching scenes. Do not retain UnityEngine.Object
-            // references across OpenScene, asset imports or preview generation.
+            // One authored source: the normal Open Game diorama, including its latest layout passes.
+            if(!DioramaGameplayBuilder.EnsureBuilt())return false;
+            string source=DioramaGameplayBuilder.Target;
+            var original=SceneManager.GetActiveScene();
+            if(original.path!=source||original.isDirty)
+            {Debug.LogError("[Dravio Online] Expected saved Open Game source scene.");return false;}
             if(AssetDatabase.LoadAssetAtPath<DragonVisualCatalog>(Catalog)==null||
                 AssetDatabase.LoadAssetAtPath<SanctuaryLocationData>(Locations)==null)
-            {Debug.LogError("[Dravio Online] Import current game model/location assets first (Dravio > Open Game). Required: "+Catalog+" and "+Locations);return false;}
-            if(!WorldDioramaSilhouettePreviewBuilder.EnsureFullWorld())return false;
-            string source=WorldDioramaSilhouettePreviewBuilder.FullWorldScenePath;
-            var original=SceneManager.GetActiveScene();
-            if(original.path!=source||original.isDirty){Debug.LogError("[Dravio Online] Preview is not the saved active source scene.");return false;}
+            {Debug.LogError("[Dravio Online] Missing canonical game model/location assets.");return false;}
+            string fingerprint=Recipe+":"+AssetDatabase.GetAssetDependencyHash(source);
+            bool existing=AssetDatabase.LoadAssetAtPath<SceneAsset>(Target)!=null;
+            if(existing)
+            {
+                if(OpenLoadedSingle(Target,out var old))
+                {
+                    var pilots=Components<OnlineSanctuaryPilot>(old);
+                    if(pilots.Length==1&&pilots[0].sourceFingerprint==fingerprint&&Validate(old))return true;
+                }
+                if(!OpenLoadedSingle(source,out original))return false;
+            }
             // Work in a separate scene asset from the beginning. Preview source is never modified by Online cleanup.
             string working=AssetDatabase.GenerateUniqueAssetPath(Target.Replace(".unity","_building.unity"));
             bool installed=false;
@@ -149,18 +162,40 @@ namespace Dravio.EditorTools
                 if(AssetDatabase.LoadAssetAtPath<SceneAsset>(working)==null){Debug.LogError("[Dravio Online] Working scene import failed: "+working);return false;}
                 if(!OpenLoadedSingle(working,out var scene))return false;
                 Debug.Log("[Dravio Online] Working scene opened: "+scene.path);
-                if(HasLegacy(scene))return false;
+                // Remove whole known local-only gameplay roots. Never simply disable a host:
+                // Unity can call Awake on disabled behaviours and the host opens a local save there.
+                var local=new System.Collections.Generic.HashSet<GameObject>();
+                void Mark(Component c){if(c!=null)local.Add(c.transform.root.gameObject);}
+                foreach(var c in Components<DravioSessionHost>(scene))Mark(c);
+                foreach(var c in Components<FantasyPreviewUI>(scene))Mark(c);
+                foreach(var c in Components<LivingSanctuaryPresentation>(scene))Mark(c);
+                foreach(var c in Components<SanctuaryDomainPreview>(scene))Mark(c);
+                foreach(var c in Components<DragonCarePreview>(scene))Mark(c);
+                foreach(var c in Components<SanctuaryStageDirector>(scene))Mark(c);
+                foreach(var c in Components<ConnectedWorldController>(scene))Mark(c);
                 foreach(var root in scene.GetRootGameObjects())
-                    if(root.name=="00_Systems_PREVIEW_ONLY"||root.name=="09_Dragons_And_Navigation_PLACEHOLDERS")
-                        UnityEngine.Object.DestroyImmediate(root);
-                // Strip only known Online/visual driver components in the disposable preview copy.
-                // Do not delete scenery roots, materials, prefab assets, save data or legacy gameplay.
-                var oldPilots=Components<OnlineSanctuaryPilot>(scene);
-                var oldManagers=Components<DragonVisualManager>(scene);
-                foreach(var c in oldPilots){Debug.Log("[Dravio Online] Removing preview pilot: "+ObjectPath(c));UnityEngine.Object.DestroyImmediate(c);}
-                foreach(var c in oldManagers){Debug.Log("[Dravio Online] Removing preview visual manager: "+ObjectPath(c));UnityEngine.Object.DestroyImmediate(c);}
+                    if(root.name=="00_Systems_PREVIEW_ONLY"||root.name=="09_Dragons_And_Navigation_PLACEHOLDERS")local.Add(root);
+                foreach(var root in local)
+                {
+                    // Fail closed if authoring topology changes; don't remove island or camera roots.
+                    if(root.name.StartsWith("0",StringComparison.Ordinal)&&root.name!="00_Systems_PREVIEW_ONLY"&&root.name!="09_Dragons_And_Navigation_PLACEHOLDERS" ||
+                        root.GetComponentsInChildren<Camera>(true).Length>0)
+                    {Debug.LogError("[Dravio Online] Local gameplay is mixed with scenery/camera at "+root.name+". Separate the root in the source scene.");return false;}
+                }
+                foreach(var root in local)
+                {Debug.Log("[Dravio Online] Excluding local-only root "+root.name);UnityEngine.Object.DestroyImmediate(root);}
+                if(HasLegacy(scene))return false;
+                foreach(var c in Components<OnlineSanctuaryPilot>(scene))UnityEngine.Object.DestroyImmediate(c);
+                foreach(var c in Components<DragonVisualManager>(scene))UnityEngine.Object.DestroyImmediate(c);
+                // Static hero models are decoration in previews, not server-owned residents.
+                foreach(var root in scene.GetRootGameObjects())
+                    foreach(var t in root.GetComponentsInChildren<Transform>(true))
+                        if(t.name=="SK_Emberling_Red"||t.name=="SK_Dragon_AzureBaby"||t.name=="SK_Dragon_WaterAbyss")t.gameObject.SetActive(false);
                 var camera=MainCamera(scene);
                 if(camera==null){Debug.LogError("[Dravio Online] Expected enabled perspective MainCamera.");return false;}
+                var island=camera.GetComponent<IslandCamera>();
+                if(island==null)island=camera.gameObject.AddComponent<IslandCamera>();
+                island.showAnchorButtons=false;
                 var go=new GameObject("Dravio Server Online");
                 if(go.scene!=scene)
                 {
@@ -184,7 +219,7 @@ namespace Dravio.EditorTools
                 if(!EditorUtility.IsPersistent(catalog)||!EditorUtility.IsPersistent(locations))
                 {Debug.LogError("[Dravio Online] Catalog and locations must be persistent project assets.");return false;}
                 manager.enabled=true;manager.viewCamera=camera;
-                pilot.enabled=true;pilot.visuals=manager;
+                pilot.enabled=true;pilot.visuals=manager;pilot.sourceFingerprint=fingerprint;
                 // Serialize asset references through the Editor API so they survive save/reopen.
                 var managerProperties=new SerializedObject(manager);
                 var pilotProperties=new SerializedObject(pilot);
@@ -202,11 +237,23 @@ namespace Dravio.EditorTools
                 // Reopen the saved working scene and verify serialization, not merely in-memory links.
                 if(!OpenLoadedSingle(working,out scene)||!Validate(scene))return false;
                 if(!OpenLoadedSingle(source,out _))return false;
-                if(AssetDatabase.LoadAssetAtPath<SceneAsset>(Target)!=null){Debug.LogError("[Dravio Online] Target appeared during generation; refusing overwrite.");return false;}
+                string backup=null;
+                if(AssetDatabase.LoadAssetAtPath<SceneAsset>(Target)!=null)
+                {
+                    if(!existing){Debug.LogError("[Dravio Online] Target appeared during generation; refusing overwrite.");return false;}
+                    backup=AssetDatabase.GenerateUniqueAssetPath(Target.Replace(".unity","_backup_"+DateTime.UtcNow.ToString("yyyyMMdd_HHmmss")+".unity"));
+                    string moved=AssetDatabase.MoveAsset(Target,backup);
+                    if(!string.IsNullOrEmpty(moved)){Debug.LogError("[Dravio Online] Could not preserve previous scene: "+moved);return false;}
+                }
                 string error=AssetDatabase.MoveAsset(working,Target);
-                if(!string.IsNullOrEmpty(error)){Debug.LogError("[Dravio Online] Could not install generated scene: "+error);return false;}
+                if(!string.IsNullOrEmpty(error))
+                {
+                    if(backup!=null){string restore=AssetDatabase.MoveAsset(backup,Target);if(!string.IsNullOrEmpty(restore))Debug.LogError("[Dravio Online] Previous scene retained at "+backup);}
+                    Debug.LogError("[Dravio Online] Could not install generated scene: "+error);return false;
+                }
                 installed=true;
                 if(!OpenLoadedSingle(Target,out var final)||!Validate(final))return false;
+                RegisterOnlineBuildScene();
                 Debug.Log("[Dravio Online] Created and validated "+Target);
                 return true;
             }

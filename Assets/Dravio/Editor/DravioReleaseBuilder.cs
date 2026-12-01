@@ -64,13 +64,13 @@ namespace Dravio.EditorTools
             Debug.Log("[Dravio] App icon set: " + AppIconPath);
         }
 
-        [MenuItem("Dravio/Công cụ/Release/Build 3D Game (Android APK)", priority = 10)]
+        [MenuItem("Dravio/Công cụ/Legacy Previews/Build Local Development (Android APK)", priority = 10)]
         static void BuildAndroidMenu() => BuildInteractive(BuildTarget.Android, "apk");
 
-        [MenuItem("Dravio/Công cụ/Release/Build 3D Game (Android App Bundle cho Play Store)", priority = 11)]
+        [MenuItem("Dravio/Công cụ/Legacy Previews/Build Local Development (AAB test only)", priority = 11)]
         static void BuildAabMenu() => BuildInteractive(BuildTarget.Android, "aab");
 
-        [MenuItem("Dravio/Công cụ/Release/Build 3D Game (Windows)", priority = 12)]
+        [MenuItem("Dravio/Công cụ/Legacy Previews/Build Local Development (Windows)", priority = 12)]
         static void BuildWindowsMenu() => BuildInteractive(BuildTarget.StandaloneWindows64, "exe");
 
         static void BuildInteractive(BuildTarget target, string extension)
