@@ -87,7 +87,7 @@ namespace Dravio
                 style=new GUIStyle(GUI.skin.label){fontSize=Mathf.Max(13,Screen.height/52),fontStyle=FontStyle.Bold,alignment=TextAnchor.MiddleCenter,wordWrap=false};
                 back=new Texture2D(1,1);back.SetPixel(0,0,new Color(0f,0f,0f,.55f));back.Apply();
             }
-            float target=Application.isMobilePlatform?30f:60f;
+            float target=Application.targetFrameRate>0&& (Application.isMobilePlatform||QualitySettings.vSyncCount==0)?Application.targetFrameRate:Application.isMobilePlatform?30f:60f;
             var v=PerfBudgetPolicy.FpsVerdict(meter.AverageFps,target);
             style.normal.textColor=v==PerfBudgetPolicy.Verdict.Ok?new Color(.55f,1f,.55f):v==PerfBudgetPolicy.Verdict.Near?new Color(1f,.85f,.35f):new Color(1f,.45f,.4f);
             float h=style.fontSize*1.5f,w=Mathf.Min(Screen.width-20f,style.fontSize*34f);
