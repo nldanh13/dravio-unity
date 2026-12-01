@@ -98,6 +98,7 @@ namespace Dravio
                 else if(hud.BuildModeOn){hud.ToggleBuild();MobileBack.Consume();}
             }
             Refresh();
+            RefreshActiveTasks();
             RefreshLiveNest();
             TickArena();
             UpdateBuildTray();
@@ -154,6 +155,7 @@ namespace Dravio
             BuildActions();
             BuildCareBar();
             BuildSettings();
+            BuildActiveTasks();
             hud.PageOverride=PageOverride;
 
             hintPlate=Panel("Hint",root,Parchment);
