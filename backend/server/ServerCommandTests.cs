@@ -39,7 +39,12 @@ namespace Dravio.Server
             var pilot=CommandDispatcher.DispatchWithExternalPassiveGold(initial,new AdvanceTimeCommand("pilot",AdvanceMode.Offline),clock);
             Assert.That(old.Ok&&pilot.Ok,Is.True);
             Assert.That(old.State.Player.Gold.Micro,Is.GreaterThan(initial.Player.Gold.Micro));
-            Assert.That(pilot.State.Player.Gold.Micro,Is.EqualTo(initial.Player.Gold.Micro));
+            Assert.That(pilot.State.Player.TotalGoldEarned.Micro,Is.EqualTo(initial.Player.TotalGoldEarned.Micro));
+            Assert.That(pilot.State.Player.GoldRemainder,Is.EqualTo(initial.Player.GoldRemainder));
+            Assert.That(pilot.Events.OfType<TimeAdvanced>().Sum(e=>e.GoldMicro),Is.Zero);
+            Assert.That(old.Events.OfType<TimeAdvanced>().Sum(e=>e.GoldMicro),Is.GreaterThan(0));
+            // Tutorial/achievement rewards are legitimate and need not equal starting balance.
+            Assert.That(pilot.State.Player.Gold.Micro,Is.GreaterThanOrEqualTo(initial.Player.Gold.Micro));
             Assert.That(pilot.State.Dragons[0].XpSec,Is.EqualTo(old.State.Dragons[0].XpSec));
             Assert.That(pilot.State.OfflineReceipt.GoldMicro,Is.Zero);
             var again=CommandDispatcher.Dispatch(initial,new AdvanceTimeCommand("again",AdvanceMode.Offline),clock);
