@@ -59,6 +59,14 @@ namespace Dravio
             ((Image)close.targetGraphic).sprite=rounded;((Image)close.targetGraphic).type=Image.Type.Sliced;
             Pin((RectTransform)close.transform,new Vector2(1,1),new Vector2(-12,-12),new Vector2(86,40));
             cl.text=ui.Vietnamese?"Đóng":"Close";
+            if(GameplayAssetArt.Surface((Image)close.targetGraphic,"ui_btn_close",0))
+            {
+                ((Image)close.targetGraphic).preserveAspect=true;cl.enabled=false;
+                var o=close.GetComponent<Outline>();if(o!=null)o.enabled=false;
+                var st=close.spriteState;st.pressedSprite=GameplayAssetArt.Load("ui_btn_close_pressed");close.spriteState=st;
+                if(st.pressedSprite!=null)close.transition=Selectable.Transition.SpriteSwap;
+                Pin((RectTransform)close.transform,new Vector2(1,1),new Vector2(-10,-10),new Vector2(56,56));
+            }
             m.startedAt=Time.unscaledTime;
             modal=m;
             Animate(m);
@@ -150,6 +158,7 @@ namespace Dravio
             var b=RoundButton(parent,text,text,text,fill,run,out var label);
             ((Image)b.targetGraphic).sprite=rounded;((Image)b.targetGraphic).type=Image.Type.Sliced;
             label.text=text;label.color=ink;label.fontSize=16;
+            Skin(b,LookOf(fill));
             return b;
         }
 

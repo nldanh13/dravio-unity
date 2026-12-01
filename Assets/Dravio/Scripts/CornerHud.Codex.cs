@@ -25,7 +25,7 @@ namespace Dravio
             for(int i=0;i<tabs.Count;i++)
             {
                 var t=tabs[i];
-                InventoryButton(panel,DragonCodexPolicy.TabName(t,vi)+(t==tab?" ✓":""),24+i*172,-96,162,44,()=>OpenCodex(t,0));
+                Tab(panel,DragonCodexPolicy.TabName(t,vi),24+i*172,-96,162,48,t==tab,()=>OpenCodex(t,0));
             }
             for(int i=0;i<CodexPerPage && page*CodexPerPage+i<cards.Count;i++)
                 CodexCard(panel,s,cards[page*CodexPerPage+i],-152-i*160,vi);

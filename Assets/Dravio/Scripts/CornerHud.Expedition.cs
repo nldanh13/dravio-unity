@@ -51,9 +51,8 @@ namespace Dravio
                 var tb=track.gameObject.AddComponent<Image>();tb.sprite=rounded;tb.type=Image.Type.Sliced;tb.color=C(DravioUiTokens.SurfaceLocked);
                 var fill=Node("Fill",track);Stretch(fill);fill.anchorMax=new Vector2(trip.Progress,1);expTripFill=fill;
                 var fi=fill.gameObject.AddComponent<Image>();fi.sprite=rounded;fi.type=Image.Type.Sliced;fi.color=C(DravioUiTokens.StatusSuccess);
-                expClaim=Pill(band,vi?"Nhận thưởng":"Claim",C(DravioUiTokens.ActionTealPrimary),C(DravioUiTokens.SurfaceParchment),ClaimExpedition);
+                expClaim=Pill(band,vi?"Nhận thưởng":"Claim",C(DravioUiTokens.ActionUnlockGold),C(DravioUiTokens.SurfaceParchment),ClaimExpedition);
                 Pin((RectTransform)expClaim.transform,new Vector2(1,.5f),new Vector2(-16,0),new Vector2(220,Touch));
-                GameplayAssetArt.Surface((Image)expClaim.targetGraphic,"ui_btn_primary",88,12);
                 expClaim.interactable=trip.CanClaim;expTripReady=trip.Ready;
                 top-=104;
             }
@@ -131,7 +130,6 @@ namespace Dravio
             auto.interactable=ExpeditionPlannerPolicy.AutoPick(s,expRouteId)!=null;
             var go=Pill(right,ExpeditionPlannerPolicy.DepartLabel(route,vi),C(DravioUiTokens.ActionTealPrimary),C(DravioUiTokens.SurfaceParchment),StartExpedition);
             Pin((RectTransform)go.transform,new Vector2(1,0),new Vector2(0,40),new Vector2(300,Touch+4));
-            GameplayAssetArt.Surface((Image)go.targetGraphic,"ui_btn_primary",88,12);
             GameplayAssetArt.ButtonIcon(go,go.GetComponentInChildren<Text>(true),"expedition",false,true);
             go.interactable=canStart;
             Write(right,vi?"Rồng tự trở về; phần thưởng chính xác hiện khi rồng về và cần bấm nhận.":"The dragon returns on its own; exact rewards show on return and need a claim.",

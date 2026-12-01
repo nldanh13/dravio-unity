@@ -49,9 +49,14 @@ namespace Dravio
             }
             else
             {
+                // Icon sized to the button (22..40) with the label starting right after it; wide list buttons read
+                // left to right instead of a tiny icon at the edge and the text far away in the middle.
+                var box=((RectTransform)button.transform).rect;
+                float size=Mathf.Clamp(box.height>1f?box.height*.62f:22f,22f,40f);
                 rt.anchorMin=rt.anchorMax=new Vector2(0,.5f);rt.pivot=new Vector2(0,.5f);
-                rt.anchoredPosition=new Vector2(8,0);rt.sizeDelta=new Vector2(22,22);
-                label.rectTransform.offsetMin=new Vector2(32,2);
+                rt.anchoredPosition=new Vector2(12,0);rt.sizeDelta=new Vector2(size,size);
+                label.rectTransform.offsetMin=new Vector2(size+22,2);
+                if(box.width>=220f)label.alignment=TextAnchor.MiddleLeft;
             }
             var img=go.GetComponent<Image>();img.sprite=sprite;img.preserveAspect=true;img.raycastTarget=false;
         }

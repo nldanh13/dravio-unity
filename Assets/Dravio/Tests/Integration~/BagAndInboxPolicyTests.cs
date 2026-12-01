@@ -107,6 +107,7 @@ namespace Dravio.Tests
             Assert.That(items[0].Title,Does.StartWith("Quà chương · "));
             Assert.That(items[1].Title,Is.EqualTo("Quà rương hôm nay"));
             Assert.That(InboxPolicy.NextClaim(s,Now,true)?.Kind,Is.Not.EqualTo(InboxPolicy.Kind.Choice));
+            Assert.That(InboxPolicy.AttentionCount(s,Now),Is.EqualTo(InboxPolicy.ClaimableCount(s,Now)+2),"the mail bubble counts gifts to pick too");
             Assert.That(InboxPolicy.ChoiceOptions(daily,true).Select(o=>o.Label),Is.EqualTo(new[]{"30 thức ăn","20 vàng","3 Gỗ + 3 Hạt giống"}));
             Assert.That(InboxPolicy.ChoiceOptions(story,false).Select(o=>o.Label),Is.EqualTo(new[]{"90 food","60 gold","9 wood + 9 seed"}));
             var clock=new FixedClock(Now);

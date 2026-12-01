@@ -28,11 +28,13 @@ namespace Dravio
             Write(panel,detail,16,Ink2,FontStyle.Normal,TextAnchor.UpperLeft,new Vector2(0,1),new Vector2(1,1),new Vector2(24,-88),new Vector2(-24,-50));
         }
         void InventoryButton(RectTransform panel,string text,float x,float y,float w,float h,System.Action action,bool active=true,string icon=null,bool item=false)
+            =>InventoryButton(panel,text,x,y,w,h,action,Look.Secondary,active,icon,item);
+        void InventoryButton(RectTransform panel,string text,float x,float y,float w,float h,System.Action action,Look look,bool active=true,string icon=null,bool item=false)
         {
-            var b=Pill(panel,text,C(DravioUiTokens.ActionTealPrimary),C(DravioUiTokens.SurfaceParchment),()=>action());
+            var b=Pill(panel,text,C(DravioUiTokens.BorderWoodLight),Ink,()=>action());
             Pin((RectTransform)b.transform,new Vector2(0,1),new Vector2(x,y),new Vector2(w,h));
             b.interactable=active;
-            GameplayAssetArt.Surface((Image)b.targetGraphic,"ui_btn_primary",88,12);
+            Skin(b,look);
             if(icon!=null)GameplayAssetArt.ButtonIcon(b,b.GetComponentInChildren<Text>(true),icon,item);
         }
         void DrawDragonArt(RectTransform parent,GameState state,DragonState d)
@@ -54,7 +56,7 @@ namespace Dravio
             var panel=OpenModal("Dragon inventory",new Vector2(1080,650));
             InventoryTitle(panel,vi?"Kho rồng":"Dragon inventory",vi?$"Sở hữu {all.Count} · Trên đảo {island} · Trong kho {storage}":$"Owned {all.Count} · On island {island} · In storage {storage}");
             string[] tabs=vi?new[]{"Tất cả","Trên đảo","Trong kho"}:new[]{"All","On island","Storage"};
-            for(int i=0;i<3;i++){int f=i;InventoryButton(panel,tabs[i]+(i==filter?" ✓":""),24+i*180,-92,166,44,()=>OpenInventory(f,0));}
+            for(int i=0;i<3;i++){int f=i;Tab(panel,tabs[i],24+i*180,-92,166,48,i==filter,()=>OpenInventory(f,0));}
             InventoryButton(panel,vi?"Đồ giám":"Codex",564,-92,166,44,()=>OpenCodex(null,0),true,"quests");
             if(list.Count==0)Write(panel,vi?"Chưa có rồng trong mục này. Hãy ấp trứng hoặc chọn mục Tất cả.":"No dragons here. Hatch an egg or select All.",20,Ink2,FontStyle.Normal,TextAnchor.MiddleCenter,Vector2.zero,Vector2.one,new Vector2(24,80),new Vector2(-24,-150));
             for(int i=0;i<perPage && page*perPage+i<list.Count;i++)
@@ -134,7 +136,7 @@ namespace Dravio
             var at=Label(amount,20,Ink,TextAnchor.MiddleCenter,FontStyle.Bold);at.text="x"+marketPacks;
             InventoryButton(panel,"+",232,-100,72,56,()=>{marketPacks=QuantityPolicy.Clamp(marketPacks+1,maxPacks);OpenMarket();},marketPacks<maxPacks);
             InventoryButton(panel,vi?"Tối đa":"Max",312,-100,110,56,()=>{marketPacks=maxPacks;OpenMarket();},marketPacks<maxPacks);
-            InventoryButton(panel,QuantityPolicy.FoodOrder(marketPacks,vi),432,-100,394,56,()=>{int n=marketPacks;if(Send(id=>new BuyFoodCommand(id,n)))OpenMarket();},FoodRules.CheckBuy(s,marketPacks)==null,"fruit",true);
+            InventoryButton(panel,QuantityPolicy.FoodOrder(marketPacks,vi),432,-100,394,56,()=>{int n=marketPacks;if(Send(id=>new BuyFoodCommand(id,n)))OpenMarket();},Look.Primary,FoodRules.CheckBuy(s,marketPacks)==null,"fruit",true);
             Write(panel,vi?"Mỗi gói: "+FoodRules.PackFood+" thức ăn · "+FoodRules.PackPriceG+" G":"Per pack: "+FoodRules.PackFood+" food · "+FoodRules.PackPriceG+" G",
                 14,Ink2,FontStyle.Normal,TextAnchor.MiddleLeft,new Vector2(0,1),new Vector2(1,1),new Vector2(24,-196),new Vector2(-24,-162));
             InventoryButton(panel,vi?"Gói trứng & tổ ấp":"Egg packs & hatchery",24,-228,802,56,()=>OpenNest(0),true,"egg",true);
