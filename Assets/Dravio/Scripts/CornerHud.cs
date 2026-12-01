@@ -100,6 +100,7 @@ namespace Dravio
             Refresh();
             RefreshActiveTasks();
             RefreshLiveNest();
+            RefreshLiveExpedition();
             TickArena();
             UpdateBuildTray();
         }

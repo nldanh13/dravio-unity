@@ -103,7 +103,7 @@ namespace Dravio
             if(d!=null && d.Location.Kind==Dravio.Domain.LocationKind.Zone && living!=null)living.FocusDragon(t.FocusUid);
             switch(t.Kind)
             {
-                case ActiveTaskPolicy.Kind.Expedition:Open(HudPage.Manage);break;
+                case ActiveTaskPolicy.Kind.Expedition:OpenExpedition();break;
                 case ActiveTaskPolicy.Kind.Egg:OpenNest(0);break;
                 case ActiveTaskPolicy.Kind.Care:Open(HudPage.Care);break;
             }
