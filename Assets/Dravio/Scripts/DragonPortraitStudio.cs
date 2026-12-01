@@ -59,7 +59,8 @@ namespace Dravio
                 foreach(var t in model.GetComponentsInChildren<Transform>(true))t.gameObject.layer=Layer;
                 holder.SetActive(true);
                 // ForceLOD only works on an active LODGroup (Unity warns "SetLODs ... disabled LODGroup" otherwise).
-                foreach(var lod in model.GetComponentsInChildren<LODGroup>(false))lod.ForceLOD(0);
+                // The throwaway copy may carry a disabled LODGroup (all LODs would draw on top of each other): enable it first.
+                foreach(var lod in model.GetComponentsInChildren<LODGroup>(false)){lod.enabled=true;lod.ForceLOD(0);}
 
                 var renderers=model.GetComponentsInChildren<Renderer>(false);
                 if(renderers.Length==0)return null;
