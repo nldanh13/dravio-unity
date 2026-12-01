@@ -10,7 +10,7 @@
   <ItemGroup>
     <Compile Include="../../Assets/Dravio/Domain/**/*.cs" />
     <Compile Include="../../Assets/Dravio/Persistence/**/*.cs" />
-    <Compile Include="ServerCommandCore.cs;ServerCommandTests.cs" />
+    <Compile Include="ServerCommandCore.cs;IdleLedger.cs;ServerCommandTests.cs" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
     <PackageReference Include="NUnit" Version="3.14.0" />
     <PackageReference Include="NUnit3TestAdapter" Version="4.6.0" />

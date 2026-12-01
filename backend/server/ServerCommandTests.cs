@@ -78,6 +78,59 @@ namespace Dravio.Server
             Assert.That(core.Read(account).Snapshot,Is.EqualTo(initial.Snapshot));
         }
         [Test]
+        public void SingleLedgerCollectThenSpendAndReplayDoesNotPayTwice()
+        {
+            var store=new MemoryServerStateStore();var clock=new FixedClock(T0);
+            var core=new ServerCommandCore(store,clock);var account=Guid.NewGuid();
+            var initial=InitialStateFactory.Create("ledger-pilot",T0,Rng.Create(7));
+            Assert.That(store.TryCreate(account,new ServerRecord(0,Dravio.Persistence.Schema.SaveSchema.Serialize(initial,T0),null,null,IdleLedger.Empty)),Is.True);
+            clock.Advance(24*3600000L);
+            var refresh=core.Execute(account,new(Guid.NewGuid(),0,ServerCommandKind.Refresh));
+            Assert.That(refresh.Status,Is.EqualTo(ServerStatus.Applied));
+            Assert.That(refresh.AvailableMicro,Is.GreaterThan(0).And.LessThanOrEqualTo(IdleLedger.CapMicro));
+            Assert.That(State(refresh).Player.TotalGoldEarned.Micro,Is.Zero);
+            long available=refresh.AvailableMicro;
+            clock.Advance(3600000);
+            var again=core.Execute(account,new(Guid.NewGuid(),refresh.Revision,ServerCommandKind.Refresh));
+            Assert.That(again.AvailableMicro,Is.EqualTo(available),"refresh cannot restart the 12h budget");
+            var claim=new ServerCommand(Guid.NewGuid(),again.Revision,ServerCommandKind.Collect);
+            var collected=core.Execute(account,claim);
+            Assert.That(collected.Status,Is.EqualTo(ServerStatus.Applied));
+            Assert.That(collected.CollectedMicro,Is.EqualTo(available));
+            Assert.That(State(collected).Player.TotalGoldEarned.Micro,Is.EqualTo(available));
+            Assert.That(collected.AvailableMicro,Is.Zero);
+            Assert.That(core.Execute(account,claim),Is.EqualTo(collected));
+            Assert.That(core.Execute(account,claim with {RequestId=Guid.NewGuid()}).Status,Is.EqualTo(ServerStatus.Conflict));
+            Assert.That(core.Read(account).Snapshot,Is.EqualTo(collected.Snapshot));
+            // Existing purchase command must draw from the exact same wallet.
+            var bought=core.Execute(account,new(Guid.NewGuid(),collected.Revision,ServerCommandKind.BuyFood,Packs:1));
+            Assert.That(bought.Status,Is.EqualTo(ServerStatus.Applied),bought.Error);
+            Assert.That(State(bought).Player.Gold.Micro,Is.LessThan(State(collected).Player.Gold.Micro));
+            Assert.That(State(bought).Player.TotalGoldEarned.Micro,Is.EqualTo(available));
+        }
+        [Test]
+        public void LedgerProjectionPreservesFractionAndDoesNotPayNonProducingDragon()
+        {
+            var state=InitialStateFactory.Create("ledger",T0,Rng.Create(7));
+            var full=IdleLedger.Accrue(IdleLedger.Empty,state,T0+1000);
+            Assert.That(full.StoredMicro,Is.GreaterThan(0));
+            Assert.That(full.AccruedMs,Is.EqualTo(1000));
+            var backwards=IdleLedger.Accrue(full,state,T0-1000);
+            Assert.That(backwards,Is.EqualTo(full));
+            state.ProductionDragonIds.Clear();
+            Assert.That(IdleLedger.Accrue(full,state,T0+10000),Is.EqualTo(full));
+        }
+        [Test]
+        public void FounderClaimIsAClosedDomainCommand()
+        {
+            var core=new ServerCommandCore(new MemoryServerStateStore(),new FixedClock(T0));
+            var account=Guid.NewGuid();var start=core.Enroll(account);
+            var claim=core.Execute(account,new(Guid.NewGuid(),start.Revision,ServerCommandKind.ClaimFirstEgg));
+            Assert.That(claim.Status,Is.EqualTo(ServerStatus.Applied),claim.Error);
+            Assert.That(State(claim).Dragons.Count,Is.EqualTo(1));
+            Assert.That(core.Execute(account,new(Guid.NewGuid(),claim.Revision,ServerCommandKind.ClaimFirstEgg)).Status,Is.EqualTo(ServerStatus.Rejected));
+        }
+        [Test]
         public void RateDerivationUsesCanonicalProductionEligibility()
         {
             var state=InitialStateFactory.Create("rates",T0,Rng.Create(7));

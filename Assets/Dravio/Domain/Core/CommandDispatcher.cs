@@ -79,6 +79,10 @@ namespace Dravio.Domain.Core
             var events = new List<DomainEvent>();
             // U8.1: sang ngày UTC mới thì sinh nhiệm vụ ngày trước lệnh (lệnh đầu ngày được tính vào ngày mới).
             PlayerProgression.BeforeCommand(working, nowMs);
+            // In the server pilot every accepted command shares one settled clock cursor.
+            // Even pet/rename must advance biology; on rejection the working clone is discarded.
+            if (_externalPassiveGold && !(command is AdvanceTimeCommand))
+                SettleTime(working, nowMs, AdvanceMode.Offline, events);
             DomainError error = Handle(working, command, nowMs, events);
             if (error != null) return DispatchResult.Failure(state, error);
 
