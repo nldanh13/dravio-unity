@@ -145,6 +145,8 @@ namespace Dravio.Domain.Battle
     {
         public const int Size=5, MaxRounds=12;
         private LabBoard board;
+        private LabBoard cachedDraft,cachedPreview;
+        private void InvalidatePlan(){cachedDraft=null;cachedPreview=null;}
         private readonly List<LabAction> plan=new List<LabAction>();
         private List<LabIntent> intents;
         public TacticalLab(IReadOnlyList<LabDragon> team,LabScenario scenario=LabScenario.MeadowDuel,IReadOnlyList<LabBondLink> bonds=null)
@@ -193,7 +195,7 @@ namespace Dravio.Domain.Battle
             get
             {
                 if(board.Outcome!=LabOutcome.Ongoing)return false;
-                var draft=Draft;
+                var draft=DraftInternal();
                 foreach(var u in draft.units)if(!u.Enemy&&u.Alive&&!HasActed(u.Id))return false;
                 return true;
             }
@@ -257,14 +259,20 @@ namespace Dravio.Domain.Battle
         {
             u.RelicUses++;b.log.Add("Relic "+u.Dragon.Relic+" · "+u.Dragon.Name);
         }
-        public LabBoard Draft
+        // Private memoized snapshots never escape to callers or candidate resolvers.
+        // Invalidate on each successful edit, clear or commit; failed actions are read-only.
+        private LabBoard DraftInternal()
         {
-            get{var b=board.Copy();if(plan.Count>0){b.log.Clear();foreach(var a in plan)Apply(b,a);}return b;}
+            if(cachedDraft!=null)return cachedDraft;
+            var b=board.Copy();
+            if(plan.Count>0){b.log.Clear();foreach(var a in plan)Apply(b,a);}
+            cachedDraft=b;return b;
         }
+        public LabBoard Draft=>DraftInternal().Copy();
         public bool CanPlan(LabAction a)
         {
             if(board.Outcome!=LabOutcome.Ongoing||a.Unit<0||a.Unit>=board.units.Length||HasActed(a.Unit)||!ValidCell(a.Cell))return false;
-            var b=Draft;var u=b.units[a.Unit];
+            var b=DraftInternal();var u=b.units[a.Unit];
             if(!u.Alive||u.Enemy)return false;
             if(a.Kind==LabActionKind.Bond)return CanBond(b,u,a);
             if(a.Partner!=-1)return false;
@@ -317,12 +325,12 @@ namespace Dravio.Domain.Battle
         public bool TryForecast(LabAction action,out LabBoard forecast)
         {
             forecast=null;if(!CanPlan(action))return false;
-            var b=Draft;if(plan.Count==0)b.log.Clear();Apply(b,action);
+            var b=DraftInternal().Copy();if(plan.Count==0)b.log.Clear();Apply(b,action);
             var actions=new List<LabAction>(plan){action};forecast=ResolveForecast(b,actions);return true;
         }
-        public bool TryPlan(LabAction a){if(!CanPlan(a))return false;plan.Add(a);return true;}
-        public bool Undo(){if(plan.Count==0)return false;plan.RemoveAt(plan.Count-1);return true;}
-        public void ClearPlan()=>plan.Clear();
+        public bool TryPlan(LabAction a){if(!CanPlan(a))return false;plan.Add(a);InvalidatePlan();return true;}
+        public bool Undo(){if(plan.Count==0)return false;plan.RemoveAt(plan.Count-1);InvalidatePlan();return true;}
+        public void ClearPlan(){if(plan.Count>0){plan.Clear();InvalidatePlan();}}
         private static void Damage(LabBoard b,LabUnit u,int amount,LabUnit source=null)
         {
             if(!u.Alive||amount<=0)return;
@@ -475,15 +483,17 @@ namespace Dravio.Domain.Battle
             }
             return b;
         }
-        public LabBoard Preview()
+        private LabBoard PreviewInternal()
         {
-            var b=Draft;if(b.Outcome==LabOutcome.Ongoing&&plan.Count==0)b.log.Clear();
-            return ResolveForecast(b,plan);
+            if(cachedPreview!=null)return cachedPreview;
+            var b=DraftInternal().Copy();if(b.Outcome==LabOutcome.Ongoing&&plan.Count==0)b.log.Clear();
+            cachedPreview=ResolveForecast(b,plan);return cachedPreview;
         }
+        public LabBoard Preview()=>PreviewInternal().Copy();
         public bool Commit()
         {
             if(!Ready)return false;
-            board=Preview();plan.Clear();
+            board=PreviewInternal();plan.Clear();InvalidatePlan();
             intents=board.Outcome==LabOutcome.Ongoing?MakeIntents(board):new List<LabIntent>();
             return true;
         }
