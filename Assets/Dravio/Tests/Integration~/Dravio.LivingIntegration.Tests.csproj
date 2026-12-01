@@ -117,6 +117,8 @@
     <Compile Include="PerfStatsTests.cs" />
     <Compile Include="../../Editor/Optimization/MeshClusterSimplifier.cs" />
     <Compile Include="MeshClusterSimplifierTests.cs" />
+    <Compile Include="../../Editor/Optimization/MobileAssetBudget.cs" />
+    <Compile Include="MobileAssetBudgetTests.cs" />
     <Compile Include="../../Scripts/PlazaDecorPolicy.cs" />
     <Compile Include="PlazaDecorPolicyTests.cs" />
     <None Include="../../Environment/Data/OriginSanctuaryLocations.json" Link="LabMaps/OriginSanctuaryLocations.json" CopyToOutputDirectory="PreserveNewest" />
