@@ -110,6 +110,7 @@ namespace Dravio.EditorTools
                 changed=TerrainBeautyPass.ApplyWorldCleanupV17(scene) || changed;
                 changed=TerrainBeautyPass.ApplyIslandDeclutterV19(scene) || changed;
                 changed=TerrainBeautyPass.ApplyIslandPolishV20(scene) || changed;
+                changed=TerrainBeautyPass.ApplyCompactSanctuaryV21(scene) || changed;
             }
             GameplayModelAssetRepair.Repair(scene);
             return changed;
