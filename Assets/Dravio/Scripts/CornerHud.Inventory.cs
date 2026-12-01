@@ -161,13 +161,20 @@ namespace Dravio
         void OpenMore()
         {
             bool vi=ui.Vietnamese;var stage=SanctuaryVisualStage.Effective;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            var panel=OpenModal("More gameplay",new Vector2(840,640));
+#else
             var panel=OpenModal("More gameplay",new Vector2(840,570));
+#endif
             InventoryTitle(panel,vi?"Khám phá thêm":"More activities",vi?"Chức năng chưa mở sẽ giải thích điều kiện.":"Locked activities explain their requirements.");
             InventoryButton(panel,vi?"Nghiên cứu / Nhà kính":"Research / Greenhouse",24,-98,382,56,()=>{if(CornerHudPolicy.ShowGreenhouse(stage))OpenGreenhouse(0);else OpenVeilCard(null);},true,"research");
             InventoryButton(panel,vi?"Thám hiểm":"Expedition",430,-98,382,56,()=>Open(HudPage.Manage),true,"expedition");
             InventoryButton(panel,vi?"Giao chiến PvE":"PvE battle",24,-166,382,56,()=>{if(stage>=SanctuaryStage.Act1A_MeadowCompanion)OpenArena();else Hint("Mở sau khi có bạn đồng hành Đồng Cỏ","Unlocks with Meadow Companion");},true,"world");
             InventoryButton(panel,vi?"Trang trí":"Decorate",430,-166,382,56,()=>{if(stage>=SanctuaryStage.Act0B_FirstHome){CloseModal(true);cozy.Decorate.Toggle();}else Hint("Ấp rồng đầu tiên trước","Hatch your first dragon first");},true,"build");
             InventoryButton(panel,vi?"Đài nghiên cứu chiến thuật (thử nghiệm)":"Tactical Lab (prototype)",24,-444,788,62,OpenTacticalLab,true,"world");
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            InventoryButton(panel,vi?"Tài khoản & sao lưu (thử nghiệm)":"Account & backup (staging)",24,-518,788,56,OpenCloudBackup,true);
+#endif
             int i=0;
             foreach(var realm in CornerHudPolicy.Realms)
             {

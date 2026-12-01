@@ -417,6 +417,8 @@ namespace Dravio
 
         // ---------------- actions ----------------
 
+        void OnDestroy()=>ResetCloudBackup();
+
         void Open(HudPage page)
         {
             CloseModal(true);
