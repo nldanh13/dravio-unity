@@ -21,6 +21,12 @@ namespace Dravio
     {
         public DragonVisualManager visuals;
         public SanctuaryLocationData locations;
+        [HideInInspector] public string sourceFingerprint;
+        IslandCamera island;
+        RectTransform corner;
+        Text walletLabel;
+        bool drawerOpen;
+        bool visualStageOwned;
         SeoulSession session;
         SanctuaryDragonSync sync;
         Canvas canvas;
@@ -38,8 +44,12 @@ namespace Dravio
         string confirmation;
         Rect lastSafe;
         string selected,partner,visualWarning="";
-        static readonly Color Dark=new Color(.075f,.14f,.11f,.96f),Cream=new Color(.96f,.91f,.79f),Gold=new Color(.88f,.74f,.42f),Green=new Color(.29f,.43f,.22f);
-        static string G(long v)=>(v/1000000m).ToString("0.######",CultureInfo.InvariantCulture)+" G";
+        static Color C(DravioPalette.Rgb c,float alpha=1f)=>new Color(c.R/255f,c.G/255f,c.B/255f,alpha);
+        static Color Dark=>C(DravioUiTokens.SurfaceParchment,.98f);
+        static Color Cream=>C(DravioUiTokens.TextInkPrimary);
+        static Color Gold=>C(DravioUiTokens.BorderWoodDark);
+        static Color Green=>C(DravioUiTokens.ActionTealPrimary);
+        static string G(long v)=>(v/1000000m).ToString("N2",CultureInfo.GetCultureInfo("vi-VN"))+" G";
         static string DragonName(ServerDragon d)=>d.Nickname??(d.Species=="emberling"?"Hỏa Long Nhí":d.Species=="sprout"?"Mầm Long Nhí":d.Species);
         static string Habitat(string h)=>h==null?"Kho":h=="origin_meadow"?"Đồng cỏ":h=="origin_warm_rocks"?"Đá ấm":"Bờ hồ";
         void Start()
@@ -55,6 +65,14 @@ namespace Dravio
                 enabled=false;return;
             }
             sync=new SanctuaryDragonSync(visuals);
+            island=Camera.main!=null?Camera.main.GetComponent<IslandCamera>():null;
+            if(island!=null){island.showAnchorButtons=false;island.enabled=false;}
+            if(!string.IsNullOrEmpty(sourceFingerprint))
+            {
+                SanctuaryVisualStage.DebugOverride=null;SanctuaryVisualStage.ClearedGates.Clear();
+                // Conservative visual-only cap: the server pilot has no realm/build progression.
+                SanctuaryVisualStage.Current=SanctuaryStage.Act0B_FirstHome;visualStageOwned=true;
+            }
             if(Application.isMobilePlatform)
             {
                 Application.targetFrameRate=30;
@@ -76,8 +94,17 @@ namespace Dravio
             FitSafe();
             // Startup panels occupy the centre; the world HUD is shown only after a verified snapshot.
             frontVeil=Node("Entry backdrop",root.transform);Stretch(frontVeil);frontVeil.SetSiblingIndex(0);
-            frontVeil.gameObject.AddComponent<Image>().color=new Color(.035f,.075f,.055f,.73f);
+            var veil=frontVeil.gameObject.AddComponent<Image>();veil.color=C(DravioUiTokens.BackdropDim,.80f);
+            var art=Resources.Load<Sprite>("TitleScreen/T_Dravio_ScenicBackdrop_16x9");
+            if(art!=null)
+            {
+                var backdrop=Node("Title art",frontVeil);Stretch(backdrop);
+                var picture=backdrop.gameObject.AddComponent<Image>();picture.sprite=art;picture.color=Color.white;picture.raycastTarget=false;
+                var fit=backdrop.gameObject.AddComponent<AspectRatioFitter>();fit.aspectMode=AspectRatioFitter.AspectMode.EnvelopeParent;fit.aspectRatio=art.rect.width/art.rect.height;
+                var shade=Node("Title shade",frontVeil);Stretch(shade);shade.gameObject.AddComponent<Image>().color=C(DravioUiTokens.BackdropDim,.35f);
+            }
             panel=Node("Online panel",safe);
+            BuildCorners();
             LayoutPanel(false);
             panel.gameObject.AddComponent<Image>().color=Dark;
             var layout=panel.gameObject.AddComponent<VerticalLayoutGroup>();
@@ -97,10 +124,34 @@ namespace Dravio
         void LayoutPanel(bool world)
         {
             if(frontVeil!=null)frontVeil.gameObject.SetActive(!world);
-            panel.anchorMin=world?new Vector2(.64f,0):new Vector2(.28f,.12f);
-            panel.anchorMax=world?Vector2.one:new Vector2(.72f,.88f);
+            if(corner!=null)corner.gameObject.SetActive(world);
+            panel.gameObject.SetActive(!world||drawerOpen);
+            panel.anchorMin=world?new Vector2(.66f,.10f):new Vector2(.28f,.12f);
+            panel.anchorMax=world?new Vector2(1,.86f):new Vector2(.72f,.88f);
             panel.offsetMin=new Vector2(4,8);panel.offsetMax=new Vector2(-8,-8);
             if(title!=null)title.text=world?"DRAVIO · S01":"DRAVIO";
+        }
+        void BuildCorners()
+        {
+            corner=Node("Online corner HUD",safe);Stretch(corner);
+            var left=Node("Sanctuary",corner);
+            left.anchorMin=left.anchorMax=new Vector2(0,1);left.pivot=new Vector2(0,1);left.anchoredPosition=new Vector2(16,-16);left.sizeDelta=new Vector2(210,54);
+            left.gameObject.AddComponent<Image>().color=Dark;
+            var label=Label(left,"DRAVIO · S01",22,44,Gold);Stretch(label.rectTransform);label.alignment=TextAnchor.MiddleCenter;
+            var right=Node("Wallet",corner);
+            right.anchorMin=right.anchorMax=Vector2.one;right.pivot=Vector2.one;right.anchoredPosition=new Vector2(-16,-16);right.sizeDelta=new Vector2(340,64);
+            right.gameObject.AddComponent<Image>().color=Dark;
+            walletLabel=Label(right,"",20,54,Cream);Stretch(walletLabel.rectTransform);walletLabel.alignment=TextAnchor.MiddleCenter;
+            CornerButton("Đồng cỏ",new Vector2(0,0),new Vector2(16,16),new Vector2(0,0),()=>island?.TryFocus(DioramaAnchor.Meadow));
+            CornerButton("Thu vàng",new Vector2(1,0),new Vector2(-186,16),new Vector2(1,0),()=>session?.Collect());
+            CornerButton("Rồng · Tổ ấp · Cài đặt",new Vector2(1,0),new Vector2(-16,16),new Vector2(1,0),()=>{drawerOpen=!drawerOpen;dirty=true;});
+        }
+        void CornerButton(string text,Vector2 anchor,Vector2 offset,Vector2 pivot,Action click)
+        {
+            var rt=Node(text,corner);rt.anchorMin=rt.anchorMax=anchor;rt.pivot=pivot;rt.anchoredPosition=offset;rt.sizeDelta=new Vector2(160,54);
+            var image=rt.gameObject.AddComponent<Image>();image.color=Green;
+            var button=rt.gameObject.AddComponent<Button>();button.targetGraphic=image;button.onClick.AddListener(()=>click());
+            var t=Label(rt,text,16,48,Color.white);Stretch(t.rectTransform);t.alignment=TextAnchor.MiddleCenter;
         }
         static RectTransform Node(string name,Transform parent)
         {
@@ -126,7 +177,7 @@ namespace Dravio
             var button=rt.gameObject.AddComponent<Button>();button.targetGraphic=img;button.interactable=enabled;
             var colors=button.colors;colors.normalColor=Color.white;colors.disabledColor=new Color(.52f,.52f,.52f,.85f);button.colors=colors;
             rt.gameObject.AddComponent<LayoutElement>().minHeight=48;
-            var label=Node("Text",rt).gameObject.AddComponent<Text>();Stretch(label.rectTransform);label.font=font;label.fontSize=16;label.color=Cream;label.text=title;label.alignment=TextAnchor.MiddleCenter;label.raycastTarget=false;
+            var label=Node("Text",rt).gameObject.AddComponent<Text>();Stretch(label.rectTransform);label.font=font;label.fontSize=16;label.color=Color.white;label.text=title;label.alignment=TextAnchor.MiddleCenter;label.raycastTarget=false;
             button.onClick.AddListener(()=>click());return button;
         }
         void ConfirmButton(string title,string detail,Action click,bool enabled=true)
@@ -167,13 +218,13 @@ namespace Dravio
             session.SetReachable(Application.internetReachability!=NetworkReachability.NotReachable);
             session.Tick(!paused&&Application.isFocused);
             var w=session.World;
-            if(w!=displayed||session.Phase!=lastPhase||session.Busy!=lastBusy||session.CanAct!=lastCanAct||session.CanProbe!=lastCanProbe||session.CanSignIn!=lastCanSignIn||session.CanEnterServer!=lastCanEnter||session.CanTakeover!=lastCanTakeover||dirty)
+            if((admitted?w:null)!=displayed||session.Phase!=lastPhase||session.Busy!=lastBusy||session.CanAct!=lastCanAct||session.CanProbe!=lastCanProbe||session.CanSignIn!=lastCanSignIn||session.CanEnterServer!=lastCanEnter||session.CanTakeover!=lastCanTakeover||dirty)
                 Rebuild();
             status.text=PhaseText(session.Phase)+" • "+session.Message+(session.Busy?"\nĐang xử lý…":"");
         }
         void OnApplicationPause(bool value){paused=value;if(!value)session?.Resume();}
         void OnApplicationFocus(bool value){if(value)session?.Resume();}
-        void OnDestroy(){sync?.Clear();session?.Dispose();session=null;}
+        void OnDestroy(){sync?.Clear();session?.Dispose();session=null;if(visualStageOwned){SanctuaryVisualStage.Current=SanctuaryStageEvaluator.Last;SanctuaryVisualStage.DebugOverride=null;}}
         void Rebuild()
         {
             dirty=false;
@@ -187,7 +238,11 @@ namespace Dravio
                 return;
             }
             var w=session.World;var phase=session.Phase;
+            bool wasAdmitted=admitted;
             admitted=OnlineEntryPolicy.ShowWorld(admitted,phase==OnlinePhase.Ready,w!=null,phase==OnlinePhase.Reconnecting);
+            if(admitted&&!wasAdmitted){drawerOpen=false;if(island!=null){island.enabled=true;island.FocusAnchor(DioramaAnchor.Meadow);}}
+            if(!admitted){drawerOpen=false;if(island!=null)island.enabled=false;}
+            if(walletLabel!=null&&w!=null)walletLabel.text=G(w.GoldMicro)+"   •   Rồng "+w.Occupied+"/"+w.Capacity+(phase==OnlinePhase.Reconnecting?"\nĐang kết nối lại":"");
             LayoutPanel(admitted);
             var visibleWorld=admitted?w:null;
             if(visibleWorld!=displayed){displayed=visibleWorld;Render(visibleWorld);confirmation=null;}
@@ -236,11 +291,12 @@ namespace Dravio
             if(admitted&&w!=null)
             {
                 bool act=session.CanAct;
+                ActionButton("Đóng",()=>{drawerOpen=false;dirty=true;});
                 Info("Vàng: "+G(w.GoldMicro)+" • "+w.Occupied+"/"+w.Capacity,42);
                 Info("Có thể nhận: "+G(w.AvailableMicro));ActionButton("Thu hoạch",()=>session.Collect(),act&&w.AvailableMicro>0);
                 if(!act)Info("Đang khóa lệnh. Chờ kết nối và dữ liệu xác nhận.",52);
                 if(!string.IsNullOrEmpty(visualWarning))Info(visualWarning,56);
-                if(!string.IsNullOrEmpty(session.LastAction))Info(session.LastAction,38);
+                if(!string.IsNullOrEmpty(session.LastAction))Info(session.LastAction=="online_collect: collected"?"Đã nhận vàng từ máy chủ.":session.LastAction,38);
                 Info("Khu Khởi Nguyên",32);
                 if(!w.EmberProfile)ActionButton("Đọc hồ sơ Emberling",()=>session.Discover("origin_warm_rocks","profile"),act);
                 if(!w.ThermalDiscovered)ActionButton("Khảo sát Đá ấm",()=>session.Discover("origin_warm_rocks","survey"),act&&w.EmberProfile);

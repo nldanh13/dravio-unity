@@ -24,14 +24,14 @@ namespace Dravio.EditorTools
     /// </summary>
     internal static class DioramaGameplayBuilder
     {
-        const string Title="Dravio · Open Game";
+        const string Title="Dravio · Local Development (not Online)";
         internal const string Target="Assets/Dravio/Scenes/OriginDioramaGameplay.unity";
         const string Legacy="Assets/Dravio/Scenes/OriginLongTermGameplay.unity";
         static readonly string[] PreviewOnlyRoots={"00_Systems_PREVIEW_ONLY","02_Camera_Rig","09_Dragons_And_Navigation_PLACEHOLDERS"};
         static readonly string[] OldArtRoots={"Origin Sanctuary - Environment","Origin Sanctuary - Living Environment"};
         static readonly string[] OldLookRoots={"Warm Sun","U1.4 Local scene post-processing"};
 
-        [MenuItem("Dravio/Open Game", priority = 0)]
+        [MenuItem("Dravio/Công cụ/Legacy Previews/Open Local Development Game", priority = 100)]
         static void OpenGame()
         {
             if(EditorApplication.isPlayingOrWillChangePlaymode){EditorUtility.DisplayDialog(Title,"Dừng Play Mode trước rồi bấm lại.","OK");return;}

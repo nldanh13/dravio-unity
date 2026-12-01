@@ -31,3 +31,6 @@ See [Unity Online — Seoul](Docs/UO1_UNITY_ONLINE.md). The separate Unity Edito
 
 ## UO6 — Online entry flow
 Use **Dravio > Online > Cấu hình kết nối (một lần)** on the build machine, then **Open Online Alpha**. Players see splash, connection check, login, S01 selection, play-session authorization, loading, then the 3D world. No API-key field in the game. See [UO6](Docs/UO6_NATIVE_ENTRY.md).
+
+## UO7A — One authored world
+**Dravio > Open Game** now opens the native Online game derived from the current Open Game 3D scene. Local development remains under Legacy Previews; see [UO7A](Docs/UO7A_UNIFIED_OPEN_GAME.md) for scope and remaining server parity.
