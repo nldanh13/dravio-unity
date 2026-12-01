@@ -12,3 +12,6 @@ The only game implementation is Unity. This branch provides a **separate native 
 
 ## Release blockers
 Unity Editor compilation, actual camera and spawn alignment, Windows/Android build and physical device testing; account/login/lease/reconnect on real Unity client; native UI accessibility/quality; all unsupported Unity gameplay parity (food inventory, construction, exploration, economy, quests, battles, world expansion) and audited migrations. Current local scene remains unchanged as development reference; it is not a server-backed Online game and must not be used for Online release. No paid service changes or database mutations.
+
+## Regression checks
+Added five pure C# NUnit cases to the existing Persistence .NET test suite, exercising exact microgold, snapshot fields, genes, timers, lease conflict, malformed/duplicate data and public-key gating. Scene generation validates the in-memory copy before saving, uses exactly one manager and no legacy gameplay host. Takeover and global logout require confirmation. Auth refresh 400/422 resets safely, manual polls throttled. Actual editor/Android/Windows compilation remains pending.

@@ -31,9 +31,9 @@ namespace Dravio
         ServerWorld displayed;
         OnlinePhase lastPhase=(OnlinePhase)(-1);
         bool lastBusy,lastCanAct,paused,dirty=true;
+        string confirmation;
         Rect lastSafe;
         string selected,partner,visualWarning="";
-        int habitatSlot;
         static readonly Color Dark=new Color(.075f,.14f,.11f,.96f),Cream=new Color(.96f,.91f,.79f),Gold=new Color(.88f,.74f,.42f),Green=new Color(.29f,.43f,.22f);
         static string G(long v)=>(v/1000000m).ToString("0.######",CultureInfo.InvariantCulture)+" G";
         static string DragonName(ServerDragon d)=>d.Nickname??(d.Species=="emberling"?"Hỏa Long Nhí":d.Species=="sprout"?"Mầm Long Nhí":d.Species);
@@ -51,7 +51,12 @@ namespace Dravio
                 enabled=false;return;
             }
             sync=new SanctuaryDragonSync(visuals);
-            if(Application.isMobilePlatform)Application.targetFrameRate=30;
+            if(Application.isMobilePlatform)
+            {
+                Application.targetFrameRate=30;
+                Screen.autorotateToPortrait=false;Screen.autorotateToPortraitUpsideDown=false;
+                Screen.autorotateToLandscapeLeft=true;Screen.autorotateToLandscapeRight=true;Screen.orientation=ScreenOrientation.AutoRotation;
+            }
             font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             if(FindAnyObjectByType<EventSystem>()==null)
             {
@@ -109,6 +114,16 @@ namespace Dravio
             var label=Node("Text",rt).gameObject.AddComponent<Text>();Stretch(label.rectTransform);label.font=font;label.fontSize=16;label.color=Cream;label.text=title;label.alignment=TextAnchor.MiddleCenter;label.raycastTarget=false;
             button.onClick.AddListener(()=>click());return button;
         }
+        void ConfirmButton(string title,string detail,Action click,bool enabled=true)
+        {
+            if(confirmation==title)
+            {
+                Info(detail,58);
+                ActionButton("Xác nhận · "+title,()=>{confirmation=null;click();dirty=true;},enabled);
+                ActionButton("Hủy",()=>{confirmation=null;dirty=true;});
+            }
+            else ActionButton(title,()=>{confirmation=title;dirty=true;},enabled);
+        }
         InputField Field(string hint,bool secret=false,string initial="")
         {
             var go=DefaultControls.CreateInputField(new DefaultControls.Resources());
@@ -150,7 +165,8 @@ namespace Dravio
                 return;
             }
             var w=session.World;var phase=session.Phase;
-            if(w!=displayed){displayed=w;Render(w);}
+            if(w!=displayed){displayed=w;Render(w);confirmation=null;}
+            if(lastPhase!=phase)confirmation=null;
             lastPhase=phase;lastBusy=session.Busy;lastCanAct=session.CanAct;
             status.text=phase+" • "+session.Message;
             if(phase==OnlinePhase.Login)
@@ -163,7 +179,7 @@ namespace Dravio
             if(phase==OnlinePhase.Occupied||phase==OnlinePhase.SessionEnded)
             {
                 Info("Tài khoản đang dùng ở phiên khác. Nhấn để chuyển quyền chơi.",64);
-                ActionButton("Chuyển quyền chơi sang thiết bị này",()=>session.Takeover(),!session.Busy);
+                ConfirmButton("Chuyển quyền chơi","Thiết bị cũ sẽ mất quyền chơi.",()=>session.Takeover(),!session.Busy);
             }
             if(w!=null)
             {
@@ -235,7 +251,7 @@ namespace Dravio
             }
             Info("Các chức năng Unity chưa có API (cửa hàng, xây dựng, thám hiểm, chiến đấu...) không xuất hiện trong Alpha này.",72);
             ActionButton("Đăng xuất",()=>session.SignOut(),!session.Busy);
-            ActionButton("Đăng xuất mọi thiết bị",()=>session.SignOut(true),!session.Busy);
+            ConfirmButton("Đăng xuất mọi thiết bị","Các phiên đăng nhập khác cũng sẽ bị thu hồi.",()=>session.SignOut(true),!session.Busy);
         }
         void Render(ServerWorld w)
         {

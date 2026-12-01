@@ -18,6 +18,8 @@
     <Compile Include="../../../Domain/**/*.cs" />
     <Compile Include="../../../Persistence/**/*.cs" />
     <Compile Include="../../../Platform/*.cs" />
+    <Compile Include="../../../Online/SeoulWire.cs" />
+    <Compile Include="SeoulWireTests.cs" />
     <Compile Include="../*.cs;../Support/*.cs" />
     <!-- Theme packs: the theme choice is a player setting, never in the save (Unity: tests live in this ~ folder because
          Scripts/Themes belongs to Assembly-CSharp, which the Persistence test assembly does not reference). -->

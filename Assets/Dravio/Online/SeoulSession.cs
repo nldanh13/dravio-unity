@@ -21,7 +21,7 @@ namespace Dravio.Online
         long expires,nextCheck,delay=2000,generation,observed;
         long? initialClaim;
         bool startup,lost,disposed,signingOut,reachable=true,uncertain;
-        long received;
+        long received,manualCheckAt;
         public string LastAction { get; private set; }="";
         public long SnapshotAgeMs=>Math.Max(0,Now-received);
         public bool CanAct=>!disposed&&reachable&&!Busy&&!lost&&Phase==OnlinePhase.Ready&&World!=null&&expires>Now+60000;
@@ -95,6 +95,7 @@ namespace Dravio.Online
                 var r=request;var done=onSuccess;
                 request=null;operation=null;onSuccess=null;
                 long code=r.responseCode;var result=r.result;
+                bool authRequest=r.url.StartsWith(SeoulWire.Url+"/auth/v1/token",StringComparison.Ordinal);
                 string response=r.downloadHandler?.text;
                 r.Dispose();
                 try
@@ -102,7 +103,7 @@ namespace Dravio.Online
                     if(result!=UnityWebRequest.Result.Success)
                     {
                         if(signingOut){Retry("Đăng xuất chưa xác nhận");return;}
-                        if(code==401||code==403||(code==400&&(startup||Phase==OnlinePhase.Checking))){Reset("Xác thực không thành công. Đăng nhập lại.");return;}
+                        if(code==401||code==403||(authRequest&&(code==400||code==422))){Reset("Xác thực không thành công. Đăng nhập lại.");return;}
                         Retry(code==429?"Máy chủ giới hạn yêu cầu.":"Không kết nối được với máy chủ.",code==429?10000:0);return;
                     }
                     done(code==204||string.IsNullOrEmpty(response)?JsonValue.Null:JsonParser.Parse(response));
@@ -192,7 +193,7 @@ namespace Dravio.Online
         public void Refresh()
         {
             if(disposed||!reachable||Busy||access==null||Now<nextCheck&&Phase==OnlinePhase.Reconnecting)return;
-            if(Phase==OnlinePhase.Ready||Phase==OnlinePhase.Reconnecting)Safe(Check);
+            if((Phase==OnlinePhase.Ready||Phase==OnlinePhase.Reconnecting)&&Now>=manualCheckAt){manualCheckAt=Now+2000;Safe(Check);}
         }
         public void SignOut(bool allDevices=false)
         {
