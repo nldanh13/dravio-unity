@@ -22,6 +22,8 @@ namespace Dravio
             /// <summary>Icon is an item sprite (true) or a UI glyph (false), as <c>GameplayAssetArt</c> expects.</summary>
             public bool ItemIcon;
             public bool Empty;
+            /// <summary>Slot art rarity (common/rare/epic/legendary); eggs show their species rarity once it is known.</summary>
+            public string Slot="common";
         }
 
         public static string TabName(Tab t,bool vi)=>t switch
@@ -62,10 +64,10 @@ namespace Dravio
                     break;
                 case Tab.Eggs:
                     foreach(var e in NestPolicy.Eggs(s,nowMs,vi))
-                        list.Add(new Cell{Id=e.Id,Name=e.Title,Count="1",Note=e.Status,Icon="egg",ItemIcon=true});
+                        list.Add(new Cell{Id=e.Id,Name=e.Title,Count="1",Note=e.Status,Icon="egg",ItemIcon=true,Slot=EggSlot(s,e.SpeciesId)});
                     if(s.RewardQueue!=null)
                         foreach(var q in s.RewardQueue)
-                            list.Add(new Cell{Id=q.RewardId,Name=NestPolicy.EggTitle(s,q.SpeciesId,vi),Count="1",Icon="egg",ItemIcon=true,
+                            list.Add(new Cell{Id=q.RewardId,Name=NestPolicy.EggTitle(s,q.SpeciesId,vi),Count="1",Icon="egg",ItemIcon=true,Slot=EggSlot(s,q.SpeciesId),
                                 Note=vi?"Trứng thưởng đang chờ":"Reward egg waiting"});
                     break;
                 default:
@@ -88,6 +90,14 @@ namespace Dravio
                     break;
             }
             return list;
+        }
+
+        /// <summary>A mystery egg keeps the plain slot: its rarity is only shown once the species was hatched.</summary>
+        static string EggSlot(GameState s,string speciesId)
+        {
+            bool known=false;foreach(var c in s.Codex)if(c.SpeciesId==speciesId && c.TotalHatched>0)known=true;
+            if(!known || !SpeciesCatalog.TryGet(speciesId,out var sp))return "common";
+            return sp.Rarity.ToString().ToLowerInvariant();
         }
 
         public static string ItemName(string id,bool vi)=>!vi?id:id switch

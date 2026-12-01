@@ -68,13 +68,40 @@ namespace Dravio
         }
 
         /// <summary>Round icon-only button (top bar, passport): icon centred on a wood disc; the label text is hidden.</summary>
-        void IconOnly(Button b,Text label,string icon)
+        void IconOnly(Button b,Text label,string icon,bool item=false)
         {
             if(b==null)return;
             var node=Node("Icon",b.transform);Stretch(node);node.offsetMin=new Vector2(7,7);node.offsetMax=new Vector2(-7,-7);
             var img=node.gameObject.AddComponent<Image>();img.raycastTarget=false;
-            if(GameplayAssetArt.SetIcon(img,icon)){if(label!=null)label.enabled=false;}
+            if(GameplayAssetArt.SetIcon(img,icon,item)){if(label!=null)label.enabled=false;}
             else Destroy(node.gameObject); // keep the text when the icon is missing
+        }
+
+        /// <summary>
+        /// Round portrait: a square disc (fits the parent) masked to a circle, the picture inset, and the V18 portrait
+        /// frame on top. Returns the inner rect to draw the picture into.
+        /// </summary>
+        RectTransform PortraitDisc(RectTransform parent,Color background)
+        {
+            var disc=Node("Disc",parent);Stretch(disc);
+            var fit=disc.gameObject.AddComponent<AspectRatioFitter>();fit.aspectMode=AspectRatioFitter.AspectMode.FitInParent;fit.aspectRatio=1f;
+            var bg=disc.gameObject.AddComponent<Image>();bg.sprite=circle;bg.color=background;bg.raycastTarget=false;
+            disc.gameObject.AddComponent<Mask>().showMaskGraphic=true;
+            var art=Node("Art",disc);art.anchorMin=new Vector2(.1f,.1f);art.anchorMax=new Vector2(.9f,.9f);art.offsetMin=art.offsetMax=Vector2.zero;
+            var frameNode=Node("Frame",parent);Stretch(frameNode);
+            var ffit=frameNode.gameObject.AddComponent<AspectRatioFitter>();ffit.aspectMode=AspectRatioFitter.AspectMode.FitInParent;ffit.aspectRatio=1f;
+            var frame=frameNode.gameObject.AddComponent<Image>();frame.raycastTarget=false;
+            if(!GameplayAssetArt.Surface(frame,"ui_portrait_frame",0))Destroy(frameNode.gameObject);
+            else frame.preserveAspect=true;
+            return art;
+        }
+
+        /// <summary>Item-slot art on a cell (V18 ui_slot_*), dimmed when empty; keeps the flat colour if the art is missing.</summary>
+        void SlotArt(Image img,string rarity,bool dim)
+        {
+            if(img==null || !GameplayAssetArt.Surface(img,"ui_slot_"+rarity,60,14))return;
+            var o=img.GetComponent<Outline>();if(o!=null)o.enabled=false;
+            if(dim)img.color=new Color(1f,1f,1f,.55f);
         }
 
         /// <summary>Small count bubble on the top-right of a button (mailbox), hidden at 0.</summary>

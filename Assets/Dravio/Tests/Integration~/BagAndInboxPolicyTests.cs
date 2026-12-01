@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using Dravio.Domain;
 using Dravio.Domain.Catalog;
@@ -33,6 +34,11 @@ namespace Dravio.Tests
             Assert.That(BagPolicy.Cells(s,BagPolicy.Tab.Eggs,Now,true),Is.Empty);
             s.RewardQueue.Add(new QueuedEgg{RewardId="r1",SpeciesId=s.Dragons[0].SpeciesId,QueuedAtMs=Now});
             Assert.That(BagPolicy.Cells(s,BagPolicy.Tab.Eggs,Now,true).Single().Id,Is.EqualTo("r1"));
+            var hatched=s.Codex.First(c=>c.SpeciesId==s.Dragons[0].SpeciesId);
+            long had=hatched.TotalHatched;hatched.TotalHatched=0;
+            Assert.That(BagPolicy.Cells(s,BagPolicy.Tab.Eggs,Now,true).Single().Slot,Is.EqualTo("common"),"a mystery egg does not leak its rarity");
+            hatched.TotalHatched=Math.Max(1,had);
+            Assert.That(BagPolicy.Cells(s,BagPolicy.Tab.Eggs,Now,true).Single().Slot,Is.EqualTo(SpeciesCatalog.Get(s.Dragons[0].SpeciesId).Rarity.ToString().ToLowerInvariant()));
 
             Assert.That(BagPolicy.Cells(s,BagPolicy.Tab.Decorations,Now,true),Is.Empty);
             var deco=DecorationCatalog.All[0];

@@ -39,6 +39,7 @@ namespace Dravio
         }
         void DrawDragonArt(RectTransform parent,GameState state,DragonState d)
         {
+            parent=PortraitDisc(parent,C(DravioUiTokens.SurfaceParchment));
             var shot=DragonPortraitStudio.Portrait(d.SpeciesId,DragonPortraitStudio.StageOf(DragonLevels.StageOf(DragonLevels.LevelOf(state,d.Uid))));
             if(shot!=null){var raw=parent.gameObject.AddComponent<RawImage>();raw.texture=shot;raw.raycastTarget=false;return;}
             var story=SanctuaryIllustration.Art(d.SpeciesId);

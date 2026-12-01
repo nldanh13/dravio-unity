@@ -166,7 +166,7 @@ namespace Dravio
 
             hintPlate=Panel("Hint",root,Parchment);
             // Bottom centre above the care bar: at the top right it covered the journey ribbon and modal Close buttons.
-            Pin(hintPlate,new Vector2(.5f,0),new Vector2(0,Margin+84+112+10),new Vector2(420,44));
+            Pin(hintPlate,new Vector2(.5f,0),new Vector2(0,CareBottom+112+10),new Vector2(420,44));
             hintText=Label(hintPlate,15,Ink,TextAnchor.MiddleCenter,FontStyle.Bold);
             hintPlate.gameObject.SetActive(false);
             // Island name plates and dragon bubbles keep off the corner panels (inactive ones are skipped).
@@ -262,11 +262,12 @@ namespace Dravio
 
         void BuildActions()
         {
+            // Spec 3.1: round wood-rimmed action buttons in the bottom-right corner; the centre stays free for the island.
             actions=Node("Actions",root);
-            Pin(actions,new Vector2(.5f,0),new Vector2(0,Margin),new Vector2(0,72));
+            Pin(actions,new Vector2(1,0),new Vector2(-Margin,Margin),new Vector2(0,DockCell+DockCaption));
             var row=actions.gameObject.AddComponent<HorizontalLayoutGroup>();
             row.spacing=DravioUiTokens.Gap;row.childControlWidth=row.childControlHeight=true;row.childForceExpandWidth=row.childForceExpandHeight=false;
-            row.childAlignment=TextAnchor.LowerCenter;
+            row.childAlignment=TextAnchor.LowerRight;
             var fit=actions.gameObject.AddComponent<ContentSizeFitter>();fit.horizontalFit=ContentSizeFitter.FitMode.PreferredSize;
             Action("Inventory","Kho rồng","Dragons",()=>OpenInventory(0,0),s=>true);
             Action("Nest","Ấp trứng","Hatch",()=>OpenNest(0),s=>true);
@@ -277,20 +278,31 @@ namespace Dravio
             Action("More","Khác","More",OpenMore,s=>true);
         }
 
+        const float DockCell=62f,DockCaption=24f,DockWidth=74f;
+        /// <summary>Care bar bottom edge: above the dock row (Margin + cell + caption) with a small gap.</summary>
+        const float CareBottom=Margin+DockCell+DockCaption+8f;
+
+        /// <summary>One dock button: a wood disc with the V18 icon and a small caption plate under it.</summary>
         void Action(string name,string vi,string en,UnityEngine.Events.UnityAction run,System.Func<SanctuaryStage,bool> shown)
         {
-            var b=RoundButton(actions,name,vi,en,C(DravioUiTokens.ActionTealPrimary),run,out var label);
-            var le=b.gameObject.AddComponent<LayoutElement>();le.minWidth=le.preferredWidth=86;le.minHeight=le.preferredHeight=72;
+            var cell=Node(name,actions);
+            var le=cell.gameObject.AddComponent<LayoutElement>();le.minWidth=le.preferredWidth=DockWidth;le.minHeight=le.preferredHeight=DockCell+DockCaption;
+            var b=RoundButton(cell,name,vi,en,C(DravioUiTokens.BorderWoodDark),run,out var label);
+            Pin((RectTransform)b.transform,new Vector2(.5f,1),Vector2.zero,new Vector2(DockCell,DockCell));
+            var o=b.GetComponent<Outline>();if(o!=null){o.effectColor=C(DravioUiTokens.AccentAntiqueGold);o.effectDistance=new Vector2(3,-3);}
             string icon=name switch{"Inventory"=>"inventory","Nest"=>"eggs","Breeding"=>"bond","Build"=>"build","Market"=>"gold","Chronicle"=>"quests",_=>"world"};
-            GameplayAssetArt.Surface((Image)b.targetGraphic,"ui_btn_primary",88,12);
-            GameplayAssetArt.ButtonIcon(b,label,icon,name=="Market",true);
-            buttons.Add((b.gameObject,label,vi,en,shown));
+            IconOnly(b,label,icon,name=="Market");
+            var plate=Node("Caption",cell);Pin(plate,new Vector2(.5f,0),Vector2.zero,new Vector2(DockWidth,DockCaption-2));
+            var pi=plate.gameObject.AddComponent<Image>();pi.sprite=rounded;pi.type=Image.Type.Sliced;pi.color=new Color(.30f,.20f,.10f,.9f);pi.raycastTarget=false;
+            var caption=Label(plate,13,C(DravioUiTokens.SurfaceParchment),TextAnchor.MiddleCenter,FontStyle.Bold);
+            caption.text=ui.Vietnamese?vi:en;
+            buttons.Add((cell.gameObject,caption,vi,en,shown));
         }
 
         void BuildCareBar()
         {
             careBar=Panel("Quick care bar",root,Parchment);
-            Pin(careBar,new Vector2(.5f,0),new Vector2(0,Margin+84),new Vector2(640,112));
+            Pin(careBar,new Vector2(.5f,0),new Vector2(0,CareBottom),new Vector2(640,112));
             careTitle=Label(careBar,19,Ink,TextAnchor.MiddleLeft,FontStyle.Bold);
             var title=careTitle.rectTransform;
             title.anchorMin=new Vector2(0,1);title.anchorMax=new Vector2(.5f,1);title.pivot=new Vector2(0,1);
@@ -302,9 +314,10 @@ namespace Dravio
                 var lr=label.rectTransform;
                 lr.anchorMin=lr.anchorMax=lr.pivot=new Vector2(0,1);lr.anchoredPosition=new Vector2(16,y);lr.sizeDelta=new Vector2(86,18);
                 var track=Node("Bar",careBar);track.anchorMin=track.anchorMax=track.pivot=new Vector2(0,1);
-                track.anchoredPosition=new Vector2(104,y-4);track.sizeDelta=new Vector2(180,10);
+                track.anchoredPosition=new Vector2(104,y-2);track.sizeDelta=new Vector2(180,14);
                 var tb=track.gameObject.AddComponent<Image>();tb.sprite=rounded;tb.type=Image.Type.Sliced;tb.color=C(DravioUiTokens.SurfaceLocked);
-                var fill=Node("Fill",track);Stretch(fill);
+                GameplayAssetArt.Surface(tb,"ui_progress_frame",48,5); // V18 bar frame; the coloured fill sits inside it
+                var fill=Node("Fill",track);Stretch(fill);fill.offsetMin=new Vector2(3,3);fill.offsetMax=new Vector2(-3,-3);
                 var fi=fill.gameObject.AddComponent<Image>();fi.sprite=rounded;fi.type=Image.Type.Sliced;fi.color=C(DravioUiTokens.StatusSuccess);
                 fill.anchorMax=new Vector2(1,1);
                 bars.Add((label,fi));

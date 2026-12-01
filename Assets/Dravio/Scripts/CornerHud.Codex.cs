@@ -58,9 +58,7 @@ namespace Dravio
             {
                 float size=78+i*14;
                 var slot=Node("Stage "+i,card);Pin(slot,new Vector2(0,1),new Vector2(266+i*132,-(130-size)/2f-4),new Vector2(size,size)); // centred in the 130 above the stage label
-                var bg=slot.gameObject.AddComponent<Image>();bg.sprite=circle;bg.raycastTarget=false;
-                bg.color=c.Seen[i]?C(DravioUiTokens.SurfaceParchment):new Color(.18f,.16f,.14f,.55f);
-                var art=Node("Art",slot);Stretch(art);art.offsetMin=new Vector2(4,4);art.offsetMax=new Vector2(-4,-4);
+                var art=PortraitDisc(slot,c.Seen[i]?C(DravioUiTokens.SurfaceParchment):new Color(.18f,.16f,.14f,.75f));
                 Texture shot=c.Seen[i]?DragonPortraitStudio.Portrait(c.SpeciesId,(DragonVisualStage)(i+1)):null;
                 if(shot!=null){var raw=art.gameObject.AddComponent<RawImage>();raw.texture=shot;raw.raycastTarget=false;}
                 else

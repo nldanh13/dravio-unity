@@ -101,14 +101,18 @@ namespace Dravio
             }
         }
 
-        /// <summary>Height from the bottom taken by the care bar / dock when they share the list's columns.</summary>
+        /// <summary>Height from the bottom taken by the care bar / dock when they overlap the list's columns.</summary>
         float TaskFloor()
         {
-            float floor=0f,half=root.rect.width*.5f;
-            foreach(var (panel,top) in new[]{(careBar,Margin+84+112f),(actions,Margin+72f)})
+            float floor=0f;
+            var c=new Vector3[4];
+            foreach(var panel in new[]{careBar,actions})
             {
-                if(panel==null || !panel.gameObject.activeSelf)continue;
-                float left=half-panel.rect.width*.5f;
+                if(panel==null || !panel.gameObject.activeInHierarchy)continue;
+                panel.GetWorldCorners(c);
+                Vector2 min=root.InverseTransformPoint(c[0]),max=root.InverseTransformPoint(c[2]);
+                // root is stretched with a centred pivot: convert to "from the left / from the bottom".
+                float left=min.x-root.rect.xMin,top=max.y-root.rect.yMin;
                 if(left<Margin+TaskWidth+8f)floor=Mathf.Max(floor,top);
             }
             return floor;
