@@ -73,13 +73,13 @@ public static class PilotApi
                 return Error(503,"result_not_confirmed");
             }
         }
-        group.MapGet("/state",(HttpContext ctx)=>Authorized(ctx,id=>Task.FromResult(Reply(core.Read(id)))));
-        group.MapPost("/enroll",(HttpContext ctx)=>Authorized(ctx,id=>{
+        group.MapGet("/state",(Func<HttpContext,Task<IResult>>)(ctx=>Authorized(ctx,id=>Task.FromResult(Reply(core.Read(id))))));
+        group.MapPost("/enroll",(Func<HttpContext,Task<IResult>>)(ctx=>Authorized(ctx,id=>{
             if(ctx.Request.ContentLength is >0||ctx.Request.Headers.TransferEncoding.Count>0)
                 return Task.FromResult(Error(400,"unexpected_body"));
             return Task.FromResult(Reply(core.Enroll(id)));
-        }));
-        group.MapPost("/command",(HttpContext ctx)=>Authorized(ctx,async id=>{
+        })));
+        group.MapPost("/command",(Func<HttpContext,Task<IResult>>)(ctx=>Authorized(ctx,async id=>{
             if(!ctx.Request.HasJsonContentType())return Error(415,"json_required");
             if(ctx.Request.ContentLength>MaxBodyBytes)return Error(413,"body_too_large");
             WireCommand wire;
@@ -88,6 +88,6 @@ public static class PilotApi
             catch(BadHttpRequestException e){return Error(e.StatusCode==413?413:400,"invalid_body");}
             if(wire==null)return Error(400,"invalid_command");
             return Reply(core.Execute(id,wire.ToCommand()));
-        }));
+        })));
     }
 }
