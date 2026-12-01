@@ -53,6 +53,7 @@ namespace Dravio
                 var lease=await client.AcquireAsync(generation,token);
                 return ()=>{
                     flow.Disconnect();pilotLeaseActive=lease.Status=="active";
+                    if(pilotLeaseActive)pilotFlow=new PilotGameFlow(flow.Account); // Read fresh after acquiring; never replay an old-lease operation automatically.
                     pilotOccupiedGeneration=pilotLeaseActive?(long?)null:lease.Generation;
                     CloudStatus(pilotLeaseActive?"Đã cấp quyền chơi. Đọc lại trạng thái.":"Tài khoản đang chơi trên thiết bị khác. Xác nhận chuyển phiên nếu muốn.",
                         pilotLeaseActive?"Play permission acquired. Read state again.":"Account active elsewhere. Confirm transfer if you wish.");

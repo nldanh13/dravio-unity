@@ -132,7 +132,23 @@ public sealed class PilotHttpTests
             Assert.That((await Send(client,HttpMethod.Post,"session/release","a2")).Status,Is.EqualTo(HttpStatusCode.OK));
             Assert.That((int)(await Send(client,HttpMethod.Get,"state","a2")).Status,Is.EqualTo(423));
             Assert.That((await Send(client,HttpMethod.Post,"session/acquire","a3")).Status,Is.EqualTo(HttpStatusCode.OK));
-            TestContext.Progress.WriteLine("A01_SESSION: explicit transfer fences old device and stale confirmation; release allows new session");
+            var current=await Send(client,HttpMethod.Post,"session/heartbeat","a3");
+            long currentGen=current.Body.GetProperty("generation").GetInt64();
+            var race=await Task.WhenAll(Send(client,HttpMethod.Post,"session/acquire","a",takeover:currentGen),
+                Send(client,HttpMethod.Post,"session/acquire","a2",takeover:currentGen));
+            Assert.That(race.Count(x=>x.Status==HttpStatusCode.OK),Is.EqualTo(1));
+            Assert.That(race.Count(x=>x.Status==HttpStatusCode.Conflict),Is.EqualTo(1));
+            string winnerKey=race[0].Status==HttpStatusCode.OK?"a":"a2";
+            string loserKey=winnerKey=="a"?"a2":"a";
+            Assert.That((int)(await Send(client,HttpMethod.Get,"state",loserKey)).Status,Is.EqualTo(423));
+            Assert.That(Revision((await Send(client,HttpMethod.Get,"state",winnerKey)).Body),Is.EqualTo(4));
+            using(var expiryDb=data.OpenConnection())
+            using(var expiry=new NpgsqlCommand("update dravio_private.play_session set expires_at=clock_timestamp()-interval '1 second' where user_id=@uid",expiryDb))
+            {expiry.Parameters.AddWithValue("uid",A);expiry.ExecuteNonQuery();}
+            Assert.That((int)(await Send(client,HttpMethod.Post,"session/heartbeat",winnerKey)).Status,Is.EqualTo(423));
+            Assert.That((await Send(client,HttpMethod.Post,"session/acquire","a3")).Status,Is.EqualTo(HttpStatusCode.OK));
+            TestContext.Progress.WriteLine("A01_SESSION: transfer, competing confirmations, release, expiry and old key fencing passed");
+
             // The worker credential may not read the old cloud backup or auth table.
             using var db=data.OpenConnection();
             using var cmd=db.CreateCommand();cmd.CommandText="select count(*) from public.dravio_cloud_backups";

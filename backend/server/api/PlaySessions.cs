@@ -28,7 +28,10 @@ public sealed class PlaySessions
     {
         using(var add=Cmd(db,tx,"insert into dravio_private.play_session(user_id) values(@uid) on conflict(user_id) do nothing",uid))
             add.ExecuteNonQuery();
-        using var cmd=Cmd(db,tx,"select generation,key_hash,expires_at>clock_timestamp() from dravio_private.play_session where user_id=@uid for update",uid);
+        // Lock first, then evaluate expiry with database wall time after any wait.
+        using(var gate=Cmd(db,tx,"select generation from dravio_private.play_session where user_id=@uid for update",uid))
+            gate.ExecuteScalar();
+        using var cmd=Cmd(db,tx,"select generation,key_hash,expires_at>clock_timestamp() from dravio_private.play_session where user_id=@uid",uid);
         using var row=cmd.ExecuteReader();
         if(!row.Read())throw new InvalidOperationException("Missing lease");
         return(row.GetInt64(0),row.IsDBNull(1)?null:row.GetString(1),row.GetBoolean(2));
