@@ -91,14 +91,14 @@ namespace Dravio
             foreach(var unit in board.Units)
             {
                 if(unit.Enemy)continue;
-                string head=unit.Dragon.Name+" · "+unit.Hp+"/30";
+                string head=unit.Dragon.Name+" · "+unit.Hp+"/30"+(unit.Dragon.Relic!=LabRelic.None?" · "+RelicName(unit.Dragon.Relic,vi):"");
                 string stats=(vi?"Gây sát thương trực tiếp ":"Direct damage ")+unit.DamageDealt+
                     (vi?" · Mất HP ":" · HP lost ")+unit.DamageTaken+
                     (vi?" · Khiên hấp thụ ":" · Shield absorbed ")+unit.ShieldAbsorbed+"\n"+
                     (vi?"Hồi HP nhận ":"Healing received ")+unit.HealingReceived+
                     (vi?" · Phản ứng ":" · Reactions ")+unit.Reactions+
                     (vi?" · Hành động ":" · Actions ")+unit.Actions+
-                    (vi?" · Liên kết ":" · Bonds ")+unit.BondActions;
+                    (vi?" · Liên kết ":" · Bonds ")+unit.BondActions+(vi?" · Cổ vật ":" · Relic uses ")+unit.RelicUses;
                 Write(p,head,21,Ink,FontStyle.Bold,TextAnchor.MiddleLeft,new Vector2(0,1),new Vector2(1,1),new Vector2(24,-132-row*112),new Vector2(-24,-94-row*112));
                 Write(p,stats,18,Ink2,FontStyle.Normal,TextAnchor.UpperLeft,new Vector2(0,1),new Vector2(1,1),new Vector2(24,-204-row*112),new Vector2(-24,-136-row*112));row++;
             }
