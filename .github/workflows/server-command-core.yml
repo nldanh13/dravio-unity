@@ -1,0 +1,46 @@
+name: Authoritative server command core
+on:
+  pull_request:
+    paths:
+      - 'backend/server/**'
+      - 'Assets/Dravio/Domain/**'
+      - 'Assets/Dravio/Persistence/**'
+      - '.github/workflows/server-command-core.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  server-core:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - run: dotnet test backend/server/Dravio.Server.Tests.csproj --logger "console;verbosity=detailed"
+  postgres-state:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: ci-only
+          POSTGRES_DB: dravio_ci
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGPASSWORD: ci-only
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test durable trusted aggregate CAS
+        run: |
+          psql -h localhost -U postgres -d dravio_ci -v ON_ERROR_STOP=1 -f backend/cloud/test_bootstrap.sql
+          psql -h localhost -U postgres -d dravio_ci -v ON_ERROR_STOP=1 -c 'create role service_role nologin bypassrls'
+          psql -h localhost -U postgres -d dravio_ci -v ON_ERROR_STOP=1 -f backend/cloud/o01_schema.sql
+          psql -h localhost -U postgres -d dravio_ci -v ON_ERROR_STOP=1 -f backend/server/o02_server_state.sql
+          psql -h localhost -U postgres -d dravio_ci -v ON_ERROR_STOP=1 -f backend/server/o02_server_state_test.sql
+          python3 backend/server/test_state_race.py

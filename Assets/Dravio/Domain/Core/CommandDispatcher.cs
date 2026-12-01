@@ -32,6 +32,7 @@ namespace Dravio.Domain.Core
     public static class CommandDispatcher
     {
         [ThreadStatic] private static DisasterRules _disasterRules;
+        [ThreadStatic] private static bool _externalPassiveGold;
 
         /// <summary>Luật thiên tai của lệnh đang xử lý (mặc định <see cref="DisasterRules.Production"/>: thiên tai tự nhiên tắt, ADR 0202).</summary>
         internal static DisasterRules Disasters => _disasterRules ?? DisasterRules.Production;
@@ -44,11 +45,23 @@ namespace Dravio.Domain.Core
         /// luôn cho cùng kết quả.
         /// </summary>
         public static DispatchResult Dispatch(GameState state, GameCommand command, IClock clock, IReadOnlyList<IPostCommandEvaluator> postEvaluators, DisasterRules disasterRules)
+            => DispatchWithPolicy(state, command, clock, postEvaluators, disasterRules, false);
+
+        /// <summary>Server pilot only: advance biology/jobs and apply normal command validation,
+        /// but leave passive gold to the external habitat ledger. No client trust is implied.
+        /// Legacy dispatch remains unchanged. Do not mix modes on the same official state.</summary>
+        public static DispatchResult DispatchWithExternalPassiveGold(GameState state, GameCommand command, IClock clock)
+            => DispatchWithPolicy(state, command, clock, null, null, true);
+
+        private static DispatchResult DispatchWithPolicy(GameState state, GameCommand command, IClock clock,
+            IReadOnlyList<IPostCommandEvaluator> postEvaluators, DisasterRules disasterRules, bool externalPassiveGold)
         {
             DisasterRules previous = _disasterRules;
+            bool previousGold = _externalPassiveGold;
             _disasterRules = disasterRules;
+            _externalPassiveGold = externalPassiveGold;
             try { return DispatchCore(state, command, clock, postEvaluators); }
-            finally { _disasterRules = previous; }
+            finally { _disasterRules = previous; _externalPassiveGold = previousGold; }
         }
 
         private static DispatchResult DispatchCore(GameState state, GameCommand command, IClock clock, IReadOnlyList<IPostCommandEvaluator> postEvaluators)
@@ -66,6 +79,10 @@ namespace Dravio.Domain.Core
             var events = new List<DomainEvent>();
             // U8.1: sang ngày UTC mới thì sinh nhiệm vụ ngày trước lệnh (lệnh đầu ngày được tính vào ngày mới).
             PlayerProgression.BeforeCommand(working, nowMs);
+            // In the server pilot every accepted command shares one settled clock cursor.
+            // Even pet/rename must advance biology; on rejection the working clone is discarded.
+            if (_externalPassiveGold && !(command is AdvanceTimeCommand))
+                SettleTime(working, nowMs, AdvanceMode.Offline, events);
             DomainError error = Handle(working, command, nowMs, events);
             if (error != null) return DispatchResult.Failure(state, error);
 
@@ -289,7 +306,7 @@ namespace Dravio.Domain.Core
                 bool split = nestSplit || expSplit;
                 long firstMs = nestSplit ? Pre(nestDoneAt) : expSplit ? Pre(expDoneAt) : elapsedMs;
                 int tierPct = Progression.HabitatTiers.GoldPercent(Progression.HabitatTiers.TierOf(s, d));
-                GrowthResult r = Lifecycle.AdvanceDragon(d, firstMs, Placement.IsProducing(s, d), mode, remainder, tierPct);
+                GrowthResult r = Lifecycle.AdvanceDragon(d, firstMs, !_externalPassiveGold && Placement.IsProducing(s, d), mode, remainder, tierPct);
                 remainder = r.Remainder;
                 gold = checked(gold + r.GoldMicro);
                 var changes = new List<StageChange>(r.StageChanges);
@@ -298,7 +315,7 @@ namespace Dravio.Domain.Core
                 {
                     d.Activity = DragonActivity.Idle;
                     releasedParents.Add(d);
-                    GrowthResult r2 = Lifecycle.AdvanceDragon(d, elapsedMs - firstMs, Placement.IsProducing(s, d), mode, remainder, tierPct);
+                    GrowthResult r2 = Lifecycle.AdvanceDragon(d, elapsedMs - firstMs, !_externalPassiveGold && Placement.IsProducing(s, d), mode, remainder, tierPct);
                     remainder = r2.Remainder;
                     gold = checked(gold + r2.GoldMicro);
                     changes.AddRange(r2.StageChanges);
