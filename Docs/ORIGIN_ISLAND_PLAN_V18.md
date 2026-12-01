@@ -72,6 +72,12 @@ through v12–v17, so Open Game applies it without discarding the scene. It only
 - trees whose trunk is on a plot (+1 m) or in the court, or whose canopy covers the middle of a plot (the cherry stays);
 - the ruins gate, scaled 0.75 again about its base (0.53 of the authored size), so it no longer fills the foreground;
 - aquatic and sky: a sculpted cliff or rock chunk (under 10 m) that rises through a plot pad.
+- meadow plots: any disc or ring still drawn around a plot (pieces named for the plot, the v14 plot shoulders, or a
+  flat piece 0.9–2.6× the plot size centred within 2.5 m of it and level with the lawn) is hidden and the pad is set on
+  the lawn. Hidden names are logged as `[Dravio v19] Plot discs hidden: ...`;
+- the plot on the dry upper sand terrace (`Coastal_Terrace`): the same for its sand disc (0.9–1.9×), terrace pieces kept;
+- an aquatic pad less than 1 m under a water surface is lifted, with its sand island, to 0.18 m above the water;
+- the mangrove dock is sunk by 8% of its height so its flat hexagon of baked ground goes under the sand.
 
 Console line: `[Dravio v19] Island declutter: ...`.
 

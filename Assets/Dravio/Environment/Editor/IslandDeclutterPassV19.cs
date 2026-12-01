@@ -42,10 +42,18 @@ namespace Dravio.EnvironmentArt.EditorTools
             bool gate=DeclutterGateV19(SectCompoundScene.Root(scene,SectCompoundScene.Zones[3]));
             int chunks=DeclutterPadChunksV19(SectCompoundScene.Root(scene,SectCompoundScene.Zones[1]))+
                 DeclutterPadChunksV19(SectCompoundScene.Root(scene,SectCompoundScene.Zones[2]));
+            var ocean=SectCompoundScene.Root(scene,SectCompoundScene.Zones[1]);
+            var discs=new List<string>();
+            int supports=DeclutterMeadowPlotsV19(meadow,main,discs);
+            int coastal=DeclutterCoastalPlotV19(ocean,discs);
+            int raised=DeclutterSunkPadsV19(ocean);
+            bool dock=DeclutterDockBaseV19(ocean);
             Group(meadow,DeclutterMarkerV19);
             AssetDatabase.SaveAssets();
             Debug.Log($"[Dravio v19] Island declutter: {paths} stone paths, {fences} fences, {clumps} rock clumps, {trees} trees hidden; "+
-                $"ruins gate {(gate?"scaled to 0.75":"not found")}; {chunks} rock chunks through plot pads hidden.");
+                $"ruins gate {(gate?"scaled to 0.75":"not found")}; {chunks} rock chunks through plot pads hidden; "+
+                $"{supports} meadow plot discs, {coastal} sand-terrace discs hidden, {raised} sunken pads raised, mangrove base {(dock?"sunk":"not found")}.");
+            if(discs.Count>0)Debug.Log("[Dravio v19] Plot discs hidden: "+string.Join(", ",discs));
             return true;
         }
 
@@ -158,6 +166,128 @@ namespace Dravio.EnvironmentArt.EditorTools
             PlanCarryV18(gate,foot,foot,.75f,true);
             SectBounds(gate,out var after,true);
             SectMove(gate,foot-new Vector3(after.center.x,after.min.y,after.center.z));
+            return true;
+        }
+
+        /// <summary>
+        /// A visible disc or ring around a plot (its old raised support, a shell or lip named for it, or any flat piece of
+        /// about the plot's size centred on it): hide it, so the pad lies on the lawn with only its own frame.
+        /// </summary>
+        static bool PlotDiscV19(Transform zone,Transform holder,Transform plot,DioramaPresentationConfig.PlotSlot slot,float ground,
+            Func<Transform,bool> keep,float maxRatio,List<string> log)
+        {
+            bool any=false;
+            foreach(var t in FindTopV19(zone,x=>x!=plot && !x.IsChildOf(plot) && x.name.IndexOf(plot.name,StringComparison.Ordinal)>=0))
+                if(SectBounds(t,out _,true)){HideAllV19(t);log.Add(t.name);any=true;}
+            foreach(var r in zone.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                if(!r.enabled || !r.gameObject.activeInHierarchy || r.transform.IsChildOf(holder) || keep(r.transform))continue;
+                var b=r.bounds;float size=Mathf.Max(b.size.x,b.size.z);
+                if(Vector2.Distance(new Vector2(b.center.x,b.center.z),new Vector2(plot.position.x,plot.position.z))>2.5f ||
+                   size<slot.Size*.9f || size>slot.Size*maxRatio || b.size.y>6f || b.max.y<ground-.3f || b.max.y>ground+.6f)continue;
+                HideArt(r);log.Add(r.name);any=true;
+            }
+            return any;
+        }
+
+        static bool KeepMeadowV19(Transform t)
+        {
+            for(var p=t;p!=null;p=p.parent)
+            {
+                string n=p.name;
+                if(n=="Main_Plateau" || n=="Landmarks" || n.StartsWith("LM_",StringComparison.Ordinal) || n.StartsWith("SM_",StringComparison.Ordinal) ||
+                   n.StartsWith("Diorama_",StringComparison.Ordinal) || PlanTreeV18(p) || n.IndexOf("Water",StringComparison.OrdinalIgnoreCase)>=0)return true;
+            }
+            return false;
+        }
+
+        static int DeclutterMeadowPlotsV19(Transform meadow,Cap main,List<string> log)
+        {
+            var holder=meadow.Find("HabitatPlots_PREVIEW_ONLY");if(holder==null)return 0;
+            int count=0;
+            foreach(Transform plot in holder)
+            {
+                if(!DioramaPresentationConfig.TryGetPlot(plot.name,out var slot))continue;
+                var c=plot.position;float h=slot.Size*.5f;
+                if(!main.Height(new Vector2(c.x,c.z),out float ground))continue;
+                // Only where the whole pad is on the plateau: there the lawn carries it.
+                if(!main.Height(new Vector2(c.x-h,c.z-h),out _) || !main.Height(new Vector2(c.x+h,c.z-h),out _) ||
+                   !main.Height(new Vector2(c.x-h,c.z+h),out _) || !main.Height(new Vector2(c.x+h,c.z+h),out _))continue;
+                if(PlotDiscV19(meadow,holder,plot,slot,ground,KeepMeadowV19,2.6f,log))count++;
+                SectMove(plot,Vector3.up*(ground+.12f-c.y));
+            }
+            foreach(var t in FindTopV19(meadow,x=>x.name=="GroundedPlotShoulders"))HideAllV19(t);
+            return count;
+        }
+
+        /// <summary>The plot on the dry upper sand terrace keeps a raised sand disc under it: hide it and set the pad on the terrace.</summary>
+        static int DeclutterCoastalPlotV19(Transform ocean,List<string> log)
+        {
+            var holder=ocean!=null?ocean.Find("HabitatPlots_PREVIEW_ONLY"):null;
+            var terrace=ocean!=null?ocean.Find("Coastal_Terrace"):null;
+            if(holder==null || terrace==null || terrace.GetComponent<MeshFilter>()==null)return 0;
+            var cap=new Cap(terrace);int count=0;
+            string[] tiers={"Coastal_Terrace","Reef_Terrace","Crystal_Abyss"};
+            bool Keep(Transform t)
+            {
+                for(var p=t;p!=null && p!=ocean;p=p.parent)
+                {
+                    string n=p.name;
+                    if(tiers.Any(x=>n.IndexOf(x,StringComparison.Ordinal)>=0) || n=="Landmarks" || n.StartsWith("LM_",StringComparison.Ordinal) ||
+                       n.StartsWith("SM_",StringComparison.Ordinal) || n.IndexOf("Water",StringComparison.OrdinalIgnoreCase)>=0 ||
+                       n.IndexOf("Cascade",StringComparison.OrdinalIgnoreCase)>=0 || n.IndexOf("Shoulder",StringComparison.OrdinalIgnoreCase)>=0)return true;
+                }
+                return false;
+            }
+            foreach(Transform plot in holder)
+            {
+                if(!DioramaPresentationConfig.TryGetPlot(plot.name,out var slot))continue;
+                var c=plot.position;float h=slot.Size*.5f;
+                var samples=new[]{new Vector2(c.x,c.z),new Vector2(c.x-h,c.z-h),new Vector2(c.x+h,c.z-h),new Vector2(c.x-h,c.z+h),new Vector2(c.x+h,c.z+h)};
+                var heights=new List<float>();
+                foreach(var q in samples)if(cap.Height(q,out float y))heights.Add(y);
+                if(heights.Count<samples.Length || heights.Max()-heights.Min()>.3f)continue;
+                if(PlotDiscV19(ocean,holder,plot,slot,heights[0],Keep,1.9f,log))count++;
+                SectMove(plot,Vector3.up*(heights[0]+.12f-c.y));
+            }
+            return count;
+        }
+
+        /// <summary>
+        /// A plot pad that lies under a water surface read as a ghost square in the pool: lift the pad and everything named
+        /// for it (its sand island) until the pad sits 0.18 m above the water.
+        /// </summary>
+        static int DeclutterSunkPadsV19(Transform ocean)
+        {
+            var holder=ocean!=null?ocean.Find("HabitatPlots_PREVIEW_ONLY"):null;if(holder==null)return 0;
+            var water=ocean.GetComponentsInChildren<MeshRenderer>(true).Where(r=>r.enabled && r.gameObject.activeInHierarchy &&
+                r.sharedMaterial!=null && r.sharedMaterial.shader!=null &&
+                r.sharedMaterial.shader.name.IndexOf("Water",StringComparison.OrdinalIgnoreCase)>=0 &&
+                r.sharedMaterial.shader.name.IndexOf("Waterfall",StringComparison.OrdinalIgnoreCase)<0 && r.bounds.size.y<1.5f).ToArray();
+            int count=0;
+            foreach(Transform plot in holder)
+            {
+                var c=plot.position;float top=float.NegativeInfinity;
+                foreach(var r in water)
+                {
+                    var b=r.bounds;
+                    if(c.x>b.min.x && c.x<b.max.x && c.z>b.min.z && c.z<b.max.z && b.max.y>c.y+.05f && b.max.y<c.y+1.0f)top=Mathf.Max(top,b.max.y);
+                }
+                if(float.IsNegativeInfinity(top))continue;
+                var delta=Vector3.up*(top+.18f-c.y);
+                foreach(var t in FindTopV19(ocean,x=>x!=plot && !x.IsChildOf(plot) && x.name.IndexOf(plot.name,StringComparison.Ordinal)>=0))SectMove(t,delta);
+                SectMove(plot,delta);count++;
+            }
+            return count;
+        }
+
+        /// <summary>The mangrove dock model stands on a flat hexagon of baked ground (its lowest ~7%): sink that plate into the sand.</summary>
+        static bool DeclutterDockBaseV19(Transform ocean)
+        {
+            var dock=ocean!=null?SectVisual(ocean,"LM_MangroveDock"):null;
+            if(dock==null){var proxy=ocean?.Find("Landmarks/LM_MangroveDock");if(SectBounds(proxy,out _,true))dock=proxy;}
+            if(dock==null || !SectBounds(dock,out var b,true) || b.size.y<1f)return false;
+            SectMove(dock,Vector3.down*(b.size.y*.08f));
             return true;
         }
 
