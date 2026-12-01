@@ -22,7 +22,14 @@ namespace Dravio.Persistence.Tests
             public int Calls;
             protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage req,CancellationToken token){Calls++;return Next(req);}
         }
-        static CloudAccount Account()=>new CloudAccount(Guid.NewGuid(),"test-token",new Uri(Auth));
+        static async Task<CloudAccount> Account()
+        {
+            var h=new Handler();
+            h.Next=_=>Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK){Content=new StringContent(
+                "{\"access_token\":\"test-token\",\"user\":{\"id\":\""+Guid.NewGuid().ToString("D")+"\"}}",Encoding.UTF8,"application/json")});
+            using var auth=new CloudBackupClient(Auth,"sb_publishable_fake",h);
+            return await auth.SignInAsync("test@example.com","test-password");
+        }
         static HttpResponseMessage Response(string status,long rev,Guid? request=null,long collected=0,HttpStatusCode code=HttpStatusCode.OK)
         {
             string snapshot=null;
@@ -38,9 +45,9 @@ namespace Dravio.Persistence.Tests
             return new HttpResponseMessage(code){Content=new StringContent(JsonWriter.Stringify(o),Encoding.UTF8,"application/json")};
         }
         [Test]
-        public void OnlyTrustedOriginAndSameAuthProjectAllowed()
+        public async Task OnlyTrustedOriginAndSameAuthProjectAllowed()
         {
-            var a=Account();var h=new Handler();
+            var a=await Account();var h=new Handler();
             Assert.Throws<ArgumentException>(()=>new PilotGameClient("http://game.example/",Auth,a,h,true));
             Assert.Throws<ArgumentException>(()=>new PilotGameClient("http://127.0.0.1:5080/",Auth,a,h));
             Assert.Throws<ArgumentException>(()=>new PilotGameClient(Api,"https://other.example/",a,h));
@@ -49,7 +56,7 @@ namespace Dravio.Persistence.Tests
         [Test]
         public async Task LostResponseRetainsExactCommandAndDisablesNewMutations()
         {
-            var a=Account();var h=new Handler();using var c=new PilotGameClient(Api,Auth,a,h);var f=new PilotGameFlow(a);
+            var a=await Account();var h=new Handler();using var c=new PilotGameClient(Api,Auth,a,h);var f=new PilotGameFlow(a);
             Assert.Throws<InvalidOperationException>(()=>f.Prepare(PilotAction.Collect,Guid.NewGuid()));
             h.Next=req=>{
                 Assert.That(req.RequestUri.AbsolutePath,Is.EqualTo("/pilot/v1/state"));
@@ -85,7 +92,7 @@ namespace Dravio.Persistence.Tests
         [Test]
         public async Task ConflictForcesReadAndDoesNotReplayAtNewRevision()
         {
-            var a=Account();var h=new Handler();using var c=new PilotGameClient(Api,Auth,a,h);var f=new PilotGameFlow(a);
+            var a=await Account();var h=new Handler();using var c=new PilotGameClient(Api,Auth,a,h);var f=new PilotGameFlow(a);
             h.Next=_=>Task.FromResult(Response("applied",0));f.Observe(await c.ReadAsync());
             var request=f.Prepare(PilotAction.Refresh,Guid.NewGuid());
             h.Next=_=>Task.FromResult(Response("conflict",2,code:HttpStatusCode.Conflict));
@@ -99,13 +106,13 @@ namespace Dravio.Persistence.Tests
         [Test]
         public async Task InvalidReceiptsAndCrossAccountRequestsFailClosed()
         {
-            var a=Account();var h=new Handler();using var c=new PilotGameClient(Api,Auth,a,h);var f=new PilotGameFlow(a);
+            var a=await Account();var h=new Handler();using var c=new PilotGameClient(Api,Auth,a,h);var f=new PilotGameFlow(a);
             h.Next=_=>Task.FromResult(Response("applied",0));f.Observe(await c.ReadAsync());
             var pending=f.Prepare(PilotAction.Refresh,Guid.NewGuid());
             h.Next=_=>Task.FromResult(Response("applied",1,Guid.NewGuid()));
             Assert.ThrowsAsync<PilotProtocolException>(async()=>await c.ExecuteAsync(pending));
             Assert.That(f.Pending,Is.SameAs(pending));
-            using var other=new PilotGameClient(Api,Auth,Account(),new Handler());
+            using var other=new PilotGameClient(Api,Auth,await Account(),new Handler());
             Assert.Throws<ArgumentException>(()=>other.ExecuteAsync(pending));
             h.Next=_=>Task.FromResult(Response("applied",3,pending.Id));
             Assert.ThrowsAsync<PilotProtocolException>(async()=>await c.ExecuteAsync(pending));
@@ -113,7 +120,7 @@ namespace Dravio.Persistence.Tests
         [Test]
         public async Task MissingStateIsExplicitAndEnrollmentSendsNoSave()
         {
-            var a=Account();var h=new Handler();using var c=new PilotGameClient(Api,Auth,a,h);var f=new PilotGameFlow(a);
+            var a=await Account();var h=new Handler();using var c=new PilotGameClient(Api,Auth,a,h);var f=new PilotGameFlow(a);
             h.Next=_=>Task.FromResult(Response("notEnrolled",0,code:HttpStatusCode.NotFound));f.Observe(await c.ReadAsync());
             Assert.That(f.NotEnrolled,Is.True);
             h.Next=req=>{
