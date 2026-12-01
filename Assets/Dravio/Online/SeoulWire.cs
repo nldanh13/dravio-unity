@@ -17,6 +17,14 @@ namespace Dravio.Online
         public long Xp { get; internal set; }
         public long Bond { get; internal set; }
         public bool Producing { get; internal set; }
+        public string Mutation { get; internal set; }
+        public long FeedWait { get; internal set; }
+        public long PetWait { get; internal set; }
+        public long BreedWait { get; internal set; }
+        public IReadOnlyDictionary<string,string> Genes { get; internal set; }
+        public IReadOnlyList<string> Parents { get; internal set; }
+        public IReadOnlyList<string> Grandparents { get; internal set; }
+        public long Lineage { get; internal set; }
     }
 
     public sealed class ServerWorld
@@ -28,7 +36,15 @@ namespace Dravio.Online
         public long Capacity { get; internal set; }
         public bool WarmUnlocked { get; internal set; }
         public bool PondUnlocked { get; internal set; }
+        public bool EmberProfile { get; internal set; }
+        public bool ThermalDiscovered { get; internal set; }
+        public bool AquaticDiscovered { get; internal set; }
         public string EggStatus { get; internal set; }
+        public string EggId { get; internal set; }
+        public long EggWait { get; internal set; }
+        public string BreedEggId { get; internal set; }
+        public string BreedSpecies { get; internal set; }
+        public long BreedWait { get; internal set; }
         public IReadOnlyList<ServerDragon> Dragons { get; internal set; }
     }
 
@@ -49,6 +65,39 @@ namespace Dravio.Online
             return (long)n.Value;
         }
         public static bool Bool(JsonObject o, string name) => o.Get(name) is JsonBool b ? b.Value : throw new FormatException("Invalid server boolean");
+        static string Uid(JsonObject o,string key)
+        {
+            string id=Text(o,key);
+            if(!Guid.TryParseExact(id,"D",out _))throw new FormatException("Invalid UUID");
+            return id;
+        }
+        static IReadOnlyList<string> Ids(JsonObject o,string key,int max)
+        {
+            var arr=Array(o.Get(key));var list=new List<string>();var unique=new HashSet<Guid>();
+            if(arr.Count>max)throw new FormatException("Invalid ancestry count");
+            foreach(var item in arr)
+            {
+                if(!(item is JsonString s)||!Guid.TryParseExact(s.Value,"D",out var id)||!unique.Add(id))throw new FormatException("Invalid ancestry");
+                list.Add(s.Value);
+            }
+            return list.AsReadOnly();
+        }
+        static IReadOnlyDictionary<string,string> Genes(JsonValue value)
+        {
+            var o=Object(value);var result=new Dictionary<string,string>();
+            foreach(var locus in new[]{"pigment","pattern","eye"})
+            {
+                string dom=locus=="pigment"?"R":locus=="pattern"?"P":"B",rec=dom.ToLowerInvariant();
+                var a=Array(o.Get(locus));
+                if(a.Count!=2||!(a[0] is JsonString x)||!(a[1] is JsonString y)||
+                    (x.Value!=dom&&x.Value!=rec)||(y.Value!=dom&&y.Value!=rec)||(x.Value==rec&&y.Value==dom))
+                    throw new FormatException("Invalid genes");
+                result.Add(locus,x.Value+y.Value);
+            }
+            if(o.Count!=3)throw new FormatException("Invalid loci");
+            return new System.Collections.ObjectModel.ReadOnlyDictionary<string,string>(result);
+        }
+        static bool Species(string s)=>s=="emberling"||s=="sprout"||s=="magma"||s=="amberhorn";
         public static ServerWorld ParseWorld(JsonValue value)
         {
             var w=Object(value);
@@ -79,14 +128,32 @@ namespace Dravio.Online
                 if(growth==0||xp>growth||bond>100||(prod&&habitat==null)) throw new FormatException("Invalid dragon progress");
                 if(habitat!=null) placed++;
                 if(prod) active++;
-                dragons.Add(new ServerDragon{Id=id,Species=species,Nickname=NullableText(x,"nickname"),Habitat=habitat,Revision=Int(x,"revision"),Growth=growth,Xp=xp,Bond=bond,Producing=prod});
+                string mutation=Text(x,"mutation");
+                if(mutation!="normal"&&mutation!="crystal"&&mutation!="golden"&&mutation!="prismatic")throw new FormatException("Invalid mutation");
+                var parents=Ids(x,"parent_ids",2);var grandparents=Ids(x,"grandparent_ids",4);long lineage=Int(x,"lineage_generation");
+                if((parents.Count!=0&&parents.Count!=2)||lineage==0||Int(x,"bond_daily")>10)throw new FormatException("Invalid lineage/care");
+                dragons.Add(new ServerDragon{Id=id,Species=species,Nickname=NullableText(x,"nickname"),Habitat=habitat,Revision=Int(x,"revision"),Growth=growth,Xp=xp,Bond=bond,Producing=prod,
+                    Mutation=mutation,FeedWait=Int(x,"feed_wait_ms"),PetWait=Int(x,"pet_wait_ms"),BreedWait=Int(x,"breed_wait_ms"),
+                    Genes=Genes(x.Get("genotype")),Parents=parents,Grandparents=grandparents,Lineage=lineage});
             }
             if(placed!=occupied||active!=producing) throw new FormatException("Inconsistent roster");
             var egg=Object(w.Get("starter_egg"));
             string eggStatus=Text(egg,"status");
             if(eggStatus!="available"&&eggStatus!="incubating"&&eggStatus!="hatched") throw new FormatException("Invalid egg status");
+            string eggId=eggStatus=="available"?null:Uid(egg,"id");
+            if(eggStatus=="hatched"&&!dragons.Exists(d=>d.Id==eggId&&d.Species=="sprout"))throw new FormatException("Missing starter dragon");
+            var breed=w.Get("breed_egg");string breedId=null,breedSpecies=null;long breedWait=0;
+            if(!(breed is JsonNull))
+            {
+                var b=Object(breed);breedId=Uid(b,"id");breedSpecies=Text(b,"species_id");breedWait=Int(b,"wait_ms");
+                if(!Species(breedSpecies))throw new FormatException("Invalid breed species");
+            }
+            bool warm=Bool(origin,"warm_unlocked"),pond=Bool(origin,"pond_unlocked"),thermal=Bool(origin,"thermal_discovered"),aquatic=Bool(origin,"aquatic_discovered");
+            if((warm&&!thermal)||(pond&&!aquatic))throw new FormatException("Invalid discovery");
             return new ServerWorld{GoldMicro=Int(w,"gold_micro"),AvailableMicro=available,Revision=Int(w,"revision"),Occupied=occupied,Capacity=capacity,
-                WarmUnlocked=Bool(origin,"warm_unlocked"),PondUnlocked=Bool(origin,"pond_unlocked"),EggStatus=eggStatus,Dragons=dragons.AsReadOnly()};
+                WarmUnlocked=warm,PondUnlocked=pond,EmberProfile=Bool(origin,"ember_profile"),ThermalDiscovered=thermal,AquaticDiscovered=aquatic,
+                EggStatus=eggStatus,EggId=eggId,EggWait=eggStatus=="incubating"?Int(egg,"wait_ms"):0,
+                BreedEggId=breedId,BreedSpecies=breedSpecies,BreedWait=breedWait,Dragons=dragons.AsReadOnly()};
         }
     }
 }

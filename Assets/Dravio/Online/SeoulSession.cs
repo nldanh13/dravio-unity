@@ -20,7 +20,11 @@ namespace Dravio.Online
         string access,refresh;
         long expires,nextCheck,delay=2000,generation,observed;
         long? initialClaim;
-        bool startup,lost,disposed,signingOut;
+        bool startup,lost,disposed,signingOut,reachable=true,uncertain;
+        long received;
+        public string LastAction { get; private set; }="";
+        public long SnapshotAgeMs=>Math.Max(0,Now-received);
+        public bool CanAct=>!disposed&&reachable&&!Busy&&!lost&&Phase==OnlinePhase.Ready&&World!=null&&expires>Now+60000;
         public OnlinePhase Phase { get; private set; }=OnlinePhase.Login;
         public ServerWorld World { get; private set; }
         public string Message { get; private set; }="";
@@ -38,6 +42,7 @@ namespace Dravio.Online
 
         void Send(string path,JsonObject body,string bearer,Action<JsonValue> success)
         {
+            if(!reachable)throw new InvalidOperationException("Network unavailable");
             if(disposed||Busy) throw new InvalidOperationException("Request already active or disposed");
             var r=new UnityWebRequest(SeoulWire.Url+path,"POST");
             try
@@ -56,7 +61,7 @@ namespace Dravio.Online
         void Reset(string message)
         {
             access=refresh=null;expires=0;generation=observed=0;startup=lost=false;initialClaim=null;World=null;
-            Phase=OnlinePhase.Login;Message=message;nextCheck=0;delay=2000;
+            Phase=OnlinePhase.Login;Message=message;nextCheck=0;delay=2000;uncertain=false;LastAction="";
         }
         void Retry(string message,long wait=0)
         {
@@ -66,9 +71,24 @@ namespace Dravio.Online
             Phase=lost?OnlinePhase.SessionEnded:OnlinePhase.Reconnecting;
             nextCheck=Now+Math.Max(wait,delay);delay=Math.Min(30000,delay*2);
         }
+        public void SetReachable(bool online)
+        {
+            if(disposed||reachable==online)return;
+            reachable=online;
+            if(!online)
+            {
+                if(Busy)
+                {
+                    try{request.Abort();}finally{request.Dispose();}
+                    request=null;operation=null;onSuccess=null;
+                }
+                Retry("Mất mạng. Không gửi lệnh gameplay.");
+            }
+            else if(access!=null&&!lost){Phase=OnlinePhase.Reconnecting;nextCheck=Math.Max(nextCheck,Now);}
+        }
         public void Tick(bool visible=true)
         {
-            if(disposed)return;
+            if(disposed||!reachable)return;
             if(Busy)
             {
                 if(!operation.isDone)return;
@@ -107,7 +127,7 @@ namespace Dravio.Online
         }
         public void SignIn(string email,string password)
         {
-            if(disposed||Busy||Phase!=OnlinePhase.Login||Now<nextCheck)return;
+            if(disposed||!reachable||Busy||Phase!=OnlinePhase.Login||Now<nextCheck)return;
             if(string.IsNullOrWhiteSpace(email)||string.IsNullOrEmpty(password)){Message="Nhập email và mật khẩu.";return;}
             startup=true;initialClaim=null;Message="Đang xác thực";Phase=OnlinePhase.Checking;
             Safe(()=>Send("/auth/v1/token?grant_type=password",Body().Set("email",JsonValue.From(email.Trim())).Set("password",JsonValue.From(password)),null,v=>{SetTokens(v);Check();}));
@@ -152,7 +172,7 @@ namespace Dravio.Online
         }
         public void Takeover()
         {
-            if(disposed||Busy||access==null||Now<nextCheck||(Phase!=OnlinePhase.Occupied&&Phase!=OnlinePhase.SessionEnded))return;
+            if(disposed||!reachable||Busy||access==null||Now<nextCheck||(Phase!=OnlinePhase.Occupied&&Phase!=OnlinePhase.SessionEnded))return;
             Phase=OnlinePhase.Checking;Message="Đang chuyển quyền chơi";
             // Never auto-reclaim after an uncertain explicit claim; require another explicit action.
             lost=true;startup=false;initialClaim=null;
@@ -166,20 +186,79 @@ namespace Dravio.Online
         {
             var world=SeoulWire.ParseWorld(v);
             if(world==null){End(generation);return;}
-            World=world;Phase=OnlinePhase.Ready;Message="Đã kết nối · dữ liệu máy chủ";delay=2000;nextCheck=Now+30000;
+            World=world;received=Now;Phase=OnlinePhase.Ready;Message=uncertain?"Đã đồng bộ lại. Kiểm tra kết quả lệnh trước khi thử lại.":"Đã kết nối · dữ liệu máy chủ";
+            uncertain=false;delay=2000;nextCheck=Now+30000;
         });
         public void Refresh()
         {
-            if(disposed||Busy||access==null||Now<nextCheck&&Phase==OnlinePhase.Reconnecting)return;
+            if(disposed||!reachable||Busy||access==null||Now<nextCheck&&Phase==OnlinePhase.Reconnecting)return;
             if(Phase==OnlinePhase.Ready||Phase==OnlinePhase.Reconnecting)Safe(Check);
         }
-        public void SignOut()
+        public void SignOut(bool allDevices=false)
         {
             if(disposed||Busy)return;
             if(access==null){Reset("");return;}
             var token=access;
             Reset("Đang đăng xuất");signingOut=true;
-            Safe(()=>Send("/auth/v1/logout?scope=local",Body(),token,_=>{signingOut=false;Reset("Đã đăng xuất thiết bị này.");}));
+            if(!reachable){signingOut=false;Reset("Đã thoát cục bộ; chưa xác nhận thu hồi phiên trên máy chủ.");return;}
+            Safe(()=>Send("/auth/v1/logout?scope="+(allDevices?"global":"local"),Body(),token,_=>{signingOut=false;Reset(allDevices?"Đã đăng xuất mọi thiết bị.":"Đã đăng xuất thiết bị này.");}));
+        }
+        static JsonObject Arg(JsonObject b,string key,string value)=>b.Set(key,JsonValue.From(value));
+        JsonObject Command(long revision)=>GenerationBody(generation).Set("p_expected",JsonValue.From(revision)).Set("p_request",JsonValue.From(Guid.NewGuid().ToString("D")));
+        JsonObject Receipt()=>GenerationBody(generation).Set("p_request",JsonValue.From(Guid.NewGuid().ToString("D")));
+        ServerDragon Find(string id)
+        {
+            if(World!=null)foreach(var d in World.Dragons)if(d.Id==id)return d;
+            return null;
+        }
+        void Act(string rpc,JsonObject body)
+        {
+            if(!CanAct)return;
+            uncertain=true;LastAction="Đang gửi "+rpc;
+            Safe(()=>Rpc(rpc,body,v=>{
+                string s=SeoulWire.Text(SeoulWire.Object(v),"status");
+                if(s=="session_conflict"){uncertain=false;End(generation);return;}
+                // Never automatically replay an uncertain mutation. Read authoritative state first.
+                uncertain=false;LastAction=rpc+": "+s;Load();
+            }));
+        }
+        public void Collect(){if(CanAct&&World.AvailableMicro>0)Act("online_collect",Command(World.Revision));}
+        public void Care(string id,bool pet)
+        {
+            if(!CanAct)return;var d=Find(id);if(d==null)return;
+            if((pet?d.PetWait:d.FeedWait)>SnapshotAgeMs)return;
+            Act("dragon_care",Arg(Arg(Command(d.Revision),"p_dragon",id),"p_action",pet?"pet":"feed"));
+        }
+        public void Rename(string id,string name)
+        {
+            if(!CanAct)return;var d=Find(id);if(d==null)return;
+            Act("dragon_rename",Arg(Arg(Command(d.Revision),"p_dragon",id),"p_name",string.IsNullOrWhiteSpace(name)?null:name.Trim()));
+        }
+        public void Place(string id,string habitat,bool producing)
+        {
+            if(!CanAct)return;var d=Find(id);if(d==null||habitat==null&&producing)return;
+            Act("dragon_place",Arg(Arg(Command(d.Revision),"p_dragon",id),"p_habitat",habitat).Set("p_producing",JsonValue.From(producing)));
+        }
+        public void Discover(string habitat,string action)
+        {
+            if(!CanAct||(habitat!="origin_warm_rocks"&&habitat!="origin_pondbank")||(action!="profile"&&action!="survey"&&action!="unlock"))return;
+            Act("origin_action",Arg(Arg(GenerationBody(generation),"p_habitat",habitat),"p_action",action));
+        }
+        public void BuyStarter(){if(CanAct&&World.EggStatus=="available")Act("starter_egg_buy",Command(World.Revision));}
+        public void HatchStarter(string habitat)
+        {
+            if(!CanAct||World.EggStatus!="incubating"||World.EggWait>SnapshotAgeMs)return;
+            Act("starter_egg_claim",Arg(Arg(Receipt(),"p_egg",World.EggId),"p_habitat",habitat));
+        }
+        public void Breed(string a,string b)
+        {
+            if(!CanAct||a==b||Find(a)==null||Find(b)==null||World.BreedEggId!=null)return;
+            Act("breed_start",Arg(Arg(Command(World.Revision),"p_a",a),"p_b",b));
+        }
+        public void HatchBreed(string habitat)
+        {
+            if(!CanAct||World.BreedEggId==null||World.BreedWait>SnapshotAgeMs)return;
+            Act("breed_claim",Arg(Arg(Receipt(),"p_egg",World.BreedEggId),"p_habitat",habitat));
         }
         public void Dispose()
         {
