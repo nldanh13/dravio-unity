@@ -649,7 +649,7 @@ namespace Dravio.EnvironmentArt.EditorTools
                 }
             }
             var rim=SectRim(main);var center=main.Bounds.center;
-            for(int i=0;i<rim.Count && clumps<16;i++)
+            for(int i=0;i<rim.Count && clumps<6;i++) // v18: 6 rim clumps (was 16)
             {
                 var dir=Vector3.ProjectOnPlane(rim[i]-center,Vector3.up).normalized;
                 var p=rim[i]-dir*(.85f+.25f*(i%3));
@@ -661,7 +661,8 @@ namespace Dravio.EnvironmentArt.EditorTools
                     used.Add(p);clumps++;
                 }
             }
-            if(fence!=null)for(int i=0;i<rim.Count && fences<4;i+=3)
+            // v18: no lone rim fences; they fenced nothing and read as clutter.
+            if(fence!=null)for(int i=0;i<rim.Count && fences<0;i+=3)
             {
                 var dir=Vector3.ProjectOnPlane(rim[i]-center,Vector3.up).normalized;
                 var p=rim[i]-dir*1.7f;
@@ -744,8 +745,9 @@ namespace Dravio.EnvironmentArt.EditorTools
                     new SectTier(sky.Find(sn[1]),center+new Vector3(21.5f,7.5f,20)),
                     new SectTier(sky.Find(sn[2]),center+new Vector3(31,7.5f,22)),
                     new SectTier(sky.Find(sn[3]),center+new Vector3(38,11,29.5f))};
-                var rt=new SectTier(ruins.Find("Ruined_Plateau"),center+new Vector3(27,-4.5f,-21));
-                SectMoveTiers(ocean,ot,2);SectMoveTiers(sky,st,3);SectMove(ruins,rt.Delta);
+                // v18: 6 m further south-east (was 27,-4.5,-21) so the ruins no longer sit under the lotus waterfall.
+                var rt=new SectTier(ruins.Find("Ruined_Plateau"),center+new Vector3(33,-4.5f,-27));
+                SectMoveTiers(ocean,ot,2);SectMoveTiers(sky,st,3);SectMove(ruins,rt.Delta);PlanRuinsGateV18(ruins);
                 SectShiftLight(scene,"Light_AbyssCrystal",ot[2].Delta);SectShiftLight(scene,"Light_AbyssShrooms",ot[2].Delta);
                 SectShiftLight(scene,"Light_AstralPortal",st[3].Delta);
                 // v18: fixed island plan (smaller buildings around an open dragon court) instead of the 0.70 radial compaction.

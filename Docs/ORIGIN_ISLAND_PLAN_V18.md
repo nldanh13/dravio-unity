@@ -34,6 +34,13 @@ size and gives it a clear plan: smaller buildings around the rim and an open law
   and the shells named for them are hidden (the seams drew lines across the lawn); v12/v14 build no skirt or
   shoulder for a hidden support. Trees whose trunk is in the court or within 1.6 m of a plot/building footprint are
   hidden too, and v12 dressing adds one backdrop tree per building at 0.7 size (was three full-size trees).
+- v18c (screenshot review): the cherry tree is scaled 0.55 (its canopy covered the north lawn); every tree that
+  stays on the main island is scaled 0.7 about its base; lone fence pieces are hidden and v12 dressing places no rim
+  fences; the pier pavilion / shore deck is hidden when its centre hangs past the plateau edge; v12 dressing places
+  6 rim clumps (was 16) and the lotus bank one clump per 1.8 m (was 0.9 m); v15 accepts its road network when only
+  the lotus pond approach fails (the pond borders the open court).
+- Ruins: target moved 6 m further south-east to (33, -4.5, -27) from the main centre, so the plateau no longer sits
+  under the lotus waterfall, and the ruins gate is scaled 0.7 about its base (v15 still keeps that size).
 - The v12 stepping-stone network and v12 dressing (trees, edge clumps, fences) treat the court as a footprint, so
   they stay out of it. Later passes (v13–v17) read the new positions as before.
 - Plot `Size` and the canonical layout data are unchanged; the runtime reads plot position and yaw from the scene.

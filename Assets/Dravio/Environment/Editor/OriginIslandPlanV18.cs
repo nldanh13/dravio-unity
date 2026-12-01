@@ -17,7 +17,7 @@ namespace Dravio.EnvironmentArt.EditorTools
     /// </summary>
     public static partial class TerrainBeautyPass
     {
-        const float PlanScaleV18=.70f;
+        const float PlanScaleV18=.70f,PlanCherryScaleV18=.55f;
 
         /// <summary>Dragon court = flatRectXZ of Environment/Data/OriginSanctuaryLocations.json (x -8.6..8.6, z -7..7.4).</summary>
         static readonly Rect DragonYardV18=Rect.MinMaxRect(-8.6f,-7f,8.6f,7.4f);
@@ -35,6 +35,17 @@ namespace Dravio.EnvironmentArt.EditorTools
             (CherryIdV8,"LM_CherryBlossom","",new Vector2(-13f,11f)),
             ("LM_SunArchway","LM_SunArchway","Light_SunArch",new Vector2(-3f,-11f)),
             ("SM_Prop_MarketStall","SM_Prop_MarketStall","",new Vector2(0f,13f))};
+
+        /// <summary>The ruins gate is a landmark like the meadow buildings: scale it to 0.7 about its base.</summary>
+        static void PlanRuinsGateV18(Transform ruins)
+        {
+            var gate=SectVisual(ruins,"LM_RuinedGates");
+            if(gate==null || !SectBounds(gate,out var b,true)){Debug.LogWarning("[Dravio v18] Ruins gate not found; size unchanged.");return;}
+            var foot=new Vector3(b.center.x,b.min.y,b.center.z);
+            PlanCarryV18(gate,foot,foot,PlanScaleV18,true);
+            SectBounds(gate,out var after,true);
+            SectMove(gate,foot-new Vector3(after.center.x,after.min.y,after.center.z));
+        }
 
         static SectFoot DragonYardFootV18(Transform owner)=>new SectFoot(owner,
             new Vector3(DragonYardV18.center.x,0,DragonYardV18.center.y),new Vector3(DragonYardV18.width*.5f,0,DragonYardV18.height*.5f));
@@ -142,17 +153,19 @@ namespace Dravio.EnvironmentArt.EditorTools
                     bool small=!seen || (ub.size.x<=b.size.x+1f && ub.size.z<=b.size.z+1f);
                     if(small && !NearLotus(centre) && Mathf.Abs(centre.x-b.center.x)<b.extents.x+.6f && Mathf.Abs(centre.z-b.center.z)<b.extents.z+.6f)companions.Add(u);
                 }
+                // The cherry canopy is far wider than its trunk: shrink it further so it does not cover the north lawn.
+                float k=item.id==CherryIdV8?PlanCherryScaleV18:PlanScaleV18;
                 Undo.RecordObject(t,"Origin island plan v18");
-                t.localScale*=PlanScaleV18;
+                t.localScale*=k;
                 SectBounds(t,out var after,true);
                 t.position+=to-new Vector3(after.center.x,after.min.y,after.center.z);
                 if(PrefabUtility.IsPartOfPrefabInstance(t))PrefabUtility.RecordPrefabInstancePropertyModifications(t);
-                foreach(var k in companions)PlanCarryV18(k,from,to,PlanScaleV18,k.GetComponent<Light>()==null);
+                foreach(var c in companions)PlanCarryV18(c,from,to,k,c.GetComponent<Light>()==null);
                 if(!string.IsNullOrEmpty(item.light))
                     foreach(var root in scene.GetRootGameObjects())
                     foreach(var l in root.GetComponentsInChildren<Light>(true))
-                        if(l.name==item.light && !l.transform.IsChildOf(t) && !companions.Any(k=>l.transform.IsChildOf(k)))PlanCarryV18(l.transform,from,to,PlanScaleV18,false);
-                claimed.Add(t);foreach(var k in companions)claimed.Add(k);
+                        if(l.name==item.light && !l.transform.IsChildOf(t) && !companions.Any(x=>l.transform.IsChildOf(x)))PlanCarryV18(l.transform,from,to,k,false);
+                claimed.Add(t);foreach(var c in companions)claimed.Add(c);
                 SectBounds(t,out after,true);
                 newFeet.Add(new SectFoot(t,after.center,new Vector3(after.extents.x,0,after.extents.z)));
                 moved++;
@@ -163,6 +176,15 @@ namespace Dravio.EnvironmentArt.EditorTools
             foreach(var u in PlanUnitsV18(meadow))
             {
                 if(claimed.Contains(u) || u.GetComponent<Light>()!=null || PlanWaterV18(u) || !SectBounds(u,out var ub,true))continue;
+                bool fence=u.name.IndexOf("Fence",StringComparison.OrdinalIgnoreCase)>=0;
+                bool hanging=(u.name.IndexOf("Pavilion",StringComparison.Ordinal)>=0 || u.name.IndexOf("ShoreDeck",StringComparison.Ordinal)>=0) &&
+                    !main.Height(new Vector2(ub.center.x,ub.center.z),out _);
+                if(fence || hanging)
+                {
+                    // Lone fence pieces fenced nothing; the pier pavilion hung over the cliff edge.
+                    foreach(var r in u.GetComponentsInChildren<Renderer>(true))HideArt(r);
+                    hidden++;continue;
+                }
                 if(NearLotus(ub.center))continue;
                 if(PlanTreeV18(u))
                 {
@@ -178,7 +200,15 @@ namespace Dravio.EnvironmentArt.EditorTools
                 foreach(var r in u.GetComponentsInChildren<Renderer>(true))HideArt(r);
                 hidden++;
             }
-            Debug.Log($"[Dravio v18] Origin island plan: {moved} plots/buildings placed (buildings x{PlanScaleV18}), {hidden} loose props hidden from the dragon court and footprints.");
+            // 4. Trees that stay are scaled with the buildings (about their base) so the 0.7 houses are not dwarfed.
+            int trees=0;
+            foreach(var u in PlanUnitsV18(meadow))
+            {
+                if(claimed.Contains(u) || !PlanTreeV18(u) || !SectBounds(u,out var ub,true))continue;
+                var foot=new Vector3(ub.center.x,ub.min.y,ub.center.z);
+                PlanCarryV18(u,foot,foot,PlanScaleV18,true);trees++;
+            }
+            Debug.Log($"[Dravio v18] Origin island plan: {moved} plots/buildings placed (buildings x{PlanScaleV18}), {hidden} loose props hidden from the dragon court and footprints, {trees} trees scaled x{PlanScaleV18}.");
             return moved;
         }
     }
