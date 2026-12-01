@@ -144,7 +144,7 @@ namespace Dravio.EnvironmentArt.EditorTools
                 {
                     if(t.GetComponentsInChildren<Collider>(true).Any(c=>c.enabled&&c.gameObject.activeInHierarchy))continue;
                     foreach(var r in t.GetComponentsInChildren<Renderer>(true))
-                        if(r.enabled){HideArt(r);PrefabUtility.RecordPrefabInstancePropertyModifications(r);hidden++;}
+                        if(r.enabled){HideArt(r);if(PrefabUtility.IsPartOfPrefabInstance(r))PrefabUtility.RecordPrefabInstancePropertyModifications(r);hidden++;}
                 }
                 AssetDatabase.SaveAssets();
                 EditorSceneManager.MarkSceneDirty(scene);
