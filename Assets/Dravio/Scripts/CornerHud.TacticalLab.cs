@@ -18,13 +18,15 @@ namespace Dravio
         LabForm labForm;
         LabEffect labEffect;
         bool labPreview;
+        bool labCircuitMode=true;
+        int labCircuitIndex;
         LabScenario labScenario;
         string labNotice="";
 
         void OpenTacticalLab()
         {
             var s=host.Session?.State;if(s==null)return;
-            if(labSave!=s.SaveId){lab=null;labTeam.Clear();labSave=s.SaveId;labPage=0;labScenario=LabScenario.MeadowDuel;}
+            if(labSave!=s.SaveId){lab=null;labTeam.Clear();labSave=s.SaveId;labPage=0;labScenario=LabScenario.MeadowDuel;labCircuitMode=true;}
             ShowLabRoster();
         }
         void ShowLabRoster()
@@ -40,25 +42,43 @@ namespace Dravio
             {
                 var d=list[labPage*per+i];string uid=d.Uid;
                 var label=(labTeam.Contains(uid)?"✓ ":"")+PassportPolicy.NameOf(d)+" · "+PassportPolicy.ElementList(BattleElements.Affinities(s,d),vi)+" · "+MobilityName(LabDragon.MobilityOf(SpeciesCatalog.Get(d.SpeciesId)),vi);
-                InventoryButton(p,label,24+(i%2)*478,-108-(i/2)*70,460,60,()=>{
+                InventoryButton(p,label,24+(i%2)*478,-108-(i/2)*70,334,60,()=>{
                     if(labTeam.Contains(uid))labTeam.Remove(uid);else if(labTeam.Count<3)labTeam.Add(uid);
                     ShowLabRoster();
                 });
+                InventoryButton(p,vi?"Circuit":"Circuit",366+(i%2)*478,-108-(i/2)*70,118,60,()=>OpenCircuitEditor(uid));
             }
             Write(p,(vi?"Đội đã chọn ":"Selected ")+labTeam.Count+"/3 · "+(labPage+1)+"/"+pages,18,Ink,FontStyle.Bold,TextAnchor.MiddleCenter,new Vector2(0,1),new Vector2(1,1),new Vector2(24,-430),new Vector2(-24,-390));
             InventoryButton(p,"‹",24,-438,80,44,()=>{labPage--;ShowLabRoster();},labPage>0);
             InventoryButton(p,"›",896,-438,80,44,()=>{labPage++;ShowLabRoster();},labPage+1<pages);
             InventoryButton(p,vi?"Bắt đầu với rồng của tôi":"Practice with my dragons",24,-500,460,54,()=>{
                 var team=new List<LabDragon>();
-                foreach(var uid in labTeam){var d=host.Session.State.FindDragon(uid);if(d!=null&&d.Location.Kind!=LocationKind.Released)team.Add(new LabDragon(PassportPolicy.NameOf(d),BattleElements.Affinities(host.Session.State,d),LabDragon.MobilityOf(SpeciesCatalog.Get(d.SpeciesId))));}
+                var state=host.Session?.State;if(state==null||state.SaveId!=labSave)return;
+                foreach(var uid in labTeam)
+                {
+                    var d=state.FindDragon(uid);if(d==null||d.Location.Kind==LocationKind.Released)continue;
+                    if(labCircuitMode)
+                    {
+                        var profile=GeneCircuitProfile.From(state,d);
+                        team.Add(LabDragon.WithCircuit(PassportPolicy.NameOf(d),profile,ReadCircuit(state.SaveId,uid,profile)));
+                    }
+                    else team.Add(new LabDragon(PassportPolicy.NameOf(d),BattleElements.Affinities(state,d),LabDragon.MobilityOf(SpeciesCatalog.Get(d.SpeciesId))));
+                }
                 if(team.Count>0)StartLab(team);
             },labTeam.Count>0);
-            InventoryButton(p,vi?"Thử đội mẫu":"Try loaner team",520,-500,456,54,()=>StartLab(new[]{LabDragon.Sample("emberling"),LabDragon.Sample("droplet"),LabDragon.Sample("zephyr")}));
-            InventoryButton(p,(vi?"Bản đồ: ":"Map: ")+ScenarioName(labScenario,vi),24,-564,952,48,()=>{labScenario=(LabScenario)(((int)labScenario+1)%3);ShowLabRoster();});
+            InventoryButton(p,vi?"Thử đội mẫu":"Try loaner team",520,-500,456,54,()=>StartLab(new[]{LabLoaner("emberling"),LabLoaner("droplet"),LabLoaner("zephyr")}));
+            InventoryButton(p,(vi?"Bản đồ: ":"Map: ")+ScenarioName(labScenario,vi),24,-564,460,48,()=>{labScenario=(LabScenario)(((int)labScenario+1)%3);ShowLabRoster();});
+            InventoryButton(p,labCircuitMode?(vi?"Kỹ năng: Circuit":"Skills: Circuit"):(vi?"Kỹ năng: Tự do":"Skills: Sandbox"),520,-564,456,48,()=>{labCircuitMode=!labCircuitMode;ShowLabRoster();});
             InventoryButton(p,vi?"Tiếp tục buổi tập":"Resume practice",24,-626,952,44,ShowLab,lab!=null);
         }
+        LabDragon LabLoaner(string species)
+        {
+            if(!labCircuitMode)return LabDragon.Sample(species);
+            var profile=GeneCircuitProfile.From(SpeciesCatalog.Get(species),10);
+            return LabDragon.WithCircuit(species,profile,profile.Default());
+        }
         void StartLab(IReadOnlyList<LabDragon> team)
-        {lab=new TacticalLab(team,labScenario);labActor=0;labElement=0;labKind=LabActionKind.Cast;labForm=LabForm.Bolt;labEffect=LabEffect.Push;labPreview=false;labNotice="";ShowLab();}
+        {lab=new TacticalLab(team,labScenario);labActor=0;labElement=0;labCircuitIndex=0;labKind=LabActionKind.Cast;labForm=LabForm.Bolt;labEffect=LabEffect.Push;labPreview=false;labNotice="";ShowLab();}
         static string ScenarioName(LabScenario scenario,bool vi)=>scenario switch
         {
             LabScenario.ShrineGuard=>vi?"Giữ đền":"Hold shrine",
@@ -108,8 +128,14 @@ namespace Dravio
             if(lab==null||host.Session?.State?.SaveId!=labSave)return;
             bool vi=ui.Vietnamese;var current=lab.Draft;
             if(labActor>=current.Units.Count||current.Units[labActor].Enemy||!current.Units[labActor].Alive||lab.HasActed(labActor))
-                foreach(var candidate in current.Units)if(!candidate.Enemy&&candidate.Alive&&!lab.HasActed(candidate.Id)){labActor=candidate.Id;labElement=0;break;}
+                foreach(var candidate in current.Units)if(!candidate.Enemy&&candidate.Alive&&!lab.HasActed(candidate.Id)){labActor=candidate.Id;labElement=0;labCircuitIndex=0;break;}
             var active=current.Units[labActor];labElement=Mathf.Clamp(labElement,0,active.Dragon.Affinities.Count-1);
+            var castElement=active.Dragon.Affinities[labElement];var castForm=labForm;var castEffect=labEffect;
+            if(active.Dragon.CircuitMode)
+            {
+                labCircuitIndex=Mathf.Clamp(labCircuitIndex,0,active.Dragon.Circuits.Count-1);
+                var circuit=active.Dragon.Circuits[labCircuitIndex];castElement=circuit.Element;castForm=circuit.Form;castEffect=circuit.Effect;
+            }
             var view=labPreview?lab.Preview():current;
             var p=OpenModal("Living element board",new Vector2(1200,750));
             InventoryTitle(p,(vi?"Đài nghiên cứu · ":"Tactical Lab · ")+ScenarioName(current.Scenario,vi),
@@ -121,7 +147,7 @@ namespace Dravio
                 var image=tile.gameObject.AddComponent<Image>();image.sprite=rounded;image.type=Image.Type.Sliced;image.color=view.Terrain(cell)==LabTerrain.Rock?new Color(.58f,.56f,.54f):view.Terrain(cell)==LabTerrain.DeepWater?new Color(.28f,.60f,.82f):LabColor(view.Surface(cell));
                 var u=view.At(cell);
                 bool marked=false,moving=false;foreach(var intent in lab.Intents)if(intent.Cell==cell){if(intent.Attack)marked=true;else moving=true;}
-                var legal=!labPreview&&lab.CanPlan(new LabAction(labActor,labKind,cell,active.Dragon.Affinities[labElement],labForm,labEffect));
+                var legal=!labPreview&&lab.CanPlan(new LabAction(labActor,labKind,cell,castElement,castForm,castEffect));
                 string name=u==null?"":(u.Enemy?"E":"D")+(u.Id+1)+" "+u.Dragon.Name+"\n"+u.Hp+"/30"+(u.Shield>0?" +"+u.Shield:"")+(u.Weakened?" ↓":"");
                 string terrain=view.Terrain(cell)==LabTerrain.Rock?(vi?"Đá":"Rock"):view.Terrain(cell)==LabTerrain.DeepWater?(vi?"Hồ sâu":"Deep water"):"";
                 string objective=cell==view.ObjectiveCell?(view.Scenario==LabScenario.ShrineGuard?(vi?"ĐỀN":"SHRINE"):(vi?"CỔNG":"EXIT")):"";
@@ -136,7 +162,7 @@ namespace Dravio
                 btn.interactable=legal||labPreview;
                 btn.onClick.AddListener(()=>{
                     if(labPreview){labPreview=false;ShowLab();return;}
-                    var a=new LabAction(labActor,labKind,targetCell,active.Dragon.Affinities[labElement],labForm,labEffect);
+                    var a=new LabAction(labActor,labKind,targetCell,castElement,castForm,castEffect);
                     labNotice=lab.TryPlan(a)?"":(vi?"Ô hoặc thao tác không hợp lệ":"Illegal tile or action");
                     ShowLab();
                 });
@@ -145,16 +171,28 @@ namespace Dravio
             foreach(var ally in current.Units)
             {
                 if(ally.Enemy)continue;int id=ally.Id;
-                InventoryButton(p,(id==labActor?"▶ ":"")+ally.Dragon.Name+" · "+MobilityName(ally.Dragon.Mobility,vi)+" · "+ally.Hp+"/30"+(lab.HasActed(id)?" ✓":""),580,-100-row*48,590,42,()=>{labActor=id;labElement=0;labPreview=false;ShowLab();},ally.Alive&&!lab.HasActed(id));row++;
+                InventoryButton(p,(id==labActor?"▶ ":"")+ally.Dragon.Name+" · "+MobilityName(ally.Dragon.Mobility,vi)+" · "+ally.Hp+"/30"+(lab.HasActed(id)?" ✓":""),580,-100-row*48,590,42,()=>{labActor=id;labElement=0;labCircuitIndex=0;labPreview=false;ShowLab();},ally.Alive&&!lab.HasActed(id));row++;
             }
             InventoryButton(p,(vi?"Di chuyển":"Move")+(labKind==LabActionKind.Move?" ✓":""),580,-250,185,46,()=>{labKind=LabActionKind.Move;labPreview=false;ShowLab();});
             InventoryButton(p,(vi?"Thi triển":"Cast")+(labKind==LabActionKind.Cast?" ✓":""),775,-250,185,46,()=>{labKind=LabActionKind.Cast;labPreview=false;ShowLab();});
             InventoryButton(p,vi?"Chờ":"Wait",970,-250,200,46,()=>{lab.TryPlan(new LabAction(labActor,LabActionKind.Wait,active.Cell));labPreview=false;ShowLab();},active.Alive&&!lab.HasActed(labActor));
+            if(active.Dragon.CircuitMode)
+            {
+                for(int i=0;i<active.Dragon.Circuits.Count;i++)
+                {
+                    int index=i;
+                    InventoryButton(p,(labCircuitIndex==index?"▶ ":"")+(index+1)+". "+CircuitLabel(active.Dragon.Circuits[index],vi),580,-304-i*50,590,44,
+                        ()=>{labCircuitIndex=index;labKind=LabActionKind.Cast;labPreview=false;ShowLab();});
+                }
+            }
+            else
+            {
             InventoryButton(p,(vi?"Hệ: ":"Element: ")+PassportPolicy.Element(active.Dragon.Affinities[labElement],vi),580,-304,590,44,()=>{labElement=(labElement+1)%active.Dragon.Affinities.Count;labKind=LabActionKind.Cast;labPreview=false;ShowLab();});
             string form=labForm==LabForm.Bolt?(vi?"Tia":"Bolt"):labForm==LabForm.Burst?(vi?"Vùng":"Burst"):(vi?"Dây chuyền":"Chain");
             string effect=labEffect==LabEffect.Push?(vi?"Đẩy lùi":"Push"):labEffect==LabEffect.Weaken?(vi?"Suy yếu":"Weaken"):(vi?"Tạo khiên":"Ward");
             InventoryButton(p,(vi?"Dạng: ":"Form: ")+form,580,-354,285,44,()=>{labForm=(LabForm)(((int)labForm+1)%3);labKind=LabActionKind.Cast;labPreview=false;ShowLab();});
             InventoryButton(p,effect,875,-354,295,44,()=>{labEffect=(LabEffect)(((int)labEffect+1)%3);labKind=LabActionKind.Cast;labPreview=false;ShowLab();});
+            }
             Write(p,vi?"! Địch báo đánh · → Địch di chuyển. Ô sáng: hợp lệ. Mỗi rồng 1 hành động.":"! Enemy attack · → enemy move. Bright tiles are legal. One action per dragon.",16,Ink,FontStyle.Normal,TextAnchor.UpperLeft,new Vector2(0,1),new Vector2(1,1),new Vector2(580,-458),new Vector2(-26,-406));
             var lines=new List<string>();foreach(var line in view.Log)lines.Add(line);
             string log=string.Join("\n",lines.GetRange(Math.Max(0,lines.Count-4),Math.Min(4,lines.Count)));
