@@ -26,6 +26,14 @@ namespace Dravio
         RectTransform corner;
         Text walletLabel;
         bool drawerOpen;
+        enum DrawerPage { Origin, Dragons, Eggs, Breed, Settings }
+        DrawerPage page=DrawerPage.Dragons;
+        RectTransform quickCare;
+        Text quickName,quickFeedText,quickPetText,toastText;
+        Button quickFeed,quickPet,collectCorner;
+        float toastUntil;
+        string lastFeedback="";
+        readonly List<Action> timerRefresh=new List<Action>();
         bool visualStageOwned;
         SeoulSession session;
         SanctuaryDragonSync sync;
@@ -143,15 +151,38 @@ namespace Dravio
             right.gameObject.AddComponent<Image>().color=Dark;
             walletLabel=Label(right,"",20,54,Cream);Stretch(walletLabel.rectTransform);walletLabel.alignment=TextAnchor.MiddleCenter;
             CornerButton("Đồng cỏ",new Vector2(0,0),new Vector2(16,16),new Vector2(0,0),()=>island?.TryFocus(DioramaAnchor.Meadow));
-            CornerButton("Thu vàng",new Vector2(1,0),new Vector2(-186,16),new Vector2(1,0),()=>session?.Collect());
-            CornerButton("Rồng · Tổ ấp · Cài đặt",new Vector2(1,0),new Vector2(-16,16),new Vector2(1,0),()=>{drawerOpen=!drawerOpen;dirty=true;});
+            collectCorner=CornerButton("Thu vàng",new Vector2(1,0),new Vector2(-186,16),new Vector2(1,0),()=>session?.Collect());
+            CornerButton("Quản lý",new Vector2(1,0),new Vector2(-16,16),new Vector2(1,0),()=>{drawerOpen=!drawerOpen;dirty=true;});
+            quickCare=Node("Quick care",corner);
+            quickCare.anchorMin=quickCare.anchorMax=new Vector2(.5f,0);quickCare.pivot=new Vector2(.5f,0);
+            quickCare.anchoredPosition=new Vector2(0,16);quickCare.sizeDelta=new Vector2(360,104);
+            quickCare.gameObject.AddComponent<Image>().color=Dark;
+            quickName=Label(quickCare,"",17,38,Gold);
+            quickName.rectTransform.anchorMin=new Vector2(0,.55f);quickName.rectTransform.anchorMax=Vector2.one;
+            quickName.rectTransform.offsetMin=new Vector2(8,0);quickName.rectTransform.offsetMax=new Vector2(-8,0);quickName.alignment=TextAnchor.MiddleCenter;
+            quickFeed=CareButton("Cho ăn",new Vector2(.02f,.04f),new Vector2(.48f,.53f),false,out quickFeedText);
+            quickPet=CareButton("Vuốt ve",new Vector2(.52f,.04f),new Vector2(.98f,.53f),true,out quickPetText);
+            var toast=Node("Server feedback",corner);toast.anchorMin=toast.anchorMax=new Vector2(.5f,.82f);
+            toast.sizeDelta=new Vector2(460,46);toast.gameObject.AddComponent<Image>().color=Dark;
+            toastText=Label(toast,"",18,44,Gold);Stretch(toastText.rectTransform);toastText.alignment=TextAnchor.MiddleCenter;
+            toast.gameObject.SetActive(false);
         }
-        void CornerButton(string text,Vector2 anchor,Vector2 offset,Vector2 pivot,Action click)
+        Button CareButton(string text,Vector2 min,Vector2 max,bool pet,out Text caption)
+        {
+            var rt=Node(text,quickCare);rt.anchorMin=min;rt.anchorMax=max;rt.offsetMin=rt.offsetMax=Vector2.zero;
+            var img=rt.gameObject.AddComponent<Image>();img.color=Green;
+            var button=rt.gameObject.AddComponent<Button>();button.targetGraphic=img;
+            caption=Label(rt,text,16,42,Color.white);Stretch(caption.rectTransform);caption.alignment=TextAnchor.MiddleCenter;
+            button.onClick.AddListener(()=>{if(admitted&&selected!=null)session?.Care(selected,pet);});
+            return button;
+        }
+        Button CornerButton(string text,Vector2 anchor,Vector2 offset,Vector2 pivot,Action click)
         {
             var rt=Node(text,corner);rt.anchorMin=rt.anchorMax=anchor;rt.pivot=pivot;rt.anchoredPosition=offset;rt.sizeDelta=new Vector2(160,54);
             var image=rt.gameObject.AddComponent<Image>();image.color=Green;
             var button=rt.gameObject.AddComponent<Button>();button.targetGraphic=image;button.onClick.AddListener(()=>click());
             var t=Label(rt,text,16,48,Color.white);Stretch(t.rectTransform);t.alignment=TextAnchor.MiddleCenter;
+            return button;
         }
         static RectTransform Node(string name,Transform parent)
         {
@@ -221,6 +252,36 @@ namespace Dravio
             if((admitted?w:null)!=displayed||session.Phase!=lastPhase||session.Busy!=lastBusy||session.CanAct!=lastCanAct||session.CanProbe!=lastCanProbe||session.CanSignIn!=lastCanSignIn||session.CanEnterServer!=lastCanEnter||session.CanTakeover!=lastCanTakeover||dirty)
                 Rebuild();
             status.text=PhaseText(session.Phase)+" • "+session.Message+(session.Busy?"\nĐang xử lý…":"");
+            UpdateLiveHud();
+        }
+        void UpdateLiveHud()
+        {
+            if(!admitted||session==null||session.World==null)return;
+            var w=session.World;bool can=session.CanAct;
+            if(collectCorner!=null)collectCorner.interactable=can&&w.AvailableMicro>0;
+            var d=w.Dragons.FirstOrDefault(x=>x.Id==selected);
+            quickCare.gameObject.SetActive(!drawerOpen&&d!=null);
+            if(d!=null)
+            {
+                quickName.text=DragonName(d)+" · Gắn kết "+d.Bond;
+                var feed=OnlineHudPolicy.RemainingSeconds(d.FeedWait,session.SnapshotAgeMs);
+                var pet=OnlineHudPolicy.RemainingSeconds(d.PetWait,session.SnapshotAgeMs);
+                quickFeedText.text=feed==0?"Cho ăn":"Cho ăn · "+feed+"s";
+                quickPetText.text=pet==0?"Vuốt ve":"Vuốt ve · "+pet+"s";
+                quickFeed.interactable=can&&feed==0;quickPet.interactable=can&&pet==0;
+            }
+            foreach(var refresh in timerRefresh)refresh();
+            var receipt=session.TakeCareReceipt();
+            if(receipt!=null&&visuals.IsLive(receipt.DragonId))
+                visuals.Trigger(receipt.DragonId,receipt.Pet?DragonInteraction.Happy:DragonInteraction.Eat);
+            string message=OnlineHudPolicy.Feedback(session.LastAction);
+            if(session.LastAction!=lastFeedback)
+            {
+                lastFeedback=session.LastAction;
+                if(!string.IsNullOrEmpty(message)&&!session.Busy)
+                {toastText.text=message;toastUntil=Time.unscaledTime+2.5f;}
+            }
+            toastText.transform.parent.gameObject.SetActive(Time.unscaledTime<toastUntil);
         }
         void OnApplicationPause(bool value){paused=value;if(!value)session?.Resume();}
         void OnApplicationFocus(bool value){if(value)session?.Resume();}
@@ -229,6 +290,7 @@ namespace Dravio
         {
             dirty=false;
             if(content==null)return;
+            timerRefresh.Clear();
             foreach(Transform c in content){c.gameObject.SetActive(false);Destroy(c.gameObject);}
             if(session==null)
             {
@@ -241,7 +303,8 @@ namespace Dravio
             bool wasAdmitted=admitted;
             admitted=OnlineEntryPolicy.ShowWorld(admitted,phase==OnlinePhase.Ready,w!=null,phase==OnlinePhase.Reconnecting);
             if(admitted&&!wasAdmitted){drawerOpen=false;if(island!=null){island.enabled=true;island.FocusAnchor(DioramaAnchor.Meadow);}}
-            if(!admitted){drawerOpen=false;if(island!=null)island.enabled=false;}
+            if(!admitted){drawerOpen=false;toastUntil=0;lastFeedback="";if(island!=null)island.enabled=false;}
+            if(w!=null&&!w.Dragons.Any(x=>x.Id==selected))selected=w.Dragons.FirstOrDefault()?.Id;
             if(walletLabel!=null&&w!=null)walletLabel.text=G(w.GoldMicro)+"   •   Rồng "+w.Occupied+"/"+w.Capacity+(phase==OnlinePhase.Reconnecting?"\nĐang kết nối lại":"");
             LayoutPanel(admitted);
             var visibleWorld=admitted?w:null;
@@ -292,53 +355,64 @@ namespace Dravio
             {
                 bool act=session.CanAct;
                 ActionButton("Đóng",()=>{drawerOpen=false;dirty=true;});
+                BuildPageTabs();
+                if(!drawerOpen)return;
                 Info("Vàng: "+G(w.GoldMicro)+" • "+w.Occupied+"/"+w.Capacity,42);
                 Info("Có thể nhận: "+G(w.AvailableMicro));ActionButton("Thu hoạch",()=>session.Collect(),act&&w.AvailableMicro>0);
                 if(!act)Info("Đang khóa lệnh. Chờ kết nối và dữ liệu xác nhận.",52);
                 if(!string.IsNullOrEmpty(visualWarning))Info(visualWarning,56);
-                if(!string.IsNullOrEmpty(session.LastAction))Info(session.LastAction=="online_collect: collected"?"Đã nhận vàng từ máy chủ.":session.LastAction,38);
+                if(page==DrawerPage.Origin)
+                {
                 Info("Khu Khởi Nguyên",32);
                 if(!w.EmberProfile)ActionButton("Đọc hồ sơ Emberling",()=>session.Discover("origin_warm_rocks","profile"),act);
                 if(!w.ThermalDiscovered)ActionButton("Khảo sát Đá ấm",()=>session.Discover("origin_warm_rocks","survey"),act&&w.EmberProfile);
                 if(!w.WarmUnlocked)ActionButton("Mở Đá ấm",()=>session.Discover("origin_warm_rocks","unlock"),act&&w.ThermalDiscovered);
                 if(!w.AquaticDiscovered)ActionButton("Khảo sát Bờ hồ",()=>session.Discover("origin_pondbank","survey"),act);
                 if(!w.PondUnlocked)ActionButton("Mở Bờ hồ",()=>session.Discover("origin_pondbank","unlock"),act&&w.AquaticDiscovered);
+                }
+                var current=w.Dragons.FirstOrDefault(d=>d.Id==selected);
+                if(page==DrawerPage.Dragons||page==DrawerPage.Breed)
+                {
                 Info("Rồng của bạn",34);
                 if(!w.Dragons.Any(d=>d.Id==selected))selected=w.Dragons.FirstOrDefault()?.Id;
                 foreach(var d in w.Dragons)
                 {
                     string id=d.Id;ActionButton((id==selected?"✓ ":"")+DragonName(d)+" · "+Habitat(d.Habitat),()=>{selected=id;dirty=true;});
                 }
-                var current=w.Dragons.FirstOrDefault(d=>d.Id==selected);
-                if(current!=null)
+                }
+                if(page==DrawerPage.Dragons&&current!=null)
                 {
                     string id=current.Id;
                     Info("Gắn kết "+current.Bond+" · Tăng trưởng "+current.Xp+"/"+current.Growth,42);
                     Info("Thế hệ "+current.Lineage+" · "+string.Join(" ",current.Genes.Values),35);
                     var name=Field("Tên rồng",false,current.Nickname??"");
                     ActionButton("Đổi tên",()=>session.Rename(id,name.text),act);
-                    ActionButton("Vuốt ve",()=>session.Care(id,true),act&&current.PetWait==0);
-                    ActionButton("Cho ăn (luật Alpha)",()=>session.Care(id,false),act&&current.FeedWait==0);
+                    TimedButton("Vuốt ve",current.PetWait,()=>session.Care(id,true),true);
+                    TimedButton("Cho ăn",current.FeedWait,()=>session.Care(id,false),true);
                     ActionButton("Đưa về kho",()=>session.Place(id,null,false),act&&current.Habitat!=null);
                     if(current.Habitat!=null)ActionButton(current.Producing?"Dừng sản xuất":"Bật sản xuất",()=>session.Place(id,current.Habitat,!current.Producing),act);
                     ActionButton("Đến Đồng cỏ",()=>session.Place(id,"origin_meadow",current.Producing),act&&current.Species!="magma");
                     ActionButton("Đến Đá ấm",()=>session.Place(id,"origin_warm_rocks",current.Producing),act&&w.WarmUnlocked&&current.Species!="sprout");
                     ActionButton("Đến Bờ hồ",()=>session.Place(id,"origin_pondbank",current.Producing),act&&w.PondUnlocked&&current.Species=="sprout");
                 }
+                if(page==DrawerPage.Eggs)
+                {
                 Info("Tổ ấp Starter",34);
                 if(w.EggStatus=="available")ActionButton("Mua trứng Sproutling · 100 G",()=>session.BuyStarter(),act&&w.GoldMicro>=100000000);
                 else if(w.EggStatus=="incubating")
                 {
-                    Info("Còn "+Math.Ceiling(w.EggWait/1000.0)+" giây (lần đồng bộ cuối)");
-                    ActionButton("Nở vào Đồng cỏ",()=>session.HatchStarter("origin_meadow"),act&&w.EggWait==0&&w.Occupied<w.Capacity);
-                    ActionButton("Nở vào kho",()=>session.HatchStarter(null),act&&w.EggWait==0);
+                    TimedButton("Nở vào Đồng cỏ",w.EggWait,()=>session.HatchStarter("origin_meadow"),w.Occupied<w.Capacity);
+                    TimedButton("Nở vào kho",w.EggWait,()=>session.HatchStarter(null),true);
                 }
                 else Info("Đã nhận Sproutling");
+                }
+                if(page==DrawerPage.Breed)
+                {
                 Info("Lai tạo",34);
                 if(w.BreedEggId!=null)
                 {
-                    Info("Trứng "+w.BreedSpecies+" · còn "+Math.Ceiling(w.BreedWait/1000.0)+" giây");
-                    ActionButton("Nhận rồng lai vào kho",()=>session.HatchBreed(null),act&&w.BreedWait==0);
+                    Info("Trứng "+w.BreedSpecies);
+                    TimedButton("Nhận rồng lai vào kho",w.BreedWait,()=>session.HatchBreed(null),true);
                 }
                 else if(current!=null)
                 {
@@ -352,14 +426,41 @@ namespace Dravio
                         bool related=current.Parents.Contains(mate.Id)||current.Grandparents.Contains(mate.Id)||mate.Parents.Contains(current.Id)||mate.Grandparents.Contains(current.Id)||current.Parents.Intersect(mate.Parents).Any()||current.Grandparents.Intersect(mate.Grandparents).Any();
                         long fee=(current.Species=="amberhorn"||mate.Species=="amberhorn")?1500:current.Species=="magma"||mate.Species=="magma"?350:80;
                         Info(related?"Không thể lai do huyết thống.":"Phí lai: "+fee+" G",38);
-                        ActionButton("Xác nhận lai tạo",()=>session.Breed(current.Id,mate.Id),act&&!related&&current.Xp==current.Growth&&mate.Xp==mate.Growth&&current.BreedWait==0&&mate.BreedWait==0&&w.GoldMicro>=fee*1000000);
+                        TimedButton("Xác nhận lai tạo",Math.Max(current.BreedWait,mate.BreedWait),()=>session.Breed(current.Id,mate.Id),!related&&current.Xp==current.Growth&&mate.Xp==mate.Growth&&w.GoldMicro>=fee*1000000);
                     }
                 }
+                }
                 ActionButton("Đồng bộ lại",()=>session.Refresh(),!session.Busy);
+                if(page!=DrawerPage.Settings)return;
             }
             Info("Các chức năng Unity chưa có API (cửa hàng, xây dựng, thám hiểm, chiến đấu...) không xuất hiện trong Alpha này.",72);
             ActionButton("Đăng xuất",()=>session.SignOut(),!session.Busy);
             ConfirmButton("Đăng xuất mọi thiết bị","Các phiên đăng nhập khác cũng sẽ bị thu hồi.",()=>session.SignOut(true),!session.Busy);
+        }
+        void BuildPageTabs()
+        {
+            var row=Node("Drawer tabs",content);row.gameObject.AddComponent<LayoutElement>().minHeight=46;
+            var h=row.gameObject.AddComponent<HorizontalLayoutGroup>();h.spacing=3;h.childForceExpandWidth=true;h.childForceExpandHeight=true;
+            string[] names={"Đảo","Rồng","Ấp","Lai","Cài đặt"};
+            for(int i=0;i<names.Length;i++)
+            {
+                var choice=(DrawerPage)i;var rt=Node(names[i],row);
+                var image=rt.gameObject.AddComponent<Image>();image.color=choice==page?Gold:Green;
+                var button=rt.gameObject.AddComponent<Button>();button.targetGraphic=image;
+                button.onClick.AddListener(()=>{page=choice;confirmation=null;dirty=true;scroll.verticalNormalizedPosition=1;});
+                var label=Label(rt,names[i],14,40,Color.white);Stretch(label.rectTransform);label.alignment=TextAnchor.MiddleCenter;
+            }
+        }
+        void TimedButton(string title,long wait,Action click,bool allowed)
+        {
+            var button=ActionButton(title,click,false);var label=button.GetComponentInChildren<Text>();
+            void Refresh()
+            {
+                long seconds=OnlineHudPolicy.RemainingSeconds(wait,session.SnapshotAgeMs);
+                label.text=seconds==0?title:title+" · "+seconds+"s";
+                button.interactable=allowed&&session.CanAct&&seconds==0;
+            }
+            timerRefresh.Add(Refresh);Refresh();
         }
         static string PhaseText(OnlinePhase phase)
         {
