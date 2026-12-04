@@ -1,0 +1,74 @@
+# Dravio — Game Design Document 2.0 (đang xây dựng)
+
+## 1. Tầm nhìn sản phẩm
+Dravio là game chiến thuật nuôi rồng, xây dựng hòn đảo và phát triển vương quốc trên quần đảo chung. Người chơi là thủ lĩnh, bắt đầu từ đảo hoang với trứng cổ; Rồng Mộc dẫn dắt vòng lặp đầu tiên. Hòn đảo mang cảm giác sinh sống, chăm sóc và phát triển lâu dài. Thế giới bên ngoài có khám phá, chiến đấu, liên minh, giao thương. Rồng là cá thể có danh tính, sinh học, gen, huyết thống, tiến hóa và vai trò, không phải quân tiêu hao.
+
+### Trụ cột đã ghi nhận
+1. Xây dựng tự do trong lưới mở dần, không tường/rào phòng thủ, cảnh quan 3D stylized gọn gàng.
+2. Phát triển rồng đa chiều, không đồng nhất rarity, tuổi, cấp độ, tiến hóa và sức mạnh.
+3. Nuôi dưỡng dài hạn, không chết do tuổi/đói/bệnh; tự chăm sóc và tiến trình khi không đăng nhập.
+4. Lai tạo chiến lược nhiều thế hệ, giữ phả hệ, huyết thống, ngân sách tiềm năng; sinh sản hợp lệ luôn tạo một trứng.
+5. Tiến hóa phân nhánh, bảo toàn thành quả, thông thường 100%, đặc biệt có xác suất và bảo hộ; kích thước và kỹ năng không tự đổi.
+6. Android online bắt buộc, tối ưu thiết bị yếu, tất cả rồng có mặt trên đảo tồn tại trong 3D. Máy chủ có thẩm quyền; Unity xử lý hình ảnh.
+
+## 2. Vòng lặp người chơi
+~~~mermaid
+flowchart LR
+ A[Khởi đầu / đăng nhập] --> B[Quản lý đảo và tài nguyên]
+ B --> C[Chăm sóc / phát triển rồng]
+ C --> D[Xây / nghiên cứu / chuyên môn]
+ D --> E[Lai tạo / ấp / tiến hóa]
+ E --> C
+ C --> F[Khám phá / chiến đấu]
+ F --> B
+ F --> G[Liên minh / giao thương]
+ G --> B
+~~~
+D01–D08 đã có đặc tả; khám phá/chiến đấu/liên minh/giao thương trong sơ đồ là định hướng GDD 1.0, quy tắc chi tiết D09–24 chưa chốt.
+
+### Vòng lặp ngắn
+Đăng nhập, nhận trạng thái tiến trình từ máy chủ, kiểm tra tài nguyên và nhu cầu, thu hoạch, chăm sóc, giao nhiệm vụ, xây/nâng, xem hàng chờ. Thao tác quan trọng có giá/điều kiện và xác nhận. Người chơi có thể rời game, tiến trình hợp lệ vẫn chạy có giới hạn; không chơi khi mất internet.
+
+### Vòng lặp dài
+Nâng nhà chính → mở rộng đất/sức chứa → phát triển đội rồng, nghiên cứu và khả năng lai → tạo các chuyên môn/nhánh tiến hóa khác nhau → khám phá, chiến đấu và phát triển huyết thống. Chỉ D01–D08 đã được cụ thể hóa; không tự áp tiến trình PvP, reward, mùa giải chưa được duyệt.
+
+## 3. Bản đồ hệ thống
+| Hệ thống | Đầu vào / phụ thuộc | Kết quả / ràng buộc |
+|---|---|---|
+| D01 Tài khoản | Kết nối/phiên | UID, hồ sơ; liên kết trước multiplayer |
+| D02 Tân thủ | Khách online | Một Rồng Mộc, nông trại đầu miễn phí, cấp 2 sau cho ăn |
+| D03 Đảo | Nhà chính/tài nguyên/sở hữu | 32–64 lưới, 5 bố cục, 24h đổi |
+| D04 Công trình | Đất, tài nguyên, thợ | Nâng cấp, sản xuất, chuyên môn; 5 thợ tối đa |
+| D05 Rồng | Loài/gen/tuổi/EXP | Cá thể, vai trò, trang bị/kỹ năng riêng |
+| D06 Sinh học | Thức ăn, thời gian, nhiệm vụ | Trạng thái sống và tăng trưởng; không chết |
+| D07 Di truyền | Hai bố mẹ hợp lệ, tài nguyên | Một trứng, phả hệ, gen; ấp/kho |
+| D08 Tiến hóa | Nhánh tương thích, điều kiện, tài nguyên | Hình thái/năng lực, bảo hộ, giữ kích thước/kỹ năng |
+
+## 4. Hệ thống tiến trình và cân bằng
+Phân biệt tuổi (4 giai đoạn), cấp độ (EXP), độ hiếm (7 bậc), nguyên tố (9 loại nền), tiềm năng (gen có ngân sách), tiến hóa (hình thái/năng lực), kỹ năng (hệ riêng) và trang bị (không hiện 3D). Không chuyển EXP/trang bị từ bố mẹ sang con. Không mặc định tăng rarity qua mỗi lần lai/tiến hóa. Sức mạnh tổng gồm rồng, công trình, công nghệ, thủ lĩnh, không thêm kinh tế độc lập. Đồ trang trí và ngoại hình nguyên tố nhà chính không cộng chỉ số. Không đếm trùng công nghệ, gen, đột biến hoặc lợi ích hình thái.
+
+Thông số đã chốt gồm lưới 32/40/48/56/64, mở nhà chính 5/10/18/25, trần nhà chính 25, footprint nhà chính 5×5 và đường 1×1, 3% ô chướng ngại, respawn 12–48h, 5 bố cục (2 miễn phí, 3 mua kim cương) và cooldown 24h, 5 thợ (2 miễn phí, 3 kim cương), một rồng hỗ trợ mỗi dự án, hoàn 50% khi hủy xây sau bắt đầu, trứng đầu 7 giây, chu kỳ ngày đêm 120 phút, một thức ăn chung, một trứng mỗi lần sinh sản hợp lệ. Những hệ số chi phí, XP, thời lượng khác, cap rồng/slot trứng/kỹ năng, tỷ lệ tiến hóa đặc biệt chưa duyệt.
+
+## 5. UI/UX và hình ảnh — định hướng và đề xuất
+Landscape, camera hướng cố định, pan/pinch, HUD tối giản. Quản lý trực tiếp từ đảo và bảng tập trung; thông tin theo ngữ cảnh/zoom, cảnh báo gom nhóm. UI đề xuất: màn hình tài khoản, tân thủ, xây dựng/bố cục, thợ/hàng chờ, hồ sơ rồng, chăm sóc, phả hệ/dự báo, trung tâm lai/ấp, cây tiến hóa và preview. Các sơ đồ/mô phỏng giúp hiểu thao tác; không coi chúng là tài sản Unity cuối hoặc kích thước pixel chính thức.
+
+Phong cách 3D stylized, gọn như bố cục game chiến thuật di động, không cho rồng tiến hóa lớn hơn chỉ vì tiến hóa. Mọi cá thể có mặt tồn tại trong scene; LOD/culling, chia sẻ rig/material, animation theo chất lượng. Ưu tiên ngày/đêm và sóng biển; không thêm weather nặng ngoài phạm vi được duyệt.
+
+## 6. Kiến trúc kỹ thuật — nguyên tắc đã chốt và đề xuất
+Unity là client duy nhất. Máy chủ quản lý quyền sở hữu, tài nguyên, kết quả RNG, tiến trình, xác thực session và giao dịch; không cho Unity tự quyết định kết quả. Tính thời gian dựa timestamp và sự kiện, không mô phỏng tất cả rồng mỗi frame. Unity hiển thị trạng thái, animation, ánh sáng, camera, preview. Đề xuất giao dịch nguyên tử, idempotency key, khóa phiên bản công thức, cache có hiệu lực khi dữ liệu nguồn đổi, không lộ gen ẩn; cần kiểm thử tải và thiết kế schema chính thức D23. Môi trường Seoul miễn phí theo yêu cầu trước, không tạo dịch vụ trả phí khi chưa duyệt.
+
+## 7. Phụ thuộc và các quyết định ưu tiên
+- D08.17 A: không tự đổi/nâng/mở kỹ năng khi tiến hóa hình thái; rà soát D05.41–46 và D07.34–40; quy tắc kỹ năng riêng D10 chưa chốt.
+- D08.13 A: không đổi kích thước do tiến hóa, thay phần tương ứng D05.21.
+- D08.11 D thay E: hoàn nguyên có điều kiện, không tự do; xử lý trần cấp thấp hơn và rarity còn mở.
+- D06.14/16/23: tâm trạng, tính cách, quan hệ xã hội chỉ hành vi, không buff sức mạnh/sản lượng; tách đói/năng lượng.
+- D02.09 ngoại lệ rồng non hỗ trợ xây đầu tiên.
+- D07.24 sinh sản 100% khác D08.08 tiến hóa đặc biệt có xác suất; tỷ lệ nở riêng chưa chốt.
+- D05.27 di chuyển theo hình thái cần thống nhất D15. Không tự yêu cầu mọi rồng biết bay.
+- D08.18 về nguyên tố chưa chọn, không tự áp mô phỏng E.
+
+## 8. Phạm vi chưa hoàn thành
+D08.18–50; D09 Nguyên tố; D10 Kỹ năng; D11 Kinh tế; D12 Nghiên cứu; D13 Chiến đấu; D14 Phòng thủ; D15 Bản đồ; D16 Liên minh; D17 Giao thương; D18 Island Skin; D19 Vật phẩm; D20 Tiến trình; D21 Giao diện; D22 Âm thanh; D23 Máy chủ; D24 Cân bằng. Những đề xuất cũ về PvP, mất tài nguyên có giới hạn, khiên, tự phục hồi công trình, rút lui và không mất cá thể là nền GDD 1.0, sẽ chi tiết hóa sau.
+
+## 9. Tiêu chuẩn bàn giao
+Mỗi nhóm có đặc tả, quyết định truy vết, flow, UI, ngoại lệ, phụ thuộc, câu hỏi mở và kiểm thử. Khi tất cả nhóm chốt: rà soát mâu thuẫn, đối chiếu code hiện tại, lập architecture/schema, roadmap/backlog, cân bằng, test plan và release criteria; APK Android chỉ build thủ công sau duyệt. Tài liệu này chưa phải cam kết mọi tính năng đã tồn tại trong Unity.
