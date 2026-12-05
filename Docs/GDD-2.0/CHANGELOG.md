@@ -1,5 +1,11 @@
 # Changelog — GDD 2.0
 
+## 2026-12-05 — Hoàn thành baseline thiết kế bottom-up theo ủy quyền
+- Người dùng giao trợ lý quyết định toàn bộ phần còn lại, không hỏi A–E từng chi tiết. Thêm 633 ID (D12.18–50 và D13–D24, 50 mục mỗi nhóm mới), giữ nguyên 517 hàng lịch sử. Tổng 1.150 ID duy nhất, 24/24 nhóm có baseline thiết kế.
+- Hoàn thiện nghiên cứu; chiến đấu, phòng thủ, bản đồ, liên minh, giao thương, skin, vật phẩm, tiến trình, UI, âm thanh, kiến trúc máy chủ, cân bằng và roadmap P0–P4. Ghi rõ các mục Ủy quyền và thông số baseline thử nghiệm, không đánh đồng với kết quả test.
+- Giải quyết D03.25 qua D14.35: 3 slot bố cục còn lại miễn phí theo nhà chính 10/18/25; giữ lịch sử. PvP chỉ cướp phần vượt ngưỡng, không mất rồng/công trình thật. Giữ luật F2P/region flags và Supabase Seoul miễn phí.
+- Chỉ docs. Chưa đối chiếu schema/Unity runtime, chưa đo tải/cân bằng, chưa tạo asset/migration/build/deploy hoặc phát sinh phí.
+
 ## 2026-12-05 — D12.11–17
 - Chốt 5 thời đại (B), 4 nhánh (C), số công nghệ/cấp/điều kiện/liên kết/chi phí thích ứng (E, D12.13–17). Giữ D12.01–10 và các quyết định D11 trên main.
 - Mở rộng đặc tả, bảng minh họa, luồng phụ thuộc, kỹ thuật và kiểm thử đề xuất. Tên/mốc thời đại, 107 công nghệ minh họa, số cấp và hệ số chi phí chưa chốt. Không chọn D12.18.
