@@ -1,5 +1,10 @@
 # Changelog — GDD 2.0
 
+## 2026-12-05 — Bắt đầu D12 Nghiên cứu, nguyên tắc tuân thủ theo khu vực
+- D12.01 D cây theo thời đại; D12.02 B một Học viện; D12.03 D 1 slot, slot 2 mở bằng tiến trình; D12.04 D chi phí theo nhóm tài nguyên; D12.05 C tăng tốc và ngưỡng miễn phí như xây dựng. Người dùng chốt theo đề xuất.
+- GEN-REGION-COMPLIANCE: luật từng nước là mô-đun tuân thủ theo khu vực; tính năng có thể bị hạn chế phải tắt được mà không phá vòng chơi chính (MASTER_GDD §6a).
+- Tổng 505 mục; D12 5/50.
+
 ## 2026-12-05 — Nghiên cứu tham khảo
 - Thêm [Research/RESEARCH_2026-12-05.md](Research/RESEARCH_2026-12-05.md): đối chiếu D01–D11, cải tiến 2026-12-05 và đề xuất D12.01–05 với số liệu giữ chân, game tham khảo (Clash of Clans, Dragon Mania Legends), quy định (Việt Nam NĐ 147/2024, Hàn Quốc, Google Play) và tài liệu Unity.
 - Chỉ khuyến nghị; không đổi lựa chọn nào. 7 việc cần người dùng quyết định ghi ở cuối báo cáo.

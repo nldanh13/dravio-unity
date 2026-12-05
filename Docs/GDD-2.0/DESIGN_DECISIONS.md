@@ -1,6 +1,6 @@
-# Sổ quyết định GDD 2.0 — 499 mục
+# Sổ quyết định GDD 2.0 — 505 mục
 
-498 ID câu hỏi và 1 lựa chọn độc lập D01-LEADER-DESIGN (ID truy vết đặt khi đồng bộ). Đã đồng bộ toàn bộ quyết định đến D11.50. Các hàng lịch sử giữ phương án gốc; khi mâu thuẫn, lựa chọn mới nhất và [quy tắc ưu tiên](MASTER_GDD.md#7-phụ-thuộc-và-các-quyết-định-ưu-tiên) được áp dụng. D01/D08/D09/D10 phần mới tái dựng từ tóm tắt hội thoại, không phải bản chép nguyên văn. D11.48–50 chưa chọn. Không coi ví dụ là thông số cuối.
+503 ID câu hỏi và 2 lựa chọn độc lập (D01-LEADER-DESIGN, GEN-REGION-COMPLIANCE). Đã đồng bộ toàn bộ quyết định đến D12.05. Các hàng lịch sử giữ phương án gốc; khi mâu thuẫn, lựa chọn mới nhất và [quy tắc ưu tiên](MASTER_GDD.md#7-phụ-thuộc-và-các-quyết-định-ưu-tiên) được áp dụng. D01/D08/D09/D10 phần mới tái dựng từ tóm tắt hội thoại, không phải bản chép nguyên văn. D11.48–50 chưa chọn. Không coi ví dụ là thông số cuối.
 
 |ID|Chọn|Quyết định|
 |---|---|---|
@@ -503,3 +503,9 @@
 |D11.48|D|Chỉ ghi lịch sử sự kiện kinh tế lớn cho người chơi: bị cướp, hoàn trả, mua kim cương; thu hoạch/chi tiêu thường không ghi riêng; máy chủ giữ log giao dịch.|
 |D11.49|D|Chỉ thông báo khi bị cướp hoặc đệm sản xuất đầy; gom tối đa một thông báo đẩy mỗi ngày, tắt được; không cảnh báo trên HUD.|
 |D11.50|A|Kiến trúc đơn giản: một bảng số dư, một sổ giao dịch, đặt trước gắn job; máy chủ có thẩm quyền, timestamp/sự kiện, không tick theo giây, không dịch vụ riêng mỗi tài nguyên.|
+|D12.01|D|Cây nghiên cứu theo thời đại, mỗi thời đại có nhánh theo nhóm (kinh tế, rồng, chiến đấu, khám phá); mở thời đại theo nhà chính.|
+|D12.02|B|Một Học viện duy nhất; không phòng nghiên cứu chuyên ngành riêng.|
+|D12.03|D|Một slot nghiên cứu, mở slot thứ hai bằng tiến trình; không bán slot.|
+|D12.04|D|Chi phí theo nhóm tài nguyên, thêm tinh thể cho nút cao cấp và vật phẩm đặc biệt cho nút hiếm; không bắt buộc kim cương.|
+|D12.05|C|Tăng tốc bằng vật phẩm/kim cương, miễn phí khi thời gian còn lại dưới ngưỡng theo nhà chính; liên minh giúp để D16.|
+|GEN-REGION-COMPLIANCE|Tùy chỉnh|Lựa chọn độc lập 2026-12-05: luật từng nước thiết kế thành mô-đun tuân thủ theo khu vực; nước nào yêu cầu gì thì bật/bổ sung tính năng cho khu vực đó, lõi game không phụ thuộc luật một nước.|

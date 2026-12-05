@@ -1,0 +1,69 @@
+# D12 — Nghiên cứu
+
+**Đặc tả gameplay đang xây dựng | 2026-12-05 | 5/50 đã chốt.** D12.01–05 do người dùng chốt theo đề xuất trong thread. Các con số, tên nhánh và giao diện là đề xuất, chưa phải luật. Tham khảo: [Nghiên cứu tham khảo 2026-12-05 §9](../Research/RESEARCH_2026-12-05.md).
+
+## 1. Mô hình nghiên cứu — D12.01 D
+Nghiên cứu tổ chức thành **cây theo thời đại**, khớp kiến trúc theo thời đại của D04.01 và mốc nhà chính. Mỗi thời đại có các **nhánh theo nhóm**: kinh tế, rồng, chiến đấu, khám phá (danh sách nhóm là đề xuất). Người chơi thấy rõ "đang ở thời đại nào" và những gì sẽ mở ở thời đại sau.
+
+- Thời đại mới mở theo cấp nhà chính; nghiên cứu trong thời đại không vượt mốc nhà chính.
+- Trong một thời đại, người chơi tự chọn thứ tự nhánh (tự chủ); một số nút có tiên quyết trong cùng nhánh.
+- Không reset cây, không nghiên cứu theo mùa.
+
+~~~mermaid
+flowchart LR
+ subgraph T1[Thời đại 1]
+  E1[Kinh tế] --> E2[...]
+  R1[Rồng] --> R2[...]
+ end
+ subgraph T2[Thời đại 2]
+  E3[Kinh tế] --> E4[...]
+  R3[Rồng] --> R4[...]
+  C3[Chiến đấu]
+ end
+ T1 -->|Nhà chính đạt mốc| T2
+~~~
+Tên nút và số thời đại chỉ minh họa.
+
+**Đề xuất từ nghiên cứu tham khảo (chưa chốt):** ưu tiên nút **mở khóa** (công trình chuyên biệt, slot, tính năng, hàng chờ) xen giữa các nút tăng chỉ số; tránh chuỗi dài +1%/+2% khó cảm nhận. Các nút tăng chỉ số tuân thủ trần và chống đếm trùng của D04.41, D09.42, D10.44.
+
+## 2. Nơi nghiên cứu — D12.02 B
+Một công trình **Học viện** duy nhất, đúng tinh thần D04.42 (không mỗi tính năng một tòa nhà). Học viện có cấp, không vượt cấp nhà chính (D04.10). Không có phòng nghiên cứu chuyên ngành riêng. Footprint, mốc mở khóa Học viện và hiệu ứng mỗi cấp chưa chốt.
+
+## 3. Số nghiên cứu chạy cùng lúc — D12.03 D
+Bắt đầu với **1 slot nghiên cứu**. **Slot thứ 2 mở bằng tiến trình** (đề xuất: Học viện đạt một cấp mốc), không bán bằng kim cương. Tối đa 2 slot. Hàng chờ nghiên cứu theo quy tắc chung D04.34–35 và D11.41–43 (đặt trước 100% khi xếp hàng, trừ khi bắt đầu, hủy trước khi bắt đầu giải phóng toàn bộ, sau khi bắt đầu hoàn 50%).
+
+## 4. Chi phí nghiên cứu — D12.04 D
+Chi phí theo nhóm để mọi tài nguyên cơ bản đều có chỗ dùng (đề xuất ánh xạ):
+
+| Nhóm | Tài nguyên chính |
+|---|---|
+| Kinh tế | Gỗ, đá |
+| Rồng | Thức ăn, vàng |
+| Chiến đấu | Vàng, đá |
+| Khám phá | Gỗ, thức ăn |
+| Nút cao cấp | Thêm tinh thể |
+| Nút hiếm | Thêm vật phẩm đặc biệt (từ khám phá, sự kiện, thành tựu) |
+
+Không bắt buộc kim cương. Chi phí trừ khi bắt đầu (D11.41). Bảng giá cụ thể chốt ở D24.
+
+## 5. Thời gian và tăng tốc — D12.05 C
+Thời gian tăng theo thời đại và độ sâu nút. Tăng tốc bằng vật phẩm hoặc kim cương; **hoàn thành miễn phí khi thời gian còn lại dưới ngưỡng**, ngưỡng tăng theo cấp nhà chính, giống D04.28–29. Liên minh giúp giảm thời gian nghiên cứu để D16 quyết định. Đường cong thời gian tham khảo khuyến nghị §4 của báo cáo nghiên cứu: phút ở đầu game, giờ ở giữa, tối đa khoảng 1–2 ngày ở cuối.
+
+## 6. Kiểm thử đề xuất
+- Nút ở thời đại chưa mở không bắt đầu được, kèm lý do.
+- Slot thứ 2 chỉ mở bằng tiến trình; không có API mua slot.
+- Đặt trước, hủy trước/sau bắt đầu trả đúng quy tắc D11.
+- Ngưỡng miễn phí áp đúng theo cấp nhà chính; retry không trừ hai lần.
+- Nút tăng chỉ số không vượt trần tổng, không cộng trùng với công trình/kỹ năng.
+
+## 7. Chưa chốt
+D12.06–50: số thời đại và nút, danh sách nhánh chính thức, hiệu ứng từng nút, nghiên cứu có điều kiện đặc biệt, liên quan nghiên cứu với tiến hóa (D08), di truyền (D07.41), slot ấp (D07.47), hàng chờ xây (D04.34), giao diện cây, lịch sử/thông báo/kiến trúc.
+
+## 8. Truy vết
+|ID|Chọn|Nội dung|
+|---|---|---|
+|D12.01|D|Cây nghiên cứu theo thời đại, mỗi thời đại có nhánh theo nhóm (kinh tế, rồng, chiến đấu, khám phá); mở thời đại theo nhà chính.|
+|D12.02|B|Một Học viện duy nhất; không phòng nghiên cứu chuyên ngành riêng.|
+|D12.03|D|Một slot nghiên cứu, mở slot thứ hai bằng tiến trình; không bán slot.|
+|D12.04|D|Chi phí theo nhóm tài nguyên, thêm tinh thể cho nút cao cấp và vật phẩm đặc biệt cho nút hiếm; không bắt buộc kim cương.|
+|D12.05|C|Tăng tốc bằng vật phẩm/kim cương, miễn phí khi thời gian còn lại dưới ngưỡng theo nhà chính; liên minh giúp để D16.|

@@ -60,6 +60,13 @@ Phong cách 3D stylized, gọn như bố cục game chiến thuật di động, 
 ## 6. Kiến trúc kỹ thuật — nguyên tắc đã chốt và đề xuất
 Unity là client duy nhất. Máy chủ quản lý quyền sở hữu, tài nguyên, kết quả RNG, tiến trình, xác thực session và giao dịch; không cho Unity tự quyết định kết quả. Tính thời gian dựa timestamp và sự kiện, không mô phỏng tất cả rồng mỗi frame. Unity hiển thị trạng thái, animation, ánh sáng, camera, preview. Đề xuất giao dịch nguyên tử, idempotency key, khóa phiên bản công thức, cache có hiệu lực khi dữ liệu nguồn đổi, không lộ gen ẩn; cần kiểm thử tải và thiết kế schema chính thức D23. Môi trường Seoul miễn phí theo yêu cầu trước, không tạo dịch vụ trả phí khi chưa duyệt.
 
+## 6a. Tuân thủ pháp luật theo khu vực — GEN-REGION-COMPLIANCE (đã chốt)
+Luật từng nước được thiết kế **riêng thành mô-đun tuân thủ theo khu vực**: nước nào yêu cầu gì thì bật hoặc bổ sung tính năng cho khu vực đó. Lõi gameplay D01–D24 thiết kế cho bản toàn cầu và **không phụ thuộc luật của một nước**.
+- **Hồ sơ khu vực** (đề xuất): máy chủ gán mỗi tài khoản một hồ sơ (ví dụ `global`, `vn`, `kr`) theo quốc gia cửa hàng/khai báo; hồ sơ là cấu hình phiên bản, không phải nhánh code.
+- **Cờ tính năng theo hồ sơ**: tắt hoặc thay thế các tính năng bị hạn chế (ví dụ trao đổi vật phẩm giữa người chơi), bật tính năng bắt buộc (xác minh tuổi, giới hạn giờ chơi trẻ vị thành niên, cảnh báo định kỳ, trang công bố xác suất).
+- **Ràng buộc thiết kế cho các nhóm sau:** mọi tính năng có thể bị luật hạn chế (D07.45 lai giữa người chơi, D16 hỗ trợ liên minh, D17 giao thương, vật phẩm ngẫu nhiên D19) phải là **mô-đun tắt được** mà vòng chơi chính vẫn trọn vẹn; mỗi tính năng như vậy ghi rõ phương án thay thế khi bị tắt.
+- Danh sách yêu cầu từng nước xem [Nghiên cứu tham khảo](Research/RESEARCH_2026-12-05.md); cần luật sư xác nhận trước khi phát hành ở từng khu vực. Chi tiết kỹ thuật ở D23.
+
 ## 7. Phụ thuộc và các quyết định ưu tiên
 - D01.18–20: thủ lĩnh tự giao lưu rồng, thuần hình ảnh, không bond/EXP/tâm trạng/buff. Thay D06.18–20/35–36 về thủ lĩnh; quan hệ giữa rồng vẫn tồn tại.
 - D01.23: EXP thủ lĩnh chỉ nhiệm vụ/thành tựu, không thưởng trực tiếp từ tiến hóa D08.46 hoặc hành động khác. Cấp thủ lĩnh độc lập, không thuộc tính sức mạnh, kỹ năng hoặc năng lực chỉ huy theo cấp.
@@ -84,7 +91,7 @@ Xem [D11-Economy.md](01-Gameplay/D11-Economy.md). Chỉ sáu tài nguyên; một
 D11.48 D: lịch sử chỉ sự kiện lớn (bị cướp, hoàn trả, mua kim cương). D11.49 D: chỉ thông báo bị cướp và đệm đầy, tối đa một thông báo đẩy mỗi ngày, tắt được. D11.50 A: kiến trúc đơn giản, một bảng số dư và một sổ giao dịch.
 
 ## 8. Phạm vi chưa hoàn thành
-D12 Nghiên cứu; D13 Chiến đấu; D14 Phòng thủ; D15 Bản đồ; D16 Liên minh; D17 Giao thương; D18 Island Skin; D19 Vật phẩm; D20 Tiến trình; D21 Giao diện; D22 Âm thanh; D23 Máy chủ; D24 Cân bằng. Những đề xuất cũ về PvP, mất tài nguyên có giới hạn, khiên, tự phục hồi công trình, rút lui và không mất cá thể là nền GDD 1.0, sẽ chi tiết hóa sau.
+D12.06–50 Nghiên cứu ([đặc tả](01-Gameplay/D12-Research.md), 5/50); D13 Chiến đấu; D14 Phòng thủ; D15 Bản đồ; D16 Liên minh; D17 Giao thương; D18 Island Skin; D19 Vật phẩm; D20 Tiến trình; D21 Giao diện; D22 Âm thanh; D23 Máy chủ; D24 Cân bằng. Những đề xuất cũ về PvP, mất tài nguyên có giới hạn, khiên, tự phục hồi công trình, rút lui và không mất cá thể là nền GDD 1.0, sẽ chi tiết hóa sau.
 
 ## 9. Tiêu chuẩn bàn giao
 Mỗi nhóm có đặc tả, quyết định truy vết, flow, UI, ngoại lệ, phụ thuộc, câu hỏi mở và kiểm thử. Khi tất cả nhóm chốt: rà soát mâu thuẫn, đối chiếu code hiện tại, lập architecture/schema, roadmap/backlog, cân bằng, test plan và release criteria; APK Android chỉ build thủ công sau duyệt. Tài liệu này chưa phải cam kết mọi tính năng đã tồn tại trong Unity.
