@@ -1,5 +1,9 @@
 # Changelog — GDD 2.0
 
+## 2026-12-05 — Nghiên cứu tham khảo
+- Thêm [Research/RESEARCH_2026-12-05.md](Research/RESEARCH_2026-12-05.md): đối chiếu D01–D11, cải tiến 2026-12-05 và đề xuất D12.01–05 với số liệu giữ chân, game tham khảo (Clash of Clans, Dragon Mania Legends), quy định (Việt Nam NĐ 147/2024, Hàn Quốc, Google Play) và tài liệu Unity.
+- Chỉ khuyến nghị; không đổi lựa chọn nào. 7 việc cần người dùng quyết định ghi ở cuối báo cáo.
+
 ## 2026-12-05 — Hoàn thành D11 Kinh tế (50/50)
 - D11.48 D lịch sử chỉ sự kiện lớn; D11.49 D thông báo bị cướp/đệm đầy, tối đa một lần mỗi ngày; D11.50 A kiến trúc đơn giản. Người dùng chọn theo đề xuất.
 - Tổng 499 mục; 11/24 nhóm hoàn thành. Tiếp theo D12 Nghiên cứu.
