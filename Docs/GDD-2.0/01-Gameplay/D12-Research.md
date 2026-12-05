@@ -1,6 +1,6 @@
 # D12 — Nghiên cứu
 
-**Đặc tả gameplay đang xây dựng | 2026-12-05 | 30/50 đã chốt.** D12.01–30 do người dùng chốt theo đề xuất trong thread. Các con số, tên nhánh và giao diện là đề xuất, chưa phải luật. Tham khảo: [Nghiên cứu tham khảo 2026-12-05 §9](../Research/RESEARCH_2026-12-05.md).
+**Đặc tả gameplay đang xây dựng | 2026-12-05 | 35/50 đã chốt.** D12.01–35 do người dùng chốt theo đề xuất trong thread. Các con số, tên nhánh và giao diện là đề xuất, chưa phải luật. Tham khảo: [Nghiên cứu tham khảo 2026-12-05 §9](../Research/RESEARCH_2026-12-05.md).
 
 ## 1. Mô hình nghiên cứu — D12.01 D
 Nghiên cứu tổ chức thành **cây theo thời đại**, khớp kiến trúc theo thời đại của D04.01 và mốc nhà chính. Mỗi thời đại có các **nhánh theo nhóm**: kinh tế, rồng, chiến đấu, khám phá (danh sách nhóm là đề xuất). Người chơi thấy rõ "đang ở thời đại nào" và những gì sẽ mở ở thời đại sau.
@@ -113,7 +113,18 @@ Mỗi loại chỉ số có **trần riêng** cho phần đến từ nghiên c�
 ## 22. Kiến trúc máy chủ — D12.30 A
 Máy chủ lưu mỗi slot: nút đang chạy, thời điểm bắt đầu, thời điểm kết thúc, nút đặt trước. Khi người chơi mở game hoặc gửi lệnh, máy chủ **tính lười**: nút nào đã đến giờ thì đánh dấu xong, áp hiệu ứng tại thời điểm kết thúc, rồi bắt đầu nút đặt trước từ đúng thời điểm đó. Không cần tác vụ quét định kỳ, phù hợp gói miễn phí (D11.50). Mọi lệnh có khóa chống gửi lặp để không trừ tài nguyên hai lần.
 
-## 23. Kiểm thử đề xuất
+## 23. Cấp Học viện — D12.31 C
+Mở thời đại mới cần **cả mốc nhà chính và cấp Học viện** tương ứng (mốc cụ thể D20/D24). Mỗi cấp Học viện giảm nhẹ thời gian nghiên cứu (đề xuất 2–3% mỗi cấp, có trần theo D12.25). Học viện không vượt cấp nhà chính.
+
+## 24. Nghiên cứu và chiến đấu — D12.32 B, D12.33 C
+- Chiến đấu **không bao giờ** làm dừng, chậm hay mất tiến độ nghiên cứu, kể cả khi Học viện bị phá (phần công trình bị phá do D14 quyết).
+- Tài nguyên **giữ chỗ** cho nút đặt trước vẫn nằm trong kho và tính vào phần có thể bị cướp theo D11. Nếu bị cướp làm thiếu, nút đặt trước **chờ** đến khi đủ rồi tự bắt đầu; không tự hủy. Tài nguyên của nút **đang chạy** đã trừ nên không bị cướp. Quy tắc này chặn mánh đặt trước để giấu tài nguyên rồi hủy sau trận.
+
+## 25. Sự kiện và hiển thị — D12.34 B, D12.35 B
+- **Sự kiện định kỳ** giảm thời gian nghiên cứu (ví dụ −20% cuối tuần); không giảm giá kim cương hay vật phẩm tăng tốc. Lịch sự kiện chốt ở D20. Giảm của sự kiện cộng dồn với D12.19, D12.31 trong trần chung về thời gian.
+- Người khác chỉ thấy **huy hiệu thời đại** trên hồ sơ; không thấy chi tiết cây hay chỉ số từ nghiên cứu.
+
+## 26. Kiểm thử đề xuất
 - Nút ở thời đại chưa mở không bắt đầu được, kèm lý do.
 - Slot thứ 2 chỉ mở bằng tiến trình; không có API mua slot.
 - Đặt trước, hủy trước/sau bắt đầu trả đúng quy tắc D11.
@@ -131,11 +142,15 @@ Máy chủ lưu mỗi slot: nút đang chạy, thời điểm bắt đầu, th�
 - Không nút Khám phá nào tăng số chuyến khai thác đồng thời.
 - Tắt mô-đun liên minh không làm khóa nút nào trong cây cá nhân.
 - Offline nhiều ngày: tính lười cho kết quả giống chạy liên tục (nút xong, nút đặt trước bắt đầu đúng thời điểm).
+- Thời đại chỉ mở khi đủ cả nhà chính và Học viện.
+- Bị tấn công không đổi thời điểm kết thúc nghiên cứu.
+- Bị cướp làm thiếu tài nguyên giữ chỗ: nút đặt trước chờ, không tự hủy, không âm kho.
+- Hồ sơ công khai không lộ nút đã nghiên cứu.
 
-## 24. Chưa chốt
-D12.31–50: danh sách nút cụ thể, lịch sử/thông báo/kiến trúc.
+## 27. Chưa chốt
+D12.36–50: danh sách nút cụ thể, lịch sử/thông báo/kiến trúc.
 
-## 25. Truy vết
+## 28. Truy vết
 |ID|Chọn|Nội dung|
 |---|---|---|
 |D12.01|D|Cây nghiên cứu theo thời đại, mỗi thời đại có nhánh theo nhóm (kinh tế, rồng, chiến đấu, khám phá); mở thời đại theo nhà chính.|
@@ -168,3 +183,8 @@ D12.31–50: danh sách nút cụ thể, lịch sử/thông báo/kiến trúc.
 |D12.28|B|Chỉ số liên tục (sản lượng, sức chứa) áp ngay khi xong; việc đã bắt đầu (xây, ấp) giữ chỉ số lúc bắt đầu.|
 |D12.29|B|Lịch sử là trạng thái "đã xong" trên cây; không nhật ký riêng (D11.48).|
 |D12.30|A|Máy chủ lưu trạng thái nút và thời điểm bắt đầu/kết thúc, tính hoàn thành khi có yêu cầu; nút đặt trước tự bắt đầu tính cùng cách (D11.50).|
+|D12.31|C|Mở thời đại mới cần cả mốc nhà chính và cấp Học viện; mỗi cấp Học viện giảm nhẹ thời gian nghiên cứu.|
+|D12.32|B|Chiến đấu không làm dừng, chậm hay mất tiến độ nghiên cứu.|
+|D12.33|C|Tài nguyên giữ chỗ cho nút đặt trước vẫn trong kho, có thể bị cướp; thiếu thì nút đặt trước chờ đến khi đủ.|
+|D12.34|B|Sự kiện định kỳ giảm thời gian nghiên cứu (ví dụ −20% cuối tuần), không giảm giá kim cương; lịch ở D20.|
+|D12.35|B|Người khác chỉ thấy thời đại hiện tại (huy hiệu hồ sơ), không thấy chi tiết cây.|

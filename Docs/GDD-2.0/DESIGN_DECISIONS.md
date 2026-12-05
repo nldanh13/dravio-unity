@@ -1,6 +1,6 @@
-# Sổ quyết định GDD 2.0 — 530 mục
+# Sổ quyết định GDD 2.0 — 535 mục
 
-528 ID câu hỏi và 2 lựa chọn độc lập (D01-LEADER-DESIGN, GEN-REGION-COMPLIANCE). Đã đồng bộ toàn bộ quyết định đến D12.30. Các hàng lịch sử giữ phương án gốc; khi mâu thuẫn, lựa chọn mới nhất và [quy tắc ưu tiên](MASTER_GDD.md#7-phụ-thuộc-và-các-quyết-định-ưu-tiên) được áp dụng. D01/D08/D09/D10 phần mới tái dựng từ tóm tắt hội thoại, không phải bản chép nguyên văn. D11.48–50 chưa chọn. Không coi ví dụ là thông số cuối.
+533 ID câu hỏi và 2 lựa chọn độc lập (D01-LEADER-DESIGN, GEN-REGION-COMPLIANCE). Đã đồng bộ toàn bộ quyết định đến D12.35. Các hàng lịch sử giữ phương án gốc; khi mâu thuẫn, lựa chọn mới nhất và [quy tắc ưu tiên](MASTER_GDD.md#7-phụ-thuộc-và-các-quyết-định-ưu-tiên) được áp dụng. D01/D08/D09/D10 phần mới tái dựng từ tóm tắt hội thoại, không phải bản chép nguyên văn. D11.48–50 chưa chọn. Không coi ví dụ là thông số cuối.
 
 |ID|Chọn|Quyết định|
 |---|---|---|
@@ -534,3 +534,8 @@
 |D12.28|B|Chỉ số liên tục (sản lượng, sức chứa) áp ngay khi xong; việc đã bắt đầu (xây, ấp) giữ chỉ số lúc bắt đầu.|
 |D12.29|B|Lịch sử là trạng thái "đã xong" trên cây; không nhật ký riêng (D11.48).|
 |D12.30|A|Máy chủ lưu trạng thái nút và thời điểm bắt đầu/kết thúc, tính hoàn thành khi có yêu cầu; nút đặt trước tự bắt đầu tính cùng cách (D11.50).|
+|D12.31|C|Mở thời đại mới cần cả mốc nhà chính và cấp Học viện; mỗi cấp Học viện giảm nhẹ thời gian nghiên cứu.|
+|D12.32|B|Chiến đấu không làm dừng, chậm hay mất tiến độ nghiên cứu.|
+|D12.33|C|Tài nguyên giữ chỗ cho nút đặt trước vẫn trong kho, có thể bị cướp; thiếu thì nút đặt trước chờ đến khi đủ.|
+|D12.34|B|Sự kiện định kỳ giảm thời gian nghiên cứu (ví dụ −20% cuối tuần), không giảm giá kim cương; lịch ở D20.|
+|D12.35|B|Người khác chỉ thấy thời đại hiện tại (huy hiệu hồ sơ), không thấy chi tiết cây.|

@@ -1,5 +1,9 @@
 # Changelog — GDD 2.0
 
+## 2026-12-05 — D12.31–35
+- D12.31 C thời đại cần cả nhà chính và Học viện; D12.32 B chiến đấu không ảnh hưởng nghiên cứu; D12.33 C tài nguyên giữ chỗ vẫn có thể bị cướp; D12.34 B sự kiện giảm thời gian; D12.35 B chỉ lộ huy hiệu thời đại. Người dùng chốt theo đề xuất.
+- Tổng 535 mục; D12 35/50.
+
 ## 2026-12-05 — D12.26–30
 - D12.26 B nghiên cứu đầu tiên trong chuỗi nhiệm vụ; D12.27 B cây liên minh riêng; D12.28 B áp hiệu ứng ngay cho chỉ số liên tục; D12.29 B lịch sử trên cây; D12.30 A máy chủ tính lười. Người dùng chốt theo đề xuất.
 - Tổng 530 mục; D12 30/50.
