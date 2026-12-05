@@ -78,11 +78,13 @@ Mục tiêu: logic, tối ưu, không gây khó chịu. Tóm tắt trong từng 
 - Lỗ hổng: thả rồng về tự nhiên, giữ codex/phả hệ (D05.18); trần cứng số rồng theo nhà chính, đảo đầy thì trứng chờ kho (D05.20); nông trại/mỏ vàng thứ hai (D11.25); chuỗi gợi ý "Hành trình đầu tiên" (D02.18).
 - Giảm độ nặng: máy chủ chỉ lưu no/năng lượng/sức khỏe, tâm trạng do Unity suy ra (D06.01–02); ký ức nguyên tố 50% khi mất (D09.17); nhắc liên kết nhẹ và chọn bản giữ khi trùng dữ liệu (D01.02).
 
-## 7a. D11 — Quy tắc kinh tế ưu tiên (đã đồng bộ 47/50)
+## 7a. D11 — Quy tắc kinh tế ưu tiên (50/50)
 Xem [D11-Economy.md](01-Gameplay/D11-Economy.md). Chỉ sáu tài nguyên; một công trình sản xuất mỗi loại trừ kim cương (thêm nông trại thứ hai ở nhà chính 10, mỏ vàng thứ hai ở 18), hai kho. Sản xuất có đệm nội bộ hữu hạn, thu hoạch thủ công không trần kho chính; khai thác tối đa năm chuyến, trở về tự động nhập toàn bộ và giải phóng đội. Kho chính là ngưỡng bảo vệ tuyệt đối, không phải trần số dư; phần vượt có nguy cơ bị cướp theo D11.40, không kho phụ. Kim cương không bị cướp. Đặt trước không tăng ngưỡng bảo vệ; giữ nhiệm vụ thiếu chi phí và khôi phục theo quyền. Không chuyển đổi trực tiếp tài nguyên, cân bằng qua phiên bản, HUD chỉ sáu số dư. Các lựa chọn này ưu tiên hơn diễn giải tràn kho cũ trong D02/D04. Số liệu cụ thể và D11.48–50 còn mở.
 
+D11.48 D: lịch sử chỉ sự kiện lớn (bị cướp, hoàn trả, mua kim cương). D11.49 D: chỉ thông báo bị cướp và đệm đầy, tối đa một thông báo đẩy mỗi ngày, tắt được. D11.50 A: kiến trúc đơn giản, một bảng số dư và một sổ giao dịch.
+
 ## 8. Phạm vi chưa hoàn thành
-D11.48–50 Kinh tế; D12 Nghiên cứu; D13 Chiến đấu; D14 Phòng thủ; D15 Bản đồ; D16 Liên minh; D17 Giao thương; D18 Island Skin; D19 Vật phẩm; D20 Tiến trình; D21 Giao diện; D22 Âm thanh; D23 Máy chủ; D24 Cân bằng. Những đề xuất cũ về PvP, mất tài nguyên có giới hạn, khiên, tự phục hồi công trình, rút lui và không mất cá thể là nền GDD 1.0, sẽ chi tiết hóa sau.
+D12 Nghiên cứu; D13 Chiến đấu; D14 Phòng thủ; D15 Bản đồ; D16 Liên minh; D17 Giao thương; D18 Island Skin; D19 Vật phẩm; D20 Tiến trình; D21 Giao diện; D22 Âm thanh; D23 Máy chủ; D24 Cân bằng. Những đề xuất cũ về PvP, mất tài nguyên có giới hạn, khiên, tự phục hồi công trình, rút lui và không mất cá thể là nền GDD 1.0, sẽ chi tiết hóa sau.
 
 ## 9. Tiêu chuẩn bàn giao
 Mỗi nhóm có đặc tả, quyết định truy vết, flow, UI, ngoại lệ, phụ thuộc, câu hỏi mở và kiểm thử. Khi tất cả nhóm chốt: rà soát mâu thuẫn, đối chiếu code hiện tại, lập architecture/schema, roadmap/backlog, cân bằng, test plan và release criteria; APK Android chỉ build thủ công sau duyệt. Tài liệu này chưa phải cam kết mọi tính năng đã tồn tại trong Unity.

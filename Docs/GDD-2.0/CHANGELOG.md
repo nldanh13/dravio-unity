@@ -1,5 +1,9 @@
 # Changelog — GDD 2.0
 
+## 2026-12-05 — Hoàn thành D11 Kinh tế (50/50)
+- D11.48 D lịch sử chỉ sự kiện lớn; D11.49 D thông báo bị cướp/đệm đầy, tối đa một lần mỗi ngày; D11.50 A kiến trúc đơn giản. Người dùng chọn theo đề xuất.
+- Tổng 499 mục; 11/24 nhóm hoàn thành. Tiếp theo D12 Nghiên cứu.
+
 ## 2026-12-05 — Đặc tả chi tiết 11 cải tiến
 - Thêm [IMP-2026-12-05-Improvements.md](01-Gameplay/IMP-2026-12-05-Improvements.md): luồng, bảng số đề xuất, giao diện, ngoại lệ, dữ liệu và kiểm thử cho từng cải tiến.
 - Các con số (giá thợ, Tinh hoa Tiến hóa, chi phí/xác suất sách kỹ năng, phần thưởng thả rồng, bảng trần rồng, chuỗi 10 nhiệm vụ, công thức ký ức nguyên tố, lịch nhắc liên kết) là đề xuất, chốt ở D24.

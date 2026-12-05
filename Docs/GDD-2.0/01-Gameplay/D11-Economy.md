@@ -1,6 +1,6 @@
 # D11 — Kinh tế và tài nguyên
 
-**Đặc tả đang xây dựng | 2026-12-05 | 47/50 đã chốt.** D11.01–08 khôi phục từ tóm tắt; các lượt còn lại diễn giải từ hội thoại, không phải bản chép nguyên văn. Thông số minh họa và schema/thuật toán đề xuất chưa phải luật. D11.48–50 chưa chốt. D11.36–39 ưu tiên hơn quy tắc tràn kho cũ.
+**Đặc tả đang xây dựng | 2026-12-05 | 50/50 đã chốt.** D11.01–08 khôi phục từ tóm tắt; các lượt còn lại diễn giải từ hội thoại, không phải bản chép nguyên văn. Thông số minh họa và schema/thuật toán đề xuất chưa phải luật. D11.48–50 chốt 2026-12-05. D11.36–39 ưu tiên hơn quy tắc tràn kho cũ.
 
 ## 1. Mô hình tài nguyên (01–06)
 Sáu tài nguyên có giá trị độc lập: vàng, thức ăn, gỗ, đá (cơ bản), tinh thể (nâng cao), kim cương (cao cấp). Vật phẩm đặc biệt nằm trong túi đồ. Không bắt buộc kim cương để lấy tinh thể; nguồn tinh thể gồm sản xuất chậm, khai thác, viễn chinh, nhiệm vụ, liên minh, sự kiện, giao thương. Kim cương đến từ shop, nhiệm vụ, thành tựu, khám phá, sự kiện và tiến trình, không tự sản xuất; nguồn miễn phí có kiểm soát. Monetization sau alpha theo định hướng dự án. Đề xuất phân biệt nguồn kim cương mua/miễn phí nội bộ nhưng HUD một số dư. Không tạo tài nguyên khi giao thương/cướp; chỉ đổi quyền sở hữu.
@@ -67,7 +67,13 @@ D11.45 A là nội dung tùy chỉnh người chơi, không chuyển đổi tr�
 
 D11.47 A: HUD chỉ sáu số dư. Không bảng quản lý kinh tế tập trung, biểu đồ/dự báo riêng; giữ thao tác thu hoạch và giao diện chức năng đã chốt. Không tự thêm hiển thị phần vượt/đặt trước hoặc cảnh báo vào HUD. Bố cục, vị trí, rút gọn số chốt D21. Mẫu số dư minh họa: vàng 145.000, thức ăn 62.000, gỗ 74.000, đá 32.000, tinh thể 8.500, kim cương 1.250.
 
-## 9. Kỹ thuật và kiểm thử đề xuất (chưa chốt D11.48–50/D23)
+## 8b. Lịch sử và thông báo (48–49)
+**D11.48 D:** người chơi chỉ thấy lịch sử các **sự kiện kinh tế lớn**: bị cướp (ai, khi nào, mất bao nhiêu mỗi loại, phần trong ngưỡng được bảo vệ), hoàn trả (hủy xây/tiến hóa, hệ thống bồi thường) và mua kim cương (biên nhận). Thu hoạch, chi tiêu, sản xuất thường ngày không ghi riêng vì gây rối và tốn lưu trữ. Đề xuất giữ 30 ngày gần nhất, xem trong hồ sơ người chơi; máy chủ vẫn giữ log giao dịch đầy đủ cho hỗ trợ và chống gian lận.
+
+**D11.49 D:** chỉ hai loại thông báo kinh tế: **bị cướp** và **đệm sản xuất đầy** (nông trại, mỏ vàng, xưởng gỗ, mỏ đá, công trình tinh thể). Khi offline, gom thành **tối đa một thông báo đẩy mỗi ngày** (ví dụ "Nông trại và mỏ vàng đã đầy · Bạn bị cướp 1 lần"); tắt được riêng từng loại trong Cài đặt. Không gửi trong giờ ngủ theo múi giờ thiết bị (đề xuất 22:00–8:00). Trong game không có cảnh báo trên HUD (D11.47); kết quả bị cướp hiện một lần ở thẻ tin khi đăng nhập.
+
+## 9. Kỹ thuật và kiểm thử đề xuất (D11.50 A)
+**D11.50 A — kiến trúc đơn giản:** một bảng số dư mỗi người chơi, một sổ giao dịch (transaction_receipts) cho mọi thay đổi, khoản đặt trước gắn với job; máy chủ có thẩm quyền, tính theo timestamp và sự kiện, không tick theo giây; không dịch vụ riêng mỗi tài nguyên, không event sourcing dựng lại số dư từ log. Lịch sử D11.48 là một bộ lọc trên sổ giao dịch, không phải bảng riêng.
 Dùng transaction chung, máy chủ có thẩm quyền, Unity gửi ý định và hiển thị trạng thái. Timestamp và sự kiện thay đổi, không polling/tick mỗi giây. Chốt sản lượng khoảng cũ trước khi đổi năng suất; xử lý đầy đệm, cạn năng lượng, luân phiên, khai thác/di chuyển theo mốc. Dữ liệu logic đề xuất: resource_definitions, economy_config_versions, player_resource_balances, resource_reservations (liên kết job), production_state, world_resource_nodes, gathering_jobs, transaction_receipts. Tái sử dụng bảng/hệ thống hiện tại khi phù hợp; không schema chính thức. Số dư an toàn = min(balance, protected_capacity); phần rủi ro = max(0,balance-protected_capacity); khả dụng = balance-reserved. Bảo đảm số nguyên, không âm, idempotency, khóa giao dịch, kiểm tra phiên. “Không giới hạn” là không trần gameplay cho hai nguồn đã chốt, vẫn cần kiểu dữ liệu/kiểm tra tràn số. Không tạo dịch vụ trả phí.
 
 Kiểm thử đề xuất:
@@ -130,6 +136,9 @@ Kiểm thử đề xuất:
 |D11.45|A|Tùy chỉnh theo lời người chơi: không chuyển đổi trực tiếp giữa sáu tài nguyên, không công trình chuyển đổi, không tự bù thiếu; giao thương D17 riêng.|
 |D11.46|D|Cân bằng theo phiên bản: tổng hợp định kỳ, cấu hình chung, không AI/điều chỉnh bí mật từng tài khoản, không tự xóa số dư.|
 |D11.47|A|Thanh tài nguyên đơn giản chỉ hiển thị số dư sáu loại; không bảng kinh tế tập trung, biểu đồ/dự báo riêng; giữ thao tác thu hoạch.|
+|D11.48|D|Chỉ ghi lịch sử sự kiện kinh tế lớn cho người chơi: bị cướp, hoàn trả, mua kim cương; thu hoạch/chi tiêu thường không ghi riêng; máy chủ giữ log giao dịch.|
+|D11.49|D|Chỉ thông báo khi bị cướp hoặc đệm sản xuất đầy; gom tối đa một thông báo đẩy mỗi ngày, tắt được; không cảnh báo trên HUD.|
+|D11.50|A|Kiến trúc đơn giản: một bảng số dư, một sổ giao dịch, đặt trước gắn job; máy chủ có thẩm quyền, timestamp/sự kiện, không tick theo giây, không dịch vụ riêng mỗi tài nguyên.|
 
 ## 11. Chưa chốt
-D11.48–50; tên/footprint và bảng số từng cấp, ngưỡng/tỷ lệ loot, các nguồn thưởng/giao thương, công thức sức tải, tốc độ, tiêu hao, ưu tiên đặt trước, quy tắc lịch sử/thông báo/kiến trúc. Không tự chọn.
+Tên/footprint và bảng số từng cấp, ngưỡng/tỷ lệ loot, các nguồn thưởng/giao thương, công thức sức tải, tốc độ, tiêu hao, ưu tiên đặt trước, khung giờ không gửi thông báo. Không tự chọn.

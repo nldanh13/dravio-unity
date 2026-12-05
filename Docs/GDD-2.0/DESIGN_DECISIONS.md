@@ -1,6 +1,6 @@
-# Sổ quyết định GDD 2.0 — 496 mục
+# Sổ quyết định GDD 2.0 — 499 mục
 
-495 ID câu hỏi và 1 lựa chọn độc lập D01-LEADER-DESIGN (ID truy vết đặt khi đồng bộ). Đã đồng bộ toàn bộ quyết định đến D11.47. Các hàng lịch sử giữ phương án gốc; khi mâu thuẫn, lựa chọn mới nhất và [quy tắc ưu tiên](MASTER_GDD.md#7-phụ-thuộc-và-các-quyết-định-ưu-tiên) được áp dụng. D01/D08/D09/D10 phần mới tái dựng từ tóm tắt hội thoại, không phải bản chép nguyên văn. D11.48–50 chưa chọn. Không coi ví dụ là thông số cuối.
+498 ID câu hỏi và 1 lựa chọn độc lập D01-LEADER-DESIGN (ID truy vết đặt khi đồng bộ). Đã đồng bộ toàn bộ quyết định đến D11.50. Các hàng lịch sử giữ phương án gốc; khi mâu thuẫn, lựa chọn mới nhất và [quy tắc ưu tiên](MASTER_GDD.md#7-phụ-thuộc-và-các-quyết-định-ưu-tiên) được áp dụng. D01/D08/D09/D10 phần mới tái dựng từ tóm tắt hội thoại, không phải bản chép nguyên văn. D11.48–50 chưa chọn. Không coi ví dụ là thông số cuối.
 
 |ID|Chọn|Quyết định|
 |---|---|---|
@@ -500,3 +500,6 @@
 |D11.45|A|Tùy chỉnh theo lời người chơi: không chuyển đổi trực tiếp giữa sáu tài nguyên, không công trình chuyển đổi, không tự bù thiếu; giao thương D17 riêng.|
 |D11.46|D|Cân bằng theo phiên bản: tổng hợp định kỳ, cấu hình chung, không AI/điều chỉnh bí mật từng tài khoản, không tự xóa số dư.|
 |D11.47|A|Thanh tài nguyên đơn giản chỉ hiển thị số dư sáu loại; không bảng kinh tế tập trung, biểu đồ/dự báo riêng; giữ thao tác thu hoạch.|
+|D11.48|D|Chỉ ghi lịch sử sự kiện kinh tế lớn cho người chơi: bị cướp, hoàn trả, mua kim cương; thu hoạch/chi tiêu thường không ghi riêng; máy chủ giữ log giao dịch.|
+|D11.49|D|Chỉ thông báo khi bị cướp hoặc đệm sản xuất đầy; gom tối đa một thông báo đẩy mỗi ngày, tắt được; không cảnh báo trên HUD.|
+|D11.50|A|Kiến trúc đơn giản: một bảng số dư, một sổ giao dịch, đặt trước gắn job; máy chủ có thẩm quyền, timestamp/sự kiện, không tick theo giây, không dịch vụ riêng mỗi tài nguyên.|
