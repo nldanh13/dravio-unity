@@ -24,13 +24,13 @@ flowchart LR
  F --> G[Liên minh / giao thương]
  G --> B
 ~~~
-D01–D08 đã có đặc tả; khám phá/chiến đấu/liên minh/giao thương trong sơ đồ là định hướng GDD 1.0, quy tắc chi tiết D09–24 chưa chốt.
+D01–D08 có đặc tả checkpoint; D11.01–47 đã đồng bộ riêng. D09–D10 và các bổ sung D01/D08 còn ngoài checkpoint GitHub. Chiến đấu/liên minh/giao thương chi tiết sẽ hoàn thiện ở các nhóm tương ứng.
 
 ### Vòng lặp ngắn
 Đăng nhập, nhận trạng thái tiến trình từ máy chủ, kiểm tra tài nguyên và nhu cầu, thu hoạch, chăm sóc, giao nhiệm vụ, xây/nâng, xem hàng chờ. Thao tác quan trọng có giá/điều kiện và xác nhận. Người chơi có thể rời game, tiến trình hợp lệ vẫn chạy có giới hạn; không chơi khi mất internet.
 
 ### Vòng lặp dài
-Nâng nhà chính → mở rộng đất/sức chứa → phát triển đội rồng, nghiên cứu và khả năng lai → tạo các chuyên môn/nhánh tiến hóa khác nhau → khám phá, chiến đấu và phát triển huyết thống. Chỉ D01–D08 đã được cụ thể hóa; không tự áp tiến trình PvP, reward, mùa giải chưa được duyệt.
+Nâng nhà chính → mở rộng đất/sức chứa → phát triển đội rồng, nghiên cứu và khả năng lai → tạo các chuyên môn/nhánh tiến hóa khác nhau → khám phá, chiến đấu và phát triển huyết thống. D01–D08 và D11 đã được cụ thể hóa từng phần; không tự áp tiến trình PvP, reward, mùa giải chưa được duyệt.
 
 ## 3. Bản đồ hệ thống
 | Hệ thống | Đầu vào / phụ thuộc | Kết quả / ràng buộc |
@@ -43,6 +43,7 @@ Nâng nhà chính → mở rộng đất/sức chứa → phát triển đội r
 | D06 Sinh học | Thức ăn, thời gian, nhiệm vụ | Trạng thái sống và tăng trưởng; không chết |
 | D07 Di truyền | Hai bố mẹ hợp lệ, tài nguyên | Một trứng, phả hệ, gen; ấp/kho |
 | D08 Tiến hóa | Nhánh tương thích, điều kiện, tài nguyên | Hình thái/năng lực, bảo hộ, giữ kích thước/kỹ năng |
+| D11 Kinh tế | Sản xuất, khai thác, kho, giao dịch | Sáu tài nguyên, 5 công trình sản xuất, 2 kho, tối đa 5 chuyến; ngưỡng bảo vệ tuyệt đối, tích trữ vượt ngưỡng |
 
 ## 4. Hệ thống tiến trình và cân bằng
 Phân biệt tuổi (4 giai đoạn), cấp độ (EXP), độ hiếm (7 bậc), nguyên tố (9 loại nền), tiềm năng (gen có ngân sách), tiến hóa (hình thái/năng lực), kỹ năng (hệ riêng) và trang bị (không hiện 3D). Không chuyển EXP/trang bị từ bố mẹ sang con. Không mặc định tăng rarity qua mỗi lần lai/tiến hóa. Sức mạnh tổng gồm rồng, công trình, công nghệ, thủ lĩnh, không thêm kinh tế độc lập. Đồ trang trí và ngoại hình nguyên tố nhà chính không cộng chỉ số. Không đếm trùng công nghệ, gen, đột biến hoặc lợi ích hình thái.
@@ -67,8 +68,11 @@ Unity là client duy nhất. Máy chủ quản lý quyền sở hữu, tài nguy
 - D05.27 di chuyển theo hình thái cần thống nhất D15. Không tự yêu cầu mọi rồng biết bay.
 - D08.18 về nguyên tố chưa chọn, không tự áp mô phỏng E.
 
+## 7a. D11 — Quy tắc kinh tế ưu tiên (đã đồng bộ 47/50)
+Xem [D11-Economy.md](01-Gameplay/D11-Economy.md). Chỉ sáu tài nguyên; một công trình sản xuất mỗi loại trừ kim cương, hai kho. Sản xuất có đệm nội bộ hữu hạn, thu hoạch thủ công không trần kho chính; khai thác tối đa năm chuyến, trở về tự động nhập toàn bộ và giải phóng đội. Kho chính là ngưỡng bảo vệ tuyệt đối, không phải trần số dư; phần vượt có nguy cơ bị cướp theo D11.40, không kho phụ. Kim cương không bị cướp. Đặt trước không tăng ngưỡng bảo vệ; giữ nhiệm vụ thiếu chi phí và khôi phục theo quyền. Không chuyển đổi trực tiếp tài nguyên, cân bằng qua phiên bản, HUD chỉ sáu số dư. Các lựa chọn này ưu tiên hơn diễn giải tràn kho cũ trong D02/D04. Số liệu cụ thể và D11.48–50 còn mở. Đợt này không đồng bộ phần D01/D08/D09/D10 mới.
+
 ## 8. Phạm vi chưa hoàn thành
-D08.18–50; D09 Nguyên tố; D10 Kỹ năng; D11 Kinh tế; D12 Nghiên cứu; D13 Chiến đấu; D14 Phòng thủ; D15 Bản đồ; D16 Liên minh; D17 Giao thương; D18 Island Skin; D19 Vật phẩm; D20 Tiến trình; D21 Giao diện; D22 Âm thanh; D23 Máy chủ; D24 Cân bằng. Những đề xuất cũ về PvP, mất tài nguyên có giới hạn, khiên, tự phục hồi công trình, rút lui và không mất cá thể là nền GDD 1.0, sẽ chi tiết hóa sau.
+D08.18–50; D09 Nguyên tố; D10 Kỹ năng; D11.48–50 Kinh tế; D12 Nghiên cứu; D13 Chiến đấu; D14 Phòng thủ; D15 Bản đồ; D16 Liên minh; D17 Giao thương; D18 Island Skin; D19 Vật phẩm; D20 Tiến trình; D21 Giao diện; D22 Âm thanh; D23 Máy chủ; D24 Cân bằng. Những đề xuất cũ về PvP, mất tài nguyên có giới hạn, khiên, tự phục hồi công trình, rút lui và không mất cá thể là nền GDD 1.0, sẽ chi tiết hóa sau.
 
 ## 9. Tiêu chuẩn bàn giao
 Mỗi nhóm có đặc tả, quyết định truy vết, flow, UI, ngoại lệ, phụ thuộc, câu hỏi mở và kiểm thử. Khi tất cả nhóm chốt: rà soát mâu thuẫn, đối chiếu code hiện tại, lập architecture/schema, roadmap/backlog, cân bằng, test plan và release criteria; APK Android chỉ build thủ công sau duyệt. Tài liệu này chưa phải cam kết mọi tính năng đã tồn tại trong Unity.
