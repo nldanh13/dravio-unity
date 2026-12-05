@@ -1,6 +1,6 @@
 # D12 — Nghiên cứu
 
-**Đặc tả gameplay đang xây dựng | 2026-12-05 | 17/50 đã chốt.** D12.01–10 giữ theo checkpoint trên main; D12.11–17 do người dùng chọn trực tiếp trong hội thoại. Các con số, tên nhánh và giao diện là đề xuất, chưa phải luật. Tham khảo: [Nghiên cứu tham khảo 2026-12-05 §9](../Research/RESEARCH_2026-12-05.md).
+**Đặc tả gameplay đang xây dựng | 2026-12-05 | 47/50 đã chốt.** D12.01–10 giữ theo checkpoint trên main; D12.11–17 do người dùng chọn trực tiếp trong hội thoại; D12.18–47 người dùng chốt theo đề xuất trong thread, đánh số lại sau D12.17 và đã bỏ các câu trùng với D12.11–17. Các con số, tên nhánh và giao diện là đề xuất, chưa phải luật. Tham khảo: [Nghiên cứu tham khảo 2026-12-05 §9](../Research/RESEARCH_2026-12-05.md).
 
 ## 1. Mô hình nghiên cứu — D12.01 D
 Nghiên cứu tổ chức thành **cây theo thời đại**, khớp kiến trúc theo thời đại của D04.01 và mốc nhà chính. Mỗi thời đại có các **nhánh theo nhóm**: kinh tế, rồng, chiến đấu, khám phá (bốn nhánh đã chốt tại D12.12). Người chơi thấy rõ "đang ở thời đại nào" và những gì sẽ mở ở thời đại sau.
@@ -106,7 +106,7 @@ flowchart LR
 Sơ đồ chỉ là ví dụ, không chốt tên nút.
 
 ## 14. Tăng trưởng chi phí — D12.17 E
-Chi phí theo cấu hình chung, phụ thuộc thời đại, cấp công nghệ, chức năng, giá trị mở khóa, lợi ích và cân bằng kinh tế. Giữ D12.04 về nhóm tài nguyên, thêm tinh thể cho nút cao cấp và vật phẩm đặc biệt cho nút hiếm khi phù hợp; không bắt buộc kim cương. Không tăng giá riêng vì tài khoản giàu, không AI định giá động. Chi phí và thời lượng là công cụ riêng; D12.18 về thời lượng cơ sở chưa chọn. Điều chỉnh bảng giá theo phiên bản; chính sách job đang chạy/đặt trước khi đổi cấu hình chưa chốt. D12.05 tăng tốc và ngưỡng miễn phí giữ nguyên; D11.41–43 và mục 3 về đặt trước/thanh toán/hủy giữ nguyên.
+Chi phí theo cấu hình chung, phụ thuộc thời đại, cấp công nghệ, chức năng, giá trị mở khóa, lợi ích và cân bằng kinh tế. Giữ D12.04 về nhóm tài nguyên, thêm tinh thể cho nút cao cấp và vật phẩm đặc biệt cho nút hiếm khi phù hợp; không bắt buộc kim cương. Không tăng giá riêng vì tài khoản giàu, không AI định giá động. Chi phí và thời lượng là công cụ riêng; Thời lượng tối đa theo D12.18. Điều chỉnh bảng giá theo phiên bản; chính sách job đang chạy/đặt trước khi đổi cấu hình chưa chốt. D12.05 tăng tốc và ngưỡng miễn phí giữ nguyên; D11.41–43 và mục 3 về đặt trước/thanh toán/hủy giữ nguyên.
 
 Ví dụ minh họa mô phỏng nhánh Kinh tế: gỗ = làm tròn(5.000 × 1,8^(thời đại−1) × 1,5^(cấp đích−1) × hệ số loại), hệ số loại 1 cho chỉ số hoặc 1,5 cho mở khóa; đá = 80% gỗ; tinh thể = 5% gỗ ở thời đại III trở lên. Tất cả hệ số, ánh xạ tài nguyên và mốc tinh thể chỉ là ví dụ, không đưa vào cân bằng thật. Giá chính thức D24.
 
@@ -122,7 +122,71 @@ Kiểm thử bổ sung:
 - Không hồi quy D12.03, .05, .07–10 và các giới hạn gameplay D01/D09/D10/D11.
 Chưa kiểm thử thực tế Unity/backend.
 
-## 16. Kiểm thử đề xuất (D12.01–10)
+## 16. Thời lượng, slot và hàng chờ — D12.18 C, D12.19 B, D12.20 B, D12.21 C
+- **Thời gian gốc tối đa** một cấp công nghệ là **48 giờ**, trước các khoản giảm của D12.23, D12.35, D12.38. Đường cong tham khảo báo cáo nghiên cứu §4: phút ở thời đại I, giờ ở giữa, tối đa 1–2 ngày ở thời đại V. Bảng chính thức D24.
+- Nghiên cứu **độc lập hoàn toàn với thợ xây** và hàng chờ xây: bắt đầu nghiên cứu không chiếm thợ; nâng Học viện vẫn dùng thợ như mọi công trình (D12.09). Nghiên cứu có thể mở thêm sức chứa hàng chờ xây (D04.34).
+- Mỗi slot cho **đặt trước 1 công nghệ/cấp**. Tài nguyên giữ chỗ khi đặt, trừ khi bắt đầu; hủy trước bắt đầu giải phóng toàn bộ, sau bắt đầu hoàn 50% (D04.35). Nút đặt trước tự bắt đầu khi slot trống, kể cả khi offline (máy chủ tính, D12.34).
+- **Slot thứ 2** là một nút mở khóa nhánh Kinh tế ở thời đại III (cụ thể hóa D12.03). Không bán slot.
+
+## 17. Thưởng, bắt kịp và thông báo — D12.22 B, D12.23 B, D12.24 B
+- Hoàn thành mọi công nghệ (mọi cấp) của một thời đại nhận **một trang trí đảo hoặc danh hiệu** của thời đại đó, không tác dụng sức mạnh (D04.41). Không bắt buộc để lên thời đại sau.
+- Công nghệ ở **thời đại thấp hơn** thời đại hiện tại giảm thời gian (đề xuất 50%, chốt D24); chi phí giữ nguyên. Giảm này áp trước ngưỡng miễn phí D12.05.
+- Nghiên cứu xong có **thông báo đẩy, mặc định tắt**; trong game luôn có chấm đỏ trên Học viện. Không tính vào giới hạn D11.49 vì người chơi chủ động bật.
+
+## 18. Nội dung 4 nhánh — D12.25 C, D12.26 B, D12.27 B, D12.28 B
+Cụ thể hóa phạm vi bốn nhánh của §11; danh mục và số cấp vẫn theo D12.13–14.
+
+|Nhánh|Nút mở khóa|Nút chỉ số|
+|---|---|---|
+|Kinh tế (D12.25 C)|Chuyên môn công trình D04.31, sức chứa hàng chờ xây D04.34, slot nghiên cứu 2 (thời đại III)|Sản lượng, sức chứa kho, tốc độ khai thác D11.32|
+|Rồng (D12.26 B)|Phân tích gen D07.41, slot ấp D07.47, điều kiện tiến hóa D08.04, điều kiện học kỹ năng|Tốc độ ấp, hồi năng lượng|
+|Khám phá (D12.27 B)|Vùng bản đồ, loại nguồn mới (chi tiết D15)|Sức tải/vận chuyển D11.31, tốc độ di chuyển|
+|Chiến đấu (D12.28 B)|Mỗi thời đại ít nhất 1 khả năng mới (ví dụ đội hình, loại phòng thủ)|Tấn công, phòng thủ có trần|
+
+Chỉ số chiến đấu của rồng chỉ nằm ở nhánh Chiến đấu. Khám phá không tăng số chuyến khai thác đồng thời (trần 5, D11.30). Nội dung chi tiết nhánh Chiến đấu chốt ở D13/D14.
+
+## 19. Trần chỉ số và tổng hợp — D12.29 B, D12.47 B
+Mỗi loại chỉ số có **trần riêng** cho phần đến từ nghiên cứu (ví dụ sản lượng tối đa +50%; số cụ thể D24). Các cấp/nút cùng loại **cộng dồn**, không nhân. Phần nghiên cứu cộng với công trình/kỹ năng theo quy tắc không đếm trùng D04.41, D09.42, D10.44. **Trang tổng hợp** hiện từng chỉ số "đang có X% / trần Y%", bấm để nhảy tới công nghệ liên quan chưa nghiên cứu.
+
+## 20. Người mới, liên minh và áp hiệu ứng — D12.30 B, D12.31 B, D12.32 B, D12.33 B
+- Chuỗi "Hành trình đầu tiên" có một bước **nghiên cứu công nghệ đầu tiên**: miễn phí, xong ngay.
+- **Công nghệ liên minh là cây riêng** (chi tiết D16). Cây cá nhân không có công nghệ nào yêu cầu liên minh, nên khi mô-đun liên minh bị tắt theo khu vực (GEN-REGION-COMPLIANCE) người chơi vẫn nghiên cứu trọn vẹn.
+- Khi xong: chỉ số liên tục (sản lượng, sức chứa, hồi năng lượng) **áp ngay**; việc đã bắt đầu (xây, ấp, chuyến khai thác) **giữ chỉ số lúc bắt đầu**, giống D12.09.
+- Lịch sử chỉ là cấp hiện tại trên cây; không nhật ký riêng (D11.48).
+
+## 21. Máy chủ và thời gian — D12.34 A, D12.44 A, D12.45 A
+- Bổ sung §15: máy chủ lưu mỗi slot job đang chạy, thời điểm bắt đầu/kết thúc và nút đặt trước. Khi người chơi mở game hoặc gửi lệnh, máy chủ **tính lười**: job đến giờ thì đánh dấu xong, áp hiệu ứng tại thời điểm kết thúc, rồi bắt đầu nút đặt trước từ đúng thời điểm đó. Không cần tác vụ quét định kỳ (D11.50).
+- Ở khu vực giới hạn giờ chơi (ví dụ hồ sơ `vn`, người dưới 18 tuổi 60 phút/ngày theo NĐ 147/2024), nghiên cứu **vẫn chạy theo thời gian thực**; không tính năng nghiên cứu nào phải tắt theo khu vực.
+- Đếm ngược hiển thị theo **giờ máy chủ**; đổi giờ điện thoại không ảnh hưởng.
+
+## 22. Học viện, chiến đấu và tài nguyên giữ chỗ — D12.35 C, D12.36 B, D12.37 C
+- Mỗi cấp Học viện **giảm nhẹ thời gian** nghiên cứu (đề xuất 2–3% mỗi cấp, có trần). Không nâng cấp công nghệ (D12.14), không thay mốc nhà chính của thời đại (D12.11); cấp Học viện vẫn có thể là điều kiện của từng công nghệ (D12.15).
+- Chiến đấu **không bao giờ** làm dừng, chậm hay mất tiến độ nghiên cứu, kể cả khi Học viện bị phá (phần công trình do D14).
+- Tài nguyên **giữ chỗ** cho nút đặt trước vẫn nằm trong kho và có thể bị cướp theo D11. Thiếu thì nút đặt trước **chờ** đến khi đủ; không tự hủy. Tài nguyên của job đang chạy đã trừ nên không bị cướp. Chặn mánh đặt trước để giấu tài nguyên rồi hủy sau trận.
+
+## 23. Sự kiện, hiển thị, tăng tốc và vật phẩm — D12.38 B, D12.39 B, D12.40 B, D12.41 B
+- **Sự kiện định kỳ** giảm thời gian nghiên cứu (ví dụ −20% cuối tuần); không giảm giá kim cương hay vật phẩm tăng tốc. Lịch ở D20. Cộng dồn với D12.23, D12.35 trong trần chung về thời gian.
+- Người khác chỉ thấy **huy hiệu thời đại** trên hồ sơ; không thấy chi tiết cây hay chỉ số.
+- Nghiên cứu **dùng chung vật phẩm tăng tốc** với xây dựng (D04.28).
+- **Tinh thể** và **vật phẩm đặc biệt** của D12.04 có từ khai thác, nhiệm vụ, sự kiện; cửa hàng bán nhưng **giới hạn mỗi ngày** (số D24). Người chơi miễn phí vẫn đi hết cây.
+
+## 24. Hiển thị cây và hủy — D12.42 A, D12.43 B, D12.46 B
+- **Không có công nghệ ẩn**: mọi công nghệ của thời đại đã mở đều hiện cùng điều kiện (D12.15).
+- **Xem trước thời đại kế tiếp** dạng mờ: thấy tên, hiệu ứng, chi phí; không bắt đầu hay đặt trước được.
+- Hủy job đang chạy **hỏi xác nhận một lần**, hiện số tài nguyên được hoàn (50%); hủy nút đặt trước không cần xác nhận.
+
+## 25. Kiểm thử bổ sung (D12.18–47)
+- Không cấp công nghệ nào có thời gian gốc vượt 48 giờ.
+- Bắt đầu nghiên cứu khi mọi thợ xây bận vẫn thành công.
+- Nút đặt trước tự bắt đầu khi offline; hủy trả đúng 100%/50%; offline nhiều ngày cho kết quả như chạy liên tục.
+- Giảm thời gian thời đại cũ/Học viện/sự kiện áp trước ngưỡng miễn phí, không vượt trần; không giảm chi phí.
+- Tổng phần nghiên cứu của một chỉ số không vượt trần; cộng dồn, không nhân.
+- Tắt mô-đun liên minh không khóa công nghệ nào trong cây cá nhân.
+- Bị tấn công không đổi thời điểm kết thúc; bị cướp làm thiếu tài nguyên giữ chỗ thì nút chờ, không âm kho.
+- Đổi giờ máy không làm nghiên cứu xong sớm; hồ sơ giới hạn giờ chơi vẫn xong đúng giờ khi đã thoát.
+- Hồ sơ công khai không lộ công nghệ; giới hạn mua tinh thể mỗi ngày do máy chủ kiểm; thời đại xem trước không bắt đầu được.
+
+## 26. Kiểm thử đề xuất (D12.01–10)
 - Nút ở thời đại chưa mở không bắt đầu được, kèm lý do.
 - Slot thứ 2 chỉ mở bằng tiến trình; không có API mua slot.
 - Đặt trước, hủy trước/sau bắt đầu trả đúng quy tắc D11.
@@ -131,10 +195,10 @@ Chưa kiểm thử thực tế Unity/backend.
 - Nâng Học viện khi đang nghiên cứu: nghiên cứu không dừng, dùng chỉ số cấp cũ.
 - Không tồn tại cặp nút loại trừ; mọi nút đều có đường mở.
 
-## 17. Chưa chốt
-D12.18–50: thời lượng cơ sở, tên/mốc mở thời đại, danh mục nút/cấp/hiệu quả/giá cụ thể, điều kiện đặc biệt cụ thể, hàng chờ nghiên cứu và liên quan với hàng chờ xây (D04.34), lịch sử/thông báo/kiến trúc. Không hỏi lại số thời đại, nhánh, mô hình số lượng/cấp/điều kiện/liên kết/chi phí đã chốt.
+## 27. Chưa chốt
+D12.48–50: thêm công nghệ và đổi cấu hình khi job đang chạy/đặt trước, số liệu cân bằng, quan hệ với giao diện đảo (D18). Tên/mốc thời đại, danh mục, số cấp, hiệu quả và giá cụ thể để D20/D24. Không hỏi lại số thời đại, nhánh, mô hình số lượng/cấp/điều kiện/liên kết/chi phí đã chốt.
 
-## 18. Truy vết
+## 28. Truy vết
 |ID|Chọn|Nội dung|
 |---|---|---|
 |D12.01|D|Cây nghiên cứu theo thời đại, mỗi thời đại có nhánh theo nhóm (kinh tế, rồng, chiến đấu, khám phá); mở thời đại theo nhà chính.|
@@ -154,3 +218,33 @@ D12.18–50: thời lượng cơ sở, tên/mốc mở thời đại, danh mục
 |D12.15|E|Điều kiện thích ứng theo công nghệ: nhà chính, Học viện, thời đại, tiền đề, công trình liên quan, rồng, thành tựu, khám phá và điều kiện đặc biệt; không bắt buộc mọi nhóm, không khóa vĩnh viễn.|
 |D12.16|E|Liên kết tiền đề thích ứng cùng nhánh, khác nhánh, khác thời đại, nhiều tiền đề; không phụ thuộc vòng lặp, mọi công nghệ có đường mở hợp lệ.|
 |D12.17|E|Chi phí thích ứng theo thời đại, cấp, chức năng, giá trị mở khóa/hiệu quả và cân bằng kinh tế; cấu hình chung theo phiên bản, không định giá theo tài sản cá nhân; giữ D12.04 không bắt buộc kim cương.|
+|D12.18|C|Thời gian gốc tối đa một cấp công nghệ 48 giờ (trước các khoản giảm); phút ở đầu game, giờ ở giữa.|
+|D12.19|B|Nghiên cứu độc lập hoàn toàn với thợ xây và hàng chờ xây; Học viện có slot riêng.|
+|D12.20|B|Mỗi slot đặt trước 1 công nghệ; giữ chỗ tài nguyên như hàng chờ xây D04.35; tự bắt đầu khi slot trống, kể cả offline.|
+|D12.21|C|Slot thứ 2 mở bằng một nút mở khóa nhánh Kinh tế ở thời đại III.|
+|D12.22|B|Hoàn thành mọi công nghệ của một thời đại thưởng trang trí đảo hoặc danh hiệu, không tăng sức mạnh.|
+|D12.23|B|Công nghệ ở thời đại thấp hơn thời đại hiện tại giảm thời gian nghiên cứu (đề xuất 50%); chi phí giữ nguyên.|
+|D12.24|B|Thông báo đẩy khi nghiên cứu xong, mặc định tắt, người chơi tự bật; không tính vào giới hạn D11.49.|
+|D12.25|C|Kinh tế: mở chuyên môn công trình (D04.31), sức chứa hàng chờ xây (D04.34), slot 2; chỉ số sản lượng, sức chứa kho, tốc độ khai thác.|
+|D12.26|B|Rồng: mở hệ D12.07 và chỉ số chăm sóc (tốc độ ấp, hồi năng lượng); không chỉ số chiến đấu.|
+|D12.27|B|Khám phá: sức tải/vận chuyển và mở vùng bản đồ, loại nguồn mới (chi tiết D15); giữ trần 5 chuyến D11.30.|
+|D12.28|B|Chiến đấu (tấn công, phòng thủ, chiến thuật): chỉ chốt khung, mỗi thời đại mở ít nhất 1 khả năng mới và chỉ số có trần; chi tiết D13/D14.|
+|D12.29|B|Trần theo từng loại chỉ số (ví dụ sản lượng tối đa +50% từ nghiên cứu); cộng dồn, không nhân; không đếm trùng (D04.41).|
+|D12.30|B|Công nghệ đầu tiên là một bước của chuỗi "Hành trình đầu tiên": miễn phí, xong ngay.|
+|D12.31|B|Cây công nghệ liên minh riêng (chi tiết D16); cây cá nhân không phụ thuộc liên minh.|
+|D12.32|B|Chỉ số liên tục áp ngay khi xong; việc đã bắt đầu (xây, ấp, chuyến khai thác) giữ chỉ số lúc bắt đầu.|
+|D12.33|B|Lịch sử là trạng thái cấp trên cây; không nhật ký riêng (D11.48).|
+|D12.34|A|Máy chủ lưu job và thời điểm bắt đầu/kết thúc, tính hoàn thành khi có yêu cầu (tính lười); nút đặt trước tính cùng cách.|
+|D12.35|C|Mỗi cấp Học viện giảm nhẹ thời gian nghiên cứu (có trần); không nâng cấp công nghệ, không thay mốc nhà chính của thời đại.|
+|D12.36|B|Chiến đấu không làm dừng, chậm hay mất tiến độ nghiên cứu.|
+|D12.37|C|Tài nguyên giữ chỗ cho nút đặt trước vẫn trong kho, có thể bị cướp; thiếu thì nút đặt trước chờ đến khi đủ.|
+|D12.38|B|Sự kiện định kỳ giảm thời gian nghiên cứu (ví dụ −20% cuối tuần), không giảm giá kim cương; lịch ở D20.|
+|D12.39|B|Người khác chỉ thấy thời đại hiện tại (huy hiệu hồ sơ), không thấy chi tiết cây.|
+|D12.40|B|Dùng chung vật phẩm tăng tốc với xây dựng (D04.28).|
+|D12.41|B|Tinh thể và vật phẩm đặc biệt có từ khai thác, nhiệm vụ, sự kiện; mua được nhưng giới hạn mỗi ngày.|
+|D12.42|A|Không có công nghệ ẩn; mọi công nghệ của thời đại đã mở đều hiện rõ cùng điều kiện.|
+|D12.43|B|Xem trước thời đại kế tiếp dạng mờ, không bắt đầu hay đặt trước được.|
+|D12.44|A|Ở khu vực giới hạn giờ chơi, nghiên cứu vẫn chạy theo thời gian thực; giới hạn chỉ tính thời gian đăng nhập.|
+|D12.45|A|Đếm ngược hiển thị theo giờ máy chủ; lệch thì lấy máy chủ làm chuẩn.|
+|D12.46|B|Hủy job đang chạy hỏi xác nhận một lần, hiện số tài nguyên hoàn (50%, D04.35); hủy đặt trước không cần xác nhận.|
+|D12.47|B|Trang tổng hợp chỉ số từ nghiên cứu so với trần theo từng loại.|

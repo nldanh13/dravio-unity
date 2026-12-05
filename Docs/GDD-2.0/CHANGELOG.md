@@ -1,5 +1,10 @@
 # Changelog — GDD 2.0
 
+## 2026-12-05 — D12.18–47
+- Ghép các quyết định người dùng chốt theo đề xuất trong thread (trước đánh số D12.11–45 ở PR #251) sau bản D12.11–17 trên main, đánh số lại thành D12.18–47. Bỏ các câu trùng hoặc mâu thuẫn với D12.11–17: số thời đại, 5 nhánh mở dần, số nút tăng dần, điều kiện chỉ cho nút hiếm, nhánh mở muộn. Điều chỉnh để khớp main: khai thác thuộc Kinh tế, Chiến đấu gồm tấn công và phòng thủ, cấp Học viện chỉ giảm thời gian (không thêm điều kiện mở thời đại).
+- D12.18 tối đa 48 giờ; D12.19–21 độc lập thợ xây, đặt trước 1 nút, slot 2; D12.22–24 thưởng thời đại, bắt kịp, thông báo; D12.25–29 nội dung 4 nhánh và trần; D12.30–34 người mới, liên minh, áp hiệu ứng, lịch sử, máy chủ tính lười; D12.35–41 Học viện, chiến đấu, giữ chỗ, sự kiện, hồ sơ, tăng tốc, vật phẩm; D12.42–47 không ẩn, xem trước, giới hạn giờ chơi, giờ máy chủ, hủy, tổng hợp.
+- Tổng 547 mục; D12 47/50.
+
 ## 2026-12-05 — D12.11–17
 - Chốt 5 thời đại (B), 4 nhánh (C), số công nghệ/cấp/điều kiện/liên kết/chi phí thích ứng (E, D12.13–17). Giữ D12.01–10 và các quyết định D11 trên main.
 - Mở rộng đặc tả, bảng minh họa, luồng phụ thuộc, kỹ thuật và kiểm thử đề xuất. Tên/mốc thời đại, 107 công nghệ minh họa, số cấp và hệ số chi phí chưa chốt. Không chọn D12.18.
