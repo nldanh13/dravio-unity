@@ -22,3 +22,13 @@ Sơ đồ Mermaid trong các đặc tả bổ sung luồng tân thủ, xây dự
 
 
 **Cập nhật 2026-12-05:** Các mô phỏng HTML/SVG cũ giữ nguyên như tư liệu lịch sử, chưa cập nhật toàn bộ luật D01/D08/D09/D10/D11. Không dùng chúng để suy ra thông số hay quy tắc triển khai trái đặc tả mới. Xem [Master GDD](../MASTER_GDD.md#7-phụ-thuộc-và-các-quyết-định-ưu-tiên).
+
+## Bottom-up 2026-12-05 — phạm vi giao diện đã đặc tả
+- [D12](../01-Gameplay/D12-Research.md): danh mục công nghệ khởi điểm, 5 tab, 4 nhánh, 2 slot và trạng thái hàng chờ.
+- [D13](../01-Gameplay/D13-Combat.md) / [D14](../01-Gameplay/D14-Defense.md): chuẩn bị đội 5, HUD trận, telegraph, bố cục và vùng phòng thủ.
+- [D15](../01-Gameplay/D15-WorldMap.md): map nhẹ theo chunk, ETA, cargo, điểm tài nguyên.
+- [D16](../01-Gameplay/D16-Alliance.md) / [D17](../01-Gameplay/D17-Trade.md): thành viên, trợ giúp, chợ, receipt, hợp đồng lai.
+- [D18](../01-Gameplay/D18-IslandSkin.md) / [D19](../01-Gameplay/D19-Items.md): gallery, preview, túi đồ, gear.
+- [D20](../01-Gameplay/D20-Progression.md) / [D21](../01-Gameplay/D21-Interface.md): điều hướng, UI hierarchy, trạng thái, accessibility, tiêu chí thao tác.
+
+Đây là đặc tả UI, chưa tạo asset Unity hoặc mockup tương tác mới cho toàn bộ nhóm. Các mockup lịch sử không phải nguồn luật ưu tiên khi khác đặc tả. Backlog P0–P4 trong D24.
