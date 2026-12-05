@@ -1,6 +1,6 @@
 # D10 — Kỹ năng rồng
 
-**Đặc tả gameplay | 2026-12-05 | 50/50 đã chốt.** Tái dựng từ tóm tắt quyết định hội thoại; không phải bản chép nguyên văn. Lựa chọn F D10.06 và .12 giữ theo nội dung người chơi. D10.12, .22, .29–30, .42 và .50 ưu tiên hơn diễn giải cũ. Số lượng ô, xác suất, công thức, UI/schema chi tiết chưa chốt.
+**Đặc tả gameplay | 2026-12-05 | 50/50 đã chốt.** Tái dựng từ tóm tắt quyết định hội thoại; không phải bản chép nguyên văn. Lựa chọn F D10.06 và .12 giữ theo nội dung người chơi. D10.12, .22, .29–30, .42 và .50 ưu tiên hơn diễn giải cũ. Số lượng ô, xác suất, công thức, UI/schema chi tiết chưa chốt. **Đặc tả chi tiết và số liệu:** [D10-Skills-Detail.md](D10-Skills-Detail.md).
 
 ## 1. Kỹ năng sở hữu và trang bị (01–07,43)
 Rồng có tập kỹ năng đã sở hữu và tập đang trang bị, không đồng nhất. Loài/hình thái/gen/huyết thống/tiềm năng/cấp/tuổi/trải nghiệm và điều kiện riêng quyết định khả năng sở hữu. Phân loại bằng nhiều tag trên cùng một ID: chiến đấu hoặc công việc, tấn công/phòng thủ/hồi phục/hỗ trợ/khống chế/di chuyển/sản xuất/xây dựng/khai thác/khám phá/chế tạo/vận chuyển, chủ động/thụ động/kích hoạt điều kiện, mục tiêu/vùng và tiến trình. Không gắn nguyên tố làm điều kiện skill (D09.40). Giới hạn số đã học và số ô theo cá thể, có trần chung; một skill đa chức năng vẫn chỉ một ID/ô. Nếu giới hạn giảm, giữ kỹ năng đã học, chặn học mới khi vượt trần; xử lý ô vượt trần cần thiết kế UI cụ thể.

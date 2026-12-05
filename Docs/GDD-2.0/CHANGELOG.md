@@ -1,5 +1,11 @@
 # Changelog — GDD 2.0
 
+## 2026-12-05 — Đặc tả chi tiết và số liệu D01–D11
+- Thêm [Appendix/NUMBERS_BASELINE.md](Appendix/NUMBERS_BASELINE.md), sinh từ [Simulations/Numbers/baseline.py](Simulations/Numbers/baseline.py): chi phí và thời gian nhà chính 1–25, sản lượng, đệm, ngưỡng bảo vệ, nâng công trình kinh tế, thợ, chi phí nghiên cứu.
+- Thêm tài liệu `*-Detail.md` cho D01–D11 (tài khoản, tân thủ, đảo, công trình, rồng, sinh học, di truyền, tiến hóa, nguyên tố, kỹ năng, kinh tế): bảng số cụ thể, công thức, luồng, dữ liệu, kiểm thử. Không thêm quyết định; mọi số là đề xuất, chốt ở D24.
+- D12 chi tiết: chi phí nghiên cứu gắn với bảng số liệu gốc thay cho ví dụ `5.000 × 1,8^…`.
+- Mỗi đặc tả nhóm có liên kết "Đặc tả chi tiết và số liệu" ở đầu; README thêm cột liên kết.
+
 ## 2026-12-05 — D12 đặc tả chi tiết
 - Thêm [01-Gameplay/D12-Research-Detail.md](01-Gameplay/D12-Research-Detail.md): mục tiêu trải nghiệm và bài học tham khảo (Rise of Kingdoms, Clash of Clans, mật độ mục tiêu); bảng thời đại; công thức thời gian gốc, giảm cộng dồn có trần 60%, chi phí theo nhánh; ước lượng ~65–87 ngày hoàn thành cây; 22 nút nháp thời đại I–II cho Kinh tế và Rồng; trần chỉ số; máy trạng thái slot; lệnh máy chủ và mã lỗi; giả mã tính lười; lược đồ dữ liệu; giao diện; liên kết hệ khác; 14 trường hợp biên; số liệu đo; rủi ro.
 - Không thêm quyết định; tổng vẫn 547 mục. Số liệu là đề xuất, chốt ở D24.
