@@ -1,6 +1,6 @@
-# Sổ quyết định GDD 2.0 — 510 mục
+# Sổ quyết định GDD 2.0 — 515 mục
 
-508 ID câu hỏi và 2 lựa chọn độc lập (D01-LEADER-DESIGN, GEN-REGION-COMPLIANCE). Đã đồng bộ toàn bộ quyết định đến D12.10. Các hàng lịch sử giữ phương án gốc; khi mâu thuẫn, lựa chọn mới nhất và [quy tắc ưu tiên](MASTER_GDD.md#7-phụ-thuộc-và-các-quyết-định-ưu-tiên) được áp dụng. D01/D08/D09/D10 phần mới tái dựng từ tóm tắt hội thoại, không phải bản chép nguyên văn. D11.48–50 chưa chọn. Không coi ví dụ là thông số cuối.
+513 ID câu hỏi và 2 lựa chọn độc lập (D01-LEADER-DESIGN, GEN-REGION-COMPLIANCE). Đã đồng bộ toàn bộ quyết định đến D12.15. Các hàng lịch sử giữ phương án gốc; khi mâu thuẫn, lựa chọn mới nhất và [quy tắc ưu tiên](MASTER_GDD.md#7-phụ-thuộc-và-các-quyết-định-ưu-tiên) được áp dụng. D01/D08/D09/D10 phần mới tái dựng từ tóm tắt hội thoại, không phải bản chép nguyên văn. D11.48–50 chưa chọn. Không coi ví dụ là thông số cuối.
 
 |ID|Chọn|Quyết định|
 |---|---|---|
@@ -514,3 +514,8 @@
 |D12.08|A|Không có nút loại trừ; mọi nút đều mở được dần.|
 |D12.09|B|Nâng cấp Học viện không dừng nghiên cứu đang chạy; nghiên cứu theo cấp cũ đến khi xong (giống D04.26).|
 |D12.10|C|Giao diện tab theo thời đại, nhóm theo nhánh, đánh dấu rõ nút mở khóa và tiên quyết còn thiếu; không gợi ý tự động (D10.47).|
+|D12.11|B|5 thời đại, mỗi thời đại gắn một dải cấp nhà chính; mốc cụ thể chốt ở D20/D24; có thể thêm thời đại qua cập nhật.|
+|D12.12|C|5 nhánh: Kinh tế, Rồng có từ đầu; Khám phá, Chiến đấu, Phòng thủ mở khi tính năng tương ứng mở.|
+|D12.13|D|Số nút tăng dần theo thời đại, khoảng 8 ở thời đại đầu đến 20–25 ở thời đại cuối; số chính xác ở D24.|
+|D12.14|D|Chỉ nút hiếm có điều kiện ngoài tài nguyên (rồng hệ/cấp tiến hóa, thành tích/nhiệm vụ); điều kiện luôn hiện rõ.|
+|D12.15|B|Nghiên cứu độc lập hoàn toàn với thợ xây; Học viện có slot riêng.|

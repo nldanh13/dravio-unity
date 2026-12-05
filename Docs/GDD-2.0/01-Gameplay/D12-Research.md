@@ -1,6 +1,6 @@
 # D12 — Nghiên cứu
 
-**Đặc tả gameplay đang xây dựng | 2026-12-05 | 10/50 đã chốt.** D12.01–10 do người dùng chốt theo đề xuất trong thread. Các con số, tên nhánh và giao diện là đề xuất, chưa phải luật. Tham khảo: [Nghiên cứu tham khảo 2026-12-05 §9](../Research/RESEARCH_2026-12-05.md).
+**Đặc tả gameplay đang xây dựng | 2026-12-05 | 15/50 đã chốt.** D12.01–15 do người dùng chốt theo đề xuất trong thread. Các con số, tên nhánh và giao diện là đề xuất, chưa phải luật. Tham khảo: [Nghiên cứu tham khảo 2026-12-05 §9](../Research/RESEARCH_2026-12-05.md).
 
 ## 1. Mô hình nghiên cứu — D12.01 D
 Nghiên cứu tổ chức thành **cây theo thời đại**, khớp kiến trúc theo thời đại của D04.01 và mốc nhà chính. Mỗi thời đại có các **nhánh theo nhóm**: kinh tế, rồng, chiến đấu, khám phá (danh sách nhóm là đề xuất). Người chơi thấy rõ "đang ở thời đại nào" và những gì sẽ mở ở thời đại sau.
@@ -64,7 +64,18 @@ Nâng cấp Học viện không làm dừng nghiên cứu đang chạy; nghiên 
 ## 10. Giao diện cây — D12.10 C
 Tab theo thời đại; trong tab nhóm theo nhánh (kinh tế, rồng, chiến đấu, khám phá). Nút mở khóa có khung nổi bật. Chọn nút hiện chi phí, thời gian, hiệu ứng và tiên quyết còn thiếu (bấm để nhảy tới). Không gợi ý tự động hay đánh dấu "nên làm", nhất quán D10.47. Thiết kế cho màn ngang điện thoại.
 
-## 11. Kiểm thử đề xuất
+## 11. Thời đại, nhánh và số nút — D12.11 B, D12.12 C, D12.13 D
+- **5 thời đại**, mỗi thời đại gắn một dải cấp nhà chính. Mốc cấp cụ thể chốt ở D20/D24. Thời đại mới có thể thêm qua cập nhật mà không đổi cấu trúc.
+- **5 nhánh chính thức**: Kinh tế, Rồng, Khám phá, Chiến đấu, Phòng thủ. Kinh tế và Rồng có từ thời đại 1; Khám phá, Chiến đấu và Phòng thủ xuất hiện khi tính năng tương ứng (D15, D13, D14) mở. Nhánh chưa mở không hiện trong cây, để người mới không bị ngợp. Danh sách này thay danh sách "kinh tế, rồng, chiến đấu, khám phá" minh họa ở §1.
+- **Số nút tăng dần**: khoảng 8 ở thời đại 1, tăng đến khoảng 20–25 ở thời đại 5. Mỗi nhánh mỗi thời đại có ít nhất một nút mở khóa (D12.06).
+
+## 12. Nút có điều kiện đặc biệt — D12.14 D
+Chỉ **nút hiếm** có điều kiện ngoài tài nguyên: sở hữu rồng thuộc hệ hoặc cấp tiến hóa nhất định (D08), hoặc hoàn thành thành tích/nhiệm vụ. Điều kiện luôn hiện rõ trên nút, kèm tiến độ. Nút trên đường chính không bao giờ yêu cầu điều kiện đặc biệt. Điều kiện không đòi rồng hiếm chỉ có từ mua bằng tiền (nhất quán GEN-REGION-COMPLIANCE và quy tắc không trả tiền để mạnh hơn).
+
+## 13. Nghiên cứu và thợ xây — D12.15 B
+Nghiên cứu **độc lập hoàn toàn** với thợ xây và hàng chờ xây: Học viện có slot riêng (D12.03), bắt đầu nghiên cứu không chiếm thợ, nâng Học viện thì vẫn dùng thợ như mọi công trình (D12.09). Nghiên cứu có thể mở thêm sức chứa hàng chờ xây theo D04.34.
+
+## 14. Kiểm thử đề xuất
 - Nút ở thời đại chưa mở không bắt đầu được, kèm lý do.
 - Slot thứ 2 chỉ mở bằng tiến trình; không có API mua slot.
 - Đặt trước, hủy trước/sau bắt đầu trả đúng quy tắc D11.
@@ -72,11 +83,14 @@ Tab theo thời đại; trong tab nhóm theo nhánh (kinh tế, rồng, chiến 
 - Nút tăng chỉ số không vượt trần tổng, không cộng trùng với công trình/kỹ năng.
 - Nâng Học viện khi đang nghiên cứu: nghiên cứu không dừng, dùng chỉ số cấp cũ.
 - Không tồn tại cặp nút loại trừ; mọi nút đều có đường mở.
+- Nhánh chưa mở tính năng không hiện; khi tính năng mở, nhánh xuất hiện đúng thời đại.
+- Nút đường chính không có điều kiện đặc biệt; nút hiếm hiện điều kiện và tiến độ.
+- Bắt đầu nghiên cứu khi mọi thợ xây bận vẫn thành công.
 
-## 12. Chưa chốt
-D12.11–50: số thời đại và nút, danh sách nhánh chính thức, hiệu ứng từng nút, nghiên cứu có điều kiện đặc biệt, hàng chờ nghiên cứu, liên quan với hàng chờ xây (D04.34), lịch sử/thông báo/kiến trúc.
+## 15. Chưa chốt
+D12.16–50: hiệu ứng từng nút, hàng chờ nghiên cứu, mốc mở slot 2, phần thưởng hoàn thành thời đại, lịch sử/thông báo/kiến trúc.
 
-## 13. Truy vết
+## 16. Truy vết
 |ID|Chọn|Nội dung|
 |---|---|---|
 |D12.01|D|Cây nghiên cứu theo thời đại, mỗi thời đại có nhánh theo nhóm (kinh tế, rồng, chiến đấu, khám phá); mở thời đại theo nhà chính.|
@@ -89,3 +103,8 @@ D12.11–50: số thời đại và nút, danh sách nhánh chính thức, hiệ
 |D12.08|A|Không có nút loại trừ; mọi nút đều mở được dần.|
 |D12.09|B|Nâng cấp Học viện không dừng nghiên cứu đang chạy; nghiên cứu theo cấp cũ đến khi xong (giống D04.26).|
 |D12.10|C|Giao diện tab theo thời đại, nhóm theo nhánh, đánh dấu rõ nút mở khóa và tiên quyết còn thiếu; không gợi ý tự động (D10.47).|
+|D12.11|B|5 thời đại, mỗi thời đại gắn một dải cấp nhà chính; mốc cụ thể chốt ở D20/D24; có thể thêm thời đại qua cập nhật.|
+|D12.12|C|5 nhánh: Kinh tế, Rồng có từ đầu; Khám phá, Chiến đấu, Phòng thủ mở khi tính năng tương ứng mở.|
+|D12.13|D|Số nút tăng dần theo thời đại, khoảng 8 ở thời đại đầu đến 20–25 ở thời đại cuối; số chính xác ở D24.|
+|D12.14|D|Chỉ nút hiếm có điều kiện ngoài tài nguyên (rồng hệ/cấp tiến hóa, thành tích/nhiệm vụ); điều kiện luôn hiện rõ.|
+|D12.15|B|Nghiên cứu độc lập hoàn toàn với thợ xây; Học viện có slot riêng.|

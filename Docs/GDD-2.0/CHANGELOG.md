@@ -1,5 +1,9 @@
 # Changelog — GDD 2.0
 
+## 2026-12-05 — D12.11–15
+- D12.11 B 5 thời đại theo dải nhà chính; D12.12 C 5 nhánh mở dần; D12.13 D số nút tăng dần 8 → 20–25; D12.14 D chỉ nút hiếm có điều kiện đặc biệt, hiện rõ; D12.15 B nghiên cứu độc lập với thợ xây. Người dùng chốt theo đề xuất.
+- Tổng 515 mục; D12 15/50.
+
 ## 2026-12-05 — D12.06–10
 - D12.06 C xen kẽ nút mở khóa và nút chỉ số; D12.07 C nghiên cứu mở hệ rồng, rồng không làm việc; D12.08 A không nút loại trừ; D12.09 B nâng Học viện không dừng nghiên cứu; D12.10 C giao diện tab thời đại, không gợi ý tự động. Người dùng chốt theo đề xuất.
 - Tổng 510 mục; D12 10/50.
