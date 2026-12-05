@@ -1,5 +1,9 @@
 # Changelog — GDD 2.0
 
+## 2026-12-05 — D12.21–25
+- D12.21 C nhánh Kinh tế; D12.22 B nhánh Rồng không chỉ số chiến đấu; D12.23 B nhánh Khám phá giữ trần 5 chuyến; D12.24 B khung Chiến đấu/Phòng thủ; D12.25 B trần theo loại chỉ số, cộng dồn. Người dùng chốt theo đề xuất.
+- Tổng 525 mục; D12 25/50.
+
 ## 2026-12-05 — D12.16–20
 - D12.16 B đặt trước 1 nút; D12.17 C slot 2 là nút Kinh tế thời đại 3; D12.18 B thưởng thời đại là trang trí/danh hiệu; D12.19 B giảm thời gian nút thời đại cũ; D12.20 B thông báo đẩy mặc định tắt. Người dùng chốt theo đề xuất.
 - Tổng 520 mục; D12 20/50.

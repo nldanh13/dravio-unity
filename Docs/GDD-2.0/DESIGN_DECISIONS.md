@@ -1,6 +1,6 @@
-# Sổ quyết định GDD 2.0 — 520 mục
+# Sổ quyết định GDD 2.0 — 525 mục
 
-518 ID câu hỏi và 2 lựa chọn độc lập (D01-LEADER-DESIGN, GEN-REGION-COMPLIANCE). Đã đồng bộ toàn bộ quyết định đến D12.20. Các hàng lịch sử giữ phương án gốc; khi mâu thuẫn, lựa chọn mới nhất và [quy tắc ưu tiên](MASTER_GDD.md#7-phụ-thuộc-và-các-quyết-định-ưu-tiên) được áp dụng. D01/D08/D09/D10 phần mới tái dựng từ tóm tắt hội thoại, không phải bản chép nguyên văn. D11.48–50 chưa chọn. Không coi ví dụ là thông số cuối.
+523 ID câu hỏi và 2 lựa chọn độc lập (D01-LEADER-DESIGN, GEN-REGION-COMPLIANCE). Đã đồng bộ toàn bộ quyết định đến D12.25. Các hàng lịch sử giữ phương án gốc; khi mâu thuẫn, lựa chọn mới nhất và [quy tắc ưu tiên](MASTER_GDD.md#7-phụ-thuộc-và-các-quyết-định-ưu-tiên) được áp dụng. D01/D08/D09/D10 phần mới tái dựng từ tóm tắt hội thoại, không phải bản chép nguyên văn. D11.48–50 chưa chọn. Không coi ví dụ là thông số cuối.
 
 |ID|Chọn|Quyết định|
 |---|---|---|
@@ -524,3 +524,8 @@
 |D12.18|B|Hoàn thành một thời đại thưởng trang trí đảo hoặc danh hiệu, không tăng sức mạnh.|
 |D12.19|B|Nút ở thời đại thấp hơn thời đại hiện tại giảm thời gian nghiên cứu (đề xuất 50%); chi phí giữ nguyên.|
 |D12.20|B|Thông báo đẩy khi nghiên cứu xong, mặc định tắt, người chơi tự bật; nhất quán D11.49.|
+|D12.21|C|Nhánh Kinh tế: mở chuyên môn công trình (D04.31), sức chứa hàng chờ xây (D04.34), slot nghiên cứu 2; xen nút sản lượng và sức chứa kho.|
+|D12.22|B|Nhánh Rồng: mở hệ D12.07 và chỉ số chăm sóc (tốc độ ấp, hồi năng lượng); không chỉ số chiến đấu.|
+|D12.23|B|Nhánh Khám phá: sức tải, tốc độ khai thác (D11.31–32) và mở vùng bản đồ/loại nguồn mới (chi tiết D15); giữ trần 5 chuyến D11.30.|
+|D12.24|B|Nhánh Chiến đấu/Phòng thủ: chỉ chốt khung, mỗi thời đại mở 1 khả năng mới và chỉ số có trần; chi tiết ở D13/D14.|
+|D12.25|B|Trần theo từng loại chỉ số (ví dụ sản lượng tối đa +50%); các nút cộng dồn, không nhân; không đếm trùng (D04.41).|

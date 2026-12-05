@@ -1,6 +1,6 @@
 # D12 — Nghiên cứu
 
-**Đặc tả gameplay đang xây dựng | 2026-12-05 | 20/50 đã chốt.** D12.01–20 do người dùng chốt theo đề xuất trong thread. Các con số, tên nhánh và giao diện là đề xuất, chưa phải luật. Tham khảo: [Nghiên cứu tham khảo 2026-12-05 §9](../Research/RESEARCH_2026-12-05.md).
+**Đặc tả gameplay đang xây dựng | 2026-12-05 | 25/50 đã chốt.** D12.01–25 do người dùng chốt theo đề xuất trong thread. Các con số, tên nhánh và giao diện là đề xuất, chưa phải luật. Tham khảo: [Nghiên cứu tham khảo 2026-12-05 §9](../Research/RESEARCH_2026-12-05.md).
 
 ## 1. Mô hình nghiên cứu — D12.01 D
 Nghiên cứu tổ chức thành **cây theo thời đại**, khớp kiến trúc theo thời đại của D04.01 và mốc nhà chính. Mỗi thời đại có các **nhánh theo nhóm**: kinh tế, rồng, chiến đấu, khám phá (danh sách nhóm là đề xuất). Người chơi thấy rõ "đang ở thời đại nào" và những gì sẽ mở ở thời đại sau.
@@ -88,7 +88,21 @@ Khi người chơi đã ở thời đại cao hơn, nút của thời đại th�
 ## 17. Thông báo — D12.20 B
 Nghiên cứu xong có **thông báo đẩy, mặc định tắt**; người chơi tự bật trong cài đặt. Trong game luôn có chấm đỏ trên Học viện. Không tính vào giới hạn 1 thông báo/ngày của D11.49 vì do người chơi chủ động bật.
 
-## 18. Kiểm thử đề xuất
+## 18. Nội dung từng nhánh — D12.21–24
+|Nhánh|Nút mở khóa|Nút chỉ số|Có từ|
+|---|---|---|---|
+|Kinh tế (D12.21 C)|Chuyên môn công trình D04.31, sức chứa hàng chờ xây D04.34, slot nghiên cứu 2 (thời đại 3)|Sản lượng, sức chứa kho|Thời đại 1|
+|Rồng (D12.22 B)|Phân tích gen D07.41, slot ấp D07.47, điều kiện tiến hóa D08.04|Tốc độ ấp, hồi năng lượng|Thời đại 1|
+|Khám phá (D12.23 B)|Vùng bản đồ, loại nguồn mới (chi tiết D15)|Sức tải, tốc độ khai thác D11.31–32|Khi khai thác/bản đồ mở|
+|Chiến đấu (D12.24 B)|Mỗi thời đại 1 khả năng mới (ví dụ đội hình)|Chỉ số chiến đấu có trần|Khi D13 mở|
+|Phòng thủ (D12.24 B)|Mỗi thời đại 1 khả năng mới (ví dụ loại phòng thủ)|Chỉ số phòng thủ có trần|Khi D14 mở|
+
+Chỉ số chiến đấu của rồng chỉ nằm ở nhánh Chiến đấu, không ở nhánh Rồng. Khám phá không tăng số chuyến khai thác đồng thời (giữ trần 5 của D11.30). Nội dung chi tiết Chiến đấu/Phòng thủ chốt ở D13/D14.
+
+## 19. Trần chỉ số — D12.25 B
+Mỗi loại chỉ số có **trần riêng** cho phần đến từ nghiên cứu (ví dụ sản lượng tối đa +50%; số cụ thể ở D24). Các nút cùng loại **cộng dồn**, không nhân với nhau. Phần nghiên cứu cộng với công trình/kỹ năng theo quy tắc không đếm trùng D04.41, D09.42, D10.44. Màn hình nút hiện "đang có X% / trần Y%".
+
+## 20. Kiểm thử đề xuất
 - Nút ở thời đại chưa mở không bắt đầu được, kèm lý do.
 - Slot thứ 2 chỉ mở bằng tiến trình; không có API mua slot.
 - Đặt trước, hủy trước/sau bắt đầu trả đúng quy tắc D11.
@@ -102,11 +116,13 @@ Nghiên cứu xong có **thông báo đẩy, mặc định tắt**; người ch�
 - Nút đặt trước tự bắt đầu khi offline; hủy trả đúng 100%/50%.
 - Giảm thời gian thời đại cũ áp trước ngưỡng miễn phí; không giảm chi phí.
 - Thông báo đẩy nghiên cứu mặc định tắt.
+- Tổng phần nghiên cứu của một chỉ số không vượt trần; các nút cộng dồn, không nhân.
+- Không nút Khám phá nào tăng số chuyến khai thác đồng thời.
 
-## 19. Chưa chốt
-D12.21–50: hiệu ứng từng nút, lịch sử/thông báo/kiến trúc.
+## 21. Chưa chốt
+D12.26–50: danh sách nút cụ thể, lịch sử/thông báo/kiến trúc.
 
-## 20. Truy vết
+## 22. Truy vết
 |ID|Chọn|Nội dung|
 |---|---|---|
 |D12.01|D|Cây nghiên cứu theo thời đại, mỗi thời đại có nhánh theo nhóm (kinh tế, rồng, chiến đấu, khám phá); mở thời đại theo nhà chính.|
@@ -129,3 +145,8 @@ D12.21–50: hiệu ứng từng nút, lịch sử/thông báo/kiến trúc.
 |D12.18|B|Hoàn thành một thời đại thưởng trang trí đảo hoặc danh hiệu, không tăng sức mạnh.|
 |D12.19|B|Nút ở thời đại thấp hơn thời đại hiện tại giảm thời gian nghiên cứu (đề xuất 50%); chi phí giữ nguyên.|
 |D12.20|B|Thông báo đẩy khi nghiên cứu xong, mặc định tắt, người chơi tự bật; nhất quán D11.49.|
+|D12.21|C|Nhánh Kinh tế: mở chuyên môn công trình (D04.31), sức chứa hàng chờ xây (D04.34), slot nghiên cứu 2; xen nút sản lượng và sức chứa kho.|
+|D12.22|B|Nhánh Rồng: mở hệ D12.07 và chỉ số chăm sóc (tốc độ ấp, hồi năng lượng); không chỉ số chiến đấu.|
+|D12.23|B|Nhánh Khám phá: sức tải, tốc độ khai thác (D11.31–32) và mở vùng bản đồ/loại nguồn mới (chi tiết D15); giữ trần 5 chuyến D11.30.|
+|D12.24|B|Nhánh Chiến đấu/Phòng thủ: chỉ chốt khung, mỗi thời đại mở 1 khả năng mới và chỉ số có trần; chi tiết ở D13/D14.|
+|D12.25|B|Trần theo từng loại chỉ số (ví dụ sản lượng tối đa +50%); các nút cộng dồn, không nhân; không đếm trùng (D04.41).|
