@@ -1,6 +1,6 @@
 # D12 — Nghiên cứu
 
-**Đặc tả gameplay đang xây dựng | 2026-12-05 | 47/50 đã chốt.** D12.01–10 giữ theo checkpoint trên main; D12.11–17 do người dùng chọn trực tiếp trong hội thoại; D12.18–47 người dùng chốt theo đề xuất trong thread, đánh số lại sau D12.17 và đã bỏ các câu trùng với D12.11–17. Các con số, tên nhánh và giao diện là đề xuất, chưa phải luật. Tham khảo: [Nghiên cứu tham khảo 2026-12-05 §9](../Research/RESEARCH_2026-12-05.md).
+**Đặc tả gameplay đang xây dựng | 2026-12-05 | 50/50 quyết định (47 trực tiếp, 3 ủy quyền).** D12.01–10 giữ theo checkpoint trên main; D12.11–17 do người dùng chọn trực tiếp trong hội thoại; D12.18–47 người dùng chốt theo đề xuất trong thread, đánh số lại sau D12.17 và đã bỏ các câu trùng với D12.11–17. Các con số, tên nhánh và giao diện là đề xuất, chưa phải luật. Tham khảo: [Nghiên cứu tham khảo 2026-12-05 §9](../Research/RESEARCH_2026-12-05.md).
 
 ## 1. Mô hình nghiên cứu — D12.01 D
 Nghiên cứu tổ chức thành **cây theo thời đại**, khớp kiến trúc theo thời đại của D04.01 và mốc nhà chính. Mỗi thời đại có các **nhánh theo nhóm**: kinh tế, rồng, chiến đấu, khám phá (bốn nhánh đã chốt tại D12.12). Người chơi thấy rõ "đang ở thời đại nào" và những gì sẽ mở ở thời đại sau.
@@ -27,10 +27,10 @@ Tên nút và các cạnh chỉ minh họa; số thời đại chốt là 5 theo
 **D12.06 C đã chốt:** ưu tiên nút **mở khóa** (công trình chuyên biệt, slot, tính năng, hàng chờ) xen giữa các nút tăng chỉ số; tránh chuỗi dài +1%/+2% khó cảm nhận. Các nút tăng chỉ số tuân thủ trần và chống đếm trùng của D04.41, D09.42, D10.44.
 
 ## 2. Nơi nghiên cứu — D12.02 B
-Một công trình **Học viện** duy nhất, đúng tinh thần D04.42 (không mỗi tính năng một tòa nhà). Học viện có cấp, không vượt cấp nhà chính (D04.10). Không có phòng nghiên cứu chuyên ngành riêng. Footprint, mốc mở khóa Học viện và hiệu ứng mỗi cấp chưa chốt.
+Một công trình **Học viện** duy nhất, đúng tinh thần D04.42 (không mỗi tính năng một tòa nhà). Học viện có cấp, không vượt cấp nhà chính (D04.10). Không có phòng nghiên cứu chuyên ngành riêng. Baseline Học viện 3×3 từ nhà chính 3 theo D12.49; giảm nhẹ thời gian theo D12.35, số liệu kiểm thử D24.
 
 ## 3. Số nghiên cứu chạy cùng lúc — D12.03 D
-Bắt đầu với **1 slot nghiên cứu**. **Slot thứ 2 mở bằng tiến trình** (đề xuất: Học viện đạt một cấp mốc), không bán bằng kim cương. Tối đa 2 slot. Hàng chờ nghiên cứu theo quy tắc chung D04.34–35 và D11.41–43 (đặt trước 100% khi xếp hàng, trừ khi bắt đầu, hủy trước khi bắt đầu giải phóng toàn bộ, sau khi bắt đầu hoàn 50%).
+Bắt đầu với **1 slot nghiên cứu**. **Slot thứ 2 mở bằng tiến trình** (nút Kinh tế III theo D12.21), không bán bằng kim cương. Tối đa 2 slot. Hàng chờ nghiên cứu theo quy tắc chung D04.34–35 và D11.41–43 (đặt trước 100% khi xếp hàng, trừ khi bắt đầu, hủy trước khi bắt đầu giải phóng toàn bộ, sau khi bắt đầu hoàn 50%).
 
 ## 4. Chi phí nghiên cứu — D12.04 D
 Chi phí theo nhóm để mọi tài nguyên cơ bản đều có chỗ dùng (đề xuất ánh xạ):
@@ -195,8 +195,26 @@ Mỗi loại chỉ số có **trần riêng** cho phần đến từ nghiên c�
 - Nâng Học viện khi đang nghiên cứu: nghiên cứu không dừng, dùng chỉ số cấp cũ.
 - Không tồn tại cặp nút loại trừ; mọi nút đều có đường mở.
 
-## 27. Chưa chốt
-D12.48–50: thêm công nghệ và đổi cấu hình khi job đang chạy/đặt trước, số liệu cân bằng, quan hệ với giao diện đảo (D18). Tên/mốc thời đại, danh mục, số cấp, hiệu quả và giá cụ thể để D20/D24. Không hỏi lại số thời đại, nhánh, mô hình số lượng/cấp/điều kiện/liên kết/chi phí đã chốt.
+## 27. Hoàn thiện bottom-up — D12.48–50 (ủy quyền)
+
+Giữ nguyên 47 lựa chọn trên main, bổ sung ba quyết định theo quyền giao ngày 2026-12-05. Các số mới là baseline thiết kế thử nghiệm; không phải thông số đã đo. Tên/mốc thời đại dùng bảng mục 11: I/II/III/IV/V ứng với nhà chính 1/5/10/18/25. Học viện mở ở nhà chính 3, footprint 3×3. Slot thứ hai do **nút Kinh tế III**, không tự mở chỉ vì cấp Học viện; mỗi slot có 1 active + tối đa 1 đặt trước, không thêm queue 4 ngoài cap đó. Thợ xây và nghiên cứu độc lập. Nếu chưa đủ tiền giữ chỗ do loot thì chờ; không mua slot.
+
+**Danh mục khởi điểm** (U = mở khóa 1 cấp; S = chỉ số mặc định 3 cấp, +5% mỗi cấp trước cap, trừ node khác cấu hình; không ép đủ 107 nút minh họa). ID ổn định dạng era-branch-slug; chỉ mở nội dung hợp lệ và không khóa cơ chế lõi:
+| Thời đại | Kinh tế | Rồng | Chiến đấu | Khám phá |
+|---|---|---|---|---|
+| I | Canh tác S (cấp đầu miễn phí/tức thời theo D12.30), khai khoáng vàng S, kỹ thuật xây S, bảo quản S | Dinh dưỡng S, phân tích gen cơ bản U, hồi năng lượng S | Tấn công S, phòng thủ S, thao luyện đội hình U (chế độ thử, không khóa lệnh cơ bản) | Thăm dò địa hình S, sức tải S |
+| II | Sản lượng gỗ/đá S, chuyên môn công trình U, hàng chờ xây thêm U | Slot ấp thứ hai U, phân tích phả hệ nâng cao U | Kháng chiến đấu S, chuyên môn tháp canh U | Tốc độ hành trình S, tiếp cận di tích II U |
+| III | Tinh thể S, **slot nghiên cứu thứ hai U**, tốc độ khai thác S, ngưỡng bảo vệ S | Phân tích tiềm năng U, hàng chờ tiến hóa thêm U, hiệu quả chăm sóc S | Hộ vệ S, tháp hộ vệ U, gia cố công trình S | Vận chuyển nâng cao S, di tích III U |
+| IV | Hiệu suất công trình S, sức chứa đệm S | Dự báo gen nâng cao U, slot ấp thứ ba U | Xuyên kháng S, trạm hỗ trợ phòng thủ U | Sức tải nâng cao S, di tích IV U |
+| V | Tối ưu sản xuất S, bảo vệ tinh thể S | Phân tích di truyền hoàn chỉnh U, hàng chờ tiến hóa thêm U | Kháng hiệu ứng S, thử thách boss nâng cao U | Thám hiểm cao cấp U, vận chuyển cao cấp S |
+
+Mỗi thời đại chiến đấu có ít nhất một nút U. Nhánh Rồng chỉ chăm sóc/di truyền/tiến hóa/mở hệ đã cho phép, không cộng combat. Khai thác thuộc Kinh tế, sức tải/vận chuyển và mở vùng thuộc Khám phá. Tiền đề liên ngành ví dụ Vận chuyển nâng cao yêu cầu sức tải và tốc độ hành trình; tốc độ khai thác yêu cầu kỹ thuật khai khoáng và chuyên môn lao động phù hợp, không đòi toàn bộ nhánh. Không nguyên tố phi chiến đấu, không tăng cấp skill trực tiếp, không leader buff. Mọi công nghệ đều có đường mở; tính năng vùng tắt có đường tương đương. Không tạo công nghệ ẩn.
+
+**Thời lượng baseline D24:** I 1–30 phút, II 30 phút–2 giờ, III 2–8 giờ, IV 8–24 giờ, V 12–48 giờ, trừ công nghệ đầu miễn phí tức thời D12.30. Giảm bắt kịp 50% cho thời đại thấp hơn, Học viện 2% mỗi cấp sau cấp 1 tối đa 30%, sự kiện định kỳ giảm 20% theo D20; tổng giảm thời gian cơ sở tối đa 70% trước hỗ trợ/tăng tốc, giá giữ nguyên. Đây là baseline thử nghiệm, không tính lại active. Tăng tốc chung với xây, ngưỡng miễn phí theo D04.29, liên minh D16. Chi phí theo D12.04/.17. Hiệu ứng liên tục áp từ thời điểm hoàn thành, job đã start giữ snapshot. Thưởng hoàn tất thời đại mỹ phẩm/title một lần, không sức mạnh.
+
+**Luồng:** chọn cấp đích → kiểm tra tiền đề, thời đại, slot và chi phí → đặt trước trong kho hoặc bắt đầu và khấu trừ → job end_at → hoàn thành nguyên tử, hiệu ứng/claim và slot → xử lý nút đặt trước hợp lệ. Active và đặt trước không chạy công nghệ trùng; hủy active xác nhận hoàn 50%, hủy đặt trước giải phóng còn lại. Không cần đăng nhập để tiếp tục; chiến đấu không ngắt job; push hoàn thành opt-in riêng D12.24. UI thời đại kế tiếp mờ không đặt trước được, trang tổng hợp stat/trần, hồ sơ công khai chỉ era badge. Skin không đổi hiệu suất hay tọa độ Học viện.
+
+**Kỹ thuật và test bổ sung:** catalog version bất biến, ID ổn định, DAG check trước publish, quyền sở hữu giữ nguyên, active giữ version, đặt trước thiếu điều kiện/đổi giá chờ xác nhận. Kiểm tra retry, cap 1 reserve/slot, cap 2 active, slot 2 chỉ qua node Kinh tế III, thời gian gốc ≤48h, giảm không cộng trùng, tắt vùng không khóa tech, không lộ tree người khác, đổi skin không đổi job. Chưa chạy runtime test; D24 điều chỉnh bằng mô phỏng/playtest.
 
 ## 28. Truy vết
 |ID|Chọn|Nội dung|
@@ -248,3 +266,6 @@ D12.48–50: thêm công nghệ và đổi cấu hình khi job đang chạy/đ�
 |D12.45|A|Đếm ngược hiển thị theo giờ máy chủ; lệch thì lấy máy chủ làm chuẩn.|
 |D12.46|B|Hủy job đang chạy hỏi xác nhận một lần, hiện số tài nguyên hoàn (50%, D04.35); hủy đặt trước không cần xác nhận.|
 |D12.47|B|Trang tổng hợp chỉ số từ nghiên cứu so với trần theo từng loại.|
+|D12.48|Ủy quyền|Thêm/đổi công nghệ bằng config version bất biến; giữ quyền sở hữu/cấp đã đạt, active giữ giá/time/effect snapshot hợp lệ; đặt trước giữ báo giá cũ nếu còn tương thích, nếu không cần xác nhận lại và giải phóng phần giữ chỗ khi hủy.|
+|D12.49|Ủy quyền|Baseline năm thời đại theo nhà chính 1/5/10/18/25; Học viện 3×3 từ nhà chính 3; danh mục U/S theo mục 27 và D24, giới hạn thời gian gốc 48h, cấp/giá/hiệu quả qua playtest; slot 2 do nút Kinh tế III, mỗi slot đặt trước 1.|
+|D12.50|Ủy quyền|Học viện truy cập từ công trình hoặc menu quản lý; hiện cấp/tiền đề/slot/đặt trước/so sánh cap, không gợi ý tự động; skin D18 không tác động nghiên cứu; server điều kiện/DAG/job/effect chung, chỉ Unity hiển thị.|
