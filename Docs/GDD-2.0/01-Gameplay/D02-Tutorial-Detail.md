@@ -1,6 +1,6 @@
 # D02 — Tân thủ: đặc tả chi tiết và số liệu
 
-**Tài liệu bổ trợ cho [D02-Tutorial.md](D02-Tutorial.md) | 2026-12-05.** Không thêm quyết định mới. Tài liệu diễn giải D02.01–18 và cải tiến "Hành trình đầu tiên" thành kịch bản từng bước, số liệu, sổ tài nguyên, cờ máy chủ và kiểm thử. Số liệu kinh tế dùng [bảng số liệu gốc](../Appendix/NUMBERS_BASELINE.md). Mọi con số là **đề xuất để chơi thử**, chốt ở D24.
+**Tài liệu bổ trợ cho [D02-Tutorial.md](D02-Tutorial.md) | 2026-12-05.** Không thêm quyết định mới. Tài liệu diễn giải D02.01–18 và cải tiến "Hành trình đầu tiên" thành kịch bản từng bước, số liệu, sổ tài nguyên, cờ máy chủ và kiểm thử. Số liệu kinh tế dùng [bảng số liệu gốc](../Appendix/NUMBERS_BASELINE.md). Mọi con số là **baseline thử nghiệm** theo D24, cân chỉnh bằng mô phỏng và playtest.
 
 ---
 
@@ -23,12 +23,12 @@
 | Kích thước đảo | 32 × 32 ô (thời đại I) |
 | Công trình có sẵn | Nhà chính cấp 1 (5 × 5), tổ rồng cấp 1 (3 × 3) |
 | Chướng ngại | 14 vật thể chiếm 23 ô: 6 cây đổ, 5 bụi rậm, 3 đá lớn ([D03 chi tiết §2](D03-Island-Detail.md)). Cây đổ: 50 vàng, 30 giây, nhận 100 gỗ |
-| Tài nguyên ban đầu | Vàng 2.000; thức ăn 500; gỗ 1.500; đá 800; tinh thể 0; kim cương 50 |
-| Ngưỡng bảo vệ | 500 mỗi loại cơ bản từ nhà chính cấp 1 (chưa có kho) |
+| Tài nguyên ban đầu | Vàng 1.500; thức ăn 500; gỗ 1.000; đá 600; tinh thể 0; kim cương 50 |
+| Ngưỡng bảo vệ | 1.000 mỗi loại cơ bản từ nhà chính cấp 1, chưa có kho (D24) |
 | Thợ xây | 2 |
 | Trần rồng | 4 |
 
-Tài nguyên ban đầu vượt ngưỡng bảo vệ, nhưng tài khoản mới có khiên tân thủ (chi tiết D14) nên chưa thể bị cướp.
+Vàng và gỗ ban đầu hơi vượt ngưỡng bảo vệ, nhưng tài khoản mới có khiên tân thủ 72 giờ kể từ khi mở PvP (D14.18) nên chưa thể bị cướp.
 
 ---
 
@@ -45,7 +45,7 @@ Tài nguyên ban đầu vượt ngưỡng bảo vệ, nhưng tài khoản mới 
 | 6 | Rồng Mộc nở | 10 giây | | Rồng nói câu đầu tiên | `dragon_1_id` |
 | 7 | Xây nông trại | 20 giây | Chạm vào ô sáng cố định cạnh nhà chính, xác nhận | Thủ lĩnh và Rồng Mộc cùng xây, **miễn phí, xong ngay** (D02.09–11) | `farm_1_built` |
 | 8 | Thu hoạch đầu | 10 giây | Chạm vào bong bóng thức ăn | Nông trại tân thủ có sẵn 200 thức ăn trong đệm; số thức ăn trên HUD tăng | `first_harvest` |
-| 9 | Cho ăn | 15 giây | Kéo thức ăn vào Rồng Mộc. Tốn 50 thức ăn | Rồng lên **cấp 2** ngay; tuổi sinh học không đổi (D02.16) | `first_feed` |
+| 9 | Cho ăn | 15 giây | Kéo thức ăn vào Rồng Mộc. Tốn 50 thức ăn | Rồng lên **cấp 2** ngay, ngoại lệ tân thủ một lần (D20.09); tuổi sinh học không đổi (D02.16) | `first_feed` |
 | 10 | Tự do | | Thẻ "Hành trình đầu tiên" hiện ở góc trái dưới | | `tutorial_done` |
 
 **Tổng thời lượng** khoảng 2,5 phút nếu bỏ qua cảnh mở đầu và 4 phút nếu xem hết.
@@ -67,33 +67,33 @@ Mỗi bước chỉ hiện **một mục tiêu**. Bấm thẻ thì camera di t�
 
 | # | Mục tiêu | Chi phí | Thời gian | Thưởng | Thời điểm dự kiến (phút từ đầu game) |
 |---|---|---|---|---|---:|
-| 1 | Thu hoạch nông trại lần 2 | | Chờ đủ 25 thức ăn (5 phút) | 200 vàng | 9 |
+| 1 | Thu hoạch nông trại lần 2 | | Chờ 5 phút (15 thức ăn) | 200 vàng | 9 |
 | 2 | Lát 5 ô đường và dọn 1 cây đổ | 5 × 10 + 50 vàng | 30 giây | 100 gỗ, 150 vàng (thêm 100 gỗ từ cây đổ) | 11 |
-| 3 | Xây xưởng gỗ | 250 vàng | 1 phút | 200 đá | 13 |
-| 4 | Xây mỏ đá | 250 vàng, 100 gỗ | 1 phút | 300 vàng | 15 |
-| 5 | Gán Rồng Mộc hỗ trợ một dự án xây | | | Trứng thứ hai (loài phổ thông, ngẫu nhiên trong 3 loài thời đại I) | 16 |
-| 6 | Ấp trứng thứ hai | | 5 phút | 300 thức ăn | 22 |
-| 7 | Nâng nhà chính lên cấp 2 | 800 vàng, 640 gỗ | 1 phút | 500 vàng, 300 gỗ | 24 |
-| 8 | Xây Học viện và nghiên cứu "Nông cụ cải tiến" cấp 1 (miễn phí, xong ngay; D12.30) | 400 vàng, 300 gỗ | 2 phút | 500 vàng, 400 gỗ | 27 |
-| 9 | Xây kho cơ bản | 300 vàng, 300 gỗ | 2 phút | 20 kim cương | 30 |
-| 10 | Nâng nhà chính lên cấp 3 | 1.100 vàng, 883 gỗ, 662 đá | 5 phút | **Thợ xây thứ 3** | 35–50 |
+| 3 | Xây xưởng gỗ | 150 vàng | 2 phút, dưới ngưỡng miễn phí 5 phút nên xong ngay | 200 đá | 12 |
+| 4 | Xây mỏ đá | 180 vàng, 50 gỗ | 2 phút, xong ngay | 300 vàng | 13 |
+| 5 | Gán Rồng Mộc hỗ trợ một dự án xây | | | Trứng thứ hai (loài phổ thông, ngẫu nhiên trong 3 loài thời đại I) | 14 |
+| 6 | Bắt đầu ấp trứng thứ hai | | 30 phút, chạy song song (D24.26; chỉ trứng đầu có ngoại lệ 7 giây) | 300 thức ăn | 15 |
+| 7 | Nâng nhà chính lên cấp 2 | 400 vàng, 320 gỗ | 5 phút, xong ngay | 300 vàng, 200 gỗ | 17 |
+| 8 | Xây kho cơ bản | 200 gỗ, 150 đá | 3 phút, xong ngay | 20 kim cương | 19 |
+| 9 | Nâng nhà chính lên cấp 3 | 528 vàng, 422 gỗ, 317 đá | 10 phút (5 phút cuối miễn phí) | 400 vàng, 300 gỗ | 25 |
+| 10 | Xây Học viện (mở ở nhà chính 3, D12.49) và nghiên cứu "Canh tác" cấp 1 (miễn phí, xong ngay; D12.30) | 400 vàng, 300 gỗ, 200 đá | 5 phút, xong ngay | **Thợ xây thứ 3** | 30–40 |
 
-So với danh sách 10 bước ở IMP §8: gộp "lát đường" và "dọn chướng ngại" thành bước 2, thêm bước 8 Học viện để khớp D12.30. Tổng vẫn 10 bước.
+Giá và thời gian theo [bảng số liệu gốc §2, §4](../Appendix/NUMBERS_BASELINE.md). So với danh sách 10 bước ở IMP §8: gộp "lát đường" và "dọn chướng ngại" thành bước 2, thêm bước 10 Học viện để khớp D12.30 và D12.49. Tổng vẫn 10 bước.
 
-Bước 5 làm trong lúc bước 4 đang xây. Giữa các bước, người chơi có thể tự dọn thêm chướng ngại, trang trí, thu hoạch.
+Bước 5 làm trong lúc bước 4 đang xây. Giữa các bước, người chơi có thể tự dọn thêm chướng ngại, trang trí, thu hoạch. Trứng thứ hai nở khoảng phút 45, sau khi chuỗi kết thúc, làm lý do để người chơi quay lại.
 
-### 4.1 Sổ tài nguyên (kiểm tra không kẹt)
+### 4.1 Sổ tài nguyên (kiểm tra không kẹt, chưa tính sản xuất)
 | Sau bước | Vàng | Gỗ | Đá | Ghi chú |
 |---|---:|---:|---:|---|
-| Bắt đầu | 2.000 | 1.500 | 800 | |
-| 2 | 2.250 | 1.700 | 800 | +200, −50, −50, +150 vàng; +100 +100 gỗ |
-| 4 | 2.050 | 1.600 | 1.000 | −250 −250 +300 vàng; −100 gỗ; +200 đá |
-| 7 | 1.750 | 1.320 | 1.040 | −800 +500 vàng; −640 +300 gỗ (+60 gỗ sản xuất); +40 đá sản xuất |
-| 8 | 1.850 | 1.440 | 1.050 | −400 +500 vàng; −300 +400 gỗ (+20 sản xuất) |
-| 9 | 1.550 | 1.160 | 1.060 | −300 vàng; −300 gỗ (+20 sản xuất) |
-| 10 | 450 | 307 | 418 | −1.100 vàng; −883 gỗ (+30); −662 đá (+20) |
+| Bắt đầu | 1.500 | 1.000 | 600 | |
+| 2 | 1.750 | 1.200 | 600 | +200, −50, −50, +150 vàng; +100 +100 gỗ |
+| 4 | 1.720 | 1.150 | 800 | −150 −180 +300 vàng; −50 gỗ; +200 đá |
+| 7 | 1.620 | 1.030 | 800 | −400 +300 vàng; −320 +200 gỗ |
+| 8 | 1.620 | 830 | 650 | −200 gỗ; −150 đá |
+| 9 | 1.492 | 708 | 333 | −528 +400 vàng; −422 +300 gỗ; −317 đá |
+| 10 | 1.092 | 408 | 133 | −400 vàng; −300 gỗ; −200 đá |
 
-Không bước nào bị âm, kể cả khi người chơi không thu hoạch xưởng gỗ và mỏ đá. Nếu người chơi tự tiêu tài nguyên vào việc khác và thiếu, thẻ hiện "Còn thiếu 340 gỗ" kèm gợi ý dọn cây đổ (mỗi cây 100 gỗ), không bán kim cương.
+Không bước nào bị âm, kể cả khi người chơi không thu hoạch gì. Sản xuất trong 30 phút (khoảng 60 vàng, 50 gỗ, 40 đá) là phần dư. Nếu người chơi tự tiêu tài nguyên vào việc khác và thiếu, thẻ hiện "Còn thiếu 120 gỗ" kèm gợi ý dọn cây đổ (mỗi cây 100 gỗ), không bán kim cương.
 
 ### 4.2 Khi người chơi ẩn chuỗi
 Tiến độ vẫn được ghi ngầm. Nhà chính lên cấp 4 thì tự mở thợ 3 (IMP §1), kèm toast nhỏ.
@@ -126,8 +126,8 @@ Tiến độ vẫn được ghi ngầm. Nhà chính lên cấp 4 thì tự mở 
 | D04 Công trình | Từ bước 4: luật xây bình thường | Bảng số liệu gốc §4 |
 | D05–D06 | Rồng Mộc cấp 1 → 2 bằng 50 thức ăn | D06 chi tiết |
 | D11 Kinh tế | Nông trại cấp 1: 300 thức ăn/giờ, đệm 8 giờ = 2.400 | Bảng số liệu gốc §3 |
-| D12 | Học viện xây ở bước 8; nghiên cứu đầu tiên miễn phí, xong ngay (D12.30) | Học viện: 400 vàng, 300 gỗ, 2 phút, mở ở nhà chính 2 |
-| D14 | Khiên tân thủ | Chốt ở D14 |
+| D12 | Học viện xây ở bước 10; nghiên cứu đầu tiên miễn phí, xong ngay (D12.30) | Học viện: 400 vàng, 300 gỗ, 200 đá, 5 phút, mở ở nhà chính 3 (D12.49) |
+| D14 | Khiên tân thủ | 72 giờ kể từ mở PvP (D14.18) |
 
 ## 7. Kiểm thử chấp nhận
 - Trứng nở sau đúng 7 giây (±0,5 giây theo đồng hồ máy chủ); tạo đúng 1 Rồng Mộc.
@@ -135,6 +135,6 @@ Tiến độ vẫn được ghi ngầm. Nhà chính lên cấp 4 thì tự mở 
 - Lần cho ăn đầu tốn 50 thức ăn, tăng 1 cấp, tuổi không đổi.
 - Từ mở app đến lúc trứng nở ≤ 90 giây khi bỏ qua cảnh mở đầu.
 - Sổ tài nguyên §4.1 không âm với 3 kịch bản: làm đúng thứ tự, bỏ qua thu hoạch, làm bước 9 trước bước 8.
-- Bước 8: nghiên cứu "Nông cụ cải tiến" cấp 1 không trừ tài nguyên, xong ngay.
+- Bước 10: nghiên cứu "Canh tác" cấp 1 không trừ tài nguyên, xong ngay.
 - Ẩn chuỗi rồi lên nhà chính 4 thì có 3 thợ; đã có thợ 3 thì không cộng thêm.
 - Ngắt mạng ở từng bước 1–10 rồi vào lại: không mất, không nhân đôi thưởng.

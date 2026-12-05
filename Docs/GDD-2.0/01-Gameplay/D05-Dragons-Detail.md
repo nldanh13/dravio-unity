@@ -1,6 +1,6 @@
 # D05 — Rồng: đặc tả chi tiết và số liệu
 
-**Tài liệu bổ trợ cho [D05-Dragons.md](D05-Dragons.md) | 2026-12-05.** Không thêm quyết định mới. Tài liệu diễn giải D05.01–50 (đọc theo D01, D08, D09, D10 như ghi chú đầu D05) thành số liệu độ hiếm, cấp và EXP, chỉ số, năng lực công việc, trần đàn, thả rồng, rồng đại diện, trang bị, dữ liệu và kiểm thử. Số liệu kinh tế dùng [bảng số liệu gốc](../Appendix/NUMBERS_BASELINE.md). Mọi con số là **đề xuất để chơi thử**, chốt ở D24.
+**Tài liệu bổ trợ cho [D05-Dragons.md](D05-Dragons.md) | 2026-12-05.** Không thêm quyết định mới. Tài liệu diễn giải D05.01–50 (đọc theo D01, D08, D09, D10 như ghi chú đầu D05) thành số liệu độ hiếm, cấp và EXP, chỉ số, năng lực công việc, trần đàn, thả rồng, rồng đại diện, trang bị, dữ liệu và kiểm thử. Số liệu kinh tế dùng [bảng số liệu gốc](../Appendix/NUMBERS_BASELINE.md). Mọi con số là **baseline thử nghiệm** theo D24, cân chỉnh bằng mô phỏng và playtest.
 
 ---
 
@@ -10,7 +10,7 @@
 |---|---|---|
 | Độ hiếm không quyết định tuyệt đối | Chênh lệch chỉ số giữa Common và Primordial cùng cấp **tối đa 25%**; chênh lệch trần cấp **10 cấp** | D05.04 |
 | Rồng phổ biến đầu tư tốt vẫn có giá trị | Common cấp tối đa (52) mạnh hơn Legendary cấp 40 | D05.04 |
-| Cấp là trục đầu tư chính | Mỗi cấp +4% chỉ số nền | D05.09 |
+| Cấp là trục đầu tư chính | Mỗi cấp +4% chỉ số nền; EXP theo D24.23 | D05.09 |
 | Thức ăn là tài nguyên nuôi lớn | 1 thức ăn = 1 EXP | D05.10, D02.16 |
 
 ---
@@ -43,28 +43,27 @@
 | Epic, tiến hóa 3 lần | 52 |
 | Primordial, tiến hóa 6 lần, tiềm năng tốt | 64 |
 
-### 3.2 EXP để lên cấp
-`EXP(n → n+1) = làm_tròn(50 × n^1,7)`
+### 3.2 EXP để lên cấp (D24.23)
+`EXP(L → L+1) = floor(100 × L^1,35)`. Bảng đầy đủ ở [bảng số liệu gốc §8](../Appendix/NUMBERS_BASELINE.md).
 
-| Lên cấp | EXP | Tổng từ cấp 1 | Thức ăn tương đương | Giờ sản lượng 1 nông trại cùng thời đại |
+| Lên cấp | EXP | Tổng từ cấp 1 | Thức ăn tương đương | Giờ sản lượng nông trại cùng giai đoạn |
 |---|---:|---:|---:|---|
-| 1 → 2 | 50 | 50 | 50 | Lần cho ăn đầu (D02.16) |
-| 4 → 5 | 528 | 1.064 | 1.064 | ~3,5 giờ (cấp 1) |
-| 9 → 10 | 2.095 | 8.064 | 8.064 | ~14 giờ (cấp 5) |
-| 19 → 20 | 7.462 | 56.297 | 56.297 | ~42 giờ (cấp 10) |
-| 29 → 30 | 15.313 | 172.200 | 172.200 | ~57 giờ (cấp 15) |
-| 39 → 40 | 25.338 | 378.762 | 378.762 | ~76 giờ (cấp 18) |
-| 49 → 50 | 37.351 | 696.638 | 696.638 | ~44 giờ (cấp 25) |
-| 59 → 60 | 51.218 | 1.144.930 | 1.144.930 | ~72 giờ (cấp 25) |
+| 1 → 2 | 100 | 100 | 100 | Lần cho ăn đầu ở tân thủ lên cấp 2 ngay, ngoại lệ một lần (D20.09) |
+| 4 → 5 | 649 | 1.443 | 1.443 | ~6 giờ (nông trại cấp 3) |
+| 9 → 10 | 1.941 | 8.424 | 8.424 | ~24 giờ (cấp 5) |
+| 19 → 20 | 5.324 | 45.734 | 45.734 | ~29 giờ (2 nông trại cấp 10) |
+| 29 → 30 | 9.424 | 121.028 | 121.028 | ~33 giờ (2 nông trại cấp 15) |
+| 39 → 40 | 14.058 | 240.358 | 240.358 | ~40 giờ (2 nông trại cấp 18) |
+| 49 → 50 | 19.132 | 408.510 | 408.510 | ~21 giờ (2 nông trại cấp 25) |
 
 ### 3.3 Nguồn EXP
 | Nguồn | EXP | Ghi chú |
 |---|---|---|
 | Cho ăn | 1 EXP mỗi 1 thức ăn | Khi đã no (D06), thức ăn vẫn nhận làm "bồi dưỡng", chỉ cho EXP |
-| Chiến đấu thắng | 30 × cấp vùng hoặc đối thủ, mỗi rồng tham gia | D13 chốt |
+| Chiến đấu thắng | 30 × cấp vùng hoặc đối thủ, mỗi rồng tham gia | Đề xuất, theo D13 |
 | Hỗ trợ xây, sản xuất | 10 EXP mỗi giờ làm việc | Theo D04, D11 |
 | Khai thác, khám phá | 15 EXP mỗi giờ | D11, D15 |
-| Huấn luyện | Chờ D13 | |
+| Huấn luyện | Không cho EXP trực tiếp; phục vụ học, thức tỉnh kỹ năng (D10) | |
 | Giao lưu với thủ lĩnh | 0 | D01.20 |
 | EXP dư ở trần cấp | Không tích lũy | Giống D01.25 |
 
@@ -86,7 +85,7 @@ chỉ_số(L) = nền_vai_trò × (1 + 0,04 × (L − 1)) × hệ_số_độ_hi�
 | Khám phá | 420 | 40 | 28 | 14 |
 | Sản xuất | 420 | 35 | 30 | 10 |
 
-Chỉ số chiến đấu cụ thể (sát thương, khắc chế nguyên tố) chốt ở D13; D09.40 giới hạn nguyên tố chỉ bổ trợ chiến đấu.
+Công thức sát thương theo D24.33, khắc chế nguyên tố theo D24.34 ([D09 chi tiết §2](D09-Elements-Detail.md)); D09.40 giới hạn nguyên tố chỉ bổ trợ chiến đấu.
 
 ### 4.3 Ví dụ so sánh
 | Rồng | Cấp | Tấn công |
@@ -109,14 +108,16 @@ Mỗi rồng có 4 năng lực, đánh giá 1–5 sao, do loài, gen và vai tr�
 
 | Sao | Hỗ trợ xây (D04) | Hỗ trợ sản xuất (D11) | Sức tải khai thác | Tốc độ khai thác |
 |---:|---:|---:|---:|---:|
-| 1 | +10% | +10% | 100 | ×1,0 |
-| 2 | +17% | +20% | 150 | ×1,15 |
-| 3 | +25% | +30% | 200 | ×1,3 |
-| 4 | +32% | +40% | 250 | ×1,45 |
-| 5 | +40% | +50% | 300 | ×1,6 |
+| 1 | +10% | +10% | 40 | ×1,0 |
+| 2 | +15% | +20% | 60 | ×1,15 |
+| 3 | +20% | +30% | 80 | ×1,3 |
+| 4 | +25% | +40% | 100 | ×1,45 |
+| 5 | +30% | +50% | 120 | ×1,6 |
 
-- Sức tải là **đơn vị hàng mỗi cấp rồng**: tổng sức tải = giá trị bảng × cấp. Ví dụ rồng 4 sao cấp 20 chở 5.000 đơn vị (chi tiết D11 chi tiết).
-- Tiêu năng lượng khi làm việc: xây 5/giờ, sản xuất 4/giờ, khai thác 6/giờ (D06 chi tiết).
+Hỗ trợ xây có trần +30% (D24.07). Hỗ trợ sản xuất +50% cộng với nghiên cứu (tối đa +30%) và sự kiện, tổng không vượt +100% (D24.15).
+
+- Sức tải là **đơn vị hàng mỗi cấp rồng**: tổng sức tải = giá trị bảng × cấp. Ví dụ rồng 4 sao cấp 20 chở 2.000 đơn vị ([D11 chi tiết §4](D11-Economy-Detail.md)).
+- Tiêu năng lượng khi làm việc: xây 6/giờ, sản xuất 5/giờ, khai thác 8/giờ, chiến đấu 12/giờ (khung 5–12 của D24.20; D06 chi tiết).
 - Một nhiệm vụ chủ động mỗi lúc (D05.15).
 
 ---
@@ -140,7 +141,7 @@ Tính cả rồng đi xa; trứng chưa nở không tính. Kho trứng ở [D07 
 | Trưởng thành, già | 1,0 |
 
 Hệ số thời đại: I 1; II 2; III 4,5; IV 17; V 53 (giống chướng ngại, D03 chi tiết). Ví dụ: rồng trưởng thành cấp 20 ở thời đại III nhận 1.800 thức ăn và 900 vàng, thấp hơn nhiều so với chi phí lai trung bình (D07 chi tiết), nên không thành vòng farm.
-Thêm 1 vật phẩm nhỏ ngẫu nhiên từ danh sách cố định (ví dụ tăng tốc 5 phút) với rồng từ Rare trở lên. Không hoàn kim cương, Tinh hoa Tiến hóa hay sách kỹ năng đã dùng.
+Thêm 1 vật phẩm nhỏ ngẫu nhiên từ danh sách cố định (ví dụ tăng tốc 5 phút) với rồng từ Rare trở lên. Không hoàn kim cương, Tinh hoa Tiến hóa hay sách kỹ năng đã dùng; trang bị trả về túi. Tối đa **20 lần thả có thưởng mỗi ngày**; sau đó vẫn thả được nhưng không nhận gì (D24.43).
 
 ## 8. Rồng đại diện (D05.29–31)
 | Thông số | Giá trị |
@@ -153,18 +154,17 @@ Thêm 1 vật phẩm nhỏ ngẫu nhiên từ danh sách cố định (ví dụ 
 
 ## 9. Trang bị (D05.32–40)
 
-### 9.1 Ô trang bị
+### 9.1 Ô trang bị (D19.07)
 | Ô | Mở khi rồng đạt cấp | Chỉ số chính |
 |---|---:|---|
-| Đầu (sừng, mão) | 5 | Tấn công |
-| Cổ (vòng) | 15 | Máu |
-| Thân (giáp vảy) | 25 | Phòng thủ |
-| Vuốt (bọc vuốt) | 35 | Tốc độ, hoặc tấn công |
+| Công (sừng, bọc vuốt) | 5 | Tấn công |
+| Thủ (giáp vảy) | 15 | Phòng thủ hoặc máu |
+| Hỗ trợ (vòng cổ) | 25 | Tốc độ hoặc một năng lực công việc |
 
-Trang bị không hiện trên mô hình 3D (D05.38). Không có độ bền (D05.36).
+Tối đa 3 ô; từng loài có tương thích riêng. Trang bị không hiện trên mô hình 3D (D05.38). Không có độ bền (D05.36, D19).
 
 ### 9.2 Độ hiếm trang bị
-| Độ hiếm | Chỉ số chính cấp +0 (ô Đầu) | Số dòng phụ | Ô khảm |
+| Độ hiếm | Chỉ số chính cấp +0 (ô Công) | Số dòng phụ | Ô khảm |
 |---|---:|---:|---:|
 | Common | +8 tấn công | 0 | 0 |
 | Uncommon | +11 | 1 | 0 |
@@ -176,19 +176,19 @@ Trang bị không hiện trên mô hình 3D (D05.38). Không có độ bền (D0
 
 Số ô khảm thực tế = min(ô của trang bị, ô tối đa theo độ hiếm của rồng §2).
 
-### 9.3 Cường hóa (D05.34–35)
-| Bậc | Tỷ lệ thành công | Khi thất bại | Chỉ số chính mỗi bậc | Chi phí (vàng × hệ số thời đại; đá cường hóa) |
-|---|---:|---|---:|---|
-| +1 → +10 | 100% | | +6% | 200 × bậc; 1 |
-| +11 | 80% | Giữ bậc, tích lũy +10% cho lần sau | +8% | 2.500; 3 |
-| +12 | 70% | Như trên | +8% | 3.000; 3 |
-| +13 | 60% | Như trên | +8% | 3.500; 4 |
-| +14 | 50% | Như trên | +8% | 4.000; 4 |
-| +15 | 40% | Như trên | +10% | 5.000; 5 |
-| +16 → +20 | 35%, 30%, 25%, 20%, 15% | Như trên | +10% | 6.000 → 10.000; 6 → 10 |
+### 9.3 Cường hóa (D05.34–35, D24.31)
+| Bậc | Tỷ lệ lần đầu | Thất bại tối đa trước khi chắc chắn | Các lần thử | Chỉ số chính mỗi bậc | Chi phí (vàng × hệ số thời đại; đá cường hóa) |
+|---|---:|---:|---|---:|---|
+| +1 → +5 | 100% | 0 | 100% | +6% | 200 × bậc; 1 |
+| +6 | 90% | 1 | 90 → 100% | +8% | 1.500; 2 |
+| +7 | 80% | 1 | 80 → 100% | +8% | 2.000; 3 |
+| +8 | 70% | 2 | 70 → 85 → 100% | +8% | 2.500; 4 |
+| +9 | 60% | 2 | 60 → 80 → 100% | +10% | 3.000; 5 |
+| +10 | 50% | 3 | 50 → 67 → 83 → 100% | +10% | 4.000; 6 |
 
-- Tích lũy (bảo hộ) cộng dồn đến 100%, tức là luôn thành công sau tối đa vài lần thất bại. Ví dụ ở +20 (15%) cần tối đa 10 lần thử.
-- Không bao giờ tụt bậc hay vỡ trang bị.
+- Bậc tối đa +10. Mỗi lần thất bại tăng đều tỷ lệ đến 100% ở lần thử cuối; bảo hộ gắn với món trang bị và bậc đích.
+- Không bao giờ tụt bậc hay vỡ trang bị (D19.14).
+- Số lần thử kỳ vọng từ +5 lên +10: 1,1 + 1,2 + 1,35 + 1,48 + 1,69 ≈ 6,8; tối đa 14.
 - Nâng độ hiếm trang bị: dùng 3 trang bị cùng ô và cùng độ hiếm → 1 trang bị độ hiếm cao hơn. Giữ bậc cường hóa cao nhất trong 3 cái.
 - Khảm: ngọc +2% đến +8% một chỉ số; tháo ngọc miễn phí.
 
@@ -228,7 +228,7 @@ Danh hiệu rồng (ví dụ "Cựu binh 100 trận"): một danh hiệu hiển 
 ## 13. Kiểm thử chấp nhận
 - Chênh lệch chỉ số cùng cấp giữa Common và Primordial đúng 25%.
 - EXP đúng công thức; ở trần thì EXP không tăng.
-- Rồng 3 sao hỗ trợ xây tăng tốc đúng 25%.
-- Cường hóa +11 thất bại thì lần sau là 90%; không bao giờ tụt bậc.
+- Rồng 3 sao hỗ trợ xây tăng tốc đúng 20%; không rồng nào vượt +30%.
+- Cường hóa +8 thất bại hai lần thì lần ba chắc chắn; không bao giờ tụt bậc; không vượt +10.
 - Thả rồng trả đúng công thức, không hoàn kim cương.
 - Đổi đại diện trước 24 giờ bị từ chối.

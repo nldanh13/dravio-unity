@@ -1,6 +1,6 @@
 # D01 — Tài khoản và thủ lĩnh: đặc tả chi tiết
 
-**Tài liệu bổ trợ cho [D01-Account.md](D01-Account.md) | 2026-12-05.** Không thêm quyết định mới. Tài liệu diễn giải D01.01–50, D01-LEADER-DESIGN và cải tiến D01.02 thành luồng, dữ liệu, lệnh máy chủ, giao diện và trường hợp biên. Con số là **đề xuất để chơi thử**, chốt ở D20/D24. Phần pháp lý chỉ là tóm tắt tài liệu công khai và **phải được luật sư xác nhận** trước khi phát hành (GEN-REGION-COMPLIANCE).
+**Tài liệu bổ trợ cho [D01-Account.md](D01-Account.md) | 2026-12-05.** Không thêm quyết định mới. Tài liệu diễn giải D01.01–50, D01-LEADER-DESIGN và cải tiến D01.02 thành luồng, dữ liệu, lệnh máy chủ, giao diện và trường hợp biên. Con số là **baseline thử nghiệm** theo D20 và D24, cân chỉnh bằng playtest. Phần pháp lý chỉ là tóm tắt tài liệu công khai và **phải được luật sư xác nhận** trước khi phát hành (GEN-REGION-COMPLIANCE).
 
 ---
 
@@ -96,7 +96,7 @@ Supabase Auth hỗ trợ đăng nhập ẩn danh và liên kết danh tính; UID
 | Trở lại sau thời gian dài | Máy chủ tính lười các hệ có thời gian (D04, D11, D12) rồi mới trả trạng thái |
 | Phiên bản app cũ | Bắt cập nhật khi phiên bản giao thức không còn được hỗ trợ |
 
-Token phiên ngắn hạn, tự làm mới. Chi tiết chuyển phiên chốt ở D23.
+Token phiên ngắn hạn, tự làm mới. Chi tiết chuyển phiên theo D23.
 
 ---
 
@@ -120,47 +120,52 @@ Có hai mẫu, nam và nữ, cùng tỷ lệ cơ thể, cùng hoạt ảnh và k
 
 ---
 
-## 6. Tiến trình thủ lĩnh (D01.21–27)
+## 6. Tiến trình thủ lĩnh (D01.21–27, D20.05–06, D24.24)
 
-| Thông số | Đề xuất |
+| Thông số | Giá trị |
 |---|---|
-| Trần cấp lúc ra mắt | 30 |
-| EXP để lên từ cấp n sang n+1 | `làm_tròn(100 × n^1,5)` |
-| Tổng EXP từ cấp 1 đến cấp 30 | 189.029 |
-| Lợi ích cấp | Chỉ để thể hiện và làm điều kiện cho danh hiệu, nhiệm vụ hay mỹ phẩm. Không có chỉ số |
-| Đạt trần | Thanh EXP hiện "Tối đa". Nhiệm vụ vẫn trao các phần thưởng khác |
-| Mở trần mới | Giữ cấp, EXP tích lại từ 0 ở cấp hiện tại |
+| Trần cấp lúc ra mắt | 50 (D20.05) |
+| EXP để lên từ cấp n sang n+1 | `floor(200 × n^1,25)` (D24.24) |
+| Tổng EXP từ cấp 1 đến cấp 50 | 577.648 |
+| Lợi ích cấp | Chỉ để thể hiện và làm điều kiện cho danh hiệu, nhiệm vụ hay mỹ phẩm. Không có chỉ số (D01.26, D20.50) |
+| Đạt trần | Thanh EXP hiện "Tối đa"; EXP dư không lưu, nhiệm vụ vẫn trao phần thưởng khác (D20.06) |
+| Mở trần mới | Giữ cấp, EXP tích lại từ 0 ở cấp hiện tại, không tự lên cấp |
 
 **Bảng EXP**
 | Cấp n → n+1 | EXP cần | Tổng tích lũy |
 |---|---:|---:|
-| 1 → 2 | 100 | 100 |
-| 2 → 3 | 283 | 383 |
-| 3 → 4 | 520 | 903 |
-| 4 → 5 | 800 | 1.703 |
-| 5 → 6 | 1.118 | 2.821 |
-| 9 → 10 | 2.700 | 11.106 |
-| 10 → 11 | 3.162 | 14.268 |
-| 14 → 15 | 5.238 | 31.998 |
-| 19 → 20 | 8.282 | 67.135 |
-| 20 → 21 | 8.944 | 76.079 |
-| 24 → 25 | 11.758 | 118.809 |
-| 29 → 30 | 15.617 | 189.029 |
+| 1 → 2 | 200 | 200 |
+| 2 → 3 | 475 | 675 |
+| 3 → 4 | 789 | 1.464 |
+| 4 → 5 | 1.131 | 2.595 |
+| 5 → 6 | 1.495 | 4.090 |
+| 9 → 10 | 3.117 | 14.052 |
+| 10 → 11 | 3.556 | 17.608 |
+| 14 → 15 | 5.416 | 36.432 |
+| 19 → 20 | 7.933 | 70.986 |
+| 20 → 21 | 8.458 | 79.444 |
+| 29 → 30 | 13.459 | 180.231 |
+| 39 → 40 | 19.492 | 347.634 |
+| 49 → 50 | 25.928 | 577.648 |
 
 **Ngân sách EXP mỗi ngày**, cho người chơi đều đặn khoảng 4 phiên/ngày:
 | Nguồn | EXP/ngày | Ghi chú |
 |---|---:|---|
-| Nhiệm vụ ngày (5 nhiệm vụ × 200 EXP, thêm rương hoàn thành 500 EXP) | 1.500 | Ổn định |
-| Nhiệm vụ chính | ~600 | Nhiều ở tuần đầu, giảm dần |
-| Thành tựu | ~200 | Trung bình |
-| **Tổng** | **~2.300** | |
+| Nhiệm vụ ngày (5 mục, hoàn thành 3 mở rương, D20) | 2.200 | 5 × 300 EXP, rương 700 EXP |
+| Nhiệm vụ chính | ~600 | Tuần đầu ~2.600/ngày, giảm dần |
+| Thành tựu | ~300 | Trung bình |
+| **Tổng** | **~3.100** | Tuần đầu ~5.100 |
 
-| Mốc | Ngày chơi | EXP cần | EXP ngân sách |
-|---|---:|---:|---:|
-| Cấp 5 | 1 | 1.703 | ~2.300 (tuần đầu nhiều nhiệm vụ chính) |
-| Cấp 10 | 6–7 | 11.106 | ~14.000 |
-| Cấp 20 | ~30 | 67.135 | ~69.000 |
-| Cấp 30 | ~85 | 189.029 | ~195.000 |
+| Mốc | Ngày chơi | EXP cần |
+|---|---:|---:|
+| Cấp 5 | 1 | 2.595 |
+| Cấp 10 | 3 | 14.052 |
+| Cấp 20 | ~18 | 70.986 |
+| Cấp 30 | ~54 | 180.231 |
+| Cấp 40 | ~108 | 347.634 |
+| Cấp 50 | ~180 | 577.648 |
+
+Đường cong để người chơi lâu năm vẫn có mốc thể hiện; cấp không bao giờ là điều kiện sức mạnh.
 
 ---
 

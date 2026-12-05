@@ -4,6 +4,7 @@
 - Thêm [Appendix/NUMBERS_BASELINE.md](Appendix/NUMBERS_BASELINE.md), sinh từ [Simulations/Numbers/baseline.py](Simulations/Numbers/baseline.py): chi phí và thời gian nhà chính 1–25, sản lượng, đệm, ngưỡng bảo vệ, nâng công trình kinh tế, thợ, chi phí nghiên cứu.
 - Thêm tài liệu `*-Detail.md` cho D01–D12: bảng số cụ thể, công thức, luồng, dữ liệu, kiểm thử. Không thêm quyết định; mọi số là đề xuất, chỉnh khi playtest (D24). Nơi trùng với D13–D24, quyết định trong đặc tả nhóm ưu tiên.
 - Mỗi đặc tả nhóm D01–D12 có liên kết "Đặc tả chi tiết và số liệu" ở đầu; README thêm liên kết.
+- Đồng bộ với D13–D24 vừa merge: bảng số liệu gốc tính lại theo D24 (sản lượng 120/180/100/80/5, ngưỡng bảo vệ 1.000 × 1,25^(H−1) + 1.000 × 1,35^(L−1), giá công trình × 1,32, nhà chính 5 phút → 48 giờ, thợ 100/65/45/30/20%, EXP rồng và thủ lĩnh, nghiên cứu giảm tối đa 70%, trần chỉ số +30%, trần sản xuất +100%); sinh học, ấp và lai, cường hóa, khắc chế ×0,8–1,2, kháng 60%, cướp 10% và khiên 12/24 giờ, khai thác 3 rồng mỗi đoàn, kim cương miễn phí, vật phẩm tăng tốc 1/5/15/60 phút; danh mục nút D12 theo §27. Ghi rõ rủi ro: nghiên cứu đầu thời đại III thiếu tài nguyên, thức ăn dư với D24.21.
 
 ## 2026-12-05 — Hoàn thành baseline thiết kế bottom-up theo ủy quyền
 - Người dùng giao trợ lý quyết định toàn bộ phần còn lại, không hỏi A–E từng chi tiết. Giữ 547 hàng có sẵn trên main (bao gồm D12.18–47 đã đồng bộ ở lần cập nhật khác); bổ sung 603 ID: D12.48–50 và D13–D24. Tổng 1.150 ID duy nhất, 24/24 nhóm có baseline thiết kế.

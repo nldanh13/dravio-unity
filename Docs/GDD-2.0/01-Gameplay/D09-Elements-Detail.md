@@ -1,6 +1,6 @@
 # D09 — Nguyên tố: đặc tả chi tiết và số liệu
 
-**Tài liệu bổ trợ cho [D09-Elements.md](D09-Elements.md) | 2026-12-05.** Không thêm quyết định mới. Tài liệu diễn giải D09.01–50 và cải tiến "ký ức nguyên tố" thành ma trận khắc chế, cách chia sát thương theo thành phần, affinity, ngân sách, thành thạo, kháng, trạng thái, phản ứng, giới hạn, dữ liệu và kiểm thử. Nguyên tố **chỉ** tác động trong chiến đấu (D09.31–35, D09.40). Mọi con số là **đề xuất để chơi thử**; chiến đấu chốt ở D13, cân bằng ở D24.
+**Tài liệu bổ trợ cho [D09-Elements.md](D09-Elements.md) | 2026-12-05.** Không thêm quyết định mới. Tài liệu diễn giải D09.01–50 và cải tiến "ký ức nguyên tố" thành ma trận khắc chế, cách chia sát thương theo thành phần, affinity, ngân sách, thành thạo, kháng, trạng thái, phản ứng, giới hạn, dữ liệu và kiểm thử. Nguyên tố **chỉ** tác động trong chiến đấu (D09.31–35, D09.40). Mọi con số là **baseline thử nghiệm** theo D09, D13 và D24, cân chỉnh bằng mô phỏng và playtest.
 
 ---
 
@@ -20,7 +20,7 @@ Bảy nguyên tố tự nhiên xếp thành vòng: **Hỏa → Mộc → Thổ �
 | **Quang** | · | · | · | · | · | · | · | · | ▲ |
 | **Ám** | · | · | · | · | · | · | · | ▲ | · |
 
-▲ khắc: ×1,25 · ▼ bị khắc: ×0,80 · trung lập: ×1,00. Mỗi nguyên tố tự nhiên khắc 2, bị khắc bởi 2, trung lập với 4, nên không nguyên tố nào vượt trội. Quang và Ám không mạnh hơn mặc định (D09.02).
+▲ khắc: ×1,20 · ▼ bị khắc: ×0,80 · trung lập: ×1,00 (khung 0,8–1,2 của D24.34). Mỗi nguyên tố tự nhiên khắc 2, bị khắc bởi 2, trung lập với 4, nên không nguyên tố nào vượt trội. Quang và Ám không mạnh hơn mặc định (D09.02).
 
 Ví dụ lý do hình ảnh: Hỏa đốt Mộc; Mộc hút Thủy và xuyên Thổ; Thổ cách điện Lôi; Lôi dẫn qua Thủy; Thủy làm tan Băng; Băng làm Mộc chết cóng; Phong phong hóa Thổ và thổi tắt Hỏa.
 
@@ -29,6 +29,7 @@ Ví dụ lý do hình ảnh: Hỏa đốt Mộc; Mộc hút Thủy và xuyên Th
 ## 2. Chia sát thương theo thành phần (D09.22, D09.41–44)
 
 ```
+sát_thương_nền = max(1, round(ATK × hệ_số_kỹ_năng × 100 / (100 + DEF)))   trước chí mạng (D24.33)
 sát_thương = phần_trung_tính (60%) + phần_nguyên_tố (40%)
 phần_nguyên_tố chia cho tối đa 2 nguyên tố kích hoạt trong đòn:
    chủ đạo: tỷ trọng = affinity_chủ_đạo / (affinity_chủ_đạo + affinity_phụ_kích_hoạt), tối thiểu 50%
@@ -40,11 +41,11 @@ mỗi thành phần × hệ số khắc chế (§1) × (1 − kháng_hiệu_dụ
 | Thành phần | Tỷ trọng | Nền | Khắc chế | Kết quả |
 |---|---:|---:|---:|---:|
 | Trung tính | 60% | 600 | ×1,00 | 600 |
-| Hỏa | 40% × 2/3 | 267 | ×1,25 | 333 |
+| Hỏa | 40% × 2/3 | 267 | ×1,20 | 320 |
 | Phong | 40% × 1/3 | 133 | ×1,00 | 133 |
-| **Tổng** | | | | **1.066** (+6,6%) |
+| **Tổng** | | | | **1.053** (+5,3%) |
 
-Khắc chế toàn phần tối đa chỉ tạo +10% tổng sát thương (40% × 25%), nên đội hình và cấp vẫn quan trọng hơn chọn đúng nguyên tố.
+Khắc chế toàn phần tối đa chỉ tạo +8% tổng sát thương (40% × 20%), nên đội hình và cấp vẫn quan trọng hơn chọn đúng nguyên tố.
 
 ---
 
@@ -86,8 +87,8 @@ Ví dụ: Common chủ đạo Mộc 80 + phụ Thổ 40 = 120. Rồng nhiều ng
 | Kháng nền với cả 9 nguyên tố | 0% |
 | Sở hữu nguyên tố X | +10% kháng X (chủ đạo +15%) |
 | Trang bị, ngọc khảm, kỹ năng | Cộng thêm theo cấu hình |
-| Trần kháng mỗi nguyên tố | 40%; không có miễn nhiễm mặc định |
-| Xuyên kháng | Trừ thẳng vào kháng của thành phần đó; trần 20% |
+| Kháng hiệu lực mỗi nguyên tố | 0–60% (D24.34); không có miễn nhiễm mặc định |
+| Xuyên kháng | Trừ thẳng vào kháng của thành phần đó; trần 20% và không làm kháng xuống dưới 0 (xuyên không vượt kháng, D24.34) |
 
 ---
 
@@ -116,7 +117,7 @@ Ví dụ: Common chủ đạo Mộc 80 + phụ Thổ 40 = 120. Rồng nhiều ng
 | Bùn lầy | Thủy đánh mục tiêu đang Nặng nề | Thời gian Nặng nề +2 giây |
 | Hư không | Quang đánh mục tiêu đang Suy yếu (hoặc Ám đánh mục tiêu đang Chói) | Xóa trạng thái, thành phần đó ×1,20 |
 
-Mỗi mục tiêu chịu tối đa 1 phản ứng mỗi 2 giây; không chuỗi phản ứng (D09.29).
+Mỗi mục tiêu chịu tối đa 1 phản ứng mỗi 2 giây; không chuỗi phản ứng (D09.29). Khống chế cứng (Đóng băng, Trói) trên một mục tiêu cộng lại tối đa 3 giây trong mỗi cửa sổ 10 giây (D24.35).
 
 **Thanh tẩy** (D09.30): xóa 1 trạng thái có hại; không hồi máu, không miễn nhiễm sau đó.
 
@@ -144,6 +145,7 @@ Cache chỉ số chiến đấu tổng hợp của từng rồng, chỉ tính l�
 - Ma trận: mỗi nguyên tố tự nhiên khắc đúng 2, bị khắc đúng 2; Quang–Ám khắc lẫn nhau.
 - Khắc chế toàn phần không làm tổng sát thương tăng quá 10%.
 - Mỗi đòn tối đa 2 thành phần nguyên tố.
-- Kháng không vượt 40%; xuyên không vượt 20%.
+- Kháng không vượt 60%; xuyên không vượt 20% và không làm kháng âm.
+- Khống chế cứng không quá 3 giây trong cửa sổ 10 giây.
 - Mất rồi nhận lại nguyên tố nhiều lần: thành thạo không vượt quá mức trước khi mất (ký ức chỉ lấy max).
 - Nguyên tố không đổi bất kỳ chỉ số sản xuất, xây dựng, sinh học hay khai thác nào.

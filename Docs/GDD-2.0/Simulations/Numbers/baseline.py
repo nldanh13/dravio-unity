@@ -1,4 +1,4 @@
-"""Dravio GDD 2.0 — bảng số liệu gốc (đề xuất, chốt ở D24).
+"""Dravio GDD 2.0 — bảng số liệu gốc (theo D24, cân chỉnh bằng mô phỏng và playtest).
 Chạy: python3 baseline.py > ../../Appendix/NUMBERS_BASELINE.md
 """
 import math
@@ -21,44 +21,60 @@ def dur(h):
     return f"{d} ngày" + (f" {r} giờ" if r else "")
 
 ERA = lambda hq: 1 if hq < 5 else 2 if hq < 10 else 3 if hq < 18 else 4 if hq < 25 else 5
+ROMAN = ['I', 'II', 'III', 'IV', 'V']
 ISLAND = {1: 32, 2: 40, 3: 48, 4: 56, 5: 64}
-HQ_TIME_H = [1/60, 5/60, 15/60, 30/60, 1, 2, 3, 4, 6, 8, 10, 12, 14, 16, 18, 20, 24, 30, 36, 42, 48, 54, 60, 72]
+# D24.12: 5–15 phút đầu, giờ ở giữa, tối đa 48 giờ cuối
+HQ_TIME_H = [5/60, 10/60, 15/60, 30/60, 1, 2, 3, 4, 6, 8, 10, 12, 14, 16, 18, 20, 24, 28, 32, 36, 40, 44, 48, 48]
 CAP_POINTS = {1: 4, 3: 6, 5: 10, 8: 13, 10: 16, 13: 20, 15: 23, 18: 28, 20: 31, 23: 35, 25: 40}
 
 def dragon_cap(hq):
-    ks = sorted(CAP_POINTS)
-    best = max(k for k in ks if k <= hq)
-    return CAP_POINTS[best]
+    return CAP_POINTS[max(k for k in CAP_POINTS if k <= hq)]
 
-def hq_cost(n):  # chi phí nâng n -> n+1
-    g = 800 * 1.38 ** (n - 1)
+def hq_cost(n):  # nâng n -> n+1 (bảng checkpoint D24.12, đề xuất)
+    g = 400 * 1.32 ** (n - 1)
     return dict(gold=nice(g), wood=nice(0.8 * g), stone=nice(0.6 * g) if n >= 2 else 0,
                 crystal=nice(0.02 * g) if n >= 10 else 0)
 
-PROD_BASE = dict(gold=300, food=300, wood=280, stone=220)
-PROD_GROWTH = 1.18
-def prod(res, lvl): return nice(PROD_BASE[res] * PROD_GROWTH ** (lvl - 1))
-def crystal_prod(lvl): return nice(12 * PROD_GROWTH ** (lvl - 1))
+# D24.08
+PROD_BASE = dict(gold=120, food=180, wood=100, stone=80, crystal=5)
+GROWTH = 1.18
+def prod(res, lvl): return int(PROD_BASE[res] * GROWTH ** (lvl - 1))
+# D24.09: 8 giờ cơ sở, tăng theo cấp, trần 24 giờ (cấp cho tối đa 17,6 giờ, phần còn lại cho nghiên cứu)
+def buffer_h(lvl): return min(24, 8 + 0.4 * (lvl - 1))
 
-def protect_hq(n): return nice(500 * 1.38 ** (n - 1))
-def protect_store(l): return nice(700 * 1.38 ** (l - 1)) if l > 0 else 0
+# D24.10 bảng D24
+def protect_hq(n): return int(1000 * 1.25 ** (n - 1))
+def protect_store(l): return int(1000 * 1.35 ** (l - 1)) if l > 0 else 0
+
+# D24.11: giá Lv1 theo bảng D24 × 1,32^(cấp đích−1); thời gian gốc × 1,25^(cấp đích−1)
+BUILD = [  # tên, giá Lv1, thời gian Lv1 (phút)
+    ("Nông trại", dict(gold=200), 2),
+    ("Mỏ vàng", dict(wood=100, stone=100), 2),
+    ("Xưởng gỗ", dict(gold=150), 2),
+    ("Mỏ đá", dict(gold=180, wood=50), 2),
+    ("Kho cơ bản", dict(wood=200, stone=150), 3),
+    ("Học viện", dict(gold=400, wood=300, stone=200), 5),
+]
+RES_VN = dict(gold="vàng", food="thức ăn", wood="gỗ", stone="đá", crystal="tinh thể")
+def bcost(base, lvl): return {k: nice(v * 1.32 ** (lvl - 1)) for k, v in base.items()}
+def btime_h(base_min, lvl): return base_min * 1.25 ** (lvl - 1) / 60
 
 out = []
 p = out.append
 p("# Bảng số liệu gốc — GDD 2.0")
 p("")
-p("**Đề xuất để chơi thử, chốt ở D24.** Sinh tự động bằng [Simulations/Numbers/baseline.py](../Simulations/Numbers/baseline.py); muốn đổi số thì sửa hệ số trong script rồi chạy lại, không sửa tay bảng. Mọi tài liệu `*-Detail.md` dùng chung bảng này. Số làm tròn 3 chữ số có nghĩa.")
+p("**Theo D24 (baseline thử nghiệm, cân chỉnh bằng mô phỏng và playtest).** Sinh tự động bằng [Simulations/Numbers/baseline.py](../Simulations/Numbers/baseline.py); muốn đổi số thì sửa hệ số trong script rồi chạy lại, không sửa tay bảng. Mọi tài liệu `*-Detail.md` dùng chung bảng này. Hệ số nào D24 đã ghi thì lấy đúng D24; hệ số D24 để mở (giá nhà chính, thời gian gốc công trình, đệm theo cấp) là đề xuất của bảng này.")
 p("")
 p("## 1. Hệ số chung")
-p("| Hệ số | Giá trị | Ý nghĩa |")
+p("| Hệ số | Giá trị | Nguồn |")
 p("|---|---|---|")
-p("| Chi phí nhà chính | `800 × 1,38^(n−1)` vàng; gỗ 80%, đá 60% (từ cấp 2), tinh thể 2% (từ cấp 10) | Nâng từ cấp n lên n+1 |")
-p("| Sản lượng | `cơ_sở × 1,18^(L−1)` mỗi giờ; cơ sở: vàng 300, thức ăn 300, gỗ 280, đá 220, tinh thể 12 | Công trình kinh tế cấp L, chưa tính rồng hỗ trợ và nghiên cứu |")
-p("| Đệm nội bộ | 8 giờ sản lượng (tinh thể 24 giờ) | Đầy thì dừng (D11.17–18) |")
-p("| Ngưỡng bảo vệ | `500 × 1,38^(n−1)` từ nhà chính + `700 × 1,38^(L−1)` từ kho cấp L | Mỗi tài nguyên cơ bản tính riêng (D11.10, D11.39). Thiết kế ≈ 1,5 lần chi phí nâng nhà chính cùng cấp |")
-p("| Cấp tối đa công trình | Bằng cấp nhà chính | |")
-p("| Chi phí nâng công trình kinh tế | 40% chi phí nhà chính cùng cấp, đổi sang tài nguyên khác loại sản xuất | §4 |")
-p("| Thời gian nâng công trình kinh tế | 50% thời gian nhà chính cùng cấp | |")
+p("| Sản lượng | `floor(rate1 × 1,18^(L−1))` mỗi giờ; rate1: vàng 120, thức ăn 180, gỗ 100, đá 80, tinh thể 5 | D24.08 |")
+p("| Trần tổng bổ trợ sản xuất | +100% từ mọi nguồn, cộng rồi chặn, không nhân | D24.15 |")
+p("| Đệm nội bộ | 8 giờ sản lượng cơ sở ở cấp 1, +0,4 giờ mỗi cấp (17,6 giờ ở cấp 25), nghiên cứu thêm; trần 24 giờ | D24.09 (mức tăng theo cấp là đề xuất) |")
+p("| Ngưỡng bảo vệ | `floor(1.000 × 1,25^(H−1))` từ nhà chính + `floor(1.000 × 1,35^(L−1))` từ kho, mỗi tài nguyên cơ bản; tinh thể dùng 100 thay 1.000 | D24.10 bảng D24 |")
+p("| Nâng công trình | Giá Lv1 theo loại × `1,32^(cấp đích−1)`; thời gian gốc × `1,25^(cấp đích−1)` | D24.11 |")
+p("| Nâng nhà chính | Vàng `400 × 1,32^(n−1)`; gỗ 80%, đá 60% (từ cấp 2), tinh thể 2% (từ cấp 10); thời gian 5 phút → 48 giờ | D24.12 (giá là đề xuất) |")
+p("| Cấp tối đa công trình | Bằng cấp nhà chính | D04.10 |")
 p("")
 p("## 2. Nhà chính")
 p("| Cấp | Thời đại | Đảo | Trần rồng | Nâng lên cấp sau: vàng | gỗ | đá | tinh thể | thời gian |")
@@ -68,78 +84,83 @@ for n in range(1, 26):
     e = ERA(n); isl = ISLAND[e]
     if n < 25:
         c = hq_cost(n); t = HQ_TIME_H[n - 1]; tot_t += t
-        p(f"| {n} | {['I','II','III','IV','V'][e-1]} | {isl}×{isl} | {dragon_cap(n)} | {vn(c['gold'])} | {vn(c['wood'])} | {vn(c['stone'])} | {vn(c['crystal'])} | {dur(t)} |")
+        p(f"| {n} | {ROMAN[e-1]} | {isl}×{isl} | {dragon_cap(n)} | {vn(c['gold'])} | {vn(c['wood'])} | {vn(c['stone'])} | {vn(c['crystal'])} | {dur(t)} |")
     else:
         p(f"| 25 | V | 64×64 | 40 | tối đa | | | | |")
 p("")
-p(f"Tổng thời gian nâng nhà chính 1 → 25 (chưa tăng tốc): **{dur(tot_t)}**. Thực tế bị giới hạn bởi tài nguyên; mục tiêu người chơi đều đặn đạt cấp 10 sau ~2 tuần, cấp 18 sau ~2 tháng, cấp 25 sau ~4–5 tháng.")
+p(f"Tổng thời gian nâng nhà chính 1 → 25 (chưa tăng tốc): **{dur(tot_t)}**. Thực tế bị giới hạn bởi tài nguyên (§3).")
 p("")
 p("## 3. Sản lượng mỗi giờ theo cấp công trình")
-p("| Cấp | Vàng | Thức ăn | Gỗ | Đá | Tinh thể | Đệm vàng (8 giờ) |")
-p("|---:|---:|---:|---:|---:|---:|---:|")
-for L in [1,2,3,4,5,6,8,10,12,15,18,20,22,25]:
-    p(f"| {L} | {vn(prod('gold',L))} | {vn(prod('food',L))} | {vn(prod('wood',L))} | {vn(prod('stone',L))} | {vn(crystal_prod(L))} | {vn(nice(prod('gold',L)*8))} |")
+p("| Cấp | Vàng | Thức ăn | Gỗ | Đá | Tinh thể | Đệm (giờ) | Đệm vàng |")
+p("|---:|---:|---:|---:|---:|---:|---:|---:|")
+for L in [1,2,3,4,5,6,8,10,12,15,18,20,22,24,25]:
+    p(f"| {L} | {vn(prod('gold',L))} | {vn(prod('food',L))} | {vn(prod('wood',L))} | {vn(prod('stone',L))} | {vn(prod('crystal',L))} | {f'{buffer_h(L):.1f}'.replace('.', ',')} | {vn(int(prod('gold',L)*buffer_h(L)))} |")
 p("")
-p("Công trình tinh thể mở ở nhà chính 10 (thời đại III, cùng lúc nghiên cứu bắt đầu cần tinh thể). Nông trại #2 mở ở nhà chính 10, mỏ vàng #2 ở cấp 18 (D11.25).")
+p("Công trình tinh thể mở ở nhà chính 10. Nông trại #2 mở ở nhà chính 10, mỏ vàng #2 ở cấp 18 (D11.25).")
 p("")
-p("**Thời gian tích đủ vàng để nâng nhà chính** (cả 2 mỏ vàng cùng cấp với nhà chính, chưa tính thưởng, khai thác, cướp):")
-p("| Nhà chính | Chi phí vàng | Sản lượng vàng/giờ | Giờ sản xuất | Thời gian nâng |")
+p("**Giờ sản xuất vàng để trả giá nâng nhà chính** (mọi mỏ vàng cùng cấp nhà chính, chưa tính rồng, nghiên cứu, khai thác, thưởng):")
+p("| Nhà chính | Giá vàng | Vàng/giờ | Giờ sản xuất | Thời gian nâng |")
 p("|---:|---:|---:|---:|---|")
-for n in [3,5,8,10,13,15,18,20,22,24]:
+for n in [1,3,5,8,10,13,15,18,20,22,24]:
     mines = 2 if n >= 18 else 1
     g = prod('gold', n) * mines
-    p(f"| {n} | {vn(hq_cost(n)['gold'])} | {vn(g)} | {f"{hq_cost(n)['gold']/g:.1f}".replace(".", ",")} | {dur(HQ_TIME_H[n-1])} |")
+    p(f"| {n} | {vn(hq_cost(n)['gold'])} | {vn(g)} | {f'{hq_cost(n)['gold']/g:.1f}'.replace('.', ',')} | {dur(HQ_TIME_H[n-1])} |")
 p("")
-p("## 4. Nâng công trình kinh tế (cấp L → L+1)")
-p("| Công trình | Tài nguyên trả |")
-p("|---|---|")
-p("| Mỏ vàng | Gỗ 40%, đá 40% của giá vàng nhà chính cấp L |")
-p("| Nông trại | Vàng 40%, gỗ 30% |")
-p("| Xưởng gỗ | Vàng 40%, đá 30% |")
-p("| Mỏ đá | Vàng 40%, gỗ 30% |")
-p("| Kho cơ bản | Vàng 30%, gỗ 30%, đá 30% |")
-p("| Công trình/kho tinh thể | Vàng 40%, đá 40%, tinh thể 2% |")
+p("## 4. Nâng công trình (D24.11)")
+p("| Công trình | Giá Lv1 | Thời gian Lv1 |")
+p("|---|---|---|")
+for name, base, tm in BUILD:
+    p(f"| {name} | {', '.join(f'{vn(v)} {RES_VN[k]}' for k, v in base.items())} | {tm} phút |")
+p("Nông trại đầu tiên miễn phí trong tân thủ (D02). Công trình tinh thể: 1.500 vàng + 1.500 đá; kho tinh thể: 1.000 vàng + 1.000 đá; 5 phút; từ cấp 2 thêm tinh thể bằng 2% giá vàng (đề xuất). Tổ rồng: 150 vàng + 150 thức ăn, 2 phút (đề xuất). Lv1 là giá xây; cấp đích L trả giá Lv1 × 1,32^(L−1).")
 p("")
-p("| L → L+1 | Ví dụ mỏ vàng: gỗ | đá | Thời gian |")
-p("|---:|---:|---:|---|")
-for L in [1,2,3,5,8,10,13,15,18,20,24]:
-    g = 800 * 1.38 ** (L - 1)
-    p(f"| {L} → {L+1} | {vn(nice(0.4*g))} | {vn(nice(0.4*g))} | {dur(HQ_TIME_H[L-1]*0.5)} |")
+p("| Cấp đích | Nông trại: vàng | Mỏ vàng: gỗ = đá | Kho: gỗ | đá | Học viện: vàng | Thời gian (Lv1 2 phút) | (Lv1 5 phút) |")
+p("|---:|---:|---:|---:|---:|---:|---|---|")
+for L in [2,3,5,8,10,13,15,18,20,22,25]:
+    p(f"| {L} | {vn(nice(200*1.32**(L-1)))} | {vn(nice(100*1.32**(L-1)))} | {vn(nice(200*1.32**(L-1)))} | {vn(nice(150*1.32**(L-1)))} | {vn(nice(400*1.32**(L-1)))} | {dur(btime_h(2,L))} | {dur(btime_h(5,L))} |")
 p("")
 p("## 5. Ngưỡng bảo vệ mỗi tài nguyên cơ bản")
-p("| Nhà chính n = kho L | Từ nhà chính | Từ kho | Tổng | Chi phí vàng nâng nhà chính | Tỷ lệ |")
+p("| Nhà chính H = kho L | Từ nhà chính | Từ kho | Tổng | Giá vàng nâng nhà chính | Tỷ lệ |")
 p("|---:|---:|---:|---:|---:|---:|")
 for n in [1,3,5,8,10,13,15,18,20,22,24,25]:
     a = protect_hq(n); b = protect_store(n); c = hq_cost(min(n,24))['gold']
-    p(f"| {n} | {vn(a)} | {vn(b)} | {vn(a+b)} | {vn(c)} | {f"{(a+b)/c:.1f}".replace(".", ",")}× |")
+    p(f"| {n} | {vn(a)} | {vn(b)} | {vn(a+b)} | {vn(c)} | {f'{(a+b)/c:.1f}'.replace('.', ',')}× |")
 p("")
-p("Tinh thể: ngưỡng = 5% ngưỡng vàng cùng cấp. Kim cương không bị cướp (D11.39).")
+p("Tinh thể: một phần mười các số trên. Kim cương không bao giờ bị cướp (D11.39). Ngưỡng D24 rộng: phần lớn người chơi giữ tài nguyên trong ngưỡng, chỉ người tích trữ lớn mới có phần rủi ro.")
 p("")
-p("## 6. Thợ xây (IMP §1)")
-p("| Thợ | Cách mở | Thời điểm |")
-p("|---:|---|---|")
-p("| 1–2 | Có sẵn | Phút 0 |")
-p("| 3 | Hoàn thành Hành trình đầu tiên, hoặc nhà chính 4 | ~45–60 phút |")
-p("| 4 | 250 kim cương | Bất kỳ |")
-p("| 5 | 750 kim cương | Sau thợ 4 |")
+p("## 6. Thợ xây (D24.06–07)")
+p("| Thợ | Cách mở | Hiệu suất biên | Hệ số tốc độ khi cùng một dự án |")
+p("|---:|---|---:|---:|")
+acc = 0
+for i, (how, m) in enumerate([("Có sẵn",1.0),("Có sẵn",0.65),("Hoàn thành Hành trình đầu tiên hoặc nhà chính 4",0.45),("250 kim cương",0.30),("750 kim cương, sau thợ 4",0.20)], 1):
+    acc += m
+    p(f"| {i} | {how} | {int(m*100)}% | {f'{acc:.2f}'.replace('.', ',')} |")
 p("")
-p("## 7. Chi phí và thời gian nghiên cứu (D12)")
-p("Chi phí gắn với sản lượng để nghiên cứu luôn chiếm khoảng 25–35% thu nhập tài nguyên chính của nhánh. Thay ví dụ `5.000 × 1,8^…` của D12.17 (ví dụ đó ghi rõ không dùng cho cân bằng).")
+p("Rồng hỗ trợ xây: trần +30% (D24.07).")
 p("")
+p("## 7. Nghiên cứu (D24.13–15)")
 p("```")
-p("T_gốc(h)   = min(48, T_min(thời đại) × 1,6^(cấp−1) × hệ_số_loại)      hệ_số_loại: chỉ số 1,0 | mở khóa 1,5")
-p("chi_phí_1  = max(sàn(thời đại), giá_giờ(thời đại) × T_gốc(h))         tài nguyên chính của nhánh")
-p("chi_phí_2  = 80% chi_phí_1                                              tài nguyên phụ")
-p("tinh_thể   = 5% chi_phí_1 từ thời đại III")
+p("tổng_giá(cấp)   = giá_cấp1(thời đại, loại) × 1,5^(cấp−1)          chia 55% tài nguyên chính, 45% tài nguyên phụ của nhánh")
+p("tinh_thể        = +5% tổng_giá từ thời đại III")
+p("T_gốc(cấp)      = min(trần(thời đại), T_min(thời đại) × 1,6^(cấp−1) × hệ_số_loại)   S 1,0 | U 1,5")
+p("giảm            = min(70%, thời_đại_cũ 50% + Học_viện 2%×(cấp−1) tối đa 30% + sự_kiện 20%)")
 p("```")
-p("| Thời đại | Nhà chính mở | T_min | Giá mỗi giờ (= 40% sản lượng cấp mở) | Sàn mỗi lần | Ví dụ: mở khóa cấp 1 | Ví dụ: chỉ số cấp 3 |")
-p("|---|---:|---|---:|---:|---|---|")
-RS = [(1,1,1/60,150),(2,5,0.5,500),(3,10,2,2000),(4,18,8,15000),(5,25,16,60000)]
-for e,hq,tmin,floor in RS:
-    rate = nice(0.4*prod('gold',hq))
-    def job(t): return max(floor, nice(rate*t))
-    tu = min(48, tmin*1.5); ts = min(48, tmin*1.6**2)
-    p(f"| {['I','II','III','IV','V'][e-1]} | {hq} | {dur(tmin)} | {vn(rate)} | {vn(floor)} | {dur(tu)}, {vn(job(tu))} + {vn(nice(job(tu)*0.8))} | {dur(ts)}, {vn(job(ts))} + {vn(nice(job(ts)*0.8))} |")
+p("| Thời đại | Nhà chính mở | Khung giá cấp 1 (D24) | S cấp 1 | U cấp 1 | S cấp 3 | T_min | Trần thời gian | S cấp 1 / cấp 3 | U |")
+p("|---|---:|---|---:|---:|---:|---|---|---|---|")
+RS = [(1,1,"200–1.000",200,500,1/60,0.5),(2,5,"1.000–4.000",1000,2500,0.5,2),(3,10,"4.000–15.000",4000,10000,2,8),(4,18,"15.000–60.000",15000,37500,8,24),(5,25,"60.000–200.000",60000,150000,16,48)]
+for e,hq,frame,s1,u1,tmin,cap in RS:
+    t1 = min(cap,tmin); t3 = min(cap,tmin*1.6**2); tu = min(cap,tmin*1.5)
+    p(f"| {ROMAN[e-1]} | {hq} | {frame} | {vn(s1)} | {vn(u1)} | {vn(nice(s1*2.25))} | {dur(tmin)} | {dur(cap)} | {dur(t1)} / {dur(t3)} | {dur(tu)} |")
 p("")
-p("Nhánh và tài nguyên: Kinh tế gỗ + đá; Rồng thức ăn + vàng; Chiến đấu vàng + đá; Khám phá gỗ + thức ăn.")
+p("Nhánh và tài nguyên: Kinh tế gỗ + đá; Rồng thức ăn + vàng; Chiến đấu vàng + đá; Khám phá gỗ + thức ăn. Mỗi chỉ số tối đa +30% từ nghiên cứu (D24.15).")
+p("")
+p("## 8. Kinh nghiệm")
+p("| Cấp | EXP rồng lên cấp sau `floor(100×L^1,35)` | Cộng dồn | EXP thủ lĩnh `floor(200×L^1,25)` | Cộng dồn |")
+p("|---:|---:|---:|---:|---:|")
+cd = ct = 0
+for L in range(1, 50):
+    d = int(100 * L ** 1.35); t = int(200 * L ** 1.25); cd += d; ct += t
+    if L in (1,2,5,10,15,20,25,30,35,40,45,49):
+        p(f"| {L} | {vn(d)} | {vn(cd)} | {vn(t)} | {vn(ct)} |")
+p("")
+p("Rồng: trần cấp theo loài và tiềm năng (D24.23). Thủ lĩnh: trần cấp 50, EXP chỉ từ nhiệm vụ và thành tựu (D24.24).")
 print("\n".join(out))

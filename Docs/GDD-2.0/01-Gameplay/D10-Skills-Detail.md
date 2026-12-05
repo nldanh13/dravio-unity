@@ -1,6 +1,6 @@
 # D10 — Kỹ năng rồng: đặc tả chi tiết và số liệu
 
-**Tài liệu bổ trợ cho [D10-Skills.md](D10-Skills.md) | 2026-12-05.** Không thêm quyết định mới. Tài liệu diễn giải D10.01–50 và cải tiến sách kỹ năng (D10.23) thành số ô, giới hạn học, chi phí học, xác suất và bảo hộ khi nâng, kỳ vọng số sách, kỹ năng mẫu 5 cấp, thời gian hồi chiêu, giới hạn chuỗi, dữ liệu và kiểm thử. Mọi con số là **đề xuất để chơi thử**; chiến đấu chốt ở D13, cân bằng ở D24.
+**Tài liệu bổ trợ cho [D10-Skills.md](D10-Skills.md) | 2026-12-05.** Không thêm quyết định mới. Tài liệu diễn giải D10.01–50 và cải tiến sách kỹ năng (D10.23) thành số ô, giới hạn học, chi phí học, xác suất và bảo hộ khi nâng, kỳ vọng số sách, kỹ năng mẫu 5 cấp, thời gian hồi chiêu, giới hạn chuỗi, dữ liệu và kiểm thử. Mọi con số là **baseline thử nghiệm** theo D10, D13 và D24, cân chỉnh bằng mô phỏng và playtest.
 
 ---
 
@@ -29,8 +29,7 @@ Vì một bộ dùng cho mọi ngữ cảnh, người chơi tự quyết rồng 
 |---|---|---|
 | Bẩm sinh | Có từ lúc nở, Lv1 (D10.24) | |
 | Cuộn kỹ năng | Dùng 1 cuộn của kỹ năng đó | Cuộn từ PvE, khám phá, sự kiện, thành tựu |
-| Giảng dạy | Rồng đã có kỹ năng Lv3+ dạy rồng khác cùng họ hình thái | 1.000 vàng × hệ số thời đại; rồng dạy không mất gì |
-| Nghiên cứu | Nút Rồng mở quyền học kỹ năng thứ hai trở đi (R2-05) | |
+| Giảng dạy | Rồng đã có kỹ năng Lv3+ dạy rồng khác cùng họ hình thái | 300 vàng × hệ số thời đại; rồng dạy không mất gì |
 | Thức tỉnh | Điều kiện riêng (ví dụ 100 trận thắng) | Miễn phí |
 
 Học tức thời, thành công 100%, không tự trang bị (D10.08–10). Hệ số thời đại: I 1; II 2; III 4,5; IV 17; V 53.
@@ -66,7 +65,7 @@ Trung bình chính xác là 17,3 sách; con số "khoảng 21" ở IMP §4 là �
 | **Người chơi miễn phí đều đặn** | **15** |
 | Cửa hàng: tối đa 3/ngày, giá 20/40/60 kim cương | +21 |
 
-Người chơi miễn phí nâng một kỹ năng lên Lv5 sau khoảng **8 ngày** (trung bình) đến **16 ngày** (xấu nhất). Người mua tối đa mỗi ngày nhanh khoảng 2,4 lần, và tốn 840 kim cương mỗi tuần.
+Người chơi miễn phí nâng một kỹ năng lên Lv5 sau khoảng **8 ngày** (trung bình) đến **16 ngày** (xấu nhất). Người mua tối đa mỗi ngày nhanh khoảng 2,4 lần, và tốn 840 kim cương mỗi tuần. Kim cương miễn phí theo D24.42 chỉ khoảng 20 mỗi tuần (ngoài mốc một lần), nên cửa hàng sách thực tế là đường của người trả phí; người chơi miễn phí đi bằng 15 sách/tuần.
 
 ---
 
@@ -94,11 +93,13 @@ Kỹ năng không gắn nguyên tố (D09.40). Phần nguyên tố của sát th
 | Thông số | Giá trị |
 |---|---|
 | Thanh mana, năng lượng kỹ năng | Không có (D10.31) |
-| Hồi chiêu chủ động | 6–30 giây theo cấu hình; giảm hồi chiêu tổng tối đa 30% |
+| Hồi chiêu chủ động | 6–30 giây theo cấu hình; giảm hồi chiêu không đưa xuống dưới 30% thời gian gốc và 1 giây (D24.32) |
+| Chí mạng | Tỷ lệ tối đa 35%, hệ số tối đa ×1,75 (D24.32) |
+| Khiên từ kỹ năng | Tối đa 25% máu tối đa; khống chế cứng tối đa 3 giây trong cửa sổ 10 giây (D24.35) |
 | Kích hoạt điều kiện | Thời gian chờ nội bộ tối thiểu 3 giây |
 | Bắt đầu tính hồi chiêu | Khi đòn kết thúc thực thi |
 | Tháo kỹ năng | Không reset hồi chiêu (D10.30) |
-| Chuỗi liên kết | Độ sâu tối đa 2; mỗi trận mỗi kỹ năng kích hoạt từ chuỗi tối đa 10 lần |
+| Chuỗi liên kết | Độ sâu tối đa 3; tối đa 32 sự kiện con mỗi tick mỗi trận, vượt thì dừng chuỗi mới (D13) |
 | Đồng thời | 1 kỹ năng chủ động đang vận mỗi rồng; thụ động và hiệu ứng tồn tại chạy song song |
 | Bị ngắt (Tê, D09 chi tiết §6) | Kỹ năng đang vận dừng; hồi chiêu tính 50% |
 
@@ -126,4 +127,5 @@ Kỹ năng cùng nhóm (tấn công đơn, tấn công vùng, hồi phục…) p
 - Mua sách thứ 4 trong ngày bị từ chối; giá 20/40/60.
 - Con nở có kỹ năng bẩm sinh Lv1, không mang bảo hộ của bố mẹ.
 - Đổi kỹ năng trong lúc viễn chinh bị từ chối.
-- Chuỗi kích hoạt không vượt độ sâu 2.
+- Chuỗi kích hoạt không vượt độ sâu 3 và 32 sự kiện con mỗi tick.
+- Hồi chiêu sau mọi khoản giảm không dưới 30% gốc và 1 giây.

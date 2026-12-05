@@ -1,6 +1,6 @@
 # D03 — Hòn đảo: đặc tả chi tiết và số liệu
 
-**Tài liệu bổ trợ cho [D03-Island.md](D03-Island.md) | 2026-12-05.** Không thêm quyết định mới. Tài liệu diễn giải D03.01–30 thành số liệu mở rộng, chướng ngại, đường, bố cục, trang trí, ngân sách hiệu năng, dữ liệu và kiểm thử. Số liệu kinh tế dùng [bảng số liệu gốc](../Appendix/NUMBERS_BASELINE.md). Mọi con số là **đề xuất để chơi thử**, chốt ở D24.
+**Tài liệu bổ trợ cho [D03-Island.md](D03-Island.md) | 2026-12-05.** Không thêm quyết định mới. Tài liệu diễn giải D03.01–30 thành số liệu mở rộng, chướng ngại, đường, bố cục, trang trí, ngân sách hiệu năng, dữ liệu và kiểm thử. Số liệu kinh tế dùng [bảng số liệu gốc](../Appendix/NUMBERS_BASELINE.md). Mọi con số là **baseline thử nghiệm**, cân chỉnh theo D24 bằng mô phỏng và playtest; nơi D13–D24 đã ghi số thì lấy theo đó.
 
 ---
 
@@ -9,12 +9,12 @@
 | Lần | Kích thước | Ô mới | Điều kiện | Chi phí | Thời gian | Thợ |
 |---|---|---:|---|---|---|---|
 | Ban đầu | 32 × 32 | 1.024 | | | | |
-| 1 | 40 × 40 | +576 | Nhà chính 5 | 3.000 vàng, 2.400 gỗ | 30 phút | 1 |
-| 2 | 48 × 48 | +704 | Nhà chính 10 | 15.000 vàng, 12.000 gỗ, 9.000 đá | 4 giờ | 1 |
-| 3 | 56 × 56 | +832 | Nhà chính 18 | 200.000 vàng, 160.000 gỗ, 120.000 đá, 4.000 tinh thể | 12 giờ | 1 |
-| 4 | 64 × 64 | +960 | Nhà chính 25 | 1.400.000 vàng, 1.100.000 gỗ, 840.000 đá, 28.000 tinh thể | 24 giờ | 1 |
+| 1 | 40 × 40 | +576 | Nhà chính 5 | 1.210 vàng, 972 gỗ, 729 đá | 30 phút | 1 |
+| 2 | 48 × 48 | +704 | Nhà chính 10 | 4.870 vàng, 3.890 gỗ, 2.920 đá, 97 tinh thể | 4 giờ | 1 |
+| 3 | 56 × 56 | +832 | Nhà chính 18 | 44.900 vàng, 35.900 gỗ, 26.900 đá, 897 tinh thể | 12 giờ | 1 |
+| 4 | 64 × 64 | +960 | Nhà chính 25 | 313.000 vàng, 250.000 gỗ, 188.000 đá, 6.260 tinh thể | 24 giờ | 1 |
 
-- Chi phí mỗi lần mở rộng xấp xỉ chi phí nâng nhà chính vừa đạt (bảng gốc §2), để mở rộng là phần thưởng có giá trị nhưng không vượt mặt nhà chính.
+- Chi phí mỗi lần mở rộng bằng chi phí nâng nhà chính ở cấp vừa đạt (bảng gốc §2; cấp 25 dùng công thức `400 × 1,32^24`), để mở rộng là phần thưởng có giá trị nhưng không vượt mặt nhà chính.
 - Đang mở rộng: vùng mới hiện viền nhấp nháy nhẹ; vẫn xây và đặt trong vùng cũ bình thường.
 - Tâm và tọa độ cũ giữ nguyên (D03.04). Tọa độ lưu theo tâm: ô (0, 0) là tâm đảo, phạm vi từ −16..15 đến −32..31.
 
@@ -36,7 +36,7 @@
 |---|---:|---:|---:|---:|---:|
 | Hệ số | 1 | 2 | 4,5 | 17 | 53 |
 
-Hệ số bám sản lượng mỏ vàng ở cấp nhà chính mở thời đại (300 → 582 → 1.330 → 5.000 → 15.900 mỗi giờ), nên một lần dọn luôn bằng khoảng 15–25 phút sản lượng.
+Hệ số bám sản lượng mỏ vàng ở cấp nhà chính mở thời đại (120 → 232 → 532 → 2.000 → 6.373 mỗi giờ, D24.08), nên một lần dọn bụi hay cây đổ luôn bằng khoảng 25 phút sản lượng vàng, và phần thưởng bằng khoảng 1 giờ sản lượng gỗ, đá hay thức ăn.
 
 ### 2.2 Giới hạn và tái sinh
 | Kích thước đảo | Giới hạn ô chướng ngại (3%) | Ban đầu |
@@ -74,14 +74,14 @@ Hệ số bám sản lượng mỏ vàng ở cấp nhà chính mở thời đạ
 
 | Thông số | Giá trị |
 |---|---|
-| Số bố cục | 2 mở miễn phí. 3 khóa, cách mở chốt cùng D14 (D03.25) |
+| Số bố cục | 5: 2 có sẵn; ô 3 mở ở nhà chính 10, ô 4 ở 18, ô 5 ở 25; tất cả miễn phí (D14.35) |
 | Bố cục hoạt động | 1 |
 | Thời gian chờ đổi bố cục | 24 giờ (D03.26) |
 | Chỉnh bố cục không hoạt động | Không giới hạn, không thời gian chờ |
 | Cất tạm | Từng công trình hoặc "Cất tất cả" trong chế độ chỉnh sửa |
 | Công trình đang cất | **Vẫn sản xuất và tích đệm** như bình thường (đề xuất, để không phạt việc sắp xếp) |
 | Đang xây hoặc nâng | Di chuyển được; tiến độ không đổi |
-| Khi bị tấn công | Dùng bố cục hoạt động tại thời điểm trận bắt đầu (chi tiết D14) |
+| Khi bị tấn công | Dùng snapshot bố cục hoạt động lúc trận bắt đầu (D14) |
 
 **Kiểm tra khi lưu**: mọi công trình nằm trong vùng đã mở, không chồng footprint, mọi công trình chức năng đều được đặt. Bố cục nháp thiếu công trình thì không cho áp dụng, và hiện danh sách còn thiếu.
 
@@ -108,7 +108,7 @@ Không có cap số lượng riêng (D03.29). Ngân sách hiệu năng ở §6 c
 | Zoom | Từ nhìn toàn đảo đến khoảng 12 × 7 ô trên màn hình ngang |
 | Pan | Kéo một ngón; dừng mềm ở mép vùng đã mở cộng 4 ô bãi biển |
 | Vật thể tối đa khuyến nghị (công trình, trang trí, chướng ngại) | 400 ở đảo 64 × 64; khi vượt 350 thì hiện cảnh báo "Máy có thể chậm" |
-| Rồng hiện 3D | Theo trần rồng (tối đa 40; IMP §6); 8–12 con ở LOD0 |
+| Rồng hiện 3D | Theo trần rồng (tối đa 40; IMP §6, D23.45); 8–12 con ở LOD0 |
 | Mục tiêu khung hình | 30 FPS ổn định trên Android tầm thấp; 60 FPS trên máy tầm trung |
 | Draw call mục tiêu | ≤ 150 ở góc nhìn toàn đảo (gộp mesh tĩnh, instancing) |
 

@@ -1,6 +1,6 @@
 # D07 — Di truyền, lai tạo và trứng: đặc tả chi tiết và số liệu
 
-**Tài liệu bổ trợ cho [D07-Genetics.md](D07-Genetics.md) | 2026-12-05.** Không thêm quyết định mới. Tài liệu diễn giải D07.01–50 (đọc theo D08, D09, D10 như ghi chú đầu D07) thành cấu trúc bộ gen, ngân sách tiềm năng, công thức kế thừa, xác suất độ hiếm, đột biến, chi phí, thời gian, slot ấp, kho trứng, cận huyết, khám phá gen, dữ liệu và kiểm thử. Số liệu kinh tế dùng [bảng số liệu gốc](../Appendix/NUMBERS_BASELINE.md). Mọi con số là **đề xuất để chơi thử**, chốt ở D24.
+**Tài liệu bổ trợ cho [D07-Genetics.md](D07-Genetics.md) | 2026-12-05.** Không thêm quyết định mới. Tài liệu diễn giải D07.01–50 (đọc theo D08, D09, D10 như ghi chú đầu D07) thành cấu trúc bộ gen, ngân sách tiềm năng, công thức kế thừa, xác suất độ hiếm, đột biến, chi phí, thời gian, slot ấp, kho trứng, cận huyết, khám phá gen, dữ liệu và kiểm thử. Số liệu kinh tế dùng [bảng số liệu gốc](../Appendix/NUMBERS_BASELINE.md). Mọi con số là **baseline thử nghiệm** theo D24, cân chỉnh bằng mô phỏng và playtest.
 
 ---
 
@@ -104,26 +104,26 @@ Hệ số thời đại: I 1; II 2; III 4,5; IV 17; V 53.
 
 Không cần kim cương. Nghiên cứu hay sự kiện có thể giảm tối đa 20%.
 
-### 4.3 Thời gian (D07.22, D07.26)
+### 4.3 Thời gian (D07.22, D07.26, D24.26)
 | Thông số | Công thức | Ví dụ |
 |---|---|---|
-| Thời gian lai | 30 phút × hệ_số_độ_hiếm_thời_gian × hệ_số_cỡ, tối đa 12 giờ | Common vừa: 30 phút; Epic lớn: 2 giờ 15 phút |
+| Thời gian lai | 30 phút × hệ_số_độ_hiếm_thời_gian × hệ_số_cỡ, trong khung 30 phút–24 giờ | Common nhỏ hoặc vừa: 30 phút; Epic lớn: 4 giờ 30 phút; Legendary lớn: 6 giờ |
 | Hệ số độ hiếm theo thời gian | Common 1; Uncommon 1,5; Rare 2; Epic 3; Legendary 4; Mythic 6; Primordial 8 | |
-| Hệ số cỡ | Nhỏ 0,5; vừa 1; lớn 1,5 | |
-| Hồi phục bố mẹ | 4 giờ × hệ_số_cỡ | Vừa: 4 giờ |
-Cả hai bố mẹ bận trong lúc lai (không nhận nhiệm vụ khác).
+| Hệ số cỡ | Nhỏ 1; vừa 1; lớn 1,5 | |
+| Hồi phục bố mẹ | 6 giờ × hệ_số_cỡ_hồi (nhỏ 1; vừa 1,5; lớn 2) × (1 + 0,25 × bậc độ hiếm), chặn 24 giờ | Common vừa: 9 giờ; Legendary lớn: 24 giờ |
+Bậc độ hiếm: Common 0 … Legendary 4. Khung 6–24 giờ theo D24.26. Cả hai bố mẹ bận trong lúc lai (không nhận nhiệm vụ khác). Chưa bắt đầu thì không trừ phí (D24.26).
 
-### 4.4 Cận huyết (D07.28)
+### 4.4 Cận huyết (D07.28, D24.25)
 | Quan hệ | Cho phép |
 |---|---|
 | Bố mẹ và con | Không |
 | Anh chị em ruột hoặc cùng cha/mẹ | Không |
-| Ông bà và cháu | Không |
-| Họ hàng xa hơn | Cho nếu hệ số họ hàng ≤ 0,125 |
-Hệ số họ hàng tính theo phả hệ tối đa 5 đời; không mô phỏng bệnh hay dị tật.
+| Chung tổ tiên trong 2 thế hệ gần (ông bà và cháu, anh chị em họ chung ông bà) | Không |
+| Họ hàng xa hơn | Cho |
+Không mô phỏng bệnh hay dị tật (D24.25).
 
 ### 4.5 Kết quả
-Mỗi lần lai hợp lệ cho **đúng 1 trứng, thành công 100%** (D07.23–24). Bộ gen của con được **khóa khi bắt đầu lai** và lưu trên máy chủ, để mất kết nối hay mở lại không đổi kết quả. Hủy lai: hoàn 50% chi phí, như D04.
+Mỗi lần lai hợp lệ cho **đúng 1 trứng, thành công 100%** (D07.23–24, D24.25). Bộ gen của con được **khóa khi bắt đầu lai** và lưu trên máy chủ, để mất kết nối hay mở lại không đổi kết quả. Hủy lai: hoàn 50% chi phí, như D04.
 
 ---
 
@@ -144,25 +144,26 @@ Mỗi lần lai hợp lệ cho **đúng 1 trứng, thành công 100%** (D07.23�
 
 ## 6. Ấp và kho trứng (D07.46–49)
 
-### 6.1 Thời gian ấp
-`ấp = 10 phút × hệ_số_ấp(độ hiếm) × hệ_số_cỡ × (1 − giảm)`, giảm tối đa 50% (chuyên môn tổ rồng, nghiên cứu R2-01).
+### 6.1 Thời gian ấp (D24.26)
+`ấp = 30 phút × hệ_số_ấp(độ hiếm) × hệ_số_cỡ (nhỏ 1; vừa 1,5; lớn 2) × (1 − giảm)`, chặn trong khung 30 phút–24 giờ; giảm tối đa 50% (chuyên môn tổ rồng, nghiên cứu "Hiệu quả chăm sóc" Rồng III).
 
 | Độ hiếm | Hệ số ấp | Nhỏ | Vừa | Lớn |
 |---|---:|---|---|---|
-| Common | 1 | 5 phút | 10 phút | 15 phút |
-| Uncommon | 2 | 10 phút | 20 phút | 30 phút |
-| Rare | 4 | 20 phút | 40 phút | 1 giờ |
-| Epic | 8 | 40 phút | 1 giờ 20 phút | 2 giờ |
-| Legendary | 16 | 1 giờ 20 phút | 2 giờ 40 phút | 4 giờ |
-| Mythic, Primordial (trứng đặc biệt) | 24 / 32 | 2 / 2,7 giờ | 4 / 5,3 giờ | 6 / 8 giờ |
-Trứng tân thủ: 7 giây (D02.05).
+| Common | 1 | 30 phút | 45 phút | 1 giờ |
+| Uncommon | 2 | 1 giờ | 1 giờ 30 phút | 2 giờ |
+| Rare | 4 | 2 giờ | 3 giờ | 4 giờ |
+| Epic | 8 | 4 giờ | 6 giờ | 8 giờ |
+| Legendary | 16 | 8 giờ | 12 giờ | 16 giờ |
+| Mythic, Primordial (trứng đặc biệt) | 24 / 32 | 12 / 16 giờ | 18 / 24 giờ | 24 / 24 giờ (chặn) |
+Trứng tân thủ: 7 giây, ngoại lệ duy nhất (D02.05, D20.09). Giảm thời gian không đưa xuống dưới 30 phút.
 
 ### 6.2 Slot ấp (D07.47)
 | Nguồn | Slot |
 |---|---:|
-| Tổ rồng cấp 1 | 1 |
-| Tổ rồng cấp 5 / 10 / 18 | +1 mỗi mốc (tổng 4) |
-| Nghiên cứu R1-02, R2-02, Ổ ấm III | +1 mỗi nút (tổng 7) |
+| Tổ rồng | 1 |
+| Nghiên cứu "Slot ấp thứ hai" (Rồng II, D12.49) | +1 (tổng 2) |
+| Nghiên cứu "Slot ấp thứ ba" (Rồng IV) | +1 (tổng 3) |
+| Tổ rồng cấp 15 và cấp 25 | +1 mỗi mốc (tổng 5) |
 
 ### 6.3 Kho trứng (D07.48–49)
 | Nguồn | Sức chứa |
@@ -181,8 +182,8 @@ Trứng không hư, không tốn phí giữ (D07.49). Kho đầy thì không b�
 |---|---|---|
 | Lúc nở | Loài, độ hiếm, nguyên tố, ngoại hình biểu hiện, khoảng tiềm năng ("Tấn công: 4–8") | |
 | Trưởng thành | Giá trị chính xác của 4 locus tiềm năng chỉ số | |
-| Phân tích cấp 1 (R1-03) | 1 locus chưa biết mỗi lần | 200 thức ăn × hệ số thời đại; 10 phút |
-| Phân tích cấp 2 (R2-03) | Allele lặn của 1 locus ngoại hình mỗi lần | 400 thức ăn × hệ số thời đại; 20 phút |
+| Phân tích cấp 1 ("Phân tích gen cơ bản", Rồng I) | 1 locus chưa biết mỗi lần | 200 thức ăn × hệ số thời đại; 10 phút |
+| Phân tích cấp 2 ("Phân tích phả hệ nâng cao", Rồng II) | Allele lặn của 1 locus ngoại hình mỗi lần | 400 thức ăn × hệ số thời đại; 20 phút |
 Phân tích không đổi bộ gen. Dự báo trước khi lai chỉ dùng thông tin đã mở (D07.42).
 
 ---
@@ -209,6 +210,7 @@ Phân tích không đổi bộ gen. Dự báo trước khi lai chỉ dùng thôn
 - 100.000 lần lai mô phỏng hai Common: tỷ lệ độ hiếm khớp §3.3 với sai số ±0,3 điểm %.
 - Không lần lai nào cho ra Mythic hoặc Primordial.
 - Tổng locus tiềm năng không vượt ngân sách (trừ đột biến năng lực, tối đa +2).
-- Lai bố mẹ với con, anh chị em, ông bà với cháu bị từ chối.
+- Lai bố mẹ với con, anh chị em, ông bà với cháu, anh chị em họ chung ông bà bị từ chối.
+- Thời gian lai và ấp luôn trong 30 phút–24 giờ (trừ trứng tân thủ); hồi phục bố mẹ trong 6–24 giờ.
 - Gửi lại lệnh lai cùng `request_id` không tạo trứng thứ hai.
 - Kho trứng đầy: chặn lai mới; đảo đầy rồng: trứng vẫn vào kho.

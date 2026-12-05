@@ -1,6 +1,6 @@
 # D12 — Nghiên cứu: đặc tả chi tiết
 
-**Tài liệu bổ trợ cho [D12-Research.md](D12-Research.md) | 2026-12-05.** Tài liệu này không thêm quyết định mới. Nó diễn giải D12.01–47 thành công thức, danh sách nút nháp, luồng trạng thái, lệnh máy chủ, dữ liệu, giao diện và trường hợp biên. Mọi con số, tên nút và hệ số chỉ là **đề xuất để chơi thử**; số chính thức chốt ở D24. Số liệu kinh tế dùng chung [bảng số liệu gốc](../Appendix/NUMBERS_BASELINE.md). D12.48–50 chưa chốt nên phần liên quan được ghi rõ là "chờ".
+**Tài liệu bổ trợ cho [D12-Research.md](D12-Research.md) | 2026-12-05.** Tài liệu này không thêm quyết định mới. Nó diễn giải D12.01–50 và D24.13–15 thành công thức, danh mục nút khởi điểm, luồng trạng thái, lệnh máy chủ, dữ liệu, giao diện và trường hợp biên. Tên nút theo danh mục D12 §27; hiệu ứng từng cấp, giá và thời gian là **baseline thử nghiệm**, cân chỉnh bằng mô phỏng và playtest (D24). Số liệu kinh tế dùng chung [bảng số liệu gốc](../Appendix/NUMBERS_BASELINE.md).
 
 Đã đối chiếu các ràng buộc từ D04 (D04.26, .28–29, .31, .34–35), D07.41, D07.47, D08.04, D10.12, D11 (D11.02–05, .30–32, .39–43, .48–50) và GEN-REGION-COMPLIANCE.
 
@@ -18,66 +18,67 @@
 | Nhiều mục tiêu song song | 4 nhánh, 2 slot, nhiều tiền đề chéo nhánh: một nhánh bị chặn thì vẫn còn nhánh khác ("mật độ mục tiêu") | D12.12, .16, .21 |
 
 **Bài học từ game tham khảo**
-- **Rise of Kingdoms**: cây Kinh tế/Quân sự rất dài; người chơi miễn phí "rất khó" mở hết trong nhiều tháng đến nhiều năm, nên phải dùng tài khoản phụ hoặc tăng tốc. Dravio tránh điều này bằng trần 48 giờ mỗi cấp, giảm thời gian cho thời đại cũ, và mục tiêu hoàn thành toàn cây khoảng 3 tháng cho người chơi đều đặn (§3.4).
+- **Rise of Kingdoms**: cây Kinh tế/Quân sự rất dài; người chơi miễn phí "rất khó" mở hết trong nhiều tháng đến nhiều năm, nên phải dùng tài khoản phụ hoặc tăng tốc. Dravio tránh điều này bằng trần 48 giờ mỗi cấp, giảm thời gian cho thời đại cũ, và danh mục khởi điểm nhỏ (49 nút) mà mỗi thời đại xong trong vài ngày sau khi mở (§3.4); cây dài thêm qua bản cập nhật có phiên bản (D12.48).
 - **Clash of Clans**: phòng thí nghiệm chạy riêng, không chiếm thợ, điều mà D12.19 cũng chọn. Supercell nhiều lần phải cắt giảm thời gian và chi phí vì cuối game quá dài (nâng phòng thí nghiệm cấp 12 vẫn mất 11 ngày 12 giờ). Dravio đặt trần ngay từ đầu, thay vì cắt giảm về sau.
 - **Mật độ mục tiêu** (ironSource): người chơi bỏ game khi bị kẹt; nhiều mục tiêu song song giúp giữ chân. Điều này ủng hộ việc dùng 4 nhánh, 2 slot và tiền đề chéo.
 
 ---
 
-## 2. Thời đại và nhịp mở khóa
+## 2. Thời đại và nhịp mở khóa (D12.11, D12.49)
 
-| Thời đại | Nhà chính | Số công nghệ (mô phỏng) | Thời gian gốc mỗi cấp | Slot | Tài nguyên chính | Nút mở khóa tiêu biểu |
+| Thời đại | Nhà chính | Nút khởi điểm (S + U) | Thời gian gốc mỗi cấp (D24) | Slot | Tài nguyên | Nút mở khóa tiêu biểu |
 |---|---:|---:|---|---:|---|---|
-| I Khởi nguyên | 1 | 12 | 1–30 phút | 1 | Gỗ, đá, thức ăn, vàng | Hàng chờ xây +1, slot ấp +1, quan sát gen |
-| II Khai phá | 5 | 17 | 30 phút – 4 giờ | 1 | Như trên | Chuyên môn công trình, nghi thức trưởng thành |
-| III Phát triển | 10 | 24 | 2–12 giờ | **2** | Thêm tinh thể (~5%) | Slot nghiên cứu 2, vùng bản đồ mới |
-| IV Thịnh vượng | 18 | 27 | 8–30 giờ | 2 | Tinh thể, vật phẩm đặc biệt cho nút hiếm | Chuyên môn cấp 2, phân tích gen sâu |
-| V Đỉnh cao | 25 | 27 | 16–48 giờ | 2 | Như trên | Khả năng chiến đấu cuối, vùng xa nhất |
+| I Khởi nguyên | 1 (Học viện từ nhà chính 3) | 12 (10 + 2) | 1–30 phút | 1 | Cơ bản | Phân tích gen cơ bản, thao luyện đội hình |
+| II Khai phá | 5 | 10 (4 + 6) | 30 phút–2 giờ | 1 | Cơ bản | Chuyên môn công trình, hàng chờ xây thêm, slot ấp thứ hai |
+| III Phát triển | 10 | 12 (7 + 5) | 2–8 giờ | **2** | Thêm tinh thể 5% | Slot nghiên cứu thứ hai, tháp hộ vệ, di tích III |
+| IV Thịnh vượng | 18 | 8 (4 + 4) | 8–24 giờ | 2 | Như trên, vật phẩm cho nút hiếm | Slot ấp thứ ba, trạm hỗ trợ phòng thủ |
+| V Đỉnh cao | 25 | 8 (4 + 4) | 12–48 giờ | 2 | Như trên | Phân tích di truyền hoàn chỉnh, thám hiểm cao cấp |
 
-- Mốc nhà chính theo bảng §11 của D12-Research (chưa chốt, D20/D24).
-- Slot 2 là nút KT3-01 (§4.3); nút này chỉ cần thời đại III và Học viện cấp 10, không cần tiền đề khác, để người chơi có thể lấy ngay khi vào thời đại III.
+- Mỗi slot có 1 nghiên cứu đang chạy và tối đa 1 đặt trước (D12.20, D12.49).
+- Slot 2 là nút "Slot nghiên cứu thứ hai" (Kinh tế III, §4.3); chỉ cần thời đại III, không tự mở vì cấp Học viện (D12.21, D12.49).
 
 ---
 
 ## 3. Công thức
 
-### 3.1 Thời gian gốc
+### 3.1 Thời gian gốc (D24.14)
 ```
-T_gốc(nút, cấp) = min(48 giờ, T_min(thời đại) × 1,6^(cấp − 1) × hệ_số_loại)
-hệ_số_loại = 1,0 (chỉ số) | 1,5 (mở khóa)
+T_gốc(nút, cấp) = min(trần(thời đại), T_min(thời đại) × 1,6^(cấp − 1) × hệ_số_loại)
+hệ_số_loại = 1,0 (S, chỉ số) | 1,5 (U, mở khóa)
 T_min = I: 1 phút | II: 30 phút | III: 2 giờ | IV: 8 giờ | V: 16 giờ
+trần  = I: 30 phút | II: 2 giờ | III: 8 giờ | IV: 24 giờ | V: 48 giờ
 ```
-Riêng nút đầu tiên của chuỗi "Hành trình đầu tiên" (KT1-01) có thời gian 0 và miễn phí (D12.30).
+Riêng cấp 1 của "Canh tác" (nút đầu tiên trong Hành trình đầu tiên) có thời gian 0 và miễn phí (D12.30).
 
-### 3.2 Giảm thời gian (D12.23, .35, .38)
+### 3.2 Giảm thời gian (D12.23, .35, .38; D24.14)
 ```
-giảm_tổng = min(60%, giảm_Học_viện + giảm_thời_đại_cũ + giảm_sự_kiện)
-giảm_Học_viện   = 2,5% × (cấp Học viện − 1), tối đa 25%
+giảm_tổng = min(70%, giảm_Học_viện + giảm_thời_đại_cũ + giảm_sự_kiện)
+giảm_Học_viện    = 2% × (cấp Học viện − 1), tối đa 30%
 giảm_thời_đại_cũ = 50% nếu thời đại của nút < thời đại hiện tại, ngược lại 0
-giảm_sự_kiện    = 20% khi có sự kiện (D20)
+giảm_sự_kiện     = 20% cuối tuần đầu mỗi tháng UTC, khi bắt đầu (D20.35)
 T_thực = làm_tròn_lên_phút(T_gốc × (1 − giảm_tổng))
 ```
-- Các khoản giảm **cộng dồn rồi chặn trần 60%**, không nhân với nhau, cùng quy tắc với D12.29.
+- Các khoản giảm **cộng dồn rồi chặn trần 70%**, không nhân với nhau, trước trợ giúp liên minh và tăng tốc.
 - T_thực được **khóa lúc bắt đầu** (D12.32): sự kiện bắt đầu hay kết thúc giữa chừng không đổi thời điểm xong.
-- Ngưỡng miễn phí (D12.05, D04.29) áp sau cùng: khi thời gian còn lại nhỏ hơn ngưỡng thì có thể bấm xong ngay.
+- Trợ giúp liên minh (D16.16) và vật phẩm tăng tốc (D19.28) áp sau; ngưỡng miễn phí (D12.05, D04.29) áp sau cùng.
 
 **Ví dụ**: nút chỉ số thời đại II, cấp 3, Học viện cấp 9, người chơi đang ở thời đại III, có sự kiện:
-T_gốc = 30 phút × 1,6² = 76,8 phút → giảm = 20% + 50% + 20% = 90%, chặn còn 60% → T_thực = 31 phút.
+T_gốc = 30 phút × 1,6² = 76,8 phút → giảm = 16% + 50% + 20% = 86%, chặn còn 70% → T_thực = 24 phút.
 
-### 3.3 Chi phí (thay ví dụ minh họa của D12.17)
-Chi phí gắn với sản lượng của [bảng số liệu gốc §7](../Appendix/NUMBERS_BASELINE.md), để nghiên cứu luôn chiếm khoảng 25–35% thu nhập tài nguyên chính của nhánh, ở mọi thời đại:
+### 3.3 Chi phí (D24.13)
 ```
-chi_phí_chính = max(sàn(thời đại), giá_giờ(thời đại) × T_gốc(giờ))
-chi_phí_phụ   = 80% chi_phí_chính
-tinh_thể      = 5% chi_phí_chính từ thời đại III
+tổng_giá(cấp) = giá_cấp1(thời đại, loại) × 1,5^(cấp − 1)
+tài nguyên chính 55%, tài nguyên phụ 45% của tổng_giá
+tinh_thể = +5% tổng_giá từ thời đại III
+giá_cấp1: S ở mức sàn khung D24, U bằng 2,5 lần S
 ```
-| Thời đại | Giá mỗi giờ nghiên cứu | Sàn mỗi lần | Mở khóa cấp 1 | Chỉ số cấp 3 |
-|---|---:|---:|---|---|
-| I | 120 | 150 | 2 phút: 150 + 120 | 3 phút: 150 + 120 |
-| II | 233 | 500 | 45 phút: 500 + 400 | 77 phút: 500 + 400 |
-| III | 532 | 2.000 | 3 giờ: 2.000 + 1.600 + 100 tinh thể | 5 giờ 7 phút: 2.720 + 2.180 + 136 tinh thể |
-| IV | 2.000 | 15.000 | 12 giờ: 24.000 + 19.200 + 1.200 tinh thể | 20 giờ 29 phút: 41.000 + 32.800 + 2.050 tinh thể |
-| V | 6.360 | 60.000 | 24 giờ: 153.000 + 122.000 + 7.650 tinh thể | 41 giờ: 261.000 + 209.000 + 13.050 tinh thể |
+| Thời đại | Khung giá cấp 1 (D24) | S cấp 1 | S cấp 3 | U |
+|---|---|---|---|---|
+| I | 200–1.000 | 1 phút: 110 + 90 | 3 phút: 248 + 202 | 2 phút: 275 + 225 |
+| II | 1.000–4.000 | 30 phút: 550 + 450 | 1 giờ 17 phút: 1.240 + 1.010 | 45 phút: 1.380 + 1.130 |
+| III | 4.000–15.000 | 2 giờ: 2.200 + 1.800 + 200 tinh thể | 5 giờ 7 phút: 4.950 + 4.050 + 450 tinh thể | 3 giờ: 5.500 + 4.500 + 500 tinh thể |
+| IV | 15.000–60.000 | 8 giờ: 8.250 + 6.750 + 750 tinh thể | 20 giờ 29 phút: 18.600 + 15.200 + 1.690 tinh thể | 12 giờ: 20.600 + 16.900 + 1.880 tinh thể |
+| V | 60.000–200.000 | 16 giờ: 33.000 + 27.000 + 3.000 tinh thể | 40 giờ 58 phút: 74.300 + 60.800 + 6.750 tinh thể | 24 giờ: 82.500 + 67.500 + 7.500 tinh thể |
 
 | Nhánh | Tài nguyên chính | Tài nguyên phụ |
 |---|---|---|
@@ -86,78 +87,85 @@ tinh_thể      = 5% chi_phí_chính từ thời đại III
 | Chiến đấu | Vàng | Đá |
 | Khám phá | Gỗ | Thức ăn |
 
-- Nút hiếm ở thời đại IV–V cần thêm 1–3 vật phẩm đặc biệt (D12.04).
+- Nút hiếm ở thời đại IV–V cần thêm 1–3 vật phẩm đặc biệt (D12.04); vật phẩm nghiên cứu đặc biệt mua tối đa 1/ngày/loại (D24.16).
 - Không bao giờ cần kim cương; kim cương chỉ để tăng tốc.
 - Chi phí trừ **lúc bắt đầu** (D11.41). Cùng nút, cùng cấp, cùng phiên bản thì mọi tài khoản trả như nhau (D12.17).
-- Kiểm tra: chi phí lớn nhất (thời đại V, 48 giờ, khoảng 305.000 gỗ) nhỏ hơn ngưỡng bảo vệ ở nhà chính 25 (2,73 triệu), nên người chơi luôn tích đủ mà không bị cướp.
+- Kiểm tra: chi phí lớn nhất (V, S cấp 3, 135.000) nhỏ hơn ngưỡng bảo vệ ở nhà chính 25 (1,55 triệu), nên người chơi tích đủ mà không bị cướp.
 
-### 3.4 Ước lượng tổng thời gian
-Giả định trung bình 2,5 cấp mỗi công nghệ, Học viện chạy 80% thời gian, chưa tính các khoản giảm:
+**Rủi ro cân bằng cần simulator D24**: với khung D24, nghiên cứu liên tục 2 slot ở đầu thời đại III (nhà chính 10–13) cần khoảng 75–120% sản lượng cơ bản, cao hơn mục tiêu 25–35%. Nghĩa là nghiên cứu thời đại III bị giới hạn bởi tài nguyên chứ không bởi thời gian, cho đến khoảng nhà chính 15–17. Cuối thời đại IV–V tỷ lệ về khoảng 20–30%. Không tự đổi khung D24; đề xuất D24 xem lại khi chạy mô phỏng.
 
-| Thời đại | Tổng giờ nghiên cứu | Slot | Số ngày |
-|---|---:|---:|---:|
-| I | ~3 giờ | 1 | <1 |
-| II | ~60 giờ | 1 | ~3 |
-| III | ~290 giờ | 2 | ~8 |
-| IV | ~1.050 giờ | 2 | ~27 |
-| V | ~1.870 giờ | 2 | ~49 |
-| Tổng | | | **~87 ngày** |
+### 3.4 Ước lượng tổng thời gian (danh mục khởi điểm, chưa giảm)
+S có 3 cấp (1 + 1,6 + 2,56 = 5,16 × T_min), U có 1 cấp (1,5 × T_min).
 
-Nhờ giảm thời gian của Học viện và thời đại cũ, con số thực tế khoảng 65–75 ngày. Thời đại mở theo nhà chính chứ không theo nghiên cứu, nên nghiên cứu là trục dài hạn chạy song song. D24 cần đối chiếu với tốc độ lên nhà chính.
+| Thời đại | S | U | Tổng giờ | Slot | Số ngày nếu chạy liên tục |
+|---|---:|---:|---:|---:|---:|
+| I | 10 | 2 | ~0,9 | 1 | <1 |
+| II | 4 | 6 | ~15 | 1 | <1 |
+| III | 7 | 5 | ~87 | 2 | ~1,8 |
+| IV | 4 | 4 | ~213 | 2 | ~4,4 |
+| V | 4 | 4 | ~426 | 2 | ~8,9 |
+| Tổng | 29 | 21 | ~742 | | **~16 ngày** |
+
+Thời đại mở theo nhà chính (tuần đến tháng), nên mỗi thời đại xong trong vài ngày sau khi mở và giữa các thời đại Học viện có thể trống. Giảm thời đại cũ 50% làm người vào muộn bắt kịp nhanh. Muốn Học viện luôn có việc thì thêm nút qua bản cập nhật có phiên bản (D12.48), không kéo dài nút hiện có.
 
 ---
 
-## 4. Danh sách nút nháp — thời đại I–II
+## 4. Danh mục nút khởi điểm (D12 §27, D12.49)
 
-Theo D12.46, phần còn lại sẽ làm ở D24. Ở cột "Loại", MK là mở khóa, CS là chỉ số. "Thời gian gốc" là thời gian của cấp 1 → cấp tối đa. Tên nút là tên tạm.
+ID ổn định dạng `thời đại-nhánh-tên` (D12.49). S: 3 cấp, +5% mỗi cấp; U: 1 cấp. Tiền đề chỉ ghi khi có.
 
 ### 4.1 Thời đại I
-
-| ID | Nhánh | Tên tạm | Loại | Cấp | Hiệu ứng | Tiền đề / điều kiện | Thời gian gốc |
-|---|---|---|---|---:|---|---|---|
-| KT1-01 | Kinh tế | Nông cụ cải tiến | CS | 3 | Sản lượng thức ăn +5/10/15% | Không. Cấp 1 miễn phí, xong ngay (D12.30) | 0 → 2,6 phút |
-| KT1-02 | Kinh tế | Đẽo đá | CS | 3 | Sản lượng đá +5/10/15% | KT1-01 c1 | 1 → 2,6 phút |
-| KT1-03 | Kinh tế | Kho chắc chắn | CS | 3 | Sức chứa mọi kho +5/10/15% | KT1-01 c1 | 1 → 2,6 phút |
-| KT1-04 | Kinh tế | Sổ điều phối thợ | MK | 1 | Hàng chờ xây +1 (D04.34) | KT1-02 c1, nhà chính 3 | 1,5 phút |
-| R1-01 | Rồng | Sổ tay chăm sóc | CS | 3 | Hồi năng lượng +5/10/15% | Không | 1 → 2,6 phút |
-| R1-02 | Rồng | Ổ ấm | MK | 1 | Slot ấp +1 (D07.47) | R1-01 c1 | 1,5 phút |
-| R1-03 | Rồng | Quan sát gen | MK | 1 | Mở phân tích gen cấp 1: hiện 1 đặc điểm chưa biết, không đổi genome (D07.41) | R1-01 c1, có ít nhất 1 rồng trưởng thành | 1,5 phút |
-| CĐ1-01…03 | Chiến đấu | (khung) | 1 MK + 2 CS | | Khả năng đầu tiên theo D13/D14 | | |
-| KP1-01…02 | Khám phá | (khung) | 1 MK + 1 CS | | Vùng gần đảo, sức tải (D15, D11.31) | | |
+| ID | Nhánh | Tên | Loại | Hiệu ứng | Tiền đề |
+|---|---|---|---|---|---|
+| i-kt-canh-tac | Kinh tế | Canh tác | S | Sản lượng thức ăn +5/10/15%. Cấp 1 miễn phí, xong ngay (D12.30) | |
+| i-kt-khai-khoang-vang | Kinh tế | Khai khoáng vàng | S | Sản lượng vàng +5/10/15% | Canh tác c1 |
+| i-kt-ky-thuat-xay | Kinh tế | Kỹ thuật xây | S | Tốc độ xây +5/10/15% | Canh tác c1 |
+| i-kt-bao-quan | Kinh tế | Bảo quản | S | Đệm nội bộ +1/2/3 giờ (trần 24 giờ, D24.09) | Canh tác c1 |
+| i-r-dinh-duong | Rồng | Dinh dưỡng | S | No giảm chậm hơn 5/10/15% | |
+| i-r-phan-tich-gen | Rồng | Phân tích gen cơ bản | U | Phân tích gen cấp 1: hiện 1 đặc điểm chưa biết, không đổi genome (D07.41) | Có 1 rồng trưởng thành |
+| i-r-hoi-nang-luong | Rồng | Hồi năng lượng | S | Hồi năng lượng +5/10/15% | |
+| i-cd-tan-cong | Chiến đấu | Tấn công | S | Tấn công +5/10/15% | |
+| i-cd-phong-thu | Chiến đấu | Phòng thủ | S | Phòng thủ +5/10/15% | |
+| i-cd-thao-luyen | Chiến đấu | Thao luyện đội hình | U | Chế độ thử đội hình; không khóa lệnh cơ bản | |
+| i-kp-tham-do | Khám phá | Thăm dò địa hình | S | Tầm quét điểm tài nguyên +1/2/3 ô | |
+| i-kp-suc-tai | Khám phá | Sức tải | S | Sức tải đoàn khai thác +5/10/15% | |
 
 ### 4.2 Thời đại II
+| ID | Nhánh | Tên | Loại | Hiệu ứng | Tiền đề |
+|---|---|---|---|---|---|
+| ii-kt-san-luong-go-da | Kinh tế | Sản lượng gỗ và đá | S | Sản lượng gỗ và đá +5/10/15% | Khai khoáng vàng c2 |
+| ii-kt-chuyen-mon | Kinh tế | Chuyên môn công trình | U | Mở chuyên môn công trình (D04.31) | Kỹ thuật xây c1 |
+| ii-kt-hang-cho-xay | Kinh tế | Hàng chờ xây thêm | U | Hàng chờ xây +1 (D04.34) | Kỹ thuật xây c2 |
+| ii-r-slot-ap-2 | Rồng | Slot ấp thứ hai | U | Slot ấp +1 (D07.47) | Dinh dưỡng c1 |
+| ii-r-pha-he | Rồng | Phân tích phả hệ nâng cao | U | Phân tích gen cấp 2: hiện allele lặn | Phân tích gen cơ bản |
+| ii-cd-khang | Chiến đấu | Kháng chiến đấu | S | Kháng nguyên tố +3/6/9 điểm (trong trần 60%, D24.34) | Phòng thủ c1 |
+| ii-cd-thap-canh | Chiến đấu | Chuyên môn tháp canh | U | Mở chuyên môn cho tháp canh (D14) | Phòng thủ c1 |
+| ii-kp-toc-do-hanh-trinh | Khám phá | Tốc độ hành trình | S | Tốc độ di chuyển đoàn +5/10/15% | Thăm dò c1 |
+| ii-kp-di-tich-2 | Khám phá | Tiếp cận di tích II | U | Mở di tích vùng II (D15) | Thăm dò c2 |
 
-| ID | Nhánh | Tên tạm | Loại | Cấp | Hiệu ứng | Tiền đề / điều kiện | Thời gian gốc |
-|---|---|---|---|---:|---|---|---|
-| KT2-01 | Kinh tế | Nghề chuyên môn | MK | 1 | Mở chuyên môn công trình (D04.31) | KT1-04 | 45 phút |
-| KT2-02 | Kinh tế | Sàng vàng | CS | 3 | Sản lượng vàng +5/10/15% | KT1-02 c2 | 30 → 77 phút |
-| KT2-03 | Kinh tế | Cưa nước | CS | 3 | Sản lượng gỗ +5/10/15% | KT1-02 c2 | 30 → 77 phút |
-| KT2-04 | Kinh tế | Kỹ thuật khai thác | CS | 3 | Tốc độ khai thác +5/10/15% (D11.32) | KT2-03 c1, **KP1 nút mở khóa** (chéo nhánh) | 30 → 77 phút |
-| KT2-05 | Kinh tế | Sổ điều phối thợ II | MK | 1 | Hàng chờ xây +1 | KT2-01, nhà chính 8 | 45 phút |
-| R2-01 | Rồng | Đá giữ nhiệt | CS | 3 | Tốc độ ấp +5/10/15% | R1-02 | 30 → 77 phút |
-| R2-02 | Rồng | Ổ ấm II | MK | 1 | Slot ấp +1 | R2-01 c1, tổ ấp cấp 5 | 45 phút |
-| R2-03 | Rồng | Phân tích gen II | MK | 1 | Phân tích gen cấp 2: hiện thêm đặc điểm lặn | R1-03 | 45 phút |
-| R2-04 | Rồng | Nghi thức trưởng thành | MK | 1 | Đáp ứng điều kiện "nghiên cứu" cho nhánh tiến hóa đầu tiên (D08.04) | R2-03, có 1 rồng cấp đủ theo D08 | 45 phút |
-| R2-05 | Rồng | Thư viện kỹ năng | MK | 1 | Mở điều kiện học kỹ năng thứ hai. **Không tăng cấp kỹ năng** (D10.12) | R1-01 c3 | 45 phút |
+Tổng 9 dòng; "Sản lượng gỗ và đá" tính 1 nút S trong bảng §3.4 nếu gộp, 2 nút nếu tách theo cấu hình.
 
-Thời đại I có 4 nút Kinh tế, 3 Rồng, 3 Chiến đấu, 2 Khám phá; thời đại II có 5, 5, 4, 3. Cả hai khớp bảng mô phỏng §12 của D12-Research. Mỗi nhánh mỗi thời đại có ít nhất 1 nút mở khóa (D12.06).
+### 4.3 Thời đại III–V (tên theo D12 §27, hiệu ứng tóm tắt)
+| Thời đại | Kinh tế | Rồng | Chiến đấu | Khám phá |
+|---|---|---|---|---|
+| III | Tinh thể S (+5/10/15%); **Slot nghiên cứu thứ hai U**; Tốc độ khai thác S; Ngưỡng bảo vệ S (+5/10/15%) | Phân tích tiềm năng U; Hàng chờ tiến hóa thêm U; Hiệu quả chăm sóc S (ấp, lớn nhanh +5/10/15%) | Hộ vệ S; Tháp hộ vệ U; Gia cố công trình S | Vận chuyển nâng cao S (cần Sức tải và Tốc độ hành trình); Di tích III U |
+| IV | Hiệu suất công trình S (tốc độ xây +5/10/15%); Sức chứa đệm S (+1/2/3 giờ) | Dự báo gen nâng cao U; Slot ấp thứ ba U | Xuyên kháng S; Trạm hỗ trợ phòng thủ U | Sức tải nâng cao S; Di tích IV U |
+| V | Tối ưu sản xuất S (mọi sản lượng +5/10/15%, trong trần từng loại); Bảo vệ tinh thể S | Phân tích di truyền hoàn chỉnh U; Hàng chờ tiến hóa thêm U | Kháng hiệu ứng S; Thử thách boss nâng cao U | Thám hiểm cao cấp U; Vận chuyển cao cấp S |
 
-### 4.3 Nút đã định trước cho thời đại III–V
-- **KT3-01 Học viện mở rộng** (MK): slot nghiên cứu thứ 2 (D12.21). Cần thời đại III và Học viện cấp 10, không cần tiền đề khác. Thời gian gốc 3 giờ.
-- **R3/R4 Phân tích gen III–IV, Ổ ấm III**, nghi thức tiến hóa các nhánh sau (D08).
-- **KT4 Chuyên môn cấp 2**, Sổ điều phối thợ III.
+Nhánh Rồng chỉ chăm sóc, di truyền, tiến hóa; không cộng chỉ số chiến đấu, không tăng cấp kỹ năng (D10.12, D12 §27). Tiến hóa và học kỹ năng không bị khóa sau nút nào.
 
-### 4.4 Trần chỉ số đề xuất cho phần nghiên cứu (D12.29)
-| Chỉ số | Trần từ nghiên cứu | Tổng các nút dự kiến (I–V) |
+### 4.4 Trần chỉ số từ nghiên cứu (D24.15)
+| Chỉ số | Trần từ nghiên cứu | Tổng các nút khởi điểm |
 |---|---:|---:|
-| Sản lượng từng tài nguyên | +50% | ~+45% |
-| Sức chứa kho | +40% | ~+35% |
-| Tốc độ ấp | +40% | ~+35% |
-| Hồi năng lượng | +40% | ~+35% |
-| Tốc độ khai thác, sức tải | +40% mỗi chỉ số | ~+35% |
-| Giảm thời gian nghiên cứu (§3.2) | 60% | |
+| Sản lượng từng tài nguyên | +30% | +30% (một nút riêng + Tối ưu sản xuất) |
+| Tốc độ xây | +30% | +30% (Kỹ thuật xây + Hiệu suất công trình) |
+| Ngưỡng bảo vệ | +30% | +15% |
+| Đệm nội bộ | +6 giờ (trong trần 24 giờ) | +6 giờ |
+| Sức tải đoàn | +30% | +30% (Sức tải + Sức tải nâng cao) |
+| Tấn công, phòng thủ | +30% mỗi chỉ số | +15% |
+| Giảm thời gian nghiên cứu (§3.2) | 70% tổng, Học viện tối đa 30% | |
 
-Tổng các nút dự kiến luôn để thấp hơn trần một chút, để còn chỗ cho sự kiện và bản cập nhật (D12.48 đang chờ).
+Tổng bổ trợ sản xuất từ mọi nguồn (rồng, nghiên cứu, sự kiện) không vượt +100% (D24.15).
 
 ---
 
@@ -233,11 +241,11 @@ function settle(player, now):
 {
   "catalog_version": 3,
   "techs": [{
-    "id": "KT1-04", "era": 1, "branch": "economy", "kind": "unlock", "max_level": 1,
-    "prereqs": [{"id": "KT1-02", "level": 1}],
-    "requirements": [{"type": "hq_level", "min": 3}],
-    "levels": [{"level": 1, "time_s": 90,
-                "cost": {"wood": 150, "stone": 120},
+    "id": "ii-kt-hang-cho-xay", "era": 2, "branch": "economy", "kind": "unlock", "max_level": 1,
+    "prereqs": [{"id": "i-kt-ky-thuat-xay", "level": 2}],
+    "requirements": [],
+    "levels": [{"level": 1, "time_s": 2700,
+                "cost": {"wood": 1375, "stone": 1125},
                 "effects": [{"type": "build_queue_capacity", "add": 1}]}]
   }]
 }
@@ -262,8 +270,8 @@ function settle(player, now):
 | Trạng thái nút | Đã xong (✓), đang chạy (vòng tiến độ), đặt trước (đồng hồ cát), đủ điều kiện (sáng), thiếu điều kiện (tối, có biểu tượng khóa), xem trước (mờ) |
 | Chi tiết nút | Hiệu ứng cấp này → cấp sau; chi phí, kèm số đang có (đỏ nếu thiếu); thời gian gốc và thực, ghi rõ từng khoản giảm; điều kiện ✓/✗, bấm để nhảy tới; nút Bắt đầu hoặc Đặt trước |
 | Thanh slot | 1–2 slot ở đầu màn hình, đếm ngược theo giờ máy chủ; nút tăng tốc; nút "Xong miễn phí" khi dưới ngưỡng |
-| Tổng hợp | Mỗi chỉ số hiện "+30% / trần 50%", bấm để lọc các nút liên quan (D12.47) |
-| Hủy | Hộp xác nhận một lần: "Hủy và nhận lại 1.360 gỗ, 1.090 đá (50%)?" (D12.46) |
+| Tổng hợp | Mỗi chỉ số hiện "+15% / trần 30%", bấm để lọc các nút liên quan (D12.47) |
+| Hủy | Hộp xác nhận một lần: "Hủy và nhận lại 2.475 gỗ, 2.025 đá (50%)?" (D12.46) |
 | Ngoài cây | Chấm đỏ trên Học viện khi có slot trống hoặc job đã xong. Thông báo đẩy mặc định tắt (D12.24) |
 
 Màn hình ngang điện thoại, mọi vùng bấm tối thiểu 44 pt. Không có nhãn "nên làm" (D12.10).
@@ -276,12 +284,12 @@ Màn hình ngang điện thoại, mọi vùng bấm tối thiểu 44 pt. Không 
 |---|---|---|
 | D04 Công trình | Hàng chờ xây +, chuyên môn | Học viện dùng thợ để nâng; luật D04.26, D04.35 |
 | D07 Di truyền | Phân tích gen, slot ấp | Điều kiện "có rồng trưởng thành" |
-| D08 Tiến hóa | Đáp ứng điều kiện "nghiên cứu" | Điều kiện "có rồng cấp X" cho nút hiếm |
-| D10 Kỹ năng | Mở điều kiện học | Không bao giờ tăng cấp kỹ năng |
+| D08 Tiến hóa | Hàng chờ tiến hóa thêm; không khóa tiến hóa | Điều kiện "có rồng cấp X" cho nút hiếm |
+| D10 Kỹ năng | Không gì; học và nâng kỹ năng không qua nghiên cứu | Không bao giờ tăng cấp kỹ năng |
 | D11 Kinh tế | Sản lượng, kho, khai thác | Chi phí, cướp theo D11.39–43 |
 | D13/D14 | Khả năng, chỉ số chiến đấu có trần | Nội dung nhánh Chiến đấu |
 | D15 Bản đồ | Vùng, loại nguồn mới | Nội dung nhánh Khám phá |
-| D16 Liên minh | (Cây riêng) | Giúp giảm thời gian (D12.05) |
+| D16 Liên minh | (Cây riêng) | Trợ giúp 1% hoặc 30 giây mỗi thành viên, tổng tối đa 10% (D16.16) |
 | D20 Tiến trình | Huy hiệu thời đại, nhiệm vụ đầu | Lịch sự kiện, mốc thời đại |
 | GEN-REGION-COMPLIANCE | Không có tính năng nào cần tắt theo khu vực | Giới hạn giờ chơi chỉ tính lúc đăng nhập (D12.44) |
 
@@ -294,8 +302,8 @@ Màn hình ngang điện thoại, mọi vùng bấm tối thiểu 44 pt. Không 
 3. **Đặt trước nút có tiền đề là chính job đang chạy**: cho phép, vì lúc kiểm tra coi job hiện tại là đã xong.
 4. **Hủy job đang chạy trong khi có đặt trước**: nút đặt trước bắt đầu ngay, nếu không đủ tiền đề thì bị trả lại 100%.
 5. **Bị cướp làm thiếu tài nguyên của nút đặt trước**: chuyển sang chờ tài nguyên, không âm kho, không tự hủy.
-6. **Đổi phiên bản cấu hình khi job đang chạy**: tạm thời giữ số cũ theo `catalog_version` của job. Luật chính thức chờ D12.48.
-7. **Nút bị xóa hay đổi tiền đề qua cập nhật**: người chơi giữ cấp đã có, không mất hiệu ứng. Chờ D12.48.
+6. **Đổi phiên bản cấu hình khi job đang chạy**: job giữ giá, thời gian, hiệu ứng theo `catalog_version` lúc bắt đầu; đặt trước giữ báo giá cũ nếu còn tương thích, nếu không thì chờ người chơi xác nhận lại (D12.48).
+7. **Nút bị xóa hay đổi tiền đề qua cập nhật**: người chơi giữ cấp đã có, không mất hiệu ứng (D12.48).
 8. **Hai máy cùng gửi lệnh bắt đầu**: khóa theo hàng `research_slot`; lệnh thứ hai nhận `SLOT_BUSY`.
 9. **Tăng tốc vượt quá thời gian còn lại**: không hoàn phần vật phẩm thừa. Giao diện cảnh báo trước khi dùng.
 10. **Tắt mô-đun liên minh theo khu vực**: không có nút nào bị khóa. Cây liên minh bị ẩn.
@@ -306,7 +314,7 @@ Màn hình ngang điện thoại, mọi vùng bấm tối thiểu 44 pt. Không 
 
 ---
 
-## 12. Số liệu đo lường (chờ D12.49)
+## 12. Số liệu đo lường (D24.44)
 Đề xuất ghi lại, không gắn danh tính: thời điểm hoàn thành mỗi thời đại tính từ lúc vào thời đại; tỷ lệ thời gian Học viện trống; tỷ lệ job được tăng tốc và nguồn tăng tốc (vật phẩm hay kim cương); top 10 nút bị hủy. Ngưỡng cảnh báo cân bằng: Học viện trống hơn 30% thời gian ở thời đại I–II (thời gian quá ngắn), hoặc hơn 40% job thời đại IV–V được tăng tốc bằng kim cương (thời gian quá dài).
 
 ## 13. Rủi ro và cách giảm
@@ -316,7 +324,8 @@ Màn hình ngang điện thoại, mọi vùng bấm tối thiểu 44 pt. Không 
 | Chỉ số cộng dồn làm vỡ kinh tế | Trần theo từng loại chỉ số, không nhân, không đếm trùng |
 | Đặt trước để giấu tài nguyên | Phần đặt trước vẫn bị cướp như số dư (D11.42) |
 | Lạm dụng tăng tốc trả tiền | Giới hạn tinh thể theo ngày; không bán slot; sự kiện không giảm giá kim cương |
-| Tiền đề chéo nhánh gây kẹt | Kiểm tra DAG lúc phát hành cấu hình; thời đại I chỉ có 1 tiền đề chéo |
+| Tiền đề chéo nhánh gây kẹt | Kiểm tra DAG lúc phát hành cấu hình; danh mục khởi điểm chỉ có tiền đề chéo ở Vận chuyển nâng cao |
+| Thời đại III thiếu tài nguyên (§3.3) | Simulator D24 trước khi khóa cấu hình |
 
 ## 14. Nguồn
 - [Allclash: Rise of Kingdoms Academy research guide](https://www.allclash.com/rise-of-kingdoms-academy-research-guide-best-path/)

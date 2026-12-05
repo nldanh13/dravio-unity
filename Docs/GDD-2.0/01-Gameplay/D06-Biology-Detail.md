@@ -1,6 +1,6 @@
 # D06 — Sinh học: đặc tả chi tiết và số liệu
 
-**Tài liệu bổ trợ cho [D06-Biology.md](D06-Biology.md) | 2026-12-05.** Không thêm quyết định mới. Tài liệu diễn giải D06.01–50 và cải tiến "sinh học tối giản" (máy chủ chỉ lưu no, năng lượng, sức khỏe) thành thang đo, tốc độ, ngưỡng, vòng đời, ma trận hoạt động theo tuổi, ngày đêm, công thức tính lười và kiểm thử. Số liệu kinh tế dùng [bảng số liệu gốc](../Appendix/NUMBERS_BASELINE.md). Mọi con số là **đề xuất để chơi thử**, chốt ở D24.
+**Tài liệu bổ trợ cho [D06-Biology.md](D06-Biology.md) | 2026-12-05.** Không thêm quyết định mới. Tài liệu diễn giải D06.01–50 và cải tiến "sinh học tối giản" (máy chủ chỉ lưu no, năng lượng, sức khỏe) thành thang đo, tốc độ, ngưỡng, vòng đời, ma trận hoạt động theo tuổi, ngày đêm, công thức tính lười và kiểm thử. Số liệu kinh tế dùng [bảng số liệu gốc](../Appendix/NUMBERS_BASELINE.md). Mọi con số là **baseline thử nghiệm** theo D24, cân chỉnh bằng mô phỏng và playtest.
 
 ---
 
@@ -18,50 +18,54 @@ Tâm trạng, tính cách và quan hệ không lưu dưới dạng chỉ số v�
 
 ## 2. No và cho ăn (D06.05–09)
 
-### 2.1 Tốc độ giảm
+### 2.1 Tốc độ giảm (D24.19)
 | Cỡ loài | Nghỉ, rảnh | Đang làm việc | Mỗi ngày (rảnh / làm cả ngày) |
 |---|---:|---:|---:|
-| Nhỏ | 3/giờ | 4,5/giờ | 72 / 108 |
-| Vừa | 4/giờ | 6/giờ | 96 / 144 |
-| Lớn | 5/giờ | 7,5/giờ | 120 / 180 |
+| Nhỏ | 1/giờ | 2/giờ | 24 / 48 |
+| Vừa | 1/giờ | 3/giờ | 24 / 72 |
+| Lớn | 1/giờ | 4/giờ | 24 / 96 |
 Rồng đang tiến hóa: đóng băng, không giảm (D08.28–29).
 
-### 2.2 Giá cho ăn
-`thức_ăn_cho_1_điểm_no = cấp_rồng`. Mỗi thức ăn cũng cho **1 EXP** ([D05 chi tiết §3.3](D05-Dragons-Detail.md)).
+### 2.2 Giá cho ăn (D24.21)
+| Tuổi | Thức ăn cho 1 điểm no |
+|---|---:|
+| Non | 1 |
+| Thiếu niên | 2 |
+| Trưởng thành | 3 |
+Loài có thể chỉnh ±1 theo cấu hình. Mỗi thức ăn cũng cho **1 EXP** ([D05 chi tiết §3.3](D05-Dragons-Detail.md)), kể cả khi đã no (bồi dưỡng).
 
-| Rồng | Thức ăn mỗi ngày (vừa, rảnh) | Thức ăn mỗi ngày (vừa, làm cả ngày) |
+| Rồng trưởng thành | Thức ăn mỗi ngày (rảnh) | Thức ăn mỗi ngày (làm cả ngày) |
 |---|---:|---:|
-| Cấp 2 | 192 | 288 |
-| Cấp 10 | 960 | 1.440 |
-| Cấp 20 | 1.920 | 2.880 |
-| Cấp 40 | 3.840 | 5.760 |
+| Nhỏ | 72 | 144 |
+| Vừa | 72 | 216 |
+| Lớn | 72 | 288 |
 
-**Ngân sách cả đàn** (đàn cỡ vừa, nửa thời gian làm việc):
-| Nhà chính | Trần rồng | Cấp trung bình | Thức ăn duy trì/ngày | Sản lượng nông trại/ngày (cấp bằng nhà chính) | Tỷ lệ |
-|---:|---:|---:|---:|---:|---:|
-| 5 | 10 | 10 | 12.000 | 14.000 | 86% |
-| 10 | 16 | 20 | 38.400 | 31.900 (+ nông trại #2: 63.800) | 60% |
-| 18 | 28 | 32 | 107.500 | 240.000 | 45% |
-| 25 | 40 | 45 | 216.000 | 763.000 | 28% |
+**Ngân sách cả đàn** (đàn cỡ vừa, trưởng thành, nửa thời gian làm việc: 144 thức ăn/rồng/ngày):
+| Nhà chính | Trần rồng | Thức ăn duy trì/ngày | Sản lượng nông trại/ngày (cấp bằng nhà chính) | Tỷ lệ |
+|---:|---:|---:|---:|---:|
+| 1 | 4 | 576 | 4.320 | 13% |
+| 5 | 10 | 1.440 | 8.350 | 17% |
+| 10 | 16 | 2.300 | 38.300 (2 nông trại) | 6% |
+| 18 | 28 | 4.030 | 144.000 | 3% |
+| 25 | 40 | 5.760 | 459.000 | 1% |
 
-Đầu game thức ăn eo hẹp, nên nâng nông trại có ý nghĩa; cuối game phần dư dành cho bồi dưỡng EXP. Nông trại #2 ở nhà chính 10 (D11.25) giải quyết đúng điểm nghẽn này. Cần mô phỏng lại ở D24 cùng chuyên môn và rồng hỗ trợ sản xuất.
+Với D24.21, duy trì đàn rẻ; gần như toàn bộ thức ăn dành cho bồi dưỡng EXP (D05 chi tiết §3.2), lai giống và nghiên cứu. Rủi ro: thức ăn mất vai trò "eo hẹp" và nông trại #2 ít quan trọng. D24.21 đã ghi "cân với farm trước release": đề xuất mô phỏng lại khi có số liệu bồi dưỡng EXP thực tế, không tự đổi ở đây.
 
-### 2.3 Ngưỡng đói (D06.08)
+### 2.3 Ngưỡng đói (D06.08, D24.18)
 | No | Trạng thái | Hiệu quả công việc | Nhận nhiệm vụ mới | Khác |
 |---|---|---:|---|---|
-| 50–100 | Bình thường | 100% | Có | Sức khỏe tự hồi |
-| 25–49 | Đói | 75% | Có | Biểu tượng nhỏ trên đầu |
-| 10–24 | Rất đói | 50% | Không | Tự dừng nhiệm vụ sau khi xong phần đang làm |
+| 25–100 | Bình thường | 100% | Có | Sức khỏe tự hồi khi ≥ 50 |
+| 10–24 | Đói | 50% | Không | Biểu tượng trên đầu; tự dừng nhiệm vụ sau khi xong phần đang làm |
 | 0–9 | Bảo tồn | 0% | Không | Ngủ; sức khỏe −1/giờ, không dưới 30; **không chết** |
 
-### 2.4 Tự cho ăn (D06.07, D06.40)
+### 2.4 Tự cho ăn (D06.07, D06.40, D24.19)
 | Thiết lập | Mặc định |
 |---|---|
 | Bật/tắt | Bật |
-| Cho ăn khi no dưới | 40 |
-| Cho ăn đến | 100 |
+| Cho ăn khi no dưới | 25 |
+| Cho ăn đến | 75 |
 | Dự trữ không đụng tới | 20% ngưỡng bảo vệ thức ăn |
-| Khi thiếu: thứ tự ưu tiên | Bảo tồn → rất đói → đang làm nhiệm vụ → rồng non → còn lại |
+| Khi thiếu: thứ tự ưu tiên | Bảo tồn → đói → đang làm nhiệm vụ → rồng non → còn lại |
 | Không bao giờ đụng | Thức ăn đang giữ chỗ cho hàng chờ (D11) |
 
 Bồi dưỡng EXP (cho ăn khi đã no) **luôn thủ công**, không tự động.
@@ -72,21 +76,21 @@ Bồi dưỡng EXP (cho ăn khi đã no) **luôn thủ công**, không tự đ�
 
 | Hoạt động | Năng lượng |
 |---|---:|
-| Hỗ trợ xây | −5/giờ |
-| Hỗ trợ sản xuất | −4/giờ |
-| Khai thác, khám phá | −6/giờ |
-| Một trận chiến | −15 |
-| Nghỉ (rảnh, ban ngày) | +8/giờ |
-| Ngủ | +15/giờ |
+| Hỗ trợ sản xuất | −5/giờ |
+| Hỗ trợ xây | −6/giờ |
+| Khai thác, khám phá | −8/giờ |
+| Viễn chinh chiến đấu, phòng thủ đang trong trận | −12/giờ |
+| Nghỉ hoặc ngủ | +15/giờ |
+Khung 5–12 điểm/giờ khi làm việc và hồi 15/giờ theo D24.20. Ban đêm chỉ đổi hoạt ảnh nghỉ thành ngủ, không đổi tốc độ hồi.
 
 | Năng lượng | Hành vi |
 |---|---|
-| < 15 | Dừng việc, đi nghỉ; tự luân chuyển rồng khác vào nếu bật (D04, D11) |
+| < 20 | Mệt (D24.18): dừng việc, đi nghỉ; tự luân chuyển rồng khác vào nếu bật (D04, D11) |
 | < 40 vào ban đêm | Đi ngủ |
 | ≥ 60 | Đủ điều kiện được tự luân chuyển vào việc |
-| ≥ 90 | Tự thức dậy |
+| 100 | Tự thức dậy |
 
-Ví dụ: rồng hỗ trợ xây từ 100 năng lượng làm được 17 giờ; sau đó cần khoảng 6 giờ ngủ hoặc 11 giờ nghỉ để lên 100.
+Ví dụ: rồng hỗ trợ xây từ 100 năng lượng làm được 13 giờ 20 phút (xuống 20); sau đó nghỉ 5 giờ 20 phút để lên 100.
 
 Đánh thức thủ công: rồng có năng lượng ≥ 40 làm việc ngay; dưới 40 thì làm với hiệu quả 75% (D06.11).
 
@@ -97,8 +101,8 @@ Ví dụ: rồng hỗ trợ xây từ 100 năng lượng làm được 17 giờ;
 | Thông số | Giá trị |
 |---|---|
 | Giảm | −1/giờ khi ở trạng thái bảo tồn; dừng ở 30 |
-| Hồi | +5/giờ khi no ≥ 50 |
-| < 50 | Không đi viễn chinh chiến đấu (D13) |
+| Hồi | +5/giờ khi no ≥ 50 và đang nghỉ |
+| < 40 | Sức khỏe thấp (D24.18): không đi viễn chinh chiến đấu (D13) |
 | < 30 | Không thể xảy ra |
 | Liên hệ HP chiến đấu | Không có (D06.09). HP chiến đấu hồi theo D13 |
 
@@ -106,15 +110,15 @@ Ví dụ: rồng hỗ trợ xây từ 100 năng lượng làm được 17 giờ;
 
 ## 5. Vòng đời (D06.26–34)
 
-### 5.1 Thời gian các giai đoạn
-| Cỡ loài | Trứng (ấp) | Non | Thiếu niên | Tổng đến trưởng thành |
+### 5.1 Thời gian các giai đoạn (D24.22)
+| Cỡ loài | Trứng (ấp) | Non → thiếu niên | Thiếu niên → trưởng thành | Tổng đến trưởng thành |
 |---|---|---|---|---|
-| Nhỏ | Theo [D07 chi tiết](D07-Genetics-Detail.md) | 6 giờ | 18 giờ | 24 giờ |
-| Vừa | | 12 giờ | 36 giờ | 48 giờ |
-| Lớn | | 24 giờ | 72 giờ | 96 giờ |
-Rồng Mộc tân thủ thuộc cỡ nhỏ.
+| Nhỏ | Theo [D07 chi tiết](D07-Genetics-Detail.md) | 1 giờ 30 phút | 9 giờ | 10 giờ 30 phút |
+| Vừa | | 2 giờ | 12 giờ | 14 giờ |
+| Lớn | | 3 giờ | 18 giờ | 21 giờ |
+Mốc gốc 2 giờ và 12 giờ theo D24.22; cỡ loài và gen chỉnh trong khoảng ×0,75 đến ×1,5. Rồng Mộc tân thủ thuộc cỡ nhỏ.
 
-**Tăng tốc lớn lên** (D06.29): tổng tối đa −50%, cộng dồn: no ≥ 80 suốt giai đoạn −10%; nghiên cứu Rồng −15%; vật phẩm "Sữa rồng" −25% (mỗi cái giảm 2 giờ, nhận từ nhiệm vụ). Không bỏ qua giai đoạn.
+**Tăng tốc lớn lên** (D06.29): tổng tối đa −50%, cộng dồn: no ≥ 75 suốt giai đoạn −10%; nghiên cứu Rồng −15%; vật phẩm "Sữa rồng" −25% (mỗi cái giảm 30 phút, nhận từ nhiệm vụ). Không bỏ qua giai đoạn.
 
 ### 5.2 Hoạt động theo tuổi
 | Hoạt động | Non | Thiếu niên | Trưởng thành |
@@ -164,7 +168,7 @@ function evaluate(dragon, now):
   for mỗi đoạn [t, t_next) không đổi hoạt động/ngày đêm:      # đoạn đổi khi: hết năng lượng, đến ngưỡng no, đổi ngày/đêm, có lệnh
      no -= tốc_độ_no × giờ;  năng_lượng ± tốc_độ × giờ;  sức_khỏe theo §4
      nếu chạm ngưỡng (§2.3, §3): chốt thời điểm, đổi hoạt động, bắt đầu đoạn mới
-     nếu bật tự cho ăn và no < 40: trừ kho tại thời điểm đó (trong giới hạn dự trữ)
+     nếu bật tự cho ăn và no < 25: trừ kho tại thời điểm đó (trong giới hạn dự trữ)
   dragon.last_evaluated_at = now
 ```
 - Chạy khi người chơi mở game, khi có lệnh liên quan, và trước khi tính sản lượng có rồng hỗ trợ.
@@ -181,13 +185,13 @@ function evaluate(dragon, now):
 1. **Kho thức ăn về 0 lúc offline**: các rồng lần lượt xuống "bảo tồn", không chết; vào lại thấy thông báo gộp một dòng.
 2. **Tự cho ăn và hàng chờ cùng cần thức ăn**: hàng chờ đã giữ chỗ nên không bị đụng.
 3. **Rồng đang tiến hóa**: đóng băng no, năng lượng, tuổi; không tính bù (D08.28–29).
-4. **Đổi chu kỳ ngày đêm giữa lúc đang ngủ**: rồng ngủ tiếp đến khi năng lượng ≥ 90.
+4. **Đổi chu kỳ ngày đêm giữa lúc đang ngủ**: rồng ngủ tiếp đến khi năng lượng đạt 100.
 5. **Bị cướp mất thức ăn vượt ngưỡng**: tự cho ăn tính lại từ thời điểm trận.
 
 ## 11. Kiểm thử chấp nhận
 - Vắng 7 ngày với kho 0: không rồng nào chết; sức khỏe dừng ở 30; kho không âm.
-- Rồng vừa, rảnh: no giảm đúng 96/ngày.
-- Năng lượng < 15 khi hỗ trợ xây: rồng dừng, thợ vẫn làm (D04.22).
+- Rồng vừa, rảnh: no giảm đúng 24/ngày; làm cả ngày 72/ngày.
+- Năng lượng < 20 khi hỗ trợ xây: rồng dừng, thợ vẫn làm (D04.22).
 - Tăng tốc lớn lên không vượt −50%.
 - Hai máy ở hai múi giờ thấy cùng pha ngày đêm.
 - Tâm trạng hay tính cách khác nhau không đổi bất kỳ chỉ số nào.

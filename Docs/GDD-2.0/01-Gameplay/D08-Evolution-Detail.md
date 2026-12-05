@@ -1,6 +1,6 @@
 # D08 — Tiến hóa: đặc tả chi tiết và số liệu
 
-**Tài liệu bổ trợ cho [D08-Evolution.md](D08-Evolution.md) | 2026-12-05.** Không thêm quyết định mới. Tài liệu diễn giải D08.01–50 và cải tiến D08.43–44 thành bậc tiến hóa, điều kiện, chi phí, thời gian, xác suất, bảo hộ, thay đổi chỉ số, độ hiếm, lượt tiến hóa, đổi nhánh, hoàn nguyên, hàng chờ, codex, dữ liệu và kiểm thử. Số liệu kinh tế dùng [bảng số liệu gốc](../Appendix/NUMBERS_BASELINE.md). Mọi con số là **đề xuất để chơi thử**, chốt ở D24. Bảng chỉ số minh họa ở §9 của D08 không dùng; thay bằng §4 dưới đây.
+**Tài liệu bổ trợ cho [D08-Evolution.md](D08-Evolution.md) | 2026-12-05.** Không thêm quyết định mới. Tài liệu diễn giải D08.01–50 và cải tiến D08.43–44 thành bậc tiến hóa, điều kiện, chi phí, thời gian, xác suất, bảo hộ, thay đổi chỉ số, độ hiếm, lượt tiến hóa, đổi nhánh, hoàn nguyên, hàng chờ, codex, dữ liệu và kiểm thử. Số liệu kinh tế dùng [bảng số liệu gốc](../Appendix/NUMBERS_BASELINE.md). Mọi con số là **baseline thử nghiệm** theo D24, cân chỉnh bằng mô phỏng và playtest. Bảng chỉ số minh họa ở §9 của D08 không dùng; thay bằng §4 dưới đây.
 
 ---
 
@@ -9,7 +9,7 @@
 | Bậc | Tên đề xuất | Loại | Mở theo thời đại | Ghi chú |
 |---|---|---|---|---|
 | E0 | Nguyên bản | | | Hình thái khi nở |
-| E1 | Thức tỉnh | Thường | II (nghiên cứu R2-04) | Mỗi loài 2–3 nhánh |
+| E1 | Thức tỉnh | Thường | II | Mỗi loài 2–3 nhánh |
 | E2 | Cường hóa | Thường | III | Tiếp nối nhánh E1 |
 | E3 | Siêu việt | Thường | IV | Tiếp nối nhánh E2 |
 | EX | Đặc biệt | Đặc biệt (có xác suất) | IV–V | Nhánh hiếm, điều kiện riêng; có thể nâng độ hiếm |
@@ -20,14 +20,14 @@ Tên E4–E5 trong D08 §2 để dành cho bản cập nhật; bản đầu dùn
 
 ## 2. Điều kiện (D08.04–05)
 
-| Bậc | Cấp rồng tối thiểu | Tuổi | Nghiên cứu | Điều kiện khác (chọn theo nhánh, không bắt buộc đủ cả) |
+| Bậc | Cấp rồng tối thiểu | Tuổi | Thời đại | Điều kiện khác (chọn theo nhánh, không bắt buộc đủ cả) |
 |---|---:|---|---|---|
-| E1 | 15 | Thiếu niên trở lên | R2-04 Nghi thức trưởng thành | Tiềm năng locus liên quan ≥ 4 |
-| E2 | 30 | Trưởng thành | Nút Rồng thời đại III | Nguyên tố chủ đạo khớp nhánh; ≥ 1 kỹ năng Lv3 |
-| E3 | 42 | Trưởng thành | Nút Rồng thời đại IV | Huyết thống hoặc gen đặc biệt theo nhánh |
-| EX | 45 | Trưởng thành | Nút Rồng thời đại IV–V | Điều kiện đặc biệt (thành tựu, vùng D15, sự kiện) |
+| E1 | 15 | Thiếu niên trở lên | II | Tiềm năng locus liên quan ≥ 4 |
+| E2 | 30 | Trưởng thành | III | Nguyên tố chủ đạo khớp nhánh; ≥ 1 kỹ năng Lv3 |
+| E3 | 42 | Trưởng thành | IV | Huyết thống hoặc gen đặc biệt theo nhánh |
+| EX | 45 | Trưởng thành | IV–V | Điều kiện đặc biệt (thành tựu, vùng D15, sự kiện) |
 
-Rồng non chỉ có nhánh ngoại lệ riêng (nếu loài có). Trứng không tiến hóa (D08.05).
+Tiến hóa là cơ chế lõi nên không bị khóa sau nút nghiên cứu (D12.49); nhánh Rồng chỉ thêm hàng chờ tiến hóa ("Hàng chờ tiến hóa thêm" thời đại III và V). Rồng non chỉ có nhánh ngoại lệ riêng (nếu loài có). Trứng không tiến hóa (D08.05).
 
 ---
 
@@ -35,12 +35,12 @@ Rồng non chỉ có nhánh ngoại lệ riêng (nếu loài có). Trứng khôn
 
 | Bậc | Thức ăn | Vàng | Tinh thể | Vật phẩm | Thời gian | Thành công |
 |---|---:|---:|---:|---|---|---:|
-| E1 | 3.000 | 2.000 | | | 4 giờ | 100% |
-| E2 | 30.000 | 20.000 | 500 | | 12 giờ | 100% |
-| E3 | 250.000 | 150.000 | 5.000 | 1 "Vảy cổ" | 24 giờ | 100% |
-| EX | 600.000 | 400.000 | 15.000 | 3 "Vảy cổ" + vật phẩm nhánh | 48 giờ | 40% nền |
+| E1 | 1.500 | 1.000 | | | 4 giờ | 100% |
+| E2 | 12.000 | 6.000 | 200 | | 12 giờ | 100% |
+| E3 | 80.000 | 50.000 | 1.500 | 1 "Vảy cổ" | 24 giờ | 100% |
+| EX | 200.000 | 120.000 | 4.000 | 3 "Vảy cổ" + vật phẩm nhánh | 48 giờ | 40% nền |
 
-So với sản lượng (bảng gốc §3): E2 ở nhà chính khoảng 12 cần ~8 giờ thức ăn của 2 nông trại; E3 ở nhà chính ~20 cần ~18 giờ.
+So với sản lượng D24 (bảng gốc §3): E1 ở nhà chính ~7 cần ~3 giờ vàng; E2 ở nhà chính ~12 cần ~8 giờ vàng và ~5 giờ thức ăn (2 nông trại); E3 ở nhà chính ~20 cần ~9 giờ vàng và ~13 giờ tinh thể; EX ở nhà chính ~23 cần ~13 giờ vàng.
 
 **Luật cố định**
 - Tối đa **1 tiến hóa đang chạy mỗi tài khoản** (D08.32).
@@ -127,7 +127,7 @@ Nguồn Tinh hoa của người chơi miễn phí: khoảng 1 Tinh hoa mỗi 2�
 |---|---|
 | Đang chạy | 1 mỗi tài khoản |
 | Hàng chờ cơ bản | 1 |
-| Nghiên cứu Rồng thời đại IV | +1 (tổng 2) |
+| Nghiên cứu "Hàng chờ tiến hóa thêm" (Rồng III, V; D12.49) | +1 mỗi nút (tổng 3) |
 | Đặt trước | 100% tài nguyên (D11.41) |
 | Tự bắt đầu | Khi slot trống, kiểm tra lại điều kiện và số dư |
 | Bị chặn (rồng đang nhiệm vụ không thể dừng, thiếu tài nguyên) | Bỏ qua, chạy mục kế; quay lại khi đủ |
