@@ -22,7 +22,7 @@
 |---|---|
 | Kích thước đảo | 32 × 32 ô (thời đại I) |
 | Công trình có sẵn | Nhà chính cấp 1 (5 × 5), tổ rồng cấp 1 (3 × 3) |
-| Chướng ngại | 14 (cây đổ, đá lớn, bụi rậm); mỗi cái dọn mất 50 vàng và 30 giây, cho 100 gỗ hoặc 80 đá |
+| Chướng ngại | 14 vật thể chiếm 23 ô: 6 cây đổ, 5 bụi rậm, 3 đá lớn ([D03 chi tiết §2](D03-Island-Detail.md)). Cây đổ: 50 vàng, 30 giây, nhận 100 gỗ |
 | Tài nguyên ban đầu | Vàng 2.000; thức ăn 500; gỗ 1.500; đá 800; tinh thể 0; kim cương 50 |
 | Ngưỡng bảo vệ | 500 mỗi loại cơ bản từ nhà chính cấp 1 (chưa có kho) |
 | Thợ xây | 2 |
@@ -90,7 +90,7 @@ Bước 6 dùng trong lúc bước 5 đang xây. Giữa các bước, người c
 | 9 | 1.450 | 1.050 | 1.050 | −300 vàng; −300 gỗ (+30 gỗ sản xuất); +10 đá |
 | 10 | 350 | 197 | 408 | −1.100 vàng; −883 gỗ (+30); −662 đá (+20) |
 
-Không bước nào bị âm, kể cả khi người chơi không thu hoạch xưởng gỗ và mỏ đá. Nếu người chơi tự tiêu tài nguyên vào việc khác và thiếu, thẻ hiện "Còn thiếu 340 gỗ" kèm gợi ý dọn chướng ngại (mỗi cái 100 gỗ), không bán kim cương.
+Không bước nào bị âm, kể cả khi người chơi không thu hoạch xưởng gỗ và mỏ đá. Nếu người chơi tự tiêu tài nguyên vào việc khác và thiếu, thẻ hiện "Còn thiếu 340 gỗ" kèm gợi ý dọn cây đổ (mỗi cây 100 gỗ), không bán kim cương.
 
 ### 4.2 Khi người chơi ẩn chuỗi
 Tiến độ vẫn được ghi ngầm. Nhà chính lên cấp 4 thì tự mở thợ 3 (IMP §1), kèm toast nhỏ.
