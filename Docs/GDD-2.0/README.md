@@ -24,7 +24,7 @@
 |D09|[Nguyên tố](01-Gameplay/D09-Elements.md)|50|Hoàn thành lựa chọn|
 |D10|[Kỹ năng](01-Gameplay/D10-Skills.md)|50|Hoàn thành lựa chọn|
 |D11|[Kinh tế](01-Gameplay/D11-Economy.md)|50|Hoàn thành lựa chọn|
-|D12|[Nghiên cứu](01-Gameplay/D12-Research.md)|47|Đang thiết kế (47/50)|
+|D12|[Nghiên cứu](01-Gameplay/D12-Research.md) · [chi tiết](01-Gameplay/D12-Research-Detail.md)|47|Đang thiết kế (47/50)|
 
 ## Quy ước trạng thái
 - **Đã chốt:** lựa chọn của người dùng; lựa chọn mới nhất ưu tiên nếu thay đổi.

@@ -1,5 +1,9 @@
 # Changelog — GDD 2.0
 
+## 2026-12-05 — D12 đặc tả chi tiết
+- Thêm [01-Gameplay/D12-Research-Detail.md](01-Gameplay/D12-Research-Detail.md): mục tiêu trải nghiệm và bài học tham khảo (Rise of Kingdoms, Clash of Clans, mật độ mục tiêu); bảng thời đại; công thức thời gian gốc, giảm cộng dồn có trần 60%, chi phí theo nhánh; ước lượng ~65–87 ngày hoàn thành cây; 22 nút nháp thời đại I–II cho Kinh tế và Rồng; trần chỉ số; máy trạng thái slot; lệnh máy chủ và mã lỗi; giả mã tính lười; lược đồ dữ liệu; giao diện; liên kết hệ khác; 14 trường hợp biên; số liệu đo; rủi ro.
+- Không thêm quyết định; tổng vẫn 547 mục. Số liệu là đề xuất, chốt ở D24.
+
 ## 2026-12-05 — D12.18–47
 - Ghép các quyết định người dùng chốt theo đề xuất trong thread (trước đánh số D12.11–45 ở PR #251) sau bản D12.11–17 trên main, đánh số lại thành D12.18–47. Bỏ các câu trùng hoặc mâu thuẫn với D12.11–17: số thời đại, 5 nhánh mở dần, số nút tăng dần, điều kiện chỉ cho nút hiếm, nhánh mở muộn. Điều chỉnh để khớp main: khai thác thuộc Kinh tế, Chiến đấu gồm tấn công và phòng thủ, cấp Học viện chỉ giảm thời gian (không thêm điều kiện mở thời đại).
 - D12.18 tối đa 48 giờ; D12.19–21 độc lập thợ xây, đặt trước 1 nút, slot 2; D12.22–24 thưởng thời đại, bắt kịp, thông báo; D12.25–29 nội dung 4 nhánh và trần; D12.30–34 người mới, liên minh, áp hiệu ứng, lịch sử, máy chủ tính lười; D12.35–41 Học viện, chiến đấu, giữ chỗ, sự kiện, hồ sơ, tăng tốc, vật phẩm; D12.42–47 không ẩn, xem trước, giới hạn giờ chơi, giờ máy chủ, hủy, tổng hợp.
