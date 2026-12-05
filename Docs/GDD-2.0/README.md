@@ -1,12 +1,12 @@
 # Dravio — GDD 2.0: Bộ thiết kế gameplay
 
-**Bản đang xây dựng, checkpoint 2026-12-05.** 496 quyết định đã đồng bộ GitHub (495 câu có số và 1 lựa chọn độc lập D01); 10/24 nhóm hoàn thành lựa chọn, D11 đến 47/50. Đây là đặc tả thiết kế, chưa phải bản phát hành cuối cùng.
+**Bản đang xây dựng, checkpoint 2026-12-05.** 499 quyết định đã đồng bộ GitHub (498 câu có số và 1 lựa chọn độc lập D01); 11/24 nhóm hoàn thành lựa chọn (D01–D11). Đây là đặc tả thiết kế, chưa phải bản phát hành cuối cùng.
 
 ## Đọc theo thứ tự
 - [MASTER_GDD.md](MASTER_GDD.md): tầm nhìn, vòng lặp, giao diện, liên kết các hệ thống và tiêu chuẩn kỹ thuật.
 - Đặc tả gameplay từng nhóm bên dưới: mục tiêu, cơ chế, luồng, ngoại lệ, dự liệu UI/kỹ thuật, kiểm thử, truy vết từng quyết định.
 - [Cải tiến 2026-12-05](01-Gameplay/IMP-2026-12-05-Improvements.md): đặc tả chi tiết 11 cải tiến đã duyệt (luồng, bảng số đề xuất, UI, ngoại lệ, kiểm thử).
-- [DESIGN_DECISIONS.md](DESIGN_DECISIONS.md): sổ 496 mục và phương án, dùng truy vết, không thay thế đặc tả.
+- [DESIGN_DECISIONS.md](DESIGN_DECISIONS.md): sổ 499 mục và phương án, dùng truy vết, không thay thế đặc tả.
 - [Phụ lục mô phỏng](Appendix/UI-Simulations.md): hình và HTML minh họa tương tác.
 - [Checkpoint gốc](CHECKPOINT_2026-12-04.md): bản sao lịch sử 267 quyết định, giữ nguyên.
 
@@ -22,7 +22,7 @@
 |D08|[Tiến hóa](01-Gameplay/D08-Evolution.md)|50|Hoàn thành lựa chọn|
 |D09|[Nguyên tố](01-Gameplay/D09-Elements.md)|50|Hoàn thành lựa chọn|
 |D10|[Kỹ năng](01-Gameplay/D10-Skills.md)|50|Hoàn thành lựa chọn|
-|D11|[Kinh tế](01-Gameplay/D11-Economy.md)|47|Đang thiết kế (47/50)|
+|D11|[Kinh tế](01-Gameplay/D11-Economy.md)|50|Hoàn thành lựa chọn|
 
 ## Quy ước trạng thái
 - **Đã chốt:** lựa chọn của người dùng; lựa chọn mới nhất ưu tiên nếu thay đổi.
@@ -33,4 +33,4 @@
 Các đặc tả mở rộng D01/D08/D09/D10 được tái dựng từ tóm tắt quyết định hội thoại và checkpoint cũ; D11 từ hội thoại/tóm tắt. Không có bản chép nguyên văn đầy đủ mọi lượt và mọi mockup gốc. Các mô phỏng lịch sử có nhãn, không phải tài sản Unity cuối. Chưa đối chiếu toàn bộ Unity/DB, chưa kiểm thử Android.
 
 ## Tiếp tục
-Tiếp tục D11.48–50. Sau đó D12–D24. Không còn quyết định tồn đọng đến D11.47. Khi lưu checkpoint mới, cập nhật đặc tả, sổ quyết định, mockup liên quan và ghi chú thay đổi; không ghi đè lịch sử. Khi đủ 24 nhóm, rà soát chéo, hoàn thiện tài liệu kỹ thuật, cân bằng, roadmap, test/release criteria và bản Word/PDF theo yêu cầu. Không tự động triển khai code hoặc chạy build chỉ vì cập nhật tài liệu.
+Tiếp tục D12 Nghiên cứu, sau đó D13–D24. Không còn quyết định tồn đọng đến D11.50. Khi lưu checkpoint mới, cập nhật đặc tả, sổ quyết định, mockup liên quan và ghi chú thay đổi; không ghi đè lịch sử. Khi đủ 24 nhóm, rà soát chéo, hoàn thiện tài liệu kỹ thuật, cân bằng, roadmap, test/release criteria và bản Word/PDF theo yêu cầu. Không tự động triển khai code hoặc chạy build chỉ vì cập nhật tài liệu.
