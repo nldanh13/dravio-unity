@@ -1,9 +1,9 @@
 # D12 — Nghiên cứu
 
-**Đặc tả gameplay đang xây dựng | 2026-12-05 | 10/50 đã chốt.** D12.01–10 do người dùng chốt theo đề xuất trong thread. Các con số, tên nhánh và giao diện là đề xuất, chưa phải luật. Tham khảo: [Nghiên cứu tham khảo 2026-12-05 §9](../Research/RESEARCH_2026-12-05.md).
+**Đặc tả gameplay đang xây dựng | 2026-12-05 | 17/50 đã chốt.** D12.01–10 giữ theo checkpoint trên main; D12.11–17 do người dùng chọn trực tiếp trong hội thoại. Các con số, tên nhánh và giao diện là đề xuất, chưa phải luật. Tham khảo: [Nghiên cứu tham khảo 2026-12-05 §9](../Research/RESEARCH_2026-12-05.md).
 
 ## 1. Mô hình nghiên cứu — D12.01 D
-Nghiên cứu tổ chức thành **cây theo thời đại**, khớp kiến trúc theo thời đại của D04.01 và mốc nhà chính. Mỗi thời đại có các **nhánh theo nhóm**: kinh tế, rồng, chiến đấu, khám phá (danh sách nhóm là đề xuất). Người chơi thấy rõ "đang ở thời đại nào" và những gì sẽ mở ở thời đại sau.
+Nghiên cứu tổ chức thành **cây theo thời đại**, khớp kiến trúc theo thời đại của D04.01 và mốc nhà chính. Mỗi thời đại có các **nhánh theo nhóm**: kinh tế, rồng, chiến đấu, khám phá (bốn nhánh đã chốt tại D12.12). Người chơi thấy rõ "đang ở thời đại nào" và những gì sẽ mở ở thời đại sau.
 
 - Thời đại mới mở theo cấp nhà chính; nghiên cứu trong thời đại không vượt mốc nhà chính.
 - Trong một thời đại, người chơi tự chọn thứ tự nhánh (tự chủ); một số nút có tiên quyết trong cùng nhánh.
@@ -22,9 +22,9 @@ flowchart LR
  end
  T1 -->|Nhà chính đạt mốc| T2
 ~~~
-Tên nút và số thời đại chỉ minh họa.
+Tên nút và các cạnh chỉ minh họa; số thời đại chốt là 5 theo D12.11.
 
-**Đề xuất từ nghiên cứu tham khảo (chưa chốt):** ưu tiên nút **mở khóa** (công trình chuyên biệt, slot, tính năng, hàng chờ) xen giữa các nút tăng chỉ số; tránh chuỗi dài +1%/+2% khó cảm nhận. Các nút tăng chỉ số tuân thủ trần và chống đếm trùng của D04.41, D09.42, D10.44.
+**D12.06 C đã chốt:** ưu tiên nút **mở khóa** (công trình chuyên biệt, slot, tính năng, hàng chờ) xen giữa các nút tăng chỉ số; tránh chuỗi dài +1%/+2% khó cảm nhận. Các nút tăng chỉ số tuân thủ trần và chống đếm trùng của D04.41, D09.42, D10.44.
 
 ## 2. Nơi nghiên cứu — D12.02 B
 Một công trình **Học viện** duy nhất, đúng tinh thần D04.42 (không mỗi tính năng một tòa nhà). Học viện có cấp, không vượt cấp nhà chính (D04.10). Không có phòng nghiên cứu chuyên ngành riêng. Footprint, mốc mở khóa Học viện và hiệu ứng mỗi cấp chưa chốt.
@@ -64,7 +64,65 @@ Nâng cấp Học viện không làm dừng nghiên cứu đang chạy; nghiên 
 ## 10. Giao diện cây — D12.10 C
 Tab theo thời đại; trong tab nhóm theo nhánh (kinh tế, rồng, chiến đấu, khám phá). Nút mở khóa có khung nổi bật. Chọn nút hiện chi phí, thời gian, hiệu ứng và tiên quyết còn thiếu (bấm để nhảy tới). Không gợi ý tự động hay đánh dấu "nên làm", nhất quán D10.47. Thiết kế cho màn ngang điện thoại.
 
-## 11. Kiểm thử đề xuất
+## 11. Thời đại và nhánh — D12.11 B, D12.12 C
+Chốt 5 thời đại, 4 nhánh mỗi thời đại; tổng 20 nhóm nội dung trong một cây chung. Mở thời đại theo nhà chính; không reset cây, không tự hoàn thành công nghệ, vẫn nghiên cứu được thời đại cũ nếu đáp ứng điều kiện. Tên và mốc đề xuất dưới đây tận dụng tiến trình đảo D03–D04, chưa là mốc nghiên cứu đã chốt.
+
+| Thời đại (tên đề xuất) | Nhà chính (mốc đề xuất) | Đảo theo D03–D04 |
+|---|---:|---:|
+| I — Khởi nguyên | 1 | 32 × 32 |
+| II — Khai phá | 5 | 40 × 40 |
+| III — Phát triển | 10 | 48 × 48 |
+| IV — Thịnh vượng | 18 | 56 × 56 |
+| V — Đỉnh cao | 25 | 64 × 64 |
+
+Bốn nhánh đã chốt: **Kinh tế, Rồng, Chiến đấu, Khám phá**. Phạm vi diễn giải: Kinh tế (sản xuất, xây dựng, lưu trữ, khai thác); Rồng (sinh học, di truyền, tiến hóa, điều kiện học kỹ năng); Chiến đấu (tấn công, phòng thủ, chiến thuật, bổ trợ nguyên tố); Khám phá (di chuyển, vận chuyển, thám hiểm). Danh sách công nghệ cụ thể chưa chốt. Không tăng cấp kỹ năng trực tiếp bằng nghiên cứu (D10.12), không bổ trợ nguyên tố phi chiến đấu (D09), không cấp sức mạnh riêng cho thủ lĩnh (D01), không chuyển đổi tài nguyên (D11). D12.07 C vẫn không phân công rồng vào Học viện. Học viện duy nhất, tối đa hai slot, slot thứ hai mở qua tiến trình, không bán.
+
+## 12. Quy mô và cấp công nghệ — D12.13 E, D12.14 E
+Không áp số lượng công nghệ cố định cho từng nhóm. Phân bổ theo nhu cầu thực tế, ưu tiên nút mở khóa có ý nghĩa xen kẽ nút chỉ số, tránh tạo nội dung chỉ để đủ số. Có thể bổ sung công nghệ qua phiên bản mà vẫn giữ năm thời đại và bốn nhánh hiện hành. Ví dụ phân bổ từ mô phỏng (không phải chỉ tiêu sản xuất):
+
+| Thời đại | Kinh tế | Rồng | Chiến đấu | Khám phá | Tổng |
+|---|---:|---:|---:|---:|---:|
+| I | 4 | 3 | 3 | 2 | 12 |
+| II | 5 | 5 | 4 | 3 | 17 |
+| III | 6 | 7 | 6 | 5 | 24 |
+| IV | 6 | 8 | 7 | 6 | 27 |
+| V | 5 | 7 | 8 | 7 | 27 |
+| Tổng | 26 | 30 | 28 | 23 | 107 |
+
+Số cấp tùy chức năng/thời đại/giới hạn. Nút mở tính năng, công trình, slot thường một cấp; nút chỉ số có thể nhiều cấp (ví dụ 3–5, chưa chốt). Không lấy cấp nhà chính/Học viện làm cấp công nghệ, không tự tăng cấp công nghệ khi nâng Học viện. Đề xuất mỗi ID có bảng cấp, hiệu quả, giá và điều kiện tương ứng; người chơi lưu cấp hiện tại. Nâng từng cấp phải qua nghiên cứu theo quy tắc chi phí/thời gian; minh họa tức thời không phải gameplay thật.
+
+## 13. Điều kiện và liên kết — D12.15 E, D12.16 E
+Điều kiện cấu hình theo từng công nghệ/cấp: thời đại, nhà chính, Học viện, công nghệ tiền đề, cấp công trình liên quan, phát triển rồng, thành tựu, khám phá và điều kiện đặc biệt. Công nghệ cơ bản nên ít điều kiện; không bắt buộc đủ mọi nhóm. Chọn nút hiển thị điều kiện đạt/chưa đạt và liên kết đến tiền đề theo D12.10; không gợi ý tự động. Đủ điều kiện mở khóa không đồng nghĩa đủ chi phí hoặc slot.
+
+Cho phép tiền đề cùng nhánh, khác nhánh, thời đại trước và nhiều tiền đề. Ví dụ giả định: công nghệ Khai thác nâng cao yêu cầu Kỹ thuật khai thác (Kinh tế), Chuyên môn lao động (Rồng), Kỹ thuật vận chuyển (Khám phá). Không tạo phụ thuộc vòng lặp hoặc yêu cầu hoàn thành toàn bộ nhánh không liên quan. Mọi nút có đường mở hợp lệ, không loại trừ vĩnh viễn D12.08. Đề xuất kiểm tra cả phụ thuộc chéo với điều kiện công trình/rồng và không đặt tiền đề không thể đạt do thứ tự mở thời đại.
+
+~~~mermaid
+flowchart LR
+ A[Kỹ thuật khai thác] --> D[Khai thác nâng cao]
+ B[Chuyên môn lao động] --> D
+ C[Kỹ thuật vận chuyển] --> D
+ D --> E[Kiểm tra chi phí và slot]
+~~~
+Sơ đồ chỉ là ví dụ, không chốt tên nút.
+
+## 14. Tăng trưởng chi phí — D12.17 E
+Chi phí theo cấu hình chung, phụ thuộc thời đại, cấp công nghệ, chức năng, giá trị mở khóa, lợi ích và cân bằng kinh tế. Giữ D12.04 về nhóm tài nguyên, thêm tinh thể cho nút cao cấp và vật phẩm đặc biệt cho nút hiếm khi phù hợp; không bắt buộc kim cương. Không tăng giá riêng vì tài khoản giàu, không AI định giá động. Chi phí và thời lượng là công cụ riêng; D12.18 về thời lượng cơ sở chưa chọn. Điều chỉnh bảng giá theo phiên bản; chính sách job đang chạy/đặt trước khi đổi cấu hình chưa chốt. D12.05 tăng tốc và ngưỡng miễn phí giữ nguyên; D11.41–43 và mục 3 về đặt trước/thanh toán/hủy giữ nguyên.
+
+Ví dụ minh họa mô phỏng nhánh Kinh tế: gỗ = làm tròn(5.000 × 1,8^(thời đại−1) × 1,5^(cấp đích−1) × hệ số loại), hệ số loại 1 cho chỉ số hoặc 1,5 cho mở khóa; đá = 80% gỗ; tinh thể = 5% gỗ ở thời đại III trở lên. Tất cả hệ số, ánh xạ tài nguyên và mốc tinh thể chỉ là ví dụ, không đưa vào cân bằng thật. Giá chính thức D24.
+
+## 15. Dữ liệu, UI và kiểm thử bổ sung — đề xuất
+Một danh mục chung, không sao chép cây cho từng tài khoản. Mỗi công nghệ có ID, era_id, branch_id, cấp tối đa, điều kiện, tiền đề và bảng hiệu quả/giá theo cấp/phiên bản. Trạng thái người chơi lưu cấp hiện tại, job và hàng chờ; suy ra thời đại từ cấp nhà chính khi phù hợp. Dùng bộ kiểm tra điều kiện chung, đánh giá lại khi dữ liệu liên quan đổi hoặc khi yêu cầu; đồ thị phụ thuộc có hướng không chu trình (DAG) kiểm tra lúc phát hành cấu hình; không quét toàn cây mỗi giây. Tính trước bảng giá; server kiểm tra phiên/quyền/điều kiện/slot/số dư và giao dịch nguyên tử. Không tạo backend riêng cho 20 nhóm. UI tab 5 thời đại và 4 nhánh, hiển thị rõ cấp công nghệ, yêu cầu còn thiếu, giá, thời gian, hiệu ứng; giữ nguyên không gợi ý tự động.
+
+Kiểm thử bổ sung:
+- 5 thời đại, 4 nhánh; mở thời đại không hoàn thành nút hoặc mất tiến trình cũ.
+- Số nút/cấp có thể khác theo nhóm và chức năng; nâng Học viện không nâng công nghệ.
+- Điều kiện đa nhóm chỉ yêu cầu theo cấu hình; kiểm tra lại lúc bắt đầu; đủ điều kiện vẫn kiểm tra slot/chi phí.
+- Phụ thuộc chéo nhánh/thời đại hợp lệ; cấu hình vòng lặp hoặc không có đường mở phải bị phát hiện trước phát hành.
+- Cùng công nghệ/cấp/phiên bản có giá như nhau cho mọi tài khoản hợp lệ; không bắt buộc kim cương; retry không khấu trừ hai lần.
+- Không hồi quy D12.03, .05, .07–10 và các giới hạn gameplay D01/D09/D10/D11.
+Chưa kiểm thử thực tế Unity/backend.
+
+## 16. Kiểm thử đề xuất (D12.01–10)
 - Nút ở thời đại chưa mở không bắt đầu được, kèm lý do.
 - Slot thứ 2 chỉ mở bằng tiến trình; không có API mua slot.
 - Đặt trước, hủy trước/sau bắt đầu trả đúng quy tắc D11.
@@ -73,10 +131,10 @@ Tab theo thời đại; trong tab nhóm theo nhánh (kinh tế, rồng, chiến 
 - Nâng Học viện khi đang nghiên cứu: nghiên cứu không dừng, dùng chỉ số cấp cũ.
 - Không tồn tại cặp nút loại trừ; mọi nút đều có đường mở.
 
-## 12. Chưa chốt
-D12.11–50: số thời đại và nút, danh sách nhánh chính thức, hiệu ứng từng nút, nghiên cứu có điều kiện đặc biệt, hàng chờ nghiên cứu, liên quan với hàng chờ xây (D04.34), lịch sử/thông báo/kiến trúc.
+## 17. Chưa chốt
+D12.18–50: thời lượng cơ sở, tên/mốc mở thời đại, danh mục nút/cấp/hiệu quả/giá cụ thể, điều kiện đặc biệt cụ thể, hàng chờ nghiên cứu và liên quan với hàng chờ xây (D04.34), lịch sử/thông báo/kiến trúc. Không hỏi lại số thời đại, nhánh, mô hình số lượng/cấp/điều kiện/liên kết/chi phí đã chốt.
 
-## 13. Truy vết
+## 18. Truy vết
 |ID|Chọn|Nội dung|
 |---|---|---|
 |D12.01|D|Cây nghiên cứu theo thời đại, mỗi thời đại có nhánh theo nhóm (kinh tế, rồng, chiến đấu, khám phá); mở thời đại theo nhà chính.|
@@ -89,3 +147,10 @@ D12.11–50: số thời đại và nút, danh sách nhánh chính thức, hiệ
 |D12.08|A|Không có nút loại trừ; mọi nút đều mở được dần.|
 |D12.09|B|Nâng cấp Học viện không dừng nghiên cứu đang chạy; nghiên cứu theo cấp cũ đến khi xong (giống D04.26).|
 |D12.10|C|Giao diện tab theo thời đại, nhóm theo nhánh, đánh dấu rõ nút mở khóa và tiên quyết còn thiếu; không gợi ý tự động (D10.47).|
+|D12.11|B|Năm thời đại công nghệ; mở theo tiến trình nhà chính; tiếp tục nghiên cứu thời đại cũ, không reset. Tên và mốc mở cụ thể chưa chốt.|
+|D12.12|C|Bốn nhánh trong mỗi thời đại: kinh tế, rồng, chiến đấu, khám phá.|
+|D12.13|E|Số lượng công nghệ thích ứng theo nội dung, nhu cầu mở khóa, đặc điểm nhánh và thời đại; không ép các nhóm bằng nhau.|
+|D12.14|E|Số cấp công nghệ theo chức năng, thời đại và giới hạn; nút mở khóa thường một cấp, nút chỉ số có thể nhiều cấp; độc lập cấp Học viện/nhà chính.|
+|D12.15|E|Điều kiện thích ứng theo công nghệ: nhà chính, Học viện, thời đại, tiền đề, công trình liên quan, rồng, thành tựu, khám phá và điều kiện đặc biệt; không bắt buộc mọi nhóm, không khóa vĩnh viễn.|
+|D12.16|E|Liên kết tiền đề thích ứng cùng nhánh, khác nhánh, khác thời đại, nhiều tiền đề; không phụ thuộc vòng lặp, mọi công nghệ có đường mở hợp lệ.|
+|D12.17|E|Chi phí thích ứng theo thời đại, cấp, chức năng, giá trị mở khóa/hiệu quả và cân bằng kinh tế; cấu hình chung theo phiên bản, không định giá theo tài sản cá nhân; giữ D12.04 không bắt buộc kim cương.|
