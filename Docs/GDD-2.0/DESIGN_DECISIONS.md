@@ -1,6 +1,6 @@
-# Sổ quyết định GDD 2.0 — 517 mục
+# Sổ quyết định GDD 2.0 — 1150 mục
 
-515 ID câu hỏi và 2 lựa chọn độc lập (D01-LEADER-DESIGN, GEN-REGION-COMPLIANCE). Đã đồng bộ toàn bộ quyết định đến D12.17. Các hàng lịch sử giữ phương án gốc; khi mâu thuẫn, lựa chọn mới nhất và [quy tắc ưu tiên](MASTER_GDD.md#7-phụ-thuộc-và-các-quyết-định-ưu-tiên) được áp dụng. D01/D08/D09/D10 phần mới tái dựng từ tóm tắt hội thoại, không phải bản chép nguyên văn. D11 đã hoàn thành; D12.18–50 chưa chọn. Không coi ví dụ là thông số cuối.
+1148 ID đánh số và 2 lựa chọn độc lập (D01-LEADER-DESIGN, GEN-REGION-COMPLIANCE). Đủ phạm vi D01–D24: 517 mục đã chốt trước đó được giữ nguyên, 633 mục D12.18–50 và D13–D24 do trợ lý quyết định theo quyền người dùng giao ngày 2026-12-05. Các hàng lịch sử giữ phương án gốc; khi mâu thuẫn, lựa chọn mới nhất và [quy tắc ưu tiên](MASTER_GDD.md#7-phụ-thuộc-và-các-quyết-định-ưu-tiên) được áp dụng. D01/D08/D09/D10 phần mới tái dựng từ tóm tắt hội thoại, không phải bản chép nguyên văn. Nhãn Ủy quyền phân biệt quyết định trợ lý với lựa chọn trực tiếp A–E trước đó. Thông số số học mới là baseline thử nghiệm, không phải số liệu đã kiểm chứng. Không coi ví dụ là thông số cuối.
 
 |ID|Chọn|Quyết định|
 |---|---|---|
@@ -521,3 +521,636 @@
 |D12.15|E|Điều kiện thích ứng theo công nghệ: nhà chính, Học viện, thời đại, tiền đề, công trình liên quan, rồng, thành tựu, khám phá và điều kiện đặc biệt; không bắt buộc mọi nhóm, không khóa vĩnh viễn.|
 |D12.16|E|Liên kết tiền đề thích ứng cùng nhánh, khác nhánh, khác thời đại, nhiều tiền đề; không phụ thuộc vòng lặp, mọi công nghệ có đường mở hợp lệ.|
 |D12.17|E|Chi phí thích ứng theo thời đại, cấp, chức năng, giá trị mở khóa/hiệu quả và cân bằng kinh tế; cấu hình chung theo phiên bản, không định giá theo tài sản cá nhân; giữ D12.04 không bắt buộc kim cương.|
+|D12.18|Ủy quyền|Thời lượng cơ sở thích ứng theo thời đại, cấp đích, độ sâu và giá trị; khung I 1–30 phút, II 30 phút–2 giờ, III 2–8 giờ, IV 8–24 giờ, V 12–48 giờ là baseline thử nghiệm D24.|
+|D12.19|Ủy quyền|Năm thời đại Khởi nguyên, Khai phá, Phát triển, Thịnh vượng, Đỉnh cao mở theo nhà chính 1/5/10/18/25; tên hiển thị có thể bản địa hóa.|
+|D12.20|Ủy quyền|Học viện mở ở nhà chính 3, footprint 3×3 cố định, công nghệ thời đại I chỉ chạy khi có Học viện.|
+|D12.21|Ủy quyền|Slot thứ hai mở vĩnh viễn ở Học viện cấp 10; không cấp qua tiền, tối đa hai job đang chạy.|
+|D12.22|Ủy quyền|Mỗi cấp Học viện mở điều kiện theo cấu hình; không cộng tốc độ tự động mỗi cấp để tránh tăng kép; D12.09 giữ nguyên.|
+|D12.23|Ủy quyền|Một cấp công nghệ có thời gian và giá riêng; nâng tuần tự, không bỏ cấp và không hoàn thành tự động khi lên thời đại.|
+|D12.24|Ủy quyền|Nghiên cứu thành công 100% khi đủ điều kiện và hết thời gian; không RNG, không thất bại do rời game.|
+|D12.25|Ủy quyền|Nghiên cứu chạy trong lúc không đăng nhập dựa giờ máy chủ, không cần Unity mở.|
+|D12.26|Ủy quyền|Mỗi công nghệ chỉ có một job đang chạy hoặc một lần xuất hiện trong hàng chờ tại cùng cấp đích; cấp tiếp theo chỉ chạy sau tiền đề.|
+|D12.27|Ủy quyền|Hàng chờ nghiên cứu riêng với xây và tiến hóa, dùng chung job engine; sức chứa 2 chờ, mở thành 4 qua công nghệ thời đại III theo danh mục.|
+|D12.28|Ủy quyền|Xếp hàng khi đủ toàn bộ chi phí và điều kiện hiện tại hoặc tiền đề đã xếp trước; đặt trước 100%, hiển thị điều kiện còn thiếu.|
+|D12.29|Ủy quyền|Khi slot rảnh, tự khởi động job đã được người chơi ủy quyền; kiểm tra tiền đề, số dư, slot và trạng thái phiên bản nguyên tử.|
+|D12.30|Ủy quyền|Người chơi kéo thứ tự job chờ; không cắt ngang job đang chạy, không tạo phụ thuộc nghịch thứ tự.|
+|D12.31|Ủy quyền|Thiếu tiền đặt trước do cướp thì giữ trạng thái blocked, không âm; cho job hợp lệ khác chạy trước, tự bù chỉ nếu đã được phép theo D11.|
+|D12.32|Ủy quyền|Hủy job chờ trả quyền sử dụng phần đặt trước còn lại; hủy job đã chạy hoàn 50% chi phí theo quy tắc D04/D12 đã lưu, không hoàn thời gian tăng tốc.|
+|D12.33|Ủy quyền|Tăng tốc từng job bằng vật phẩm phù hợp hoặc kim cương có xác nhận; không vượt thời gian còn lại, không tự tiêu kim cương.|
+|D12.34|Ủy quyền|Hoàn thành miễn phí khi dưới ngưỡng D04.29, baseline phút 1/3/5/10/15 theo thời đại; server xét thời gian còn lại.|
+|D12.35|Ủy quyền|Hỗ trợ liên minh áp D16, chỉ job hoạt động, giới hạn theo job; không cộng trùng với vật phẩm tăng tốc.|
+|D12.36|Ủy quyền|Chi phí và thời lượng snapshot lúc bắt đầu; job chờ giữ báo giá phiên bản đã đặt trước nếu còn tương thích, nếu cần đổi phải xác nhận lại.|
+|D12.37|Ủy quyền|Hoàn thành tự ghi cấp và hiệu ứng đúng một lần, không cần bấm nhận; slot giải phóng cùng giao dịch và đánh giá job chờ.|
+|D12.38|Ủy quyền|Hiệu ứng kinh tế áp từ thời điểm hoàn thành; quyết toán đoạn thời gian cũ trước khi đổi tốc độ.|
+|D12.39|Ủy quyền|Hiệu ứng chiến đấu áp cho snapshot trận mới, không thay giữa trận; nghiên cứu không nâng kỹ năng trực tiếp.|
+|D12.40|Ủy quyền|Hiệu ứng di truyền/tiến hóa chỉ mở điều kiện hoặc điều chỉnh ngân sách hợp lệ, không sửa genome, không bỏ xác suất đã chốt.|
+|D12.41|Ủy quyền|Hiệu ứng mở khóa có khóa sở hữu vĩnh viễn; cấu hình mới không thu hồi tài sản hợp lệ.|
+|D12.42|Ủy quyền|Cộng chỉ số cùng nhóm dạng cộng có trần D24, không nhân nhiều lớp một hiệu ứng; chỉ số tổng hợp dùng chung D09/D10.|
+|D12.43|Ủy quyền|Nút nghiên cứu không yêu cầu tính năng bị tắt theo vùng để mở lõi; có tuyến tương đương không mất tiến trình.|
+|D12.44|Ủy quyền|Công nghệ không bán trực tiếp bằng tiền; F2P có đủ nguồn tài nguyên và vật phẩm đặc biệt.|
+|D12.45|Ủy quyền|Giao diện giữ 5 tab thời đại, 4 nhánh; tìm theo tên, hiện cấp/cap, tiền đề và trước-sau; không gợi ý tự động.|
+|D12.46|Ủy quyền|Hàng chờ và slot hiển thị thời gian hiện tại, lý do chặn, chi phí đặt trước; không dự báo kinh tế.|
+|D12.47|Ủy quyền|Không thêm lịch sử nghiên cứu dài; hiện cấp hiện tại, job chờ/chạy và log máy chủ khi cần truy vết.|
+|D12.48|Ủy quyền|Thông báo hoàn thành gom nhóm trong inbox nếu bật; không tạo push riêng mặc định, không lặp mỗi job.|
+|D12.49|Ủy quyền|Danh mục bất biến theo phiên bản, DAG kiểm tra trước phát hành, server dùng chung condition/effect/job; client chỉ countdown và hiển thị.|
+|D12.50|Ủy quyền|Danh mục khởi điểm theo bảng TECH-CATALOG ở mục 17; chỉ triển khai lần lượt theo phụ thuộc, không ép 107 nút; cân bằng D24 phải qua thử nghiệm.|
+|D13.01|Ủy quyền|Trận chiến dùng một engine cho PvE, boss và PvP; mỗi chế độ dùng cấu hình riêng nhưng cùng ID/chỉ số kỹ năng.|
+|D13.02|Ủy quyền|Mỗi tài khoản chỉ có một viễn chinh chiến đấu, tối đa 5 rồng, thủ lĩnh không bắt buộc và không thêm đơn vị sức mạnh.|
+|D13.03|Ủy quyền|Chọn rồng đủ tuổi/điều kiện sinh học, không bận nhiệm vụ khác; mỗi rồng được khóa nhiệm vụ nguyên tử khi xuất phát.|
+|D13.04|Ủy quyền|Đội hình lưu 5 vị trí chiến thuật, vai trò hàng trước/hàng sau chỉ là bố trí, không nhân sức mạnh mặc định.|
+|D13.05|Ủy quyền|PvE là điểm gặp trên bản đồ hoặc nhiệm vụ; xem độ khó và thưởng trước, không bắt buộc PvP để tiến triển lõi.|
+|D13.06|Ủy quyền|PvP yêu cầu tài khoản liên kết và mở nhà chính 5; chỉ đánh qua đối thủ hợp lệ D14, không chọn người tùy ý ngoài luật.|
+|D13.07|Ủy quyền|Trận tách khỏi scene đảo đang sống bằng snapshot; không làm gián đoạn sản xuất, xây hay nghiên cứu của cả hai bên.|
+|D13.08|Ủy quyền|Snapshot chốt cấp, chỉ số, skill đang trang bị, gear, nguyên tố, vị trí và version; kết quả không bị thay bởi nâng cấp giữa trận.|
+|D13.09|Ủy quyền|HP chiến đấu độc lập sức khỏe sinh học, không bệnh/chết; sức khỏe chỉ kiểm tra điều kiện nhiệm vụ theo D06.|
+|D13.10|Ủy quyền|Rồng mất HP về 0 bị loại khỏi trận hiện tại, không chết, không mất trang bị hoặc kỹ năng.|
+|D13.11|Ủy quyền|Người chơi chọn cả đội, từng rồng hoặc nhóm chiến thuật; lệnh tay có ưu tiên trong phạm vi hợp lệ.|
+|D13.12|Ủy quyền|Lệnh di chuyển, tấn công mục tiêu, giữ vị trí, dùng skill và rút lui; không skill/buff riêng thủ lĩnh.|
+|D13.13|Ủy quyền|AI cơ bản tự tìm đường, đánh mục tiêu hợp lệ gần, theo lệnh; không thuật toán học máy hoặc chiến thuật trả phí.|
+|D13.14|Ủy quyền|Có thể bật tự chiến đấu từng rồng/nhóm; chỉ dùng skill đang trang bị, không tự đổi loadout hoặc tiêu vật phẩm.|
+|D13.15|Ủy quyền|Đội hình va chạm nhẹ, rồng không chặn vô hạn đường; vị trí hiển thị phải nhất quán vùng va chạm gameplay.|
+|D13.16|Ủy quyền|Rồng bay/đi bộ/bơi theo hình thái; trong trận dùng đường đi và vùng mục tiêu hợp lệ, không lợi thế chỉ vì kích thước visual.|
+|D13.17|Ủy quyền|Tầm đánh, hướng, vùng tác dụng, tốc độ, mục tiêu và thời gian thi triển do cấu hình skill; đòn thường không chiếm ô skill.|
+|D13.18|Ủy quyền|Lệnh không hợp lệ trả lý do, không mất cooldown; skill đang thực thi theo pha/gián đoạn D10.|
+|D13.19|Ủy quyền|Đòn đánh có windup, commit, recovery; đòn đã commit không rollback vì người dùng đổi mục tiêu.|
+|D13.20|Ủy quyền|Hiệu ứng chủ động, bị động, điều kiện chỉ dùng theo D10; không mana và không trừ năng lượng sinh học mỗi lần cast.|
+|D13.21|Ủy quyền|Sát thương nền tính từ attack, hệ số kỹ năng, giáp/kháng và ngữ cảnh D24; không tự nhân thêm rarity hoặc cấp nguyên tố.|
+|D13.22|Ủy quyền|Phần nguyên tố chỉ phát sinh từ năng lực rồng hợp lệ; phần trung tính độc lập, không gắn nguyên tố bắt buộc vào skill.|
+|D13.23|Ủy quyền|Chí mạng có trần xác suất/hệ số, RNG máy chủ seed theo trận; không cấp chí mạng giả cho người nạp tiền.|
+|D13.24|Ủy quyền|Hồi máu không vượt HP tối đa; không hồi sinh rồng đã bị loại giữa trận trừ khi phiên bản sau có quyết định riêng.|
+|D13.25|Ủy quyền|Khiên hấp thụ trước HP, có cap và hết hạn; không mặc định miễn nhiễm, không cộng vô hạn.|
+|D13.26|Ủy quyền|Khống chế có thời lượng, kháng và cửa sổ chống khóa liên tục; hiệu ứng mạnh có telegraph dễ đọc.|
+|D13.27|Ủy quyền|Debuff/buff dùng quy tắc làm mới, mạnh nhất hoặc stack có cap theo D09/D10; không engine riêng mỗi skill.|
+|D13.28|Ủy quyền|Liên kết phản ứng tối đa sâu 3 và 32 sự kiện con/tick/trận làm baseline; dừng chuỗi mới khi vượt ngân sách.|
+|D13.29|Ủy quyền|Mục tiêu AoE kiểm tra vùng tại thời điểm commit; giới hạn mục tiêu theo skill, không đếm cùng mục tiêu hai lần.|
+|D13.30|Ủy quyền|Friendly fire mặc định tắt; hiệu ứng hỗ trợ chỉ tác động mục tiêu đủ điều kiện cùng phe.|
+|D13.31|Ủy quyền|PvE thông thường thắng khi hoàn thành mục tiêu, không cần diệt tất cả nếu mục tiêu khác; có giới hạn thời lượng.|
+|D13.32|Ủy quyền|PvP cướp tài nguyên chỉ khi thắng D14; không cấp loot riêng từ sát thương chưa đủ điều kiện.|
+|D13.33|Ủy quyền|PvP mục tiêu thắng: hạ nhà chính hoặc đạt ít nhất 60% điểm mục tiêu chức năng trong 180 giây; nếu hết giờ chưa đạt thì thua.|
+|D13.34|Ủy quyền|Boss có pha và tín hiệu né, không bắt buộc chiêu nguyên tố riêng; solo có thể hoàn thành nội dung lõi theo tiến trình.|
+|D13.35|Ủy quyền|Rút lui thủ công có xác nhận một bước, dừng lệnh mới và xử lý đòn đã commit; không loot nếu chưa thắng.|
+|D13.36|Ủy quyền|Hết HP toàn đội tự về ngay theo D01.15/30, không mất cá thể, không cần chọn xác nhận.|
+|D13.37|Ủy quyền|Trận PvE thắng có thể tiếp tục mục tiêu kế nếu đội còn điều kiện; không tự mở chuyến mới ngoài quyền.|
+|D13.38|Ủy quyền|HP còn lại theo chuyến, hồi ngoài trận theo thời gian; khi về đảo rồng phục hồi chiến đấu tự nhiên, không cần thuốc.|
+|D13.39|Ủy quyền|Mất kết nối giữ AI cơ bản trong trận đang chạy tối đa thời hạn trận; không khởi tạo trận kế, không chơi offline.|
+|D13.40|Ủy quyền|Kết quả tính một lần theo battle_id; server xác nhận thắng/thua/rút lui và giải phóng đúng khóa nhiệm vụ.|
+|D13.41|Ủy quyền|Thưởng PvE gồm EXP rồng/tài nguyên/vật phẩm có bảng lần đầu và trần lặp; thủ lĩnh chỉ EXP qua nhiệm vụ.|
+|D13.42|Ủy quyền|Thưởng PvP chuyển giao tài nguyên thực theo D11/D14, điểm xếp hạng không quy đổi tiền; không thưởng khi cố tình lặp đối thủ.|
+|D13.43|Ủy quyền|Tổn hao chiến đấu chỉ là HP tạm thời, thời gian và năng lượng nhiệm vụ theo D06; không tước rồng/trang bị.|
+|D13.44|Ủy quyền|Báo cáo trận lưu kết quả, mục tiêu, đội, loot, các mốc nổi bật; không log từng đòn cho UI.|
+|D13.45|Ủy quyền|Replay chỉ dữ liệu compact seed/lệnh/checkpoint của phiên bản tương thích, không bắt buộc ở alpha.|
+|D13.46|Ủy quyền|Màn chuẩn bị hiện đội hình, HP, nhiệm vụ, giới hạn, chi phí; không cho đổi skill khi đang ở ngoài đảo.|
+|D13.47|Ủy quyền|HUD trận landscape: 5 thẻ rồng, HP, nút skill đang dùng, mục tiêu, giờ, rút lui; telegraph không che HUD.|
+|D13.48|Ủy quyền|Server mô phỏng bước cố định baseline 10 Hz hoặc theo sự kiện tương đương; Unity nội suy, không gửi vị trí mỗi frame.|
+|D13.49|Ủy quyền|Chống cheat kiểm tra session, quyền sở hữu, khoảng cách, cooldown, mục tiêu và thứ tự lệnh; không tin client báo sát thương.|
+|D13.50|Ủy quyền|Test đối chiếu xác định cùng seed/lệnh/version, timeout, disconnect, toàn đội gục, loot retry, cooldown và trần hiệu ứng trước khi bật PvP.|
+|D14.01|Ủy quyền|Đảo là nơi ở hòa bình; PvP là cuộc đột kích snapshot, không chiếm đảo hoặc giết rồng vĩnh viễn.|
+|D14.02|Ủy quyền|Phòng thủ dùng công trình và rồng, không tường/rào theo D03.21; đường/trang trí không thành chướng ngại chiến đấu.|
+|D14.03|Ủy quyền|Người chơi đặt tối đa 5 rồng phòng thủ hợp lệ; độc lập đội viễn chinh nhưng một rồng chỉ một nhiệm vụ chủ động.|
+|D14.04|Ủy quyền|Rồng được gán phòng thủ chiếm nhiệm vụ, nếu đưa đi việc khác phải bỏ gán; không nhân bản rồng bảo vệ.|
+|D14.05|Ủy quyền|Phòng thủ snapshot lấy rồng đang ở đảo và đủ điều kiện lúc bắt đầu; không trừ HP sinh học hoặc khóa rồng ngoài đời thực vì snapshot.|
+|D14.06|Ủy quyền|Nhà chính là mục tiêu quan trọng; công trình chức năng có HP chiến đấu riêng theo cấp, không phá cấp hoặc đệm sản xuất thật.|
+|D14.07|Ủy quyền|Công trình phòng thủ cơ sở: tháp canh, tháp hộ vệ, trạm hỗ trợ; loại/mốc theo D24, không tạo tường.|
+|D14.08|Ủy quyền|Mỗi loại có giới hạn riêng theo nhà chính/tech, footprint cố định và vùng tác dụng; không số lượng vô hạn thực tế.|
+|D14.09|Ủy quyền|Phòng thủ tấn công tự động theo phạm vi và ưu tiên cấu hình; người bị đánh không cần online.|
+|D14.10|Ủy quyền|Vị trí công trình ảnh hưởng phạm vi chiến đấu; vị trí kho/sản xuất không đổi thu nhập.|
+|D14.11|Ủy quyền|Công trình hỗ trợ chồng lấp theo D04.46, cùng nhóm lấy mạnh nhất hoặc cap; không buff vô hạn.|
+|D14.12|Ủy quyền|Trận dùng AI bên phòng thủ, không điều khiển trực tiếp trong snapshot để online không có lợi thế phòng thủ.|
+|D14.13|Ủy quyền|Chỉ một snapshot raid đang hoạt động trên mỗi đảo; không xếp chồng nhiều raid gây mất tài nguyên liên tiếp.|
+|D14.14|Ủy quyền|Bắt đầu raid cần liên kết tài khoản, nhà chính từ 5 và hoàn tất hướng dẫn phòng thủ; vùng cấm có PvE thay thế.|
+|D14.15|Ủy quyền|Đối thủ chọn qua matchmaking theo nhà chính, sức mạnh phòng thủ và điểm kỹ năng; không bán quyền chọn nạn nhân yếu.|
+|D14.16|Ủy quyền|Tìm trận ưu tiên chênh nhà chính ±2, mở rộng có giới hạn nếu thiếu; không ghép với tài khoản chưa mở PvP.|
+|D14.17|Ủy quyền|Hiển thị snapshot bố cục, độ khó, số loot tối đa trước khi xác nhận; không tiết lộ số dư bảo vệ hay thông tin tài khoản nhạy cảm.|
+|D14.18|Ủy quyền|Lá chắn tân thủ 72 giờ kể từ mở PvP; chủ động tấn công kết thúc khiên tân thủ sau cảnh báo.|
+|D14.19|Ủy quyền|Sau raid hợp lệ bị thiệt hại, khiên 12 giờ; nếu thua và mất loot thì 24 giờ, lấy mốc dài nhất, không cộng dồn vô hạn.|
+|D14.20|Ủy quyền|Khiên không bán trong bản đầu; không cho tấn công đảo đang được bảo vệ; hành vi tấn công chủ động kết thúc khiên cá nhân có xác nhận.|
+|D14.21|Ủy quyền|Kho bảo vệ tuyệt đối min(số dư,ngưỡng) từng tài nguyên, kim cương luôn miễn nhiễm; không giảm bảo vệ do công trình bị phá trong snapshot.|
+|D14.22|Ủy quyền|Chỉ loot vàng/thức ăn/gỗ/đá/tinh thể vượt ngưỡng, không item, trứng, rồng, gear, tiền premium.|
+|D14.23|Ủy quyền|Trần loot từng loại = min(phần vượt tại snapshot, phần vượt hiện tại, 10% phần vượt snapshot, trần thời đại và tải đội); làm tròn xuống.|
+|D14.24|Ủy quyền|Tải chung dùng đơn vị cargo có trọng số; server phân bổ theo tỷ trọng loot hiển thị, không vượt từng trần.|
+|D14.25|Ủy quyền|Tài nguyên đặt trước vẫn thuộc số dư và có thể bị cướp phần vượt; phần chi phí đã trừ không bị cướp.|
+|D14.26|Ủy quyền|Nếu raid thắng nhưng số dư đã chi, chỉ chuyển phần vượt còn lại tại commit; không nợ, không rollback chi hợp lệ.|
+|D14.27|Ủy quyền|Loot ghi debit/credit nguyên tử cùng battle_id; attacker không nhận nếu transaction không commit, retry trả receipt cũ.|
+|D14.28|Ủy quyền|Tài nguyên loot về kho khi đội về; ledger có quyền sở hữu transit, không nhân đôi hàng và không mất nếu rút khỏi phiên.|
+|D14.29|Ủy quyền|Thua/rút lui không loot; PvP không mint tài nguyên theo kết quả, thưởng sự kiện riêng có cap rõ.|
+|D14.30|Ủy quyền|Không cướp cùng đối thủ trong 24h, giảm/loại thưởng tài khoản liên quan, giới hạn 3 raid có loot/ngày/account baseline.|
+|D14.31|Ủy quyền|Nhà bị raid tự phục hồi hình ảnh khi trận kết thúc; không tốn thợ, tài nguyên, không ngắt job đang chạy.|
+|D14.32|Ủy quyền|Điểm hư hại trên report tính theo snapshot; không làm giảm sức chứa bảo vệ, không cần sửa công trình.|
+|D14.33|Ủy quyền|Rồng phòng thủ bị gục snapshot không mất HP/sức khỏe thật, không làm mất cá thể hoặc ngắt công việc mới.|
+|D14.34|Ủy quyền|Bố cục active phải đủ tất cả công trình chức năng sở hữu, không chồng ô, không cất để né phòng thủ; bản nháp có thể thiếu.|
+|D14.35|Ủy quyền|Lưu tối đa 5 layout chia sẻ tài sản; 2 miễn phí, slot 3 mở nhà chính 10, slot 4 nhà chính 18, slot 5 nhà chính 25, tất cả miễn phí.|
+|D14.36|Ủy quyền|Đổi active layout cooldown 24 giờ D03.26; chỉnh vị trí bình thường giữ quy tắc xác thực, không reset cooldown.|
+|D14.37|Ủy quyền|Trong raid đang active, thay layout chỉ có hiệu lực cho snapshot sau; không thay trận hiện tại.|
+|D14.38|Ủy quyền|Layout cũ thiếu công trình mới phải đặt bổ sung trước kích hoạt; không mua lại công trình/trang trí đã sở hữu.|
+|D14.39|Ủy quyền|Không thu phí bố cục, không mua lợi thế phòng thủ; slot được giữ nếu cấu hình cap thay đổi.|
+|D14.40|Ủy quyền|Chế độ thử phòng thủ offline chỉ là preview không reward/không kết quả gameplay; alpha cho thử qua mô phỏng server PvE không loot.|
+|D14.41|Ủy quyền|Báo cáo phòng thủ cho biết thắng/thua, tài nguyên mất, đội đối phương, mức thiệt hại; không hiển thị dữ liệu riêng người khác.|
+|D14.42|Ủy quyền|Thông báo bị cướp dùng D11.49, gom tối đa một push/ngày và tắt được; hộp thư kết quả không spam.|
+|D14.43|Ủy quyền|Màn phòng thủ hiển thị ngưỡng bảo vệ, vùng phủ, rồng gán, cooldown layout/khiên; HUD chính vẫn sáu số dư.|
+|D14.44|Ủy quyền|Khi báo lỗi raid hệ thống, hủy an toàn không loot, trả đội đúng trạng thái trước trận; không thưởng bồi thường lặp.|
+|D14.45|Ủy quyền|Không raid tài khoản bị khóa/xóa, tài khoản khách, đảo không hợp lệ hoặc cùng chủ; chống smurf bằng giám sát và giới hạn giao dịch.|
+|D14.46|Ủy quyền|Điểm xếp hạng PvP không làm tăng kho/công trình tự động; ghép theo điểm và sức mạnh, thưởng chủ yếu mỹ phẩm.|
+|D14.47|Ủy quyền|PvP tắt theo khu vực/flag thì layout vẫn dùng được, phòng thủ PvE có cùng cơ chế thử, không khóa nghiên cứu hay nhiệm vụ lõi.|
+|D14.48|Ủy quyền|Snapshot lưu hash/version/layout, danh sách defender và reservation loot reference; không lưu bản sao toàn bộ DB đảo.|
+|D14.49|Ủy quyền|Test race hai attacker, rút khiên, spend cùng loot, hàng đặt trước thiếu, không giảm bảo vệ do hư hại, layout cooldown và slot F2P.|
+|D14.50|Ủy quyền|Chỉ mở PvP sau gate D23/D24; alpha đầu không raid thật và không thu phí vật phẩm PvP.|
+|D15.01|Ủy quyền|Thế giới là quần đảo có đảo nhà, đảo NPC, điểm tài nguyên và điểm gặp; mở từ đảo qua nút bản đồ.|
+|D15.02|Ủy quyền|Bản đồ logic chia vùng/chunk theo tọa độ, ID điểm ổn định; không tải toàn thế giới 3D vào máy.|
+|D15.03|Ủy quyền|Đảo nhà có vị trí thế giới nhưng không di chuyển tự do để né PvP; chuyển vùng có quy trình riêng khi mở rộng.|
+|D15.04|Ủy quyền|Vùng đầu an toàn, cung cấp đủ tài nguyên cơ bản và PvE; PvP chỉ qua điều kiện D14.|
+|D15.05|Ủy quyền|Bản đồ 2.5D/stylized nhẹ, biểu tượng/đường tuyến theo zoom; không hiển thị mọi rồng của mọi người chơi.|
+|D15.06|Ủy quyền|Fog of war theo khám phá tài khoản; khu đã mở giữ trạng thái, không reset theo ngày/mùa.|
+|D15.07|Ủy quyền|Đảo NPC và di tích có cấp/thời đại, nội dung lần đầu và lặp theo cap; không phát sinh nhiệm vụ vô hạn bắt buộc.|
+|D15.08|Ủy quyền|Điểm tài nguyên hữu hạn D11.26–28, có loại, tier, stock, regen/respawn và quyền; không mỏ kim cương thông thường.|
+|D15.09|Ủy quyền|Cụm tài nguyên có đường cơ bản F2P gần đảo, tier cao xa hơn và yêu cầu công nghệ phù hợp.|
+|D15.10|Ủy quyền|Vùng sự kiện là lớp cấu hình có thời hạn; hết hạn giữ quyền tài sản/reward đã kiếm, không mắc kẹt đoàn.|
+|D15.11|Ủy quyền|Di chuyển theo phương thức hình thái: bay, bộ, bơi; vượt biển bằng vận chuyển NPC tiêu chuẩn khi không tương thích.|
+|D15.12|Ủy quyền|Vận chuyển NPC chỉ là phương tiện hình ảnh/logic tuyến, không thêm công trình hay tàu phải mua, không ép mọi rồng biết bay.|
+|D15.13|Ủy quyền|Tuyến được xác định bởi graph nối vùng/điểm; server tính quãng đường và ETA từ version/map, client hiển thị spline.|
+|D15.14|Ủy quyền|Tốc độ đội theo rồng chậm nhất trên đoạn tương thích, hiệu quả chuyên môn/tech có cap; phương tiện có tốc độ cấu hình.|
+|D15.15|Ủy quyền|Nguyên tố không tăng tốc hành trình, khai thác hay khám phá theo D09.34; hình thái và năng lực di chuyển độc lập.|
+|D15.16|Ủy quyền|Chọn đích, đội, đường, chi phí nếu có, ETA và điều kiện trước xuất phát; không tự tiêu kim cương.|
+|D15.17|Ủy quyền|Mỗi tài khoản một đoàn chiến đấu tối đa 5 rồng D01; 5 đoàn khai thác tối đa D11, không dùng chung rồng.|
+|D15.18|Ủy quyền|Đoàn khai thác tối đa 3 rồng baseline, mở theo tier/tech và tải; không làm đội chiến đấu thứ hai.|
+|D15.19|Ủy quyền|Một nhiệm vụ thám sát đồng thời, một rồng; chỉ mở thông tin, không loot/đánh; không yêu cầu thủ lĩnh.|
+|D15.20|Ủy quyền|Một đoàn vận chuyển dịch vụ liên minh/giao thương khi vùng cho phép, tối đa 3 rồng; không tạo đội chiến đấu.|
+|D15.21|Ủy quyền|Mọi rồng đi xa được ẩn khỏi scene đảo, tính vào cap sở hữu; khóa nhiệm vụ nhất quán D05.15.|
+|D15.22|Ủy quyền|State chuyến: preparing, outbound, arrived, working/encounter, returning, completed/cancelled; chỉ chuyển trạng thái hợp lệ.|
+|D15.23|Ủy quyền|Chuyến khai thác bắt đầu khi đến điểm; điểm thường cấp quyền người đến trước nguyên tử; nếu hết quyền tự về hoặc chọn đích khác thủ công.|
+|D15.24|Ủy quyền|Điểm cộng đồng/liên minh cấp lượng theo giao dịch nguyên tử, không âm stock; không tranh bằng PvP mặc định.|
+|D15.25|Ủy quyền|Khai thác tính theo tốc độ, stock, cargo, năng lượng và timestamp; cập nhật tại event, không tick từng đơn vị tài nguyên.|
+|D15.26|Ủy quyền|Đầy cargo/hết năng lượng/cạn nguồn/mất quyền tự về; không tự mở chuyến mới hoặc nhảy mỏ.|
+|D15.27|Ủy quyền|Khai thác thu hồi thủ công giữ hàng đã lấy, tính thời gian về từ vị trí tiến trình; không teleport tài nguyên.|
+|D15.28|Ủy quyền|Khi về, nhập toàn bộ cargo vào kho dù vượt bảo vệ, giải phóng mọi rồng cùng transaction D11.34–38.|
+|D15.29|Ủy quyền|Viễn chinh thắng được chọn nhiệm vụ kế khi còn đủ điều kiện, không ép quay về; toàn đội gục về ngay.|
+|D15.30|Ủy quyền|Trận chiến không xảy ra tự động chỉ vì đoàn đi qua người khác; điểm gặp phải có mục tiêu/đồng ý hợp lệ.|
+|D15.31|Ủy quyền|Bản đồ thám hiểm mở tile/POI khi tới hoặc scout thành công; không bán bản đồ toàn vùng bằng tiền độc quyền.|
+|D15.32|Ủy quyền|Khám phá lần đầu cấp thưởng một lần theo point_id/mốc, không farm bằng reset cache hay đổi server.|
+|D15.33|Ủy quyền|Mỗi loại POI có TTL/resupply cấu hình; server lưu only changed node stock và next_at, không update tất cả chunk mỗi giây.|
+|D15.34|Ủy quyền|Đoàn tiếp tục hành trình/khai thác hợp lệ lúc logout; không tự chọn PvE/PvP mới khi vắng mặt.|
+|D15.35|Ủy quyền|Mạng mất client chỉ hiện dữ liệu cũ/read-only, không gửi lệnh tích lũy để tự phát khi kết nối.|
+|D15.36|Ủy quyền|Đổi hướng chuyến đang đi chỉ khi chọn đích hợp lệ và trả/giữ quyền cũ đúng; alpha chỉ cho recall để đơn giản.|
+|D15.37|Ủy quyền|Địa hình/thời tiết chủ yếu hình ảnh; nguy hiểm gameplay chỉ POI rõ ràng, không random mất rồng.|
+|D15.38|Ủy quyền|Ngày đêm toàn cầu theo D06.48–49; không đổi điều kiện loot hoặc ép thời gian chơi ban đêm.|
+|D15.39|Ủy quyền|Người chơi thấy đảo liên minh/bạn khi quyền cho phép; không công khai tọa độ chính xác tài khoản riêng ngoài nhu cầu gameplay.|
+|D15.40|Ủy quyền|Tìm kiếm POI theo loại/tier/phạm vi; lọc điểm đang hết hoặc khóa, không tự gợi ý tối ưu tài nguyên.|
+|D15.41|Ủy quyền|Panel đoàn hiển thị rồng, ETA, cargo hiện tại, recall và trạng thái; không dự báo kinh tế dài hạn.|
+|D15.42|Ủy quyền|Lựa chọn điểm trên map hiện ID ổn định, stock gần nhất và lý do khóa; server kiểm tra lại lúc đến.|
+|D15.43|Ủy quyền|Camera map pan/zoom, chuyển chunk theo viewport, pooling marker và giảm tần suất cập nhật ngoài khung.|
+|D15.44|Ủy quyền|Không chat toàn thế giới trên map alpha; liên minh và giao thương vào panel D16/D17.|
+|D15.45|Ủy quyền|Vùng hạn chế giao thương/PvP chỉ ẩn chức năng tương ứng; NPC/PvE vẫn mở lộ trình nghiên cứu.|
+|D15.46|Ủy quyền|Server spatial index theo region/chunk, phân trang cursor; không stream toàn bộ user locations.|
+|D15.47|Ủy quyền|Timestamps travel/work, khóa rồng, ownership cargo và point reservation gắn mission_id; commit nguyên tử theo D23.|
+|D15.48|Ủy quyền|Thay version map không xóa đoàn đang đi; route cũ hoàn thành hoặc server recall miễn phí an toàn, không mất cargo.|
+|D15.49|Ủy quyền|Test đồng thời đến mỏ, mỏ cạn, logout 3 ngày, mất quyền, đảo đầy kho, rồng bận, route thay version, giới hạn 5 đoàn.|
+|D15.50|Ủy quyền|Alpha dùng một vùng nhỏ có 12–24 POI theo seed; mở vùng theo tải và nội dung, không tạo thế giới vô hạn trước khi đo.|
+|D16.01|Ủy quyền|Liên minh là nhóm hợp tác, không bắt buộc để tiến triển lõi; yêu cầu liên kết tài khoản và nhà chính 5.|
+|D16.02|Ủy quyền|Mỗi người chỉ thuộc một liên minh; gia nhập, rời, giải tán đều là giao dịch xác thực.|
+|D16.03|Ủy quyền|Tạo liên minh dùng vàng với phí cố định theo D24; tên/tag duy nhất, không bán quyền lãnh đạo.|
+|D16.04|Ủy quyền|Trần thành viên 30 baseline, không tăng bằng tiền; xem lại theo tải thực.|
+|D16.05|Ủy quyền|Chế độ mở, duyệt đơn, chỉ mời; giới hạn lời mời/đơn và chống spam.|
+|D16.06|Ủy quyền|Vai trò gồm trưởng, phó, điều phối, thành viên; quyền tách mời/duyệt/loại/đổi thông tin/quản lý dự án.|
+|D16.07|Ủy quyền|Chuyển trưởng cần xác nhận hai bên; không tự chuyển vì vắng vài ngày.|
+|D16.08|Ủy quyền|Trưởng vắng 30 ngày có thủ tục kế nhiệm theo hoạt động/phiếu, không trao quyền cho tài khoản mới gia nhập.|
+|D16.09|Ủy quyền|Rời liên minh không mất tài sản cá nhân, tech cá nhân, rồng; buff liên minh ngừng từ thời điểm rời.|
+|D16.10|Ủy quyền|Cooldown đổi liên minh 24h sau tự rời hoặc bị loại; không mất quyền nhận reward đã kiếm.|
+|D16.11|Ủy quyền|Liên minh có hồ sơ tên, tag, huy hiệu, mô tả, ngôn ngữ, điều kiện; không biểu tượng người dùng tùy tải lên alpha.|
+|D16.12|Ủy quyền|Danh sách thành viên hiển thị vai trò, tiến trình, đóng góp tổng và trạng thái hoạt động thô; không lộ địa chỉ/IP.|
+|D16.13|Ủy quyền|Chat nội bộ dạng text, lọc, report, mute, block; không chat thoại, hình, file hoặc chat toàn cầu alpha.|
+|D16.14|Ủy quyền|Tin nhắn có rate limit, retention D23 và quyền moderator; trẻ em theo profile khu vực.|
+|D16.15|Ủy quyền|Hỗ trợ xây/nghiên cứu qua yêu cầu từ job active, không tạo thêm thợ, không dùng rồng của người khác.|
+|D16.16|Ủy quyền|Mỗi thành viên hỗ trợ một lần/job, giảm 1% thời gian gốc hoặc tối thiểu 30 giây, tổng tối đa 10% baseline.|
+|D16.17|Ủy quyền|Số lượt hỗ trợ/job tối đa 5, mỗi ngày 20 lượt/người baseline; không rút thời gian âm.|
+|D16.18|Ủy quyền|Job đã hoàn thành hoặc hủy không nhận trợ giúp; retry không trừ hai lần, không reset limit khi đổi liên minh.|
+|D16.19|Ủy quyền|Hỗ trợ không áp tiến hóa D08.31, lai, ấp hoặc sinh học nếu luật tương ứng không cho.|
+|D16.20|Ủy quyền|Công nghệ liên minh là danh mục nhóm nhỏ, không cây riêng phức tạp; mở năng lực trợ giúp và hoạt động nhóm.|
+|D16.21|Ủy quyền|Thành viên tự nguyện đóng góp tài nguyên cơ bản từ số dư dùng được; khấu trừ và tăng điểm dự án nguyên tử.|
+|D16.22|Ủy quyền|Đóng góp là tiêu hao để hoàn thành dự án, không kho tài sản cá nhân, không thể rút hoặc chuyển cho lãnh đạo.|
+|D16.23|Ủy quyền|Trần đóng góp mỗi ngày theo cấp nhà chính/loại, không nhận kim cương và không bán điểm đóng góp.|
+|D16.24|Ủy quyền|Dự án hợp tác mở theo cấp liên minh/tiến trình đóng góp; tác dụng công bố trước, tất cả thành viên đủ điều kiện dùng.|
+|D16.25|Ủy quyền|Công nghệ liên minh không bắt buộc để mở công nghệ cá nhân; lợi ích kinh tế/chiến đấu nhỏ và có cap D24.|
+|D16.26|Ủy quyền|Không tạo buff chiến đấu độc quyền trả phí; PvP ghép theo sức mạnh đã bao gồm buff nếu hợp lệ.|
+|D16.27|Ủy quyền|Phần thưởng dự án dựa mốc hợp tác và đóng góp tối thiểu; không phát cho tài khoản tham gia sau khi hoàn thành.|
+|D16.28|Ủy quyền|Hoạt động nhóm đầu tiên là boss PvE đóng góp từng trận riêng; không cần nhiều người online đồng thời.|
+|D16.29|Ủy quyền|Mỗi thành viên dùng đội viễn chinh cá nhân; boss tổng tiến trình nguyên tử, không nhân bản rồng hoặc tạo đội thứ hai.|
+|D16.30|Ủy quyền|Boss liên minh có mốc thưởng cá nhân/nhóm, cap theo tuần; một lần claim mỗi mốc.|
+|D16.31|Ủy quyền|Điểm tài nguyên liên minh theo D11.28 chia stock; thành viên phải tự cử đội, không chia vô hạn.|
+|D16.32|Ủy quyền|Không sở hữu lãnh thổ độc quyền chặn người F2P; chiến tranh liên minh không ở alpha, chỉ bổ sung qua gate sau.|
+|D16.33|Ủy quyền|Liên minh không tấn công đảo thành viên cùng nhóm; không chuyển loot vòng qua nhóm để farm.|
+|D16.34|Ủy quyền|Lai giữa người chơi theo D07.45 qua hợp đồng D17, không hiến rồng vĩnh viễn.|
+|D16.35|Ủy quyền|Không chuyển kim cương, tài khoản, rồng, trang bị hoặc vật phẩm gắn tài khoản qua quà liên minh.|
+|D16.36|Ủy quyền|Thưởng liên minh chỉ tài nguyên/vật phẩm cấp bởi hoạt động có ngân sách, không thêm loại tiền tệ thứ bảy.|
+|D16.37|Ủy quyền|Mời bạn qua mã mời opt-in, thưởng một lần nếu mốc thật đạt; không thưởng spam link.|
+|D16.38|Ủy quyền|Quyền lãnh đạo không cho xem giao dịch riêng, log bảo mật, địa chỉ email hoặc thiết bị thành viên.|
+|D16.39|Ủy quyền|Lịch hoạt động hiển thị giờ máy chủ và địa phương, không bắt người chơi online giờ cố định.|
+|D16.40|Ủy quyền|Hộp thư thông báo liên minh gom theo mốc, tùy tắt; không push mỗi chat/help.|
+|D16.41|Ủy quyền|Giao diện gồm tổng quan, thành viên, chat, trợ giúp, dự án, boss; không cần công trình riêng trong alpha.|
+|D16.42|Ủy quyền|Bảng đóng góp hiển thị công khai tổng điểm hợp tác, không xếp hạng chi tiêu thật.|
+|D16.43|Ủy quyền|Khi giải tán, yêu cầu xác nhận trưởng và thông báo 24h; dừng dự án chưa xong, không thu hồi phần đã cấp.|
+|D16.44|Ủy quyền|Không hoàn lại tài nguyên đóng góp đã tiêu; UI nói rõ trước xác nhận, không tạo kho escrow để né cướp.|
+|D16.45|Ủy quyền|Tắt theo khu vực: vẫn cho PvE cá nhân, trợ giúp NPC theo ngân sách cơ bản, không điều kiện tiến trình chết.|
+|D16.46|Ủy quyền|Server membership unique, role ACL, project ledger, help receipt, reward claim; mọi quyền kiểm tra server.|
+|D16.47|Ủy quyền|Phân trang chat/member/requests, không poll liên tục; realtime chỉ kênh đang mở có rate limit.|
+|D16.48|Ủy quyền|Moderation có báo cáo, ẩn nội dung, cảnh báo/đình chỉ có lý do và quy trình khiếu nại; không tự cấm vĩnh viễn chỉ từ keyword.|
+|D16.49|Ủy quyền|Kiểm thử race gia nhập/rời, quyền phó, chuyển trưởng, help retry, project cap, boss kill trùng, vùng hạn chế.|
+|D16.50|Ủy quyền|Bật alpha chỉ hồ sơ/thành viên/trợ giúp nếu đạt tải và moderation; boss/chat/market rollout riêng qua flag.|
+|D17.01|Ủy quyền|Giao thương là chuyển giao tài sản giữa tài khoản hợp lệ; không đổi trực tiếp tài nguyên với hệ thống theo D11.45.|
+|D17.02|Ủy quyền|Mở giao thương khi liên kết tài khoản, nhà chính 10, hoàn thành hướng dẫn và profile khu vực cho phép.|
+|D17.03|Ủy quyền|Không bắt buộc giao thương để lên nhà chính, nghiên cứu, lai hoặc tiến hóa; có nguồn PvE/sản xuất thay thế.|
+|D17.04|Ủy quyền|Giao diện chợ chung trong bản đồ/menu, không bắt buộc xây thêm công trình; alpha mặc định tắt market thực.|
+|D17.05|Ủy quyền|Hàng được bán ban đầu chỉ gỗ, đá, thức ăn, tinh thể với vàng làm phương tiện thanh toán giữa người chơi.|
+|D17.06|Ủy quyền|Không giao dịch kim cương, rồng, trứng, trang bị, Tinh hoa, sách kỹ năng hoặc vật phẩm gắn tài khoản trong market đầu.|
+|D17.07|Ủy quyền|Vàng thanh toán từ tài khoản người mua, không hệ thống tạo vàng từ tài nguyên; phí là sink.|
+|D17.08|Ủy quyền|Đăng bán theo loại, lượng, đơn giá, tổng tiền và hết hạn; chỉ các đơn giá trong biên cấu hình theo phiên bản.|
+|D17.09|Ủy quyền|Giá theo bảng biên công khai theo tier/version, không định giá cá nhân/AI thời gian thực.|
+|D17.10|Ủy quyền|Mỗi tài khoản tối đa 5 listing hoạt động và 10 giao dịch thành công/ngày baseline; cap tổng giá trị theo nhà chính.|
+|D17.11|Ủy quyền|Lô nhỏ tối thiểu và bước lượng theo tài nguyên, không flood hàng 1 đơn vị.|
+|D17.12|Ủy quyền|Listing đặt trước hàng trong cùng số dư, không kho riêng/escrow bảo vệ; hàng vượt vẫn có thể bị loot D11.42.|
+|D17.13|Ủy quyền|Đăng chỉ khi số dư khả dụng đủ, không dùng phần giữ chỗ của job khác hoặc tiền premium.|
+|D17.14|Ủy quyền|Khi bị cướp làm thiếu lượng đặt, listing chuyển blocked/giảm phần hợp lệ có xác nhận cấu hình; không bán lượng không có.|
+|D17.15|Ủy quyền|Hủy listing giải phóng phần còn lại ngay, không mất tài sản; listing hết hạn sau 24h tự giải phóng.|
+|D17.16|Ủy quyền|Phí đăng bằng vàng nhỏ và hiển thị trước, không hoàn khi tự hủy; không phí nếu lỗi hệ thống chưa tạo listing.|
+|D17.17|Ủy quyền|Phí giao dịch 5% vàng người bán nhận baseline, làm tròn nhất quán; không nhận phí bằng kim cương.|
+|D17.18|Ủy quyền|Mua hiển thị giá tổng, lượng và phí trước xác nhận; không tự mua khi giá thay đổi.|
+|D17.19|Ủy quyền|Có thể mua một phần lô theo bước lượng, giá đơn không đổi; giao dịch đồng thời không bán vượt stock.|
+|D17.20|Ủy quyền|Matching bằng ID listing và revision; khóa người bán/người mua theo thứ tự để tránh deadlock.|
+|D17.21|Ủy quyền|Commit chuyển hàng/vàng và phí nguyên tử, kiểm tra profile/ownership/limits/revision, không tin giá từ client.|
+|D17.22|Ủy quyền|Nhận hàng ngay vào kho chính kể cả vượt bảo vệ, UI cảnh báo trước; không có chuyến chờ hàng để né loot.|
+|D17.23|Ủy quyền|Không cần đoàn vận chuyển cho giao dịch thị trường chuẩn; vận chuyển dịch vụ D15 chỉ nếu module đặc biệt được mở sau.|
+|D17.24|Ủy quyền|Mỗi giao dịch có receipt ID duy nhất; retry trả lại kết quả, không double debit/credit.|
+|D17.25|Ủy quyền|Không giao dịch với chính mình hoặc tài khoản cùng chủ xác định; cấm chuyển vòng để farm phí/reward.|
+|D17.26|Ủy quyền|Không có đấu giá, tiền thật, cash-out, nợ, margin, vay, cược hoặc NFT; chỉ tài sản trong game.|
+|D17.27|Ủy quyền|Không quà tặng tài nguyên tự do hoặc giao dịch ngoài biên giá, không chat để thỏa thuận tiền ngoài game.|
+|D17.28|Ủy quyền|Không API tìm theo tài khoản người bán trong chợ công khai alpha; phân trang theo giá/thời gian, ID seller hạn chế.|
+|D17.29|Ủy quyền|Chợ giới hạn vùng/shard tương thích chính sách; không lách vùng bằng thay ngôn ngữ hoặc IP.|
+|D17.30|Ủy quyền|Lịch sử giao thương tối giản receipt gần đây, phục vụ khiếu nại, không biểu đồ kinh tế riêng D11.47–48.|
+|D17.31|Ủy quyền|Lai giữa người chơi là hợp đồng dịch vụ riêng D07.45, không mua/bán cá thể bố mẹ.|
+|D17.32|Ủy quyền|Chủ hợp đồng chọn một rồng hợp lệ mỗi bên, chủ trứng, phí vàng nếu có và điều kiện xem trước.|
+|D17.33|Ủy quyền|Chỉ chủ trứng được nhận đúng một trứng, bố mẹ giữ nguyên chủ; phí không mua được gen chính xác.|
+|D17.34|Ủy quyền|Cả hai xác nhận cùng revision/chi phí/điều kiện, hệ thống khóa hai rồng nguyên tử trước job.|
+|D17.35|Ủy quyền|Hợp đồng chờ xác nhận 24h, một bên rút được trước khi start; không giữ rồng vĩnh viễn khi bên kia vắng.|
+|D17.36|Ủy quyền|Khi bắt đầu, thanh toán phí và chi phí lai theo snapshot, thành công hợp lệ 100% ra một trứng, RNG chỉ đặc điểm.|
+|D17.37|Ủy quyền|Chủ trứng hết chỗ đảo vẫn nhận trứng vào kho D07/D05; không nở vượt cap, không mất trứng.|
+|D17.38|Ủy quyền|Cả hai xem kết quả được phép theo D07, không lộ gen chưa khám phá hoặc thông tin riêng chủ kia.|
+|D17.39|Ủy quyền|Job lai lỗi hệ thống hoàn chi phí và mở khóa đúng hai rồng; không tạo trứng hai lần, không reroll khi đã commit.|
+|D17.40|Ủy quyền|Không bán xác suất/đột biến bảo đảm bằng tiền, không chọn kết quả chính xác, không chuyển quyền sở hữu rồng.|
+|D17.41|Ủy quyền|Dịch vụ lai chỉ khi cả hai profile cho phép; giới hạn 1 hợp đồng active/account và cooldown theo D07.|
+|D17.42|Ủy quyền|UI market gồm danh sách, lọc, bán, receipt, báo lỗi; contract lai ở trung tâm lai, không lẫn với chợ.|
+|D17.43|Ủy quyền|Rate limit request và giới hạn listing, server price bounds; không poll toàn thị trường.|
+|D17.44|Ủy quyền|Log kỹ thuật phát hiện giao dịch vòng, tài khoản liên quan, hành vi bất thường; flag để review, không auto tịch thu tùy tiện.|
+|D17.45|Ủy quyền|Khi market tạm tắt, hủy listing và giải phóng phần giữ chỗ; hợp đồng đã start hoàn thành an toàn hoặc refund.|
+|D17.46|Ủy quyền|Region feature off: nút ẩn hoặc ghi lý do, mọi nguyên liệu và chức năng lõi có tuyến NPC/PvE không yêu cầu mua.|
+|D17.47|Ủy quyền|Schema listing/reservation/receipt/contract với khóa uniqueness; chỉ service RPC được mutation.|
+|D17.48|Ủy quyền|Test race 2 buyer, loot khi listing, expiry, rounding fee, retry, cap, vùng, tự mua và contract hai bên xác nhận.|
+|D17.49|Ủy quyền|Beta mở market tài nguyên cơ bản trước, tinh thể/lai sau kiểm tra chống lạm dụng; không bật tiền thật.|
+|D17.50|Ủy quyền|Mọi giới hạn/biên giá là cấu hình D24; pháp lý từng vùng phải được xác nhận trước rollout.|
+|D18.01|Ủy quyền|Island Skin là ngoại hình cảnh quan của hòn đảo, không phải đảo mới hoặc mở rộng đất.|
+|D18.02|Ủy quyền|Mỗi tài khoản có một skin active; đổi từ danh mục đã sở hữu.|
+|D18.03|Ủy quyền|Skin mặc định miễn phí từ tân thủ, phong cách đảo xanh 3D stylized hiện hành.|
+|D18.04|Ủy quyền|Skin thay bờ biển, nền, nước, cỏ, đá cảnh, ánh sáng phụ và decor ngoài vùng xây theo catalog.|
+|D18.05|Ủy quyền|Giữ nguyên kích thước lưới, tọa độ ô, cao độ gameplay, vị trí spawn và diện tích sử dụng D03.|
+|D18.06|Ủy quyền|Không đổi footprint/collision công trình, đường đi logic, điểm nhập/xuất hoặc vị trí POI bản đồ.|
+|D18.07|Ủy quyền|Không thêm vùng xây, kho, trần rồng, tài nguyên, sản lượng, tốc độ hoặc hiệu ứng nguyên tố.|
+|D18.08|Ủy quyền|Không đổi ma trận khắc chế, tầm tháp, HP, visibility mục tiêu hoặc khả năng phòng thủ.|
+|D18.09|Ủy quyền|Bố cục đảo và skin là hai tài sản độc lập; đổi skin không kích hoạt cooldown layout 24h.|
+|D18.10|Ủy quyền|Năm thời đại có thay đổi hình ảnh công trình riêng, skin không tự đổi cấp hoặc thay skin nhà chính D04.|
+|D18.11|Ủy quyền|Môi trường skin không thay điều kiện sinh học hoặc thích nghi thật D06.24; chỉ skin mỹ phẩm.|
+|D18.12|Ủy quyền|Ngày đêm 120 phút đồng bộ toàn cầu; skin chỉ thay màu/ánh sáng trong giới hạn đọc được gameplay.|
+|D18.13|Ủy quyền|Weather skin chỉ hình ảnh, có mức tắt/giảm; không thay combat, sản xuất hoặc đường đi.|
+|D18.14|Ủy quyền|Không vật thể trang trí skin lấn vùng xây hoặc che UI/điểm chạm; tắt layer che khi camera gần.|
+|D18.15|Ủy quyền|Skin chủ đề cơ sở: đảo xanh, bờ đá, rừng sương, bãi cát, tuyết nhẹ; không bắt buộc đủ cả khi alpha.|
+|D18.16|Ủy quyền|Mỗi skin có thumbnail, preview 3D nhẹ, mô tả, trạng thái sở hữu và kích thước tải.|
+|D18.17|Ủy quyền|Preview không đổi tài sản, không ghi active, không bắt buộc tải cả asset trước khi xem thumbnail.|
+|D18.18|Ủy quyền|Thử skin trên layout hiện tại ở client bằng overlay preview, không ghi vị trí hoặc thời gian job.|
+|D18.19|Ủy quyền|Đổi skin đã sở hữu miễn phí, không cooldown gameplay; rate limit thao tác để tránh tải lặp.|
+|D18.20|Ủy quyền|Chỉ confirm khi asset sẵn sàng và server sở hữu hợp lệ; lỗi tải giữ skin cũ, không mất tiền.|
+|D18.21|Ủy quyền|Skin mở từ nhiệm vụ, thành tựu, khám phá, sự kiện hoặc shop mỹ phẩm khi được phép.|
+|D18.22|Ủy quyền|Mỗi skin shop hiển thị giá trực tiếp, không random hộp skin, không độc quyền buff.|
+|D18.23|Ủy quyền|Mua kim cương chỉ khi xác nhận, receipt nguyên tử; skin sở hữu vĩnh viễn.|
+|D18.24|Ủy quyền|Skin sự kiện có thể giới hạn thời gian nhận nhưng khi đã sở hữu không hết hạn.|
+|D18.25|Ủy quyền|Không đổi skin lấy tài nguyên, không giao dịch, không bán lại hoặc chuyển sang tài khoản khác.|
+|D18.26|Ủy quyền|Skin chỉ một ID ownership mỗi tài khoản; mua trùng bị từ chối, không tự cấp bồi thường tùy ý.|
+|D18.27|Ủy quyền|Skin mặc định và asset nền nằm trong build; skin phụ tải theo nhu cầu từ nội dung versioned.|
+|D18.28|Ủy quyền|Asset tải có manifest, hash, version, size; lỗi/hết dung lượng dùng mặc định không đổi ownership.|
+|D18.29|Ủy quyền|Không tự tải toàn bộ skin, ưu tiên wifi theo cài đặt; cho xóa cache tải lại miễn phí.|
+|D18.30|Ủy quyền|Chia sẻ mesh/material/texture giữa skin, atlas, pooling và LOD; không thêm hệ shader riêng mỗi chủ đề.|
+|D18.31|Ủy quyền|Mức đồ họa thấp giảm shadow, particles, nước phản chiếu, post-processing; giữ gameplay silhouette.|
+|D18.32|Ủy quyền|Rồng ở đảo vẫn tồn tại 3D theo D05.19; skin không cắt giảm số rồng, chỉ chất lượng LOD/culling.|
+|D18.33|Ủy quyền|Camera hướng cố định, pan/pinch và giới hạn zoom nhất quán giữa skin; không skin cho nhìn xa hơn.|
+|D18.34|Ủy quyền|Tỷ lệ vật thể giữ chuẩn tile; công trình nhỏ gọn, khoảng trống lối đi, không clutter ngoài biên.|
+|D18.35|Ủy quyền|VFX mưa phùn mảnh, alpha thấp, giảm theo tier; đá/cỏ không lặp đều, random visual seed ổn định.|
+|D18.36|Ủy quyền|Trong trận snapshot PvP dùng nền chiến đấu chuẩn hoặc skin đã kiểm tra tương phản; không cho skin ảnh hưởng khả năng đọc.|
+|D18.37|Ủy quyền|Replay lưu skin ID nếu tương thích, fallback mặc định; không đổi kết quả khi thiếu asset.|
+|D18.38|Ủy quyền|Người xem đảo người khác có thể dùng fallback skin do thiết bị yếu, chủ đảo không đổi sở hữu.|
+|D18.39|Ủy quyền|Giao diện gallery lọc đã sở hữu/chưa, preview, nguồn mở, tải và áp dụng; không push riêng.|
+|D18.40|Ủy quyền|Skin không cấp điểm sức mạnh, EXP thủ lĩnh hoặc achievement lặp khi đổi; mốc sưu tập một lần được phép.|
+|D18.41|Ủy quyền|Decor người chơi thuộc sở hữu riêng và có thể đặt trong mọi skin tương thích, không bị mất khi đổi.|
+|D18.42|Ủy quyền|Chướng ngại gameplay D03 giữ ID/ô/timer, chỉ mẫu hình ảnh thay thế nếu tương thích, không reset respawn.|
+|D18.43|Ủy quyền|Không biến skin thành bản đồ chiến đấu khác hoặc đường tắt vận chuyển.|
+|D18.44|Ủy quyền|Server lưu active_skin_id, owned ids, acquisition receipt; client lưu cache/download và chất lượng.|
+|D18.45|Ủy quyền|Cấu hình region có thể ẩn shop skin nhưng giữ skin đã mua và skin miễn phí.|
+|D18.46|Ủy quyền|Test đổi skin giữa xây/ấp/tiến hóa, crash tải, hết bộ nhớ, cache hỏng, mua lặp, layout và collision không đổi.|
+|D18.47|Ủy quyền|Kiểm thử screenshot trên thấp/trung/cao, day/night, khả năng đọc HUD và tầm tháp; so FPS với mặc định.|
+|D18.48|Ủy quyền|Alpha giữ skin mặc định và tối đa một skin miễn phí để chứng minh pipeline; chưa bán skin.|
+|D18.49|Ủy quyền|Mọi chủ đề mới phải vượt gate nghệ thuật/hiệu năng, không thêm asset nếu không có giá trị thẩm mỹ rõ.|
+|D18.50|Ủy quyền|Không yêu cầu online stream mọi vật thể skin mỗi frame; server chỉ sync ID và quyền, Unity tự render.|
+|D19.01|Ủy quyền|Sáu tài nguyên D11 nằm ngoài túi đồ; vật phẩm là catalog riêng, không thêm tiền tệ thứ bảy.|
+|D19.02|Ủy quyền|Nhóm vật phẩm: sách kỹ năng, tăng tốc, nguyên liệu chế tạo, bản thiết kế, Tinh hoa tiến hóa, gear, mỹ phẩm, trứng quản lý riêng.|
+|D19.03|Ủy quyền|Mỗi item có ID, loại, nguồn, điều kiện, khả năng stack, binding, hiệu ứng và version; không dùng tên dịch làm khóa.|
+|D19.04|Ủy quyền|Vật phẩm stack lưu quantity nguyên dương; gear unique lưu instance ID, cấp, khảm và owner.|
+|D19.05|Ủy quyền|Không cap số lượng stack toàn túi gây mất thưởng; giới hạn danh mục/gear bằng cap hợp lý và pending inbox không mất sở hữu.|
+|D19.06|Ủy quyền|Trứng dùng kho D07.48–49, không hết hạn; không tính trứng là rồng sở hữu trước nở.|
+|D19.07|Ủy quyền|Gear cơ sở phân ô theo giải phẫu, baseline tối đa 3 ô: công, thủ, hỗ trợ; từng loài có tương thích.|
+|D19.08|Ủy quyền|Gear không hiển thị 3D D05.38; mỹ phẩm thủ lĩnh là hai ô độc lập không buff D01.|
+|D19.09|Ủy quyền|Rarity gear dùng catalog riêng, không áp rarity kỹ năng D10.42; không suy rarity rồng thành chỉ số tự động.|
+|D19.10|Ủy quyền|Trang bị có yêu cầu loài/cấp/vai trò/giải phẫu theo D05.33; skill không bị khóa bởi nguyên tố.|
+|D19.11|Ủy quyền|Gear một instance chỉ gắn một rồng; chuyển tại đảo có xác nhận, không mất enhance/khảm.|
+|D19.12|Ủy quyền|Preset gear được lưu theo chuyên môn D05.39, một bộ hoạt động, không thay preset skill D10.29.|
+|D19.13|Ủy quyền|Đổi gear/preset ngoài chiến đấu tại đảo hoặc giữa nhiệm vụ trên đảo theo quyền; snapshot trận đã start không đổi.|
+|D19.14|Ủy quyền|Cường hóa cơ bản thành công 100%, cấp nâng cao RNG hữu hạn pity D05.35, không giảm cấp hay phá gear khi fail.|
+|D19.15|Ủy quyền|Chi phí enhance theo cấp/loại, hiển thị xác suất và bảo hộ; không sử dụng tiền thật trực tiếp cho RNG.|
+|D19.16|Ủy quyền|Trần gear baseline +10, +1–5 chắc chắn, +6–10 có pity tối đa theo D24; kiểm tra tương thích khi tiến hóa.|
+|D19.17|Ủy quyền|Nâng độ hiếm gear có công thức xác định và nguyên liệu, không tự đổi gear ID/owner khi nâng.|
+|D19.18|Ủy quyền|Khảm dùng ô cố định catalog, tháo/đổi bằng thao tác có giá công khai, không mất gem do đổi ngoài chi phí hiển thị.|
+|D19.19|Ủy quyền|Chuyên môn gear chọn chức năng hỗ trợ, đổi có xác nhận, giữ tiến trình và không vượt trần tổng D10.44.|
+|D19.20|Ủy quyền|Không độ bền, không sửa chữa định kỳ D05.36, không tước gear khi thua hoặc logout.|
+|D19.21|Ủy quyền|Chế tạo qua menu công trình phù hợp hiện có, không thêm nhiều nhà chế tạo alpha; recipe xác định đầu ra.|
+|D19.22|Ủy quyền|Recipe dùng nguyên liệu/vật phẩm hoặc tài nguyên để tạo vật phẩm, không đổi trực tiếp sáu tài nguyên qua recipe.|
+|D19.23|Ủy quyền|Không tháo dỡ gear thành vòng sinh lợi; salvage nhận nguyên liệu ít hơn giá trị đầu vào, không hoàn premium.|
+|D19.24|Ủy quyền|Sách kỹ năng một loại chung, nâng trực tiếp tức thời D10, không dùng sách thay cấp Học viện.|
+|D19.25|Ủy quyền|Sách F2P nguồn ngày/tuần đảm bảo theo IMP, shop có cap 3/ngày baseline; không random mua sách.|
+|D19.26|Ủy quyền|Tinh hoa tiến hóa +1 lượt/cá thể, cap mở rộng +3, mua tối đa +1/cá thể, nguồn F2P không bị cap mua.|
+|D19.27|Ủy quyền|Mảnh Tinh hoa 10:1 tự ghép, gắn tài khoản; đây là item recipe, không chuyển đổi tài nguyên D11.|
+|D19.28|Ủy quyền|Vật phẩm tăng tốc có thời lượng định sẵn (1/5/15/60 phút), dùng đúng loại job, không áp tiến hóa D08.31.|
+|D19.29|Ủy quyền|Nếu thời lượng vượt phần còn lại, UI cảnh báo; mặc định ưu tiên loại nhỏ, phần dư không tự chuyển job khác.|
+|D19.30|Ủy quyền|Vật phẩm hồi HP chiến đấu nếu có chỉ ngoài trận và ở đảo, không hồi sinh giữa trận, không chữa bệnh sinh học.|
+|D19.31|Ủy quyền|Không thuốc bệnh, thức ăn đặc biệt hay mana item trái D06/D10; một thức ăn chung.|
+|D19.32|Ủy quyền|Bản thiết kế mở công trình/chức năng khi đạt tiên quyết, tiêu một lần; không vượt cap nhà chính/công trình.|
+|D19.33|Ủy quyền|Mỹ phẩm chỉ sở hữu/áp dụng, không cấp sức mạnh, không nâng cấp hay durability.|
+|D19.34|Ủy quyền|Vật phẩm tiêu hao chỉ trừ khi hành động hợp lệ commit; lỗi/timeout không tự tiêu lần hai.|
+|D19.35|Ủy quyền|Loot table PvE versioned, xác suất công bố khi liên quan, seed server, cap lặp; thưởng lần đầu cố định.|
+|D19.36|Ủy quyền|Không hộp quà trả tiền ngẫu nhiên hoặc mua loot box trong bản đầu; reward ngẫu nhiên kiếm qua chơi phải minh bạch.|
+|D19.37|Ủy quyền|Profile vùng có thể thay phần thưởng ngẫu nhiên bằng chọn item tương đương hoặc cố định, không chặn lõi.|
+|D19.38|Ủy quyền|Shop danh mục trực tiếp, giá và quantity rõ ràng; mua/tiêu kim cương phải xác nhận, không auto spend.|
+|D19.39|Ủy quyền|Phân biệt kim cương paid/free nội bộ theo receipt, một số dư UI; không dùng giá khác vì tài khoản giàu.|
+|D19.40|Ủy quyền|Receipt thanh toán platform xác thực server, không tin client báo mua thành công, refund có quy trình đối soát.|
+|D19.41|Ủy quyền|Không giao dịch item bind hoặc gear/dragon/egg trong chợ đầu D17; không tặng tự do để né vùng/cap.|
+|D19.42|Ủy quyền|Thưởng dư được claim inbox có thời gian hiển thị, không mất vật phẩm đã thuộc quyền chỉ vì UI đầy.|
+|D19.43|Ủy quyền|Danh mục bị ngừng bán không mất ownership; nếu hiệu ứng lỗi, khóa dùng tạm có lý do và migration/bù hợp lý.|
+|D19.44|Ủy quyền|Túi đồ nhóm theo loại, lọc/search, stack, compare gear, thao tác batch chỉ với vật phẩm an toàn.|
+|D19.45|Ủy quyền|Hành động phá/hủy/salvage/thả có xem trước; vật phẩm đã dùng không hoàn tùy ý; undo chỉ khi chưa commit.|
+|D19.46|Ủy quyền|Server inventory/gear/equip/receipt/pity/ownership; transaction liên kết tài nguyên, job và item consumption.|
+|D19.47|Ủy quyền|Log ledger cho biến động item quan trọng, không log animation; không lưu bí mật RNG trong client.|
+|D19.48|Ủy quyền|Kiểm thử double use, equip race, rollback purchase, cap pity, retry, full inbox, đổi gear khi battle, region flag.|
+|D19.49|Ủy quyền|Alpha chỉ item cần vòng lõi, sách, Tinh hoa, tăng tốc kiếm từ chơi và gear cơ bản; monetization sau alpha.|
+|D19.50|Ủy quyền|D24 cân bằng giá/nguồn/sink và pity, không thêm item chỉ để kéo dài grind.|
+|D20.01|Ủy quyền|Tiến trình lõi theo nhà chính, rồng, công trình, công nghệ và khám phá; không có XP kinh tế riêng.|
+|D20.02|Ủy quyền|Nhà chính tối đa 25 theo D04, mốc đảo 5/10/18/25, năm thời đại nghiên cứu theo D12.|
+|D20.03|Ủy quyền|Không yêu cầu cấp rồng hoặc nghiên cứu trực tiếp để nâng nhà chính D04.24; chỉ tài nguyên/công trình/thợ hợp lệ.|
+|D20.04|Ủy quyền|Trục nhà chính mở công trình, đất, sức chứa, nội dung và điều kiện phù hợp; không tự nâng mọi công nghệ.|
+|D20.05|Ủy quyền|Cấp thủ lĩnh độc lập, trần baseline 50 theo phiên bản, chỉ EXP từ nhiệm vụ/thành tựu D01.23.|
+|D20.06|Ủy quyền|EXP thủ lĩnh dư khi đạt cap không lưu; thưởng khác vẫn nhận, tăng cap sau không tự lên cấp.|
+|D20.07|Ủy quyền|Thủ lĩnh không thuộc tính, skill hoặc buff; cấp chỉ phản ánh hành trình, mỹ phẩm/danh hiệu phù hợp.|
+|D20.08|Ủy quyền|Cấp rồng phát triển từ hoạt động hợp lệ theo D05, trần cá thể theo tiềm năng; không cộng XP khi không làm việc.|
+|D20.09|Ủy quyền|Rồng Mộc tân thủ nở 7 giây và lần cho ăn đầu lên Lv2 D02; không dùng ngoại lệ cho trứng khác.|
+|D20.10|Ủy quyền|Tuổi, cấp, rarity, gen, nguyên tố, hình thái, skill, gear là trục riêng; không dùng một chỉ số thay tất cả.|
+|D20.11|Ủy quyền|Hành trình đầu tiên giữ 10 bước đề xuất IMP, tùy ẩn; hoàn thành trước vẫn được ghi nhận.|
+|D20.12|Ủy quyền|Thợ thứ ba mở một lần qua chuỗi hoặc nhà chính 4 theo IMP; không thưởng thêm thợ khi đạt cả hai.|
+|D20.13|Ủy quyền|Nhiệm vụ chính chia theo thời đại, hướng dẫn cơ chế mới, có đường PvE không cần giao thương/liên minh/PvP.|
+|D20.14|Ủy quyền|Nhiệm vụ chính không yêu cầu nạp tiền, mua item, login giờ cố định hay sở hữu rồng hiếm ngẫu nhiên.|
+|D20.15|Ủy quyền|Mỗi nhiệm vụ có ID, prerequisite, progress event, reward và claim rule; không reset khi đổi ngôn ngữ.|
+|D20.16|Ủy quyền|Nhiệm vụ ngày 5 mục từ nhóm cơ chế đã mở, hoàn thành 3 nhận sách theo IMP; không ép hoạt động PvP.|
+|D20.17|Ủy quyền|Nhiệm vụ tuần 5 mốc đa dạng, thưởng sách/mảnh Tinh hoa theo IMP; cho hoàn thành ở bất kỳ ngày nào.|
+|D20.18|Ủy quyền|Nhiệm vụ ngày/tuần theo UTC server, ghi thời điểm reset rõ, không đổi múi giờ để claim lại.|
+|D20.19|Ủy quyền|Nhiệm vụ ngày không cộng dồn vô hạn; phần đã hoàn thành chưa claim chuyển inbox theo thời hạn hiển thị.|
+|D20.20|Ủy quyền|Không chuỗi đăng nhập mất phần thưởng đã nhận khi bỏ ngày; sự kiện điểm tích lũy thay streak bắt buộc.|
+|D20.21|Ủy quyền|Nhiệm vụ đã hoàn thành tự đánh dấu, nhận thưởng thủ công hoặc batch; mốc mở khóa chức năng cấp tự động.|
+|D20.22|Ủy quyền|Progress tính từ event server đã commit, không từ animation, không credit hai lần khi retry.|
+|D20.23|Ủy quyền|Thành tựu theo mốc xây/rồng/gen/tiến hóa/khám phá/chiến đấu/liên minh; phần thưởng mỗi mốc một lần.|
+|D20.24|Ủy quyền|Codex lưu đã khám phá, từng sở hữu, hiện có theo D08; thả rồng không mất khám phá hay phả hệ.|
+|D20.25|Ủy quyền|Danh hiệu mở tự động và sở hữu vĩnh viễn D01.43–45, một danh hiệu hiển thị, không buff thủ lĩnh.|
+|D20.26|Ủy quyền|Thưởng title/achievement có tài nguyên/item; EXP thủ lĩnh chỉ ở quest/achievement được cấu hình.|
+|D20.27|Ủy quyền|Sức mạnh hồ sơ cộng rồng/công trình/tech không đếm lại effect; không tính vàng/kim cương hoặc thủ lĩnh.|
+|D20.28|Ủy quyền|Sức mạnh chỉ tham khảo và matchmaking kết hợp kỹ năng; không dùng làm điều kiện chặn toàn bộ nội dung.|
+|D20.29|Ủy quyền|Điểm PvP là xếp hạng riêng, không cộng sức mạnh; không mất vĩnh viễn tài sản vì tụt hạng.|
+|D20.30|Ủy quyền|Mùa PvP baseline 28 ngày, chỉ reset mềm điểm mùa, không reset đảo/rồng/tech/ownership.|
+|D20.31|Ủy quyền|Thưởng mùa chủ yếu mỹ phẩm, title, tài nguyên giới hạn; đường nhận không trả tiền, không leaderboard theo chi tiêu.|
+|D20.32|Ủy quyền|Bảng xếp hạng tùy chọn theo PvP/khám phá/hợp tác, phân vùng và phân tầng, không hiện dữ liệu nhạy cảm.|
+|D20.33|Ủy quyền|Mốc first-clear PvE cấp thưởng một lần; lặp có ngân sách ngày/tuần, vẫn chơi luyện tập khi hết thưởng.|
+|D20.34|Ủy quyền|Boss và di tích có tiến trình theo tài khoản hoặc nhóm, không tạo nhiệm vụ chạy liên tục khi logout.|
+|D20.35|Ủy quyền|Sự kiện theo thời hạn có điều kiện công khai, phần thưởng cố định/có lựa chọn, không loot box tiền thật.|
+|D20.36|Ủy quyền|Sự kiện hết hạn xử lý claim hoàn thành và recall đoàn an toàn; không mất tài sản đã thuộc quyền.|
+|D20.37|Ủy quyền|Không thêm battle pass trả phí alpha; sau alpha chỉ mỹ phẩm/tiện ích cân bằng và cần đánh giá riêng.|
+|D20.38|Ủy quyền|Nguồn kim cương miễn phí từ mốc quest/achievement/explore/event có cap; không sản xuất tự động.|
+|D20.39|Ủy quyền|Shop không cấp độc quyền sức mạnh vĩnh viễn; mọi đường gameplay lõi có nguồn F2P.|
+|D20.40|Ủy quyền|Mục tiêu giờ đầu dạy thu hoạch, đường, xây, gán rồng, ấp và kho; không chồng tutorial mới lên nhiệm vụ.|
+|D20.41|Ủy quyền|Màn tiến trình hiện mốc kế tiếp và điều kiện khách quan, không dự báo kinh tế hay gợi ý skill/tech tự động.|
+|D20.42|Ủy quyền|Nhắc liên kết theo D01/IMP, không pop-up trong trận; khách vẫn đi hết PvE lõi.|
+|D20.43|Ủy quyền|Khi vùng hạn chế, nhiệm vụ liên quan chuyển sang mục tiêu PvE tương đương cùng ngân sách; không khóa thành tựu lõi.|
+|D20.44|Ủy quyền|Trợ giúp quay lại sau vắng mặt chỉ hiện trạng thái công việc và phần thưởng đủ điều kiện; không thưởng khai thác giả.|
+|D20.45|Ủy quyền|Không gửi push gây áp lực mất tài sản; push chỉ sự kiện cho phép và theo D11.49.|
+|D20.46|Ủy quyền|Server quest_state, event receipt, achievement/codex/title unlock, daily/weekly window; progress có cap nguyên tử.|
+|D20.47|Ủy quyền|Version quest thay đổi không mất mốc đã claim; migration mapping ID hoặc kết thúc an toàn, không claim lặp.|
+|D20.48|Ủy quyền|Test làm trước nhiệm vụ, ẩn chuỗi, reset UTC, retry claim, cap thủ lĩnh, vùng, thả rồng giữ codex.|
+|D20.49|Ủy quyền|Alpha dùng hành trình đầu, quest ngày/tuần và 1 chuỗi PvE; leaderboard/mùa sau gate D23.|
+|D20.50|Ủy quyền|Cân bằng nhịp mở khóa theo D24, không đưa 50 cấp thủ lĩnh thành yêu cầu sức mạnh hay công việc lặp.|
+|D21.01|Ủy quyền|Unity Android landscape, camera góc cố định trên đảo, pan/pinch; không biến game thành điều khiển joystick bắt buộc.|
+|D21.02|Ủy quyền|HUD tài nguyên chỉ sáu số dư D11.47, không biểu đồ/dự báo; số bảo vệ xem trong kho.|
+|D21.03|Ủy quyền|Góc avatar mở hồ sơ thủ lĩnh D01.47; thanh thợ và lối vào bản đồ/nhiệm vụ tách khỏi thanh tài nguyên.|
+|D21.04|Ủy quyền|Bố cục HUD theo safe area, không che camera/notch, hỗ trợ màn 16:9 và tỷ lệ dài hơn.|
+|D21.05|Ủy quyền|Chạm công trình/rồng để chọn, hiện panel ngữ cảnh với việc chính; chạm nền đóng panel.|
+|D21.06|Ủy quyền|Một nút hành động chính rõ ràng cho đối tượng, nút phụ gom menu; không chồng quá nhiều modal.|
+|D21.07|Ủy quyền|Camera tap-to-focus từ danh sách/quest, không zoom giật; người chơi vẫn được pan sau focus.|
+|D21.08|Ủy quyền|Chế độ sửa đảo riêng với lưới, snap ô, drag, xoay hợp lệ, preview đỏ/xanh kèm chữ lý do.|
+|D21.09|Ủy quyền|Cất tạm chỉ trong bản nháp layout; lưu active xác thực đủ công trình và vị trí theo D14.|
+|D21.10|Ủy quyền|Layout lưu 5 slot theo D14, cooldown đổi 24h hiện rõ; không nút mua slot.|
+|D21.11|Ủy quyền|Chọn công trình hiển thị cấp, hiệu ứng hiện/tương lai, chi phí, thợ, job, thu hoạch nếu có.|
+|D21.12|Ủy quyền|Thu hoạch từng nhà hoặc tất cả D11.08, nhập toàn bộ; cảnh báo phần vượt bảo vệ ở thao tác phù hợp, không popup mỗi lần.|
+|D21.13|Ủy quyền|Hồ sơ rồng có tổng quan, sinh học, gen/huyết thống, tiến hóa, nguyên tố, kỹ năng, gear, nhiệm vụ.|
+|D21.14|Ủy quyền|Sinh học chỉ 3 trạng thái có hậu quả và tuổi; không thanh trạng thái nổi liên tục trên mọi rồng khỏe.|
+|D21.15|Ủy quyền|Hiển thị no/năng lượng/sức khỏe hiện tại, lý do chặn; không dự báo tiêu hao/tăng trưởng dài hạn D06.41.|
+|D21.16|Ủy quyền|Chăm sóc đàn cho ăn tay/batch/auto theo quyền, không yêu cầu vuốt ve thủ lĩnh để lấy buff.|
+|D21.17|Ủy quyền|Lai tạo xem cặp đủ điều kiện, dự báo từ gen đã biết và xác suất; không hứa kết quả; hai bên xác nhận khi hợp đồng.|
+|D21.18|Ủy quyền|Phả hệ tải nhánh theo yêu cầu, hiển thị cá thể đã thả, không tải toàn bộ cây nhiều thế hệ.|
+|D21.19|Ủy quyền|Ấp hiện slot, kho trứng, cap rồng, trạng thái; khi đầy giữ trứng, nút khóa có lý do.|
+|D21.20|Ủy quyền|Tiến hóa preview nhánh, yêu cầu, thời gian, giá, xác suất, lượt còn, giữ kỹ năng/size; có xác nhận.|
+|D21.21|Ủy quyền|Kỹ năng danh sách học/equip, 5 cấp, sách/pity, so sánh khách quan; không đề xuất hoặc tự equip.|
+|D21.22|Ủy quyền|Gear compare, preset riêng theo D05.39; không làm preset skill thay đổi; xem tương thích trước equip.|
+|D21.23|Ủy quyền|Nguyên tố trong hồ sơ hiện chủ/phụ, affinity/thành thạo/kháng và ký ức; không lịch sử/thông báo riêng.|
+|D21.24|Ủy quyền|Học viện 5 tab thời đại, 4 nhánh, nút U/S rõ; hiện cấp/tiền đề/giá/time, không auto gợi ý.|
+|D21.25|Ủy quyền|Hàng chờ dùng pattern thống nhất: đang chạy, chờ, blocked, hoàn thành; hiển thị lý do và thao tác hợp lệ.|
+|D21.26|Ủy quyền|Màn bản đồ pan/zoom, lọc POI, panel đoàn và ETA; không đưa toàn bộ marker ngoài viewport vào scene.|
+|D21.27|Ủy quyền|Chuẩn bị trận hiện 5 rồng tối đa, khóa nhiệm vụ, HP, mục tiêu, loot/thưởng, nút xuất phát.|
+|D21.28|Ủy quyền|HUD trận có HP, chọn đội/cá thể, nút skill, target, time, retreat; không dùng avatar thủ lĩnh như skill.|
+|D21.29|Ủy quyền|Tín hiệu combat dùng hình + màu + chữ khi cần; không chỉ dựa đỏ/xanh, telegraph rõ ở chất lượng thấp.|
+|D21.30|Ủy quyền|Panel phòng thủ hiện bố cục, phạm vi tháp, khiên, giới hạn loot và report; không dự báo người sắp đánh.|
+|D21.31|Ủy quyền|Liên minh, market, skin, inventory, quest và cài đặt qua menu gọn; feature off không để nút chết.|
+|D21.32|Ủy quyền|Skin gallery preview/fallback, shop giá rõ, không hộp quà ngẫu nhiên trả tiền; không popup quảng cáo ép.|
+|D21.33|Ủy quyền|Hộp thư nhóm thưởng/report/notification; claim batch chỉ khi an toàn, không spam từng job.|
+|D21.34|Ủy quyền|Thông báo quan trọng theo ngữ cảnh, gom nhóm, có toggle; không gợi ý kỹ năng/nguyên tố trái luật.|
+|D21.35|Ủy quyền|Mỗi thao tác có server pending, disable double tap, timeout/retry idempotent; không hiển thị thành công trước commit.|
+|D21.36|Ủy quyền|Mất mạng hiện banner và giữ màn đọc cũ, khóa mutation, reconnect đồng bộ revision; không chơi offline.|
+|D21.37|Ủy quyền|Một phiên thiết bị active; takeover thông báo phiên cũ và khóa thao tác, không làm mất job.|
+|D21.38|Ủy quyền|Thao tác không hoàn tác như thả rồng, mua, hủy active, rút trận có review giá/hệ quả và xác nhận.|
+|D21.39|Ủy quyền|Không dùng xác nhận thừa với thao tác đảo ngược được; nút đóng luôn thấy, không dark pattern.|
+|D21.40|Ủy quyền|Kích thước mục tiêu chạm baseline 48 dp tương đương theo canvas scaling; khoảng cách tránh nhấn nhầm.|
+|D21.41|Ủy quyền|Text Việt/Anh từ localization key, hỗ trợ mở rộng chữ, số nhóm hàng nghìn, thời gian theo locale.|
+|D21.42|Ủy quyền|Hiển thị số tài nguyên rút gọn trên HUD, tap xem số nguyên chính xác; không làm tròn để thanh toán.|
+|D21.43|Ủy quyền|Tùy chỉnh âm thanh, chất lượng, giảm chuyển động, rung, tương phản và thông báo; lưu local cho cài đặt visual.|
+|D21.44|Ủy quyền|UI pool/reuse list row, virtualization cho roster/chat/catalog; không instantiate toàn bộ dữ liệu.|
+|D21.45|Ủy quyền|Update countdown hiển thị theo giây client, event-driven data binding; không poll backend từng frame.|
+|D21.46|Ủy quyền|Scene UI tải theo màn, giữ tối thiểu HUD; texture atlas và font fallback giới hạn; không shader nặng chỉ vì menu.|
+|D21.47|Ủy quyền|Test 16:9/20:9, notch, chữ dài, font Việt, mất mạng, thao tác nhanh, pin thấp, màu mù, touch.|
+|D21.48|Ủy quyền|Đo thao tác lõi: thu hoạch 1–2 chạm, cho ăn batch ≤3, job mới ≤4 sau vào panel; baseline UX.|
+|D21.49|Ủy quyền|Alpha ưu tiên tân thủ, đảo, hồ sơ rồng, xây, kho, Học viện, map, PvE; màn online xã hội theo flag.|
+|D21.50|Ủy quyền|Mockup và kích thước là thiết kế thử nghiệm, không thay art asset/Unity scene cho đến khi triển khai có đo.|
+|D22.01|Ủy quyền|Âm thanh phục vụ cảm giác đảo sống động, rồng có cá tính và chiến đấu dễ đọc; không bắt buộc nghe mới chơi được.|
+|D22.02|Ủy quyền|Nhạc nền đảo yên bình, nhạc khám phá và chiến đấu riêng; không nhạc thương mại chưa có quyền.|
+|D22.03|Ủy quyền|Dùng nhạc gốc hoặc thư viện có license phù hợp, lưu chứng từ/nguồn; không nhúng file không rõ quyền.|
+|D22.04|Ủy quyền|Mỗi context chọn một track hoặc layer nhẹ; crossfade giữa đảo/map/trận, tránh phát nhiều track cùng lúc.|
+|D22.05|Ủy quyền|Nhạc đảo có biến thể ngày/đêm nhẹ, không phụ thuộc dữ liệu người chơi khác.|
+|D22.06|Ủy quyền|Âm biển, gió, lá, chim giả tưởng và tiếng lửa là ambient loop; giới hạn layer theo chất lượng.|
+|D22.07|Ủy quyền|Mưa/phong cảnh skin dùng ambient phù hợp, tắt mưa ở quality thấp nếu tải cao; không tăng lợi thế.|
+|D22.08|Ủy quyền|Mỗi loài rồng có nhóm tiếng gầm, thở, vui, mệt; reuse clip theo pitch nhẹ và kích thước.|
+|D22.09|Ủy quyền|Tuổi rồng đổi pitch/timbre phù hợp, tiến hóa có motif riêng nhưng không ngụ ý đổi kích thước.|
+|D22.10|Ủy quyền|Tiếng no/đói/mệt chỉ phản ánh trạng thái đã biết, không spam cảnh báo hoặc tạo buff.|
+|D22.11|Ủy quyền|Thủ lĩnh tương tác rồng có foley nhẹ, không âm phần thưởng vì không cấp buff/EXP.|
+|D22.12|Ủy quyền|Đi bộ/bay/bơi dùng foley vật liệu/phương thức, giới hạn số nguồn nghe đồng thời.|
+|D22.13|Ủy quyền|Công trình có âm chọn, hoàn thành, thu hoạch; sản xuất không phát loop to từ mọi nhà.|
+|D22.14|Ủy quyền|Thu hoạch tất cả phát một cue tổng hợp, không 9 hiệu ứng cùng lúc.|
+|D22.15|Ủy quyền|Nghiên cứu/ấp/tiến hóa có cue bắt đầu và hoàn thành, không phát khi app đóng.|
+|D22.16|Ủy quyền|Tiến hóa đặc biệt có âm kết quả nhẹ, thất bại không dùng alarm gây xấu hổ.|
+|D22.17|Ủy quyền|Nâng kỹ năng fail/pity có phản hồi trung tính, không hiệu ứng gần trúng kích thích mua.|
+|D22.18|Ủy quyền|UI click/confirm/cancel/error khác nhau, đủ rõ khi âm lượng thấp; không mọi tap đều tiếng lớn.|
+|D22.19|Ủy quyền|Combat chia cue chuẩn bị, commit, impact, trạng thái, thắng/thua; đồng bộ event hợp lệ.|
+|D22.20|Ủy quyền|Đòn diện rộng nguy hiểm có cue riêng trước impact cùng telegraph visual; không chỉ âm thanh.|
+|D22.21|Ủy quyền|Đòn thường reuse theo loài/nhóm, pitch random visual-only, không dùng random audio quyết định damage.|
+|D22.22|Ủy quyền|Skill có bộ cue chức năng, không tạo 5 clip mỗi cấp chỉ vì tăng chỉ số; giữ nhận diện D10.|
+|D22.23|Ủy quyền|Nguyên tố có sắc thái âm thanh khi hiệu ứng dragon modifier thực sự kích hoạt, không gắn vào mọi skill.|
+|D22.24|Ủy quyền|Hồi máu/khiên/khống chế có cue phân biệt, ưu tiên cảnh báo mục tiêu của người chơi.|
+|D22.25|Ủy quyền|Rồng gục dùng cue ngắn, không tiếng chết bạo lực; kết quả không mất cá thể.|
+|D22.26|Ủy quyền|Boss có motif báo pha, loop nhạc vừa phải; cue quan trọng không bị nhạc lấn.|
+|D22.27|Ủy quyền|Rút lui, hết giờ, disconnect có cue trung tính; không lặp âm lỗi mỗi frame.|
+|D22.28|Ủy quyền|Phòng thủ/raid report không phát tiếng báo động khi người chơi đang ở tân thủ/trận khác.|
+|D22.29|Ủy quyền|Liên minh/chat thông báo âm tắt mặc định hoặc theo preference; không âm mỗi message khi nền.|
+|D22.30|Ủy quyền|Shop không nhạc gacha/âm thưởng khi mua; cue xác nhận giao dịch đơn giản.|
+|D22.31|Ủy quyền|Mixer có master, music, SFX, ambience, UI; slider riêng và mute tất cả.|
+|D22.32|Ủy quyền|Rung/haptic tùy chọn độc lập, dùng ngắn cho confirm/cảnh báo; không bắt buộc.|
+|D22.33|Ủy quyền|Giảm chuyển động/tắt âm vẫn nhận đủ chữ, icon và telegraph; không accessibility disadvantage.|
+|D22.34|Ủy quyền|App nền/pause giảm hoặc dừng audio; không giữ audio focus gây tốn pin.|
+|D22.35|Ủy quyền|Khi cuộc gọi/audio focus bị mất, pause/duck đúng lifecycle; khôi phục không phát lại cue cũ.|
+|D22.36|Ủy quyền|Không voice chat alpha; chat text hỗ trợ D16, tránh chi phí/moderation âm thanh.|
+|D22.37|Ủy quyền|Không thu microphone hoặc ghi âm người chơi; không yêu cầu quyền không cần thiết.|
+|D22.38|Ủy quyền|Spatial audio 3D đơn giản cho rồng/công trình gần, stereo UI/nhạc; không mô phỏng âm học nặng.|
+|D22.39|Ủy quyền|Giới hạn baseline 16 nguồn âm đồng thời low, 24 medium/high; ưu tiên combat cue/UI quan trọng.|
+|D22.40|Ủy quyền|Pool AudioSource, không instantiate/destroy theo mỗi event; cull distant sound theo camera.|
+|D22.41|Ủy quyền|Clip ngắn preloaded có ngân sách, track dài stream/cache phù hợp; không tải mọi pack skin vào RAM.|
+|D22.42|Ủy quyền|Âm chất lượng thấp giảm sample/voice count/ambience, không giảm cue gameplay.|
+|D22.43|Ủy quyền|Loudness mục tiêu nhất quán, tránh clipping và peak bất ngờ; đo trên loa điện thoại/tai nghe.|
+|D22.44|Ủy quyền|Asset ID/version trong catalog Unity; server chỉ event/ID trạng thái, không stream audio theo mạng mỗi giây.|
+|D22.45|Ủy quyền|Localization âm giọng nếu có trong tương lai là package tùy chọn, text vẫn đủ; alpha không lồng tiếng dài.|
+|D22.46|Ủy quyền|Test âm ở mọi quality, 40 rồng, trận AoE, pause/resume, mute, loa/tai nghe, mất mạng.|
+|D22.47|Ủy quyền|Kiểm tra license toàn bộ track/clip và ngân sách size trước build; asset chưa duyệt không đưa vào release.|
+|D22.48|Ủy quyền|Alpha cần 1 nhạc đảo, 1 battle, ambient biển/gió, 10–20 cue cơ sở; mở rộng theo chất lượng thực tế.|
+|D22.49|Ủy quyền|Tiêu chí release: không clipping, không lỗi focus, cue quan trọng nghe rõ ở volume vừa, không tụt FPS do âm.|
+|D22.50|Ủy quyền|D22 chỉ đặc tả âm thanh, không tạo file nhạc/asset thật hoặc dùng dịch vụ trả phí.|
+|D23.01|Ủy quyền|Giữ Unity Android client và Supabase Seoul hiện có; không tạo project mới, dịch vụ trả phí hoặc nâng plan khi chưa được duyệt.|
+|D23.02|Ủy quyền|Kiến trúc modular monolith: Auth/session, account/island, dragons, economy/jobs, world/combat, social/market, rewards; một nguồn dữ liệu có thẩm quyền.|
+|D23.03|Ủy quyền|Chỉ server quyết định số dư, sở hữu, RNG, chiến đấu, trạng thái nhiệm vụ, quyền và phiên; Unity render, input, nội suy và preview.|
+|D23.04|Ủy quyền|Game online bắt buộc; client mất mạng read-only, không tích lũy lệnh offline, job hợp lệ tiếp tục theo timestamp.|
+|D23.05|Ủy quyền|Account UID ổn định; khách online có save server, liên kết theo D01, không dùng device ID làm quyền sở hữu.|
+|D23.06|Ủy quyền|Một phiên chơi active/account, server lưu session epoch và expiry; login thiết bị mới có xác nhận takeover, vô hiệu mutation phiên cũ.|
+|D23.07|Ủy quyền|Mọi mutation kiểm tra auth subject, active session epoch, account status, profile, ownership, version và idempotency key.|
+|D23.08|Ủy quyền|Không tin user_metadata chỉnh được để phân quyền; role/region entitlement server kiểm tra, token cũ không đủ quyền takeover.|
+|D23.09|Ủy quyền|Client chỉ giữ key public/publishable và token cần thiết trong secure storage; không service_role, secret, seed RNG, thông tin gen ẩn.|
+|D23.10|Ủy quyền|Tách schema nội bộ khỏi API đọc; deny mặc định, bật RLS trên bảng exposed, policy theo owner/member/quyền thực tế.|
+|D23.11|Ủy quyền|Không cho client UPDATE số dư, job, dragon, reward hoặc battle result trực tiếp; mutation qua endpoint kiểm tra quyền.|
+|D23.12|Ủy quyền|Ưu tiên invoker và grants tối thiểu; privileged function nếu cần ở schema riêng, search_path cố định, auth check, revoke public execute.|
+|D23.13|Ủy quyền|Views/API read model chỉ trường được phép, không bypass RLS; kiểm tra BOLA với hai UID và cả khách/linked.|
+|D23.14|Ủy quyền|Dữ liệu tiền dùng integer 64-bit và check >=0; giá, lượng, thời gian và cap validate server, không float rounding tùy client.|
+|D23.15|Ủy quyền|Mỗi mutation có request_id unique per account/scope, payload hash; retry đúng input trả receipt, cùng key khác payload từ chối.|
+|D23.16|Ủy quyền|Giao dịch nhiều tài khoản khóa theo thứ tự UID, nhiều tài sản theo ID; optimistic revision hoặc row lock tránh double-spend.|
+|D23.17|Ủy quyền|Mọi event thay đổi trạng thái và outbox nằm cùng transaction; consumer idempotent, không tuyên bố exactly-once network.|
+|D23.18|Ủy quyền|Số dư/reservation ledger duy nhất D11.50; giữ chỗ vẫn trong balance, không bảo vệ thêm, active cost đã trừ.|
+|D23.19|Ủy quyền|Đặt trước, claim, loot, trade, hatch, equip, breed, evolve là transaction có invariants rõ, không âm stock/quantity.|
+|D23.20|Ủy quyền|Một active mission per dragon bằng unique partial index/constraint tương đương; trần đội/job kiểm tra trong lock tài khoản.|
+|D23.21|Ủy quyền|Job engine dùng start_at, end_at, paused_remaining, version, state, reservation_id; không per-user/per-second tick.|
+|D23.22|Ủy quyền|Mọi thay đổi rate quyết toán đoạn thời gian trước rồi snapshot tốc độ mới; integer/fixed-point tích lũy phần lẻ hợp lý.|
+|D23.23|Ủy quyền|Scheduler xử lý due jobs theo index end_at, batch nhỏ, lease/lock chống hai worker; lazy catchup khi đọc/mutation.|
+|D23.24|Ủy quyền|Sinh học chỉ no, năng lượng, sức khỏe, tuổi và timestamp theo IMP; resolve ngưỡng/sự kiện, không log mỗi phút.|
+|D23.25|Ủy quyền|Sản xuất tính theo thời điểm/rate/cap nội bộ, harvest atomic vào balance; world node stock và regen theo sự kiện.|
+|D23.26|Ủy quyền|Trận dùng snapshot/version/seed server và lệnh có sequence; engine xác định; tải CPU đo trước PvP, không DB mỗi tick/đòn.|
+|D23.27|Ủy quyền|PvE alpha chỉ số encounter nhỏ, server kết quả có thẩm quyền, không dùng Unity report làm reward; giới hạn concurrent battle.|
+|D23.28|Ủy quyền|Nếu free infrastructure không chạy combat authoritative đạt gate thì PvP/boss realtime giữ tắt; không giả lập bảo mật bằng client.|
+|D23.29|Ủy quyền|API bootstrap trả server_now, config_version, revision và state summary; delta từ cursor revision, snapshot mới khi cursor quá cũ.|
+|D23.30|Ủy quyền|Payload phân trang roster, genealogy, report, chat, POI; không gửi toàn genome chưa khám phá hoặc toàn world.|
+|D23.31|Ủy quyền|Realtime chỉ kênh đang mở và có quyền, ưu tiên pull delta có backoff; không subscribe từng rồng/công trình.|
+|D23.32|Ủy quyền|Client countdown nội suy UTC server offset, clock máy không quyết định kết quả; reconnect reconcile revision, không sửa số dư cục bộ.|
+|D23.33|Ủy quyền|Config catalog version immutable: tech, loot, recipe, combat, prices, region, feature flags; validate DAG, IDs, caps trước publish.|
+|D23.34|Ủy quyền|Job active giữ version cũ; migration idempotent, không xóa quyền sở hữu; staged rollout/rollback config không đổi job đã commit.|
+|D23.35|Ủy quyền|Region profiles server-controlled, feature flags theo vùng/tài khoản/phiên bản; fallback PvE, giữ entitlement đã kiếm.|
+|D23.36|Ủy quyền|Privacy tối thiểu dữ liệu: email/token auth riêng, không lưu IP/device identifier dư thừa; log redaction, quyền admin audit.|
+|D23.37|Ủy quyền|Export/delete account và consent theo policy vùng; trước xóa revoke session, chặn mutation; xử lý retention/billing theo nghĩa vụ xác nhận.|
+|D23.38|Ủy quyền|Đề xuất retention: command receipt 30 ngày tối thiểu theo retry window, report 30 ngày, chat 30 ngày, raw log 14 ngày; ledger/entitlement theo audit cần thiết.|
+|D23.39|Ủy quyền|Không xóa receipt còn cần chống double claim: durable unique transaction/reward IDs giữ suốt vòng đời tài khoản hoặc tombstone phù hợp.|
+|D23.40|Ủy quyền|Backup/export định kỳ trong khả năng plan, restore rehearsal trước mở beta; không giả định free plan có PITR hoặc SLA.|
+|D23.41|Ủy quyền|Rate limit theo account/IP ở mức tối thiểu cần thiết, exponential backoff+jitter, pagination cap và circuit breaker.|
+|D23.42|Ủy quyền|Theo dõi p50/p95/p99 latency, DB CPU/connection/storage/egress, lỗi, conflict, scheduler lag, FPS và crash; chỉ aggregate không telemetry nhạy cảm.|
+|D23.43|Ủy quyền|Ngân sách alpha đo 1/10/50/100 concurrent users và 5/20 battle đồng thời; đây là mục tiêu test, không cam kết capacity.|
+|D23.44|Ủy quyền|Mục tiêu p95 mutation ≤400ms server-side, bootstrap ≤2s trên mạng test, error rate <1%, job due lag ≤60s; đo trước tuyên bố.|
+|D23.45|Ủy quyền|Unity quality tier low/medium/high, mục tiêu low 30 FPS và cap 40 rồng cuối game, LOD/culling/pool; D24 đo máy thật.|
+|D23.46|Ủy quyền|Không tự bật Cloud Build trả phí, project Singapore hoặc deploy production; APK test manual chỉ khi có yêu cầu và gate.|
+|D23.47|Ủy quyền|Mọi thay đổi DB cần migration review, RLS/security advisors, test staging/local; xác minh phiên bản docs Supabase trước implementation.|
+|D23.48|Ủy quyền|Test security: owner isolation, replay, stale session, token leak, price tamper, claim race, RNG, region bypass, recovery/restore.|
+|D23.49|Ủy quyền|Release gate: no blocker P0/P1, no double asset, load budget thực đo dưới quota đã kiểm tra, monitoring/rollback sẵn; nếu không thì thu hẹp rollout.|
+|D23.50|Ủy quyền|Tài liệu D23 là thiết kế logic, chưa đối chiếu schema/Unity hiện hành, chưa thay Supabase, chưa đo tải hoặc chứng nhận pháp lý.|
+|D24.01|Ủy quyền|Baseline cân bằng là cấu hình thử nghiệm chung, không phải kết quả live; thay đổi theo phiên bản, không định giá cá nhân.|
+|D24.02|Ủy quyền|Mục tiêu trải nghiệm: giờ đầu hiểu đảo/rồng/thu hoạch/xây, mỗi phiên ngắn có việc có ích; không bắt online liên tục.|
+|D24.03|Ủy quyền|Nhà chính cap 25, mở rộng 32/40/48/56/64 ở 1/5/10/18/25; không đổi mốc đã chốt.|
+|D24.04|Ủy quyền|Thời đại theo D12.19; trần rồng baseline IMP 4/6/10/13/16/20/23/28/31/35/40 tại nhà chính 1/3/5/8/10/13/15/18/20/23/25.|
+|D24.05|Ủy quyền|Nếu cap mới thấp hơn sở hữu hiện tại, giữ cá thể, chỉ chặn nở thêm; ấp phải reserve capacity đến hoàn thành.|
+|D24.06|Ủy quyền|Thợ 2 sẵn, 3 qua quest hoặc nhà chính 4, 4–5 giá 250/750 kim cương baseline; nguồn F2P đủ tích dần.|
+|D24.07|Ủy quyền|Thợ bổ sung hiệu suất biên 100/65/45/30/20% so thợ đầu; rồng hỗ trợ cộng theo năng lực có cap 30% baseline.|
+|D24.08|Ủy quyền|Sản xuất cơ sở theo bảng D24 bên dưới; rate final = base × (1 + tổng bonus hợp lệ có cap), không nhân lại modifier.|
+|D24.09|Ủy quyền|Đệm nhà sản xuất baseline 8 giờ sản lượng cơ sở, tăng theo cấp/tech có cap 24 giờ, đầy thì dừng và không drain worker.|
+|D24.10|Ủy quyền|Kho là ngưỡng bảo vệ không trần số dư; base protection theo nhà chính + kho + tech; ví kim cương độc lập.|
+|D24.11|Ủy quyền|Nâng công trình chi phí base theo loại × 1,32^(cấp đích−1) và thời gian base ×1,25^(cấp đích−1), chỉnh tay mốc, không áp máy móc tân thủ.|
+|D24.12|Ủy quyền|Nâng nhà chính dùng bảng checkpoint, target thời gian 5–15 phút đầu, giờ giữa, tối đa 48 giờ baseline cuối; không buộc nghiên cứu/rồng.|
+|D24.13|Ủy quyền|Chi phí nghiên cứu theo nhóm D12, khung giá theo bảng thời đại, cấp đích nhân 1,5 cho mỗi cấp tăng, node value factor cấu hình; cân chỉnh để không ép grind.|
+|D24.14|Ủy quyền|Thời gian nghiên cứu theo D12.18, công nghệ chỉ số thường 3 cấp, +5% mỗi cấp trước cap; công nghệ mở khóa một cấp.|
+|D24.15|Ủy quyền|Tổng bonus nghiên cứu theo một stat baseline +30%, tổng production/work modifier từ mọi nguồn +100%; không đếm trùng.|
+|D24.16|Ủy quyền|Nguồn vàng/thức ăn/gỗ/đá/tinh thể cân theo 1 ngày chơi thường; sink lớn là xây/tech/lai; không mint qua market/PvP.|
+|D24.17|Ủy quyền|Tài nguyên thưởng quest lần đầu đủ cho bước kế, thưởng lặp có ngân sách ngày/tuần theo thời đại, không tự cấp vô hạn.|
+|D24.18|Ủy quyền|Biological no/energy/health 0–100; baseline đói dưới 25, mệt dưới 20, sức khỏe thấp dưới 40; không chết.|
+|D24.19|Ủy quyền|No giảm 1 điểm/giờ nghỉ, 2–4 khi làm việc tùy loài/tuổi, auto feed khi dưới 25 đến 75 nếu đủ quyền/tài nguyên.|
+|D24.20|Ủy quyền|Năng lượng làm việc baseline 5–12 điểm/giờ, nghỉ hồi 15 điểm/giờ; health hồi khi đủ no/nghỉ; không cộng trực tiếp combat HP.|
+|D24.21|Ủy quyền|Một điểm no cần thức ăn theo tuổi/loài, baseline non 1, thiếu niên 2, trưởng thành 3; cân với farm trước release.|
+|D24.22|Ủy quyền|Rồng trưởng thành baseline non→thiếu niên 2 giờ, thiếu niên→adult 12 giờ, biến thiên gen/loài có cap; trứng riêng D07.|
+|D24.23|Ủy quyền|XP rồng target cấp L→L+1 = floor(100×L^1,35) baseline, trần loài/tiềm năng cấu hình; không XP cho hành vi visual.|
+|D24.24|Ủy quyền|Cấp thủ lĩnh target floor(200×L^1,25), cap baseline 50, EXP chỉ quest/achievement, không tăng sức mạnh.|
+|D24.25|Ủy quyền|Sinh sản hợp lệ 100% một trứng; cấm bố mẹ/con, anh chị em và tổ tiên chung trong 2 thế hệ gần, không bệnh/dị tật.|
+|D24.26|Ủy quyền|Lai/ấp baseline 30 phút–24 giờ theo tier, cooldown bố mẹ 6–24 giờ; tân thủ 7 giây riêng; không trừ phí nếu chưa start.|
+|D24.27|Ủy quyền|Tiến hóa thường 100%, đặc biệt baseline xác suất ≥40% và pity hữu hạn; preview rõ, không tăng tốc D08.31.|
+|D24.28|Ủy quyền|Lượt tiến hóa nền theo loài/tiềm năng baseline 3, mở rộng +3, shop +1 max/cá thể; 10 mảnh→1 Tinh hoa, nguồn F2P IMP.|
+|D24.29|Ủy quyền|Kỹ năng Lv1–5: sách 1/2/3/5, nền 100/80/60/40%, tối đa fail 0/1/2/3 trước lần chắc chắn; pot modifier có cap.|
+|D24.30|Ủy quyền|Sách F2P 1/ngày (3 nhiệm vụ), 5/tuần, PvE giới hạn và achievement; shop tối đa 3/ngày, giá 20/40/60 kim cương baseline.|
+|D24.31|Ủy quyền|Gear +1–5 chắc chắn, +6–10 baseline 90/80/70/60/50%, fail tối đa 1/1/2/2/3 trước chắc chắn; không hỏng gear.|
+|D24.32|Ủy quyền|Skill cap cooldown tối thiểu 30% thời gian gốc và 1 giây, crit chance ≤35%, crit multiplier ≤1,75 baseline.|
+|D24.33|Ủy quyền|Sát thương trung tính = max(1, round(ATK×skill_coef×100/(100+DEF))) trước crit; phần nguyên tố xử lý riêng có cap.|
+|D24.34|Ủy quyền|Khắc chế nguyên tố chỉ phần thực phát sinh, hệ số baseline 0,8–1,2, kháng hiệu lực 0–60%, xuyên không vượt kháng.|
+|D24.35|Ủy quyền|Hiệu ứng khiên cap 25% max HP, hard CC liên tục tối đa 3 giây trong cửa sổ 10 giây baseline; trần hiệu ứng D09/D10.|
+|D24.36|Ủy quyền|Một đoàn chiến đấu 5 rồng, gather 5 đoàn tối đa, 3 rồng/đoàn baseline; tốc độ route theo map, không nguyên tố.|
+|D24.37|Ủy quyền|Cargo = sum tải cá thể hợp lệ × (1 + bonus có cap), gather dừng min(cargo,stock,energy,time); không tự mở chuyến mới.|
+|D24.38|Ủy quyền|PvP cap 10% phần vượt, 3 raid có loot/ngày, 24h không lặp đối thủ, khiên 12/24h; thử abuse trước mở.|
+|D24.39|Ủy quyền|Công trình phòng thủ baseline tháp canh từ nhà chính 5, hộ vệ từ 10, hỗ trợ từ 18; mỗi loại 1–2 tùy mốc/đất.|
+|D24.40|Ủy quyền|Liên minh 30 thành viên, 5 help/job, 20/ngày, tổng giảm ≤10%; không bắt buộc alliance để chơi lõi.|
+|D24.41|Ủy quyền|Market phí 5%, listing 24h, max 5 active/10 giao dịch ngày; price bounds và cap value theo test chống vòng.|
+|D24.42|Ủy quyền|Kim cương F2P từ liên kết 100 và mốc một lần, quest tuần baseline 20; không bán sức mạnh độc quyền, không nạp ở alpha.|
+|D24.43|Ủy quyền|Thả rồng giữ luật IMP: hoàn nhỏ hơn chi phí lai, gear trả về, không hoàn Tinh hoa/kim cương; cap 20 lần có thưởng/ngày.|
+|D24.44|Ủy quyền|Đo sink/source tổng, phân vị balance, tỷ lệ overflow, thời gian chờ, skill/pity, PvP mismatch, churn theo cohort aggregate; không cá nhân hóa giá.|
+|D24.45|Ủy quyền|Mục tiêu Android thấp 30 FPS p95 frame ≤33,3ms, RAM process baseline ≤700MB và crash-free ≥99% trong mẫu test; điều chỉnh dựa máy thật.|
+|D24.46|Ủy quyền|Kế hoạch triển khai theo phụ thuộc P0 nền, P1 đảo/rồng, P2 tech/map/PvE, P3 xã hội/PvP, P4 cân bằng/release; không làm song song phá kiến trúc.|
+|D24.47|Ủy quyền|Mỗi tính năng có unit/integration/e2e, tài sản không mất, offline timestamp, security, UI low device và rollback; test fixture định lượng.|
+|D24.48|Ủy quyền|Không phát hành beta/PvP/market nếu fail security, economy, performance hoặc chính sách vùng; fail gate giữ module tắt.|
+|D24.49|Ủy quyền|Điều chỉnh số liệu sau playtest, giữ quyền sở hữu/job active; dùng changelog và version, không âm thầm nerf tài khoản riêng.|
+|D24.50|Ủy quyền|Hoàn thành phạm vi quyết định GDD không đồng nghĩa Unity đã code/test; danh mục nội dung chi tiết, art/audio và balance live tiếp tục qua backlog.|
