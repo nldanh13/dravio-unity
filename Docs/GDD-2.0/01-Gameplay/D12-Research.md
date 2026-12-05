@@ -106,7 +106,7 @@ flowchart LR
 Sơ đồ chỉ là ví dụ, không chốt tên nút.
 
 ## 14. Tăng trưởng chi phí — D12.17 E
-Chi phí theo cấu hình chung, phụ thuộc thời đại, cấp công nghệ, chức năng, giá trị mở khóa, lợi ích và cân bằng kinh tế. Giữ D12.04 về nhóm tài nguyên, thêm tinh thể cho nút cao cấp và vật phẩm đặc biệt cho nút hiếm khi phù hợp; không bắt buộc kim cương. Không tăng giá riêng vì tài khoản giàu, không AI định giá động. Chi phí và thời lượng là công cụ riêng; D12.18 về thời lượng cơ sở chưa chọn. Điều chỉnh bảng giá theo phiên bản; chính sách job đang chạy/đặt trước khi đổi cấu hình chưa chốt. D12.05 tăng tốc và ngưỡng miễn phí giữ nguyên; D11.41–43 và mục 3 về đặt trước/thanh toán/hủy giữ nguyên.
+Chi phí theo cấu hình chung, phụ thuộc thời đại, cấp công nghệ, chức năng, giá trị mở khóa, lợi ích và cân bằng kinh tế. Giữ D12.04 về nhóm tài nguyên, thêm tinh thể cho nút cao cấp và vật phẩm đặc biệt cho nút hiếm khi phù hợp; không bắt buộc kim cương. Không tăng giá riêng vì tài khoản giàu, không AI định giá động. Chi phí và thời lượng là công cụ riêng; D12.18 về thời lượng cơ sở đã được quyết định theo ủy quyền ở mục 17. Điều chỉnh bảng giá theo phiên bản; job đang chạy giữ snapshot, job chờ áp D12.36 ở mục 17. D12.05 tăng tốc và ngưỡng miễn phí giữ nguyên; D11.41–43 và mục 3 về đặt trước/thanh toán/hủy giữ nguyên.
 
 Ví dụ minh họa mô phỏng nhánh Kinh tế: gỗ = làm tròn(5.000 × 1,8^(thời đại−1) × 1,5^(cấp đích−1) × hệ số loại), hệ số loại 1 cho chỉ số hoặc 1,5 cho mở khóa; đá = 80% gỗ; tinh thể = 5% gỗ ở thời đại III trở lên. Tất cả hệ số, ánh xạ tài nguyên và mốc tinh thể chỉ là ví dụ, không đưa vào cân bằng thật. Giá chính thức D24.
 
@@ -147,7 +147,7 @@ Mỗi ô chứa các nút khác nhau (U = mở khóa, S = chỉ số); ID dạng
 | IV | Hiệu suất công trình S, sức chứa đệm S | Dự báo gen nâng cao U, slot ấp thứ ba U | Xuyên kháng S, phối hợp phòng thủ S | Sức tải nâng cao S, di tích IV U |
 | V | Tối ưu sản xuất S, bảo vệ tinh thể S | Phân tích di truyền hoàn chỉnh U, hàng chờ tiến hóa thêm U | Khống chế kháng hiệu ứng S, hỗ trợ chiến đấu S | Thám hiểm cao cấp U, vận chuyển cao cấp S |
 
-Chỉ số sản xuất/kho/chiến đấu là modifier thống nhất, không nhân chồng cùng mục tiêu. Không thêm nguyên tố phi chiến đấu, không đổi trần cấp kỹ năng, không thay điều kiện tự nhiên của gen. Các mở khóa D07.41/47 và D08.33 là chức năng mở rộng đã được phép; không biến phân tích gen thành sửa gen. Khung giá thử nghiệm D24 dùng bảng theo thời đại, giá từng cấp chuẩn hóa theo nguồn cung, không dùng công thức ví dụ cũ làm giá thật. Slot chờ cơ sở 2, mở thêm 2 ở công nghệ III; dòng D12.28 “I/III” hiểu là cơ sở I và mở rộng III.
+Chỉ số sản xuất/kho/chiến đấu là modifier thống nhất, không nhân chồng cùng mục tiêu. Không thêm nguyên tố phi chiến đấu, không đổi trần cấp kỹ năng, không thay điều kiện tự nhiên của gen. Các mở khóa D07.41/47 và D08.33 là chức năng mở rộng đã được phép; không biến phân tích gen thành sửa gen. Khung giá thử nghiệm D24 dùng bảng theo thời đại, giá từng cấp chuẩn hóa theo nguồn cung, không dùng công thức ví dụ cũ làm giá thật. Slot chờ cơ sở 2, mở thêm 2 ở công nghệ III.
 
 ### Kiểm thử bắt buộc bổ sung
 - Job hoàn thành trong lúc logout; retry/đồng thời không cấp hai lần; hai slot không chạy cùng công nghệ.
@@ -186,7 +186,7 @@ Chỉ số sản xuất/kho/chiến đấu là modifier thống nhất, không n
 |D12.24|Ủy quyền|Nghiên cứu thành công 100% khi đủ điều kiện và hết thời gian; không RNG, không thất bại do rời game.|
 |D12.25|Ủy quyền|Nghiên cứu chạy trong lúc không đăng nhập dựa giờ máy chủ, không cần Unity mở.|
 |D12.26|Ủy quyền|Mỗi công nghệ chỉ có một job đang chạy hoặc một lần xuất hiện trong hàng chờ tại cùng cấp đích; cấp tiếp theo chỉ chạy sau tiền đề.|
-|D12.27|Ủy quyền|Hàng chờ nghiên cứu riêng với xây và tiến hóa, dùng chung job engine; sức chứa 2 chờ, mở thành 4 qua công nghệ I/III theo danh mục.|
+|D12.27|Ủy quyền|Hàng chờ nghiên cứu riêng với xây và tiến hóa, dùng chung job engine; sức chứa 2 chờ, mở thành 4 qua công nghệ thời đại III theo danh mục.|
 |D12.28|Ủy quyền|Xếp hàng khi đủ toàn bộ chi phí và điều kiện hiện tại hoặc tiền đề đã xếp trước; đặt trước 100%, hiển thị điều kiện còn thiếu.|
 |D12.29|Ủy quyền|Khi slot rảnh, tự khởi động job đã được người chơi ủy quyền; kiểm tra tiền đề, số dư, slot và trạng thái phiên bản nguyên tử.|
 |D12.30|Ủy quyền|Người chơi kéo thứ tự job chờ; không cắt ngang job đang chạy, không tạo phụ thuộc nghịch thứ tự.|
@@ -209,4 +209,4 @@ Chỉ số sản xuất/kho/chiến đấu là modifier thống nhất, không n
 |D12.47|Ủy quyền|Không thêm lịch sử nghiên cứu dài; hiện cấp hiện tại, job chờ/chạy và log máy chủ khi cần truy vết.|
 |D12.48|Ủy quyền|Thông báo hoàn thành gom nhóm trong inbox nếu bật; không tạo push riêng mặc định, không lặp mỗi job.|
 |D12.49|Ủy quyền|Danh mục bất biến theo phiên bản, DAG kiểm tra trước phát hành, server dùng chung condition/effect/job; client chỉ countdown và hiển thị.|
-|D12.50|Ủy quyền|Danh mục khởi điểm theo bảng TECH-CATALOG bên dưới; chỉ triển khai lần lượt theo phụ thuộc, không ép 107 nút; cân bằng D24 phải qua thử nghiệm.|
+|D12.50|Ủy quyền|Danh mục khởi điểm theo bảng TECH-CATALOG ở mục 17; chỉ triển khai lần lượt theo phụ thuộc, không ép 107 nút; cân bằng D24 phải qua thử nghiệm.|
