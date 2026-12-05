@@ -1,6 +1,6 @@
-# Sổ quyết định GDD 2.0 — 270 ID
+# Sổ quyết định GDD 2.0 — 317 ID
 
-Bản truy vết rút gọn, không thay thế [đặc tả gameplay](README.md). Nguồn: checkpoint và D08.15–17; D08.18 chưa chốt. Không coi ví dụ là thông số cuối.
+Bản truy vết rút gọn, không thay thế [đặc tả gameplay](README.md). Nguồn: checkpoint, D08.15–17 và đợt đồng bộ D11.01–47. Các nhóm D01/D08/D09/D10 có lựa chọn mới chưa đồng bộ; D11.48–50 chưa chốt. D11.36–39 thay quy tắc tràn kho cũ. Không coi ví dụ là thông số cuối.
 
 |ID|Chọn|Quyết định|
 |---|---|---|
@@ -274,3 +274,51 @@ Bản truy vết rút gọn, không thay thế [đặc tả gameplay](README.md)
 |D08.15|E|Chỉ số và vai trò tiến hóa thích ứng đa tầng, tính lại theo nhánh/gen/nguyên tố/huyết thống/đột biến/chuyên môn, trong ngân sách tiềm năng.|
 |D08.16|E|Giới hạn cấp độ tiến hóa thích ứng đa tầng; bảo toàn cấp và EXP, không tự tăng cấp, trần thích ứng.|
 |D08.17|A|Giữ nguyên toàn bộ kỹ năng; không tự đổi, nâng, mở khóa khi tiến hóa; bảo toàn cấp và EXP kỹ năng.|
+
+|D11.01|E|Kinh tế đa tầng: sản xuất, lao động, khai thác, lưu trữ, tiêu thụ, chuyển giao, cân bằng; không AI kinh tế thời gian thực.|
+|D11.02|D|Sáu tài nguyên cố định: vàng, thức ăn, gỗ, đá, tinh thể, kim cương; vật phẩm đặc biệt thuộc túi đồ.|
+|D11.03|C|Ba nhóm: cơ bản (vàng/thức ăn/gỗ/đá), nâng cao (tinh thể), cao cấp (kim cương).|
+|D11.04|E|Nguồn cung theo tài nguyên: sản xuất, rồng hỗ trợ, khai thác, viễn chinh, nhiệm vụ, thành tựu, liên minh, sự kiện, giao thương.|
+|D11.05|E|Tinh thể từ sản xuất chậm, khai thác, viễn chinh, nhiệm vụ, liên minh, sự kiện, giao thương; đường F2P, không bắt buộc kim cương.|
+|D11.06|E|Kim cương từ shop, nhiệm vụ, thành tựu, khám phá, sự kiện, tiến trình; nguồn miễn phí có kiểm soát, không tự sản xuất.|
+|D11.07|E|Sản xuất tự động theo cấp công trình, rồng, kỹ năng, nghiên cứu, chuyên môn, sinh học và giới hạn; không nguyên tố.|
+|D11.08|D|Thu hoạch thủ công từng công trình hoặc toàn bộ; tích lũy tại công trình khi đăng xuất; tràn kho theo D11.38.|
+|D11.09|D|Kho theo nhóm: kho cơ bản, kho tinh thể, ví kim cương độc lập.|
+|D11.10|C|Sức chứa riêng theo từng tài nguyên; từ D11.39 là ngưỡng bảo vệ.|
+|D11.11|E|Xử lý vượt sức chứa theo nguồn; D11.36–38 thay quy tắc giữ hàng sản xuất/khai thác tại nguồn; thưởng/hoàn trả/giao thương xử lý riêng.|
+|D11.12|E|Lưu trữ tạm theo nguồn, thời hạn, sức chứa, quyền sở hữu; từ D11.36 không còn hàng khai thác chờ nhập kho.|
+|D11.13|E|Sức chứa cơ sở theo nhà chính, nghiên cứu, tiến trình và loại tài nguyên; cộng sức chứa kho.|
+|D11.14|A|Tối đa một kho cơ bản và một kho tinh thể; không kho kim cương.|
+|D11.15|E|Sức chứa tăng theo cấp, nhu cầu, tiến trình, nghiên cứu và cân bằng.|
+|D11.16|E|Năng suất tăng theo cấp, loại tài nguyên, nhu cầu, tiến trình, nghiên cứu, giới hạn.|
+|D11.17|E|Sức chứa nội bộ theo cấp, năng suất cơ sở, loại tài nguyên, thời gian tích lũy, nghiên cứu và cân bằng.|
+|D11.18|A|Không giới hạn thời gian sản xuất khi đăng xuất; dừng khi đầy đệm nội bộ.|
+|D11.19|A|Tối đa một rồng hỗ trợ mỗi công trình sản xuất; không rồng vẫn chạy cơ sở.|
+|D11.20|E|Hiệu quả lao động theo loài, gen/tiềm năng, cấp, thuộc tính, chuyên môn, kỹ năng, sinh học; không trực tiếp theo rarity/nguyên tố.|
+|D11.21|E|Tiêu hao năng lượng sinh học theo công việc, cường độ, thể chất, chuyên môn, kỹ năng và trạng thái; không năng lượng lao động riêng.|
+|D11.22|C|Tự động luân phiên; chọn rồng rảnh hợp lệ, không lấy rồng đang làm nhiệm vụ khác.|
+|D11.23|E|Chọn lao động theo khả dụng, năng lượng, năng suất, chuyên môn, kỹ năng và hiệu suất; chỉ chọn khi cần bổ sung.|
+|D11.24|E|Giới hạn từng nguồn bổ trợ, tránh trùng, giảm dần khi cần, trần theo công trình/giai đoạn.|
+|D11.25|A|Một công trình mỗi tài nguyên sản xuất được: 5 loại; cùng hai kho là 7 công trình kinh tế.|
+|D11.26|E|Nguồn khai thác hữu hạn theo loại, khu vực, cấp, tái tạo/tái xuất hiện; không mỏ kim cương thông thường.|
+|D11.27|E|Phân cấp điểm theo loại, cấp, trữ lượng, khu vực, điều kiện, tiến trình thế giới.|
+|D11.28|E|Quyền khai thác theo nguồn: thường người đến trước, cá nhân độc lập, cộng đồng đồng thời, liên minh chia sẻ, đặc biệt/sự kiện cấu hình; không mặc định PvP.|
+|D11.29|E|Quy mô đội khai thác theo nguồn, điều kiện, sức tải, nghiên cứu, tiến trình; độc lập viễn chinh, không cần thủ lĩnh.|
+|D11.30|C|Tối đa năm chuyến khai thác đồng thời mỗi tài khoản.|
+|D11.31|E|Sức tải theo loài, thể hình, gen, cấp/thuộc tính, chuyên môn, kỹ năng, nghiên cứu, giới hạn; độc lập tốc độ, không nguyên tố.|
+|D11.32|E|Tốc độ khai thác theo cá thể, đội hình, nguồn, nghiên cứu, sinh học, giới hạn; không nguyên tố.|
+|D11.33|A|Tự động về khi đầy tải, hết năng lượng, cạn nguồn hoặc mất quyền; thu hồi theo lệnh; không tự chuyển nguồn hoặc mở chuyến mới.|
+|D11.34|A|Tự động nhập kho khi trở về; nhập toàn bộ kể cả vượt ngưỡng theo D11.36–37; không công trình nhận hàng riêng.|
+|D11.35|B|Giải phóng toàn bộ đội hình khi về; hàng dư vào kho theo D11.36.|
+|D11.36|F|Tùy chỉnh: hàng dư vẫn để kho nhưng dễ bị cướp; không kho phụ/số dư hàng chờ riêng; dùng bình thường.|
+|D11.37|A|Không giới hạn lượng hàng khai thác vượt sức chứa; không hết hạn vì vượt mức.|
+|D11.38|B|Thu hoạch toàn bộ tài nguyên sản xuất không giới hạn theo kho chính; đệm công trình vẫn hữu hạn.|
+|D11.39|A|Bảo vệ tuyệt đối trong sức chứa; chỉ phần vượt ngưỡng có thể bị cướp; kim cương không bị cướp.|
+|D11.40|E|Cướp theo phần vượt ngưỡng, kết quả trận, sức tải, phòng thủ, lá chắn, giới hạn thiệt hại; chuyển giao, không tạo mới.|
+|D11.41|E|Thanh toán theo hoạt động: có thời gian khấu trừ lúc bắt đầu, hàng chờ xây/tiến hóa đặt trước 100%, tức thời khi xác nhận, sinh học theo nhu cầu; nâng kỹ năng bằng vật phẩm.|
+|D11.42|E|Đặt trước vẫn thuộc số dư, không tăng bảo vệ; phần vượt ngưỡng có thể bị cướp, ưu tiên theo trạng thái/nhiệm vụ; chi phí đã trừ không bị cướp.|
+|D11.43|E|Khôi phục hàng chờ thích ứng: giữ nhiệm vụ thiếu, tạm dừng, bổ sung có quyền, cho nhiệm vụ hợp lệ đi trước, ưu tiên người chơi, hủy giải phóng phần còn.|
+|D11.44|E|Ưu tiên tài nguyên theo quyền sử dụng, lệnh hợp lệ, sinh học, hàng chờ, khẩn cấp, quyền tự động; không tự tiêu kim cương hay khoản đặt trước khác.|
+|D11.45|A|Tùy chỉnh theo lời người chơi: không chuyển đổi trực tiếp giữa sáu tài nguyên, không công trình chuyển đổi, không tự bù thiếu; giao thương D17 riêng.|
+|D11.46|D|Cân bằng theo phiên bản: tổng hợp định kỳ, cấu hình chung, không AI/điều chỉnh bí mật từng tài khoản, không tự xóa số dư.|
+|D11.47|A|Thanh tài nguyên đơn giản chỉ hiển thị số dư sáu loại; không bảng kinh tế tập trung, biểu đồ/dự báo riêng; giữ thao tác thu hoạch.|
