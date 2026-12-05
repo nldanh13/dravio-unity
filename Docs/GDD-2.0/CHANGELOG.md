@@ -1,5 +1,10 @@
 # Changelog — GDD 2.0
 
+## 2026-12-05 — D12.11–17
+- Chốt 5 thời đại (B), 4 nhánh (C), số công nghệ/cấp/điều kiện/liên kết/chi phí thích ứng (E, D12.13–17). Giữ D12.01–10 và các quyết định D11 trên main.
+- Mở rộng đặc tả, bảng minh họa, luồng phụ thuộc, kỹ thuật và kiểm thử đề xuất. Tên/mốc thời đại, 107 công nghệ minh họa, số cấp và hệ số chi phí chưa chốt. Không chọn D12.18.
+- Tổng 517 mục (515 câu + 2 lựa chọn độc lập); D12 17/50. Chỉ tài liệu, không code, schema, build/deploy.
+
 ## 2026-12-05 — D12.06–10
 - D12.06 C xen kẽ nút mở khóa và nút chỉ số; D12.07 C nghiên cứu mở hệ rồng, rồng không làm việc; D12.08 A không nút loại trừ; D12.09 B nâng Học viện không dừng nghiên cứu; D12.10 C giao diện tab thời đại, không gợi ý tự động. Người dùng chốt theo đề xuất.
 - Tổng 510 mục; D12 10/50.
