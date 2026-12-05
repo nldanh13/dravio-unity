@@ -183,7 +183,7 @@
 |D05.28|E|Tự chủ và điều khiển linh hoạt: gọi, theo, chỉ vị trí, chế độ trực tiếp.|
 |D05.29|E|Một rồng đại diện chính và nhóm đồng hành mở rộng theo cấp/thiên phú thủ lĩnh.|
 |D05.30|E|Rồng đại diện có lợi ích hồ sơ/liên kết/EXP/phối hợp.|
-|D05.31|E|Đổi đại diện có liên kết tối thiểu/cooldown, giữ tiến trình cũ.|
+|D05.31|Tùy chỉnh|Đổi đại diện chỉ cần cooldown, không điều kiện khác; giữ tiến trình cũ. Cập nhật 2026-12-05, thay E (bỏ liên kết tối thiểu theo D01.18–20).|
 |D05.32|E|Trang bị đa dạng theo giải phẫu và vai trò.|
 |D05.33|E|Yêu cầu trang bị theo loài/cấp/nguyên tố/vai trò/kích thước/tiến hóa/tương thích.|
 |D05.34|E|Cường hóa, nâng độ hiếm, khảm, chuyên môn trang bị.|
@@ -243,10 +243,10 @@
 |D06.38|E|Phối hợp nhiệm vụ, giữ tiến trình, tự chăm sóc/tiếp tục/thay thế theo loại và thiết lập.|
 |D06.39|E|Quản lý sinh học tập trung theo đàn/nhóm/habitat/cá thể, auto care, cảnh báo, ưu tiên.|
 |D06.40|E|Phân bổ thức ăn khi thiếu theo đói/sức khỏe/tuổi/nhiệm vụ/ưu tiên người chơi.|
-|D06.41|E|Dự báo tiêu hao/sản xuất/cạn kho/tăng trưởng và đề xuất.|
+|D06.41|Tùy chỉnh|Bỏ hẳn dự báo tiêu hao/sản xuất/cạn kho/tăng trưởng và đề xuất. Cập nhật 2026-12-05, thay E, khớp D11.47.|
 |D06.42|E|Sinh học tiếp tục khi không đăng nhập theo timestamp/sự kiện, bảo tồn khi thiếu thức ăn, không chết.|
 |D06.43|E|Tự động hóa có quyền; chăm sóc/phối hợp nhiệm vụ, các quyết định quan trọng phải xác nhận.|
-|D06.44|E|Cảnh báo đa tầng, gom nhóm theo mức độ/dự báo/tùy chỉnh.|
+|D06.44|E|Cảnh báo đa tầng, gom nhóm theo mức độ/tùy chỉnh (không theo dự báo vì D06.41 đã bỏ).|
 |D06.45|E|Trạng thái hiển thị theo ngữ cảnh, không thanh trạng thái liên tục khi khỏe.|
 |D06.46|A|Không công trình hỗ trợ sinh học riêng (ngủ/chơi/hồi phục), dùng habitat/môi trường.|
 |D06.47|E|Ngày đêm ảnh hưởng giới hạn hành vi/ngủ; thời tiết chủ yếu hình ảnh, không gián đoạn chiến đấu/sản xuất trực tiếp.|

@@ -16,7 +16,7 @@ Ngủ thích ứng ngày/đêm, năng lượng, tuổi, loài, nhiệm vụ và 
 ## 3. Tâm trạng, tính cách và liên kết (D06.14–23)
 Tâm trạng chỉ tác động hình ảnh/hành vi (animation/âm thanh), không trực tiếp ảnh hưởng chỉ số, sản lượng hay chiến đấu. Tính cách có nền bẩm sinh từ gen/loài và phát triển qua tuổi, nuôi dưỡng, môi trường, trải nghiệm; chỉ ảnh hưởng hành vi tự chủ, không trực tiếp chỉ số và không cấm vai trò. Các tác động của đói hoặc năng lượng là cơ chế sinh học riêng, không phải buff/debuff tâm trạng.
 
-Liên kết thủ lĩnh tăng qua chăm sóc, thời gian, tương tác, trải nghiệm chung và mốc. Có thể mở tương tác, phối hợp, kỹ năng liên kết hoặc điều kiện đặc biệt, lợi ích sức mạnh có giới hạn. Không giảm do vắng mặt; tương tác tiêu cực có thể giảm nhẹ, có bảo vệ mốc và phục hồi. Ngưỡng/cơ chế kỹ năng chờ D10.
+**Không còn hệ thống liên kết (bond) thủ lĩnh–rồng** theo D01.18–20: thủ lĩnh tự giao lưu với rồng theo ngữ cảnh, thuần hình ảnh, không EXP, tâm trạng, chỉ số, kỹ năng liên kết hay thưởng. Nội dung D06.18–20 cũ (bond tăng qua chăm sóc, mở kỹ năng liên kết, bảo vệ mốc) là lịch sử, không triển khai.
 
 Quan hệ xã hội giữa rồng có thể gồm gia đình, bạn bè, bạn đời, nhóm; chơi, giao tiếp, đi cùng, nghỉ. Chỉ ảnh hưởng hành vi tự chủ, không cộng sức mạnh, sản xuất hay kỹ năng chiến đấu dựa quan hệ. Lưu mối quan hệ có ý nghĩa và giới hạn, tách phả hệ; không ghi từng lần chơi. Chưa chốt số quan hệ, điều kiện hình thành. Không mặc định cần quan hệ thân thiết để lai tạo.
 
@@ -28,7 +28,7 @@ Bốn giai đoạn cố định: trứng → rồng non → thiếu niên → tr
 Hình ảnh sinh trưởng thay đổi tỷ lệ cơ thể và kích thước dần; dùng rig/material/LOD tương thích. Tiến hóa hình thái không đổi kích thước theo D08.13. Hồ sơ tăng trưởng hiện giai đoạn, tiến độ, ước tính và điều kiện ảnh hưởng. Thời lượng từng loài và ngưỡng chuyển tuổi chưa chốt.
 
 ## 5. Tương tác, hành vi và nhiệm vụ (D06.35–38)
-Người chơi có thể cho ăn, vuốt ve, chơi, gọi, theo, giao tiếp, điều khiển, khám phá; phản hồi theo cá thể. Rồng chơi tự chủ với môi trường hoặc rồng khác, không bắt buộc, không tăng sức mạnh trực tiếp. Hành vi thông minh cân nhắc nhu cầu, công việc, khẩn cấp, tính cách và môi trường. Hệ thống phối hợp nhiệm vụ giữ tiến trình khi tạm dừng, cho rồng tự chăm sóc rồi tiếp tục hoặc thay thế khi loại nhiệm vụ cho phép. Không mặc định chuyển nhiệm vụ cá nhân như tiến hóa/sinh sản sang rồng khác. Thứ tự ưu tiên chính xác chưa chốt.
+Người chơi có thể cho ăn, gọi, cho theo, chỉ vị trí, điều khiển và đưa rồng khám phá; phản hồi theo cá thể. Không có nút vuốt ve/giao lưu thủ lĩnh riêng: giao lưu thủ lĩnh–rồng diễn ra tự động, chỉ là hình ảnh (D01.18–20). Rồng chơi tự chủ với môi trường hoặc rồng khác, không bắt buộc, không tăng sức mạnh trực tiếp. Hành vi thông minh cân nhắc nhu cầu, công việc, khẩn cấp, tính cách và môi trường. Hệ thống phối hợp nhiệm vụ giữ tiến trình khi tạm dừng, cho rồng tự chăm sóc rồi tiếp tục hoặc thay thế khi loại nhiệm vụ cho phép. Không mặc định chuyển nhiệm vụ cá nhân như tiến hóa/sinh sản sang rồng khác. Thứ tự ưu tiên chính xác chưa chốt.
 
 ### Sơ đồ hành vi đề xuất
 ~~~mermaid
@@ -45,7 +45,7 @@ flowchart TD
 Sơ đồ là minh họa, không chốt ưu tiên giữa phòng thủ và nhu cầu sinh học.
 
 ## 6. Quản lý đàn (D06.39–45)
-Bảng quản lý tập trung theo cá thể/nhóm/habitat/tất cả. Cho phép bật auto care, đặt dự trữ, ưu tiên; nếu thức ăn khan hiếm hệ thống phân bổ thích ứng theo đói, sức khỏe, tuổi, nhiệm vụ và ưu tiên người chơi. Chưa chốt thứ tự và tỷ lệ. Dự báo tiêu hao, sản lượng, cạn kho, tăng trưởng; đề xuất thay đổi dựa dữ liệu hiện có. Tự động hóa chỉ trong quyền đã cấp, các lựa chọn quan trọng như sinh sản, tiến hóa, chi kim cương cần xác nhận. Cảnh báo gom nhóm theo mức độ/dự báo/tùy chỉnh; ngoài đảo chỉ hiện trạng thái khi cần, không phủ thanh trạng thái của rồng khỏe.
+Bảng quản lý tập trung theo cá thể/nhóm/habitat/tất cả. Cho phép bật auto care, đặt dự trữ, ưu tiên; nếu thức ăn khan hiếm hệ thống phân bổ thích ứng theo đói, sức khỏe, tuổi, nhiệm vụ và ưu tiên người chơi. Chưa chốt thứ tự và tỷ lệ. **Không có dự báo** tiêu hao, sản lượng, cạn kho hay tăng trưởng và không có đề xuất tự động (D06.41 cập nhật 2026-12-05, khớp D11.47). Tự động hóa chỉ trong quyền đã cấp, các lựa chọn quan trọng như sinh sản, tiến hóa, chi kim cương cần xác nhận. Cảnh báo gom nhóm theo mức độ/tùy chỉnh; ngoài đảo chỉ hiện trạng thái khi cần, không phủ thanh trạng thái của rồng khỏe.
 
 ## 7. Khi không đăng nhập và ngày đêm (D06.42, 46–50)
 Không chế độ chơi mất mạng; nhưng tiến trình máy chủ tiếp tục khi tài khoản không đăng nhập. Tính lại mức no, năng lượng, tuổi, công việc và hồi phục theo timestamp/sự kiện, bảo tồn nếu thiếu thức ăn, không chết. Không có công trình riêng để ngủ/chơi/hồi phục. Ngày đêm đồng bộ toàn cầu, chu kỳ đúng 120 phút (12 chu kỳ/ngày thực), thiết bị tính ánh sáng theo giờ máy chủ. Ngày đêm ảnh hưởng ngủ/hành vi có giới hạn; thời tiết chủ yếu hình ảnh, không trực tiếp gián đoạn chiến đấu/sản xuất. Ban ngày, ban đêm và sóng biển là ưu tiên đồ họa đầu tiên; chưa chốt phân đoạn bình minh/hoàng hôn.
@@ -108,10 +108,10 @@ Máy chủ quản lý trạng thái sinh học chính thức, mốc thời gian,
 |D06.38|E|Phối hợp nhiệm vụ, giữ tiến trình, tự chăm sóc/tiếp tục/thay thế theo loại và thiết lập.|
 |D06.39|E|Quản lý sinh học tập trung theo đàn/nhóm/habitat/cá thể, auto care, cảnh báo, ưu tiên.|
 |D06.40|E|Phân bổ thức ăn khi thiếu theo đói/sức khỏe/tuổi/nhiệm vụ/ưu tiên người chơi.|
-|D06.41|E|Dự báo tiêu hao/sản xuất/cạn kho/tăng trưởng và đề xuất.|
+|D06.41|Tùy chỉnh|Bỏ hẳn dự báo tiêu hao/sản xuất/cạn kho/tăng trưởng và đề xuất. Cập nhật 2026-12-05, thay E, khớp D11.47.|
 |D06.42|E|Sinh học tiếp tục khi không đăng nhập theo timestamp/sự kiện, bảo tồn khi thiếu thức ăn, không chết.|
 |D06.43|E|Tự động hóa có quyền; chăm sóc/phối hợp nhiệm vụ, các quyết định quan trọng phải xác nhận.|
-|D06.44|E|Cảnh báo đa tầng, gom nhóm theo mức độ/dự báo/tùy chỉnh.|
+|D06.44|E|Cảnh báo đa tầng, gom nhóm theo mức độ/tùy chỉnh (không theo dự báo vì D06.41 đã bỏ).|
 |D06.45|E|Trạng thái hiển thị theo ngữ cảnh, không thanh trạng thái liên tục khi khỏe.|
 |D06.46|A|Không công trình hỗ trợ sinh học riêng (ngủ/chơi/hồi phục), dùng habitat/môi trường.|
 |D06.47|E|Ngày đêm ảnh hưởng giới hạn hành vi/ngủ; thời tiết chủ yếu hình ảnh, không gián đoạn chiến đấu/sản xuất trực tiếp.|
