@@ -49,6 +49,8 @@ Nguyên tắc chung cho cả 11 mục:
 
 ## 2. Slot bố cục tạm khóa (D03.25)
 
+**Cập nhật bottom-up:** [D14.35](D14-Defense.md) đã quyết định slot 3/4/5 mở miễn phí ở nhà chính 10/18/25. Quy tắc khóa dưới đây là lịch sử giai đoạn chưa mở D14; áp dụng feature flag khi module chưa phát hành. Không sửa các ID lịch sử.
+
 **Mục tiêu:** không bán thứ chưa có giá trị. Bố cục thứ 3 trở đi chủ yếu phục vụ phòng thủ PvP (D14), chưa thiết kế.
 
 **Luật**
