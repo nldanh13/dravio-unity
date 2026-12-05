@@ -1,5 +1,9 @@
 # Changelog — GDD 2.0
 
+## 2026-12-05 — D12.36–40
+- D12.36 B tăng tốc dùng chung với xây; D12.37 B tinh thể/vật phẩm đặc biệt kiếm được, mua có giới hạn; D12.38 C tối đa 48 giờ; D12.39 A không nút ẩn; D12.40 B xem trước thời đại kế tiếp. Người dùng chốt theo đề xuất.
+- Tổng 540 mục; D12 40/50.
+
 ## 2026-12-05 — D12.31–35
 - D12.31 C thời đại cần cả nhà chính và Học viện; D12.32 B chiến đấu không ảnh hưởng nghiên cứu; D12.33 C tài nguyên giữ chỗ vẫn có thể bị cướp; D12.34 B sự kiện giảm thời gian; D12.35 B chỉ lộ huy hiệu thời đại. Người dùng chốt theo đề xuất.
 - Tổng 535 mục; D12 35/50.

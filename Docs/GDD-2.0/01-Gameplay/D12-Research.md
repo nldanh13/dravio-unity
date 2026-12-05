@@ -1,6 +1,6 @@
 # D12 — Nghiên cứu
 
-**Đặc tả gameplay đang xây dựng | 2026-12-05 | 35/50 đã chốt.** D12.01–35 do người dùng chốt theo đề xuất trong thread. Các con số, tên nhánh và giao diện là đề xuất, chưa phải luật. Tham khảo: [Nghiên cứu tham khảo 2026-12-05 §9](../Research/RESEARCH_2026-12-05.md).
+**Đặc tả gameplay đang xây dựng | 2026-12-05 | 40/50 đã chốt.** D12.01–40 do người dùng chốt theo đề xuất trong thread. Các con số, tên nhánh và giao diện là đề xuất, chưa phải luật. Tham khảo: [Nghiên cứu tham khảo 2026-12-05 §9](../Research/RESEARCH_2026-12-05.md).
 
 ## 1. Mô hình nghiên cứu — D12.01 D
 Nghiên cứu tổ chức thành **cây theo thời đại**, khớp kiến trúc theo thời đại của D04.01 và mốc nhà chính. Mỗi thời đại có các **nhánh theo nhóm**: kinh tế, rồng, chiến đấu, khám phá (danh sách nhóm là đề xuất). Người chơi thấy rõ "đang ở thời đại nào" và những gì sẽ mở ở thời đại sau.
@@ -124,7 +124,16 @@ Mở thời đại mới cần **cả mốc nhà chính và cấp Học viện**
 - **Sự kiện định kỳ** giảm thời gian nghiên cứu (ví dụ −20% cuối tuần); không giảm giá kim cương hay vật phẩm tăng tốc. Lịch sự kiện chốt ở D20. Giảm của sự kiện cộng dồn với D12.19, D12.31 trong trần chung về thời gian.
 - Người khác chỉ thấy **huy hiệu thời đại** trên hồ sơ; không thấy chi tiết cây hay chỉ số từ nghiên cứu.
 
-## 26. Kiểm thử đề xuất
+## 26. Tăng tốc và vật phẩm — D12.36 B, D12.37 B
+- Nghiên cứu dùng **chung vật phẩm tăng tốc** với xây dựng (D04.28); người chơi tự chọn dùng cho việc nào.
+- **Tinh thể** và **vật phẩm đặc biệt** của D12.04 có từ khai thác, nhiệm vụ và sự kiện. Cửa hàng bán được nhưng **giới hạn mỗi ngày** (số cụ thể D24), giống sách kỹ năng ở bản cải tiến 2026-12-05. Người chơi miễn phí vẫn đi hết cây.
+
+## 27. Thời gian, nút ẩn và xem trước — D12.38 C, D12.39 A, D12.40 B
+- Thời gian gốc tối đa một nút là **48 giờ**, trước khi áp các giảm của D12.19, D12.31, D12.34.
+- **Không có nút ẩn**: mọi nút của thời đại đã mở đều hiện rõ, kể cả nút hiếm (điều kiện hiện theo D12.14).
+- **Xem trước thời đại kế tiếp** ở dạng mờ: thấy tên, hiệu ứng, chi phí; không bắt đầu hay đặt trước được; chỉ hiện các nhánh đã mở (D12.12).
+
+## 28. Kiểm thử đề xuất
 - Nút ở thời đại chưa mở không bắt đầu được, kèm lý do.
 - Slot thứ 2 chỉ mở bằng tiến trình; không có API mua slot.
 - Đặt trước, hủy trước/sau bắt đầu trả đúng quy tắc D11.
@@ -146,11 +155,14 @@ Mở thời đại mới cần **cả mốc nhà chính và cấp Học viện**
 - Bị tấn công không đổi thời điểm kết thúc nghiên cứu.
 - Bị cướp làm thiếu tài nguyên giữ chỗ: nút đặt trước chờ, không tự hủy, không âm kho.
 - Hồ sơ công khai không lộ nút đã nghiên cứu.
+- Không nút nào có thời gian gốc vượt 48 giờ.
+- Giới hạn mua tinh thể/vật phẩm đặc biệt mỗi ngày được máy chủ kiểm.
+- Nút thời đại xem trước không bắt đầu hay đặt trước được.
 
-## 27. Chưa chốt
-D12.36–50: danh sách nút cụ thể, lịch sử/thông báo/kiến trúc.
+## 29. Chưa chốt
+D12.41–50: danh sách nút cụ thể, lịch sử/thông báo/kiến trúc.
 
-## 28. Truy vết
+## 30. Truy vết
 |ID|Chọn|Nội dung|
 |---|---|---|
 |D12.01|D|Cây nghiên cứu theo thời đại, mỗi thời đại có nhánh theo nhóm (kinh tế, rồng, chiến đấu, khám phá); mở thời đại theo nhà chính.|
@@ -188,3 +200,8 @@ D12.36–50: danh sách nút cụ thể, lịch sử/thông báo/kiến trúc.
 |D12.33|C|Tài nguyên giữ chỗ cho nút đặt trước vẫn trong kho, có thể bị cướp; thiếu thì nút đặt trước chờ đến khi đủ.|
 |D12.34|B|Sự kiện định kỳ giảm thời gian nghiên cứu (ví dụ −20% cuối tuần), không giảm giá kim cương; lịch ở D20.|
 |D12.35|B|Người khác chỉ thấy thời đại hiện tại (huy hiệu hồ sơ), không thấy chi tiết cây.|
+|D12.36|B|Dùng chung vật phẩm tăng tốc với xây dựng (D04.28); không có vật phẩm tăng tốc riêng cho nghiên cứu.|
+|D12.37|B|Tinh thể và vật phẩm đặc biệt có từ khai thác, nhiệm vụ, sự kiện; mua được nhưng giới hạn mỗi ngày.|
+|D12.38|C|Thời gian tối đa một nút 48 giờ (trước giảm).|
+|D12.39|A|Không có nút ẩn; mọi nút của thời đại đã mở đều hiện rõ.|
+|D12.40|B|Xem trước thời đại kế tiếp dạng mờ, không bắt đầu được, chỉ hiện nhánh đã mở.|
