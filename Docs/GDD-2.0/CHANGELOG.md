@@ -1,5 +1,11 @@
 # Changelog — GDD 2.0
 
+## 2026-12-05 — Hoàn tất đồng bộ đến D11.47
+- Thêm 179 quyết định: D01.06–50 + 1 lựa chọn thiết kế độc lập (46), D08.18–50 (33), D09 (50), D10 (50). Tổng 496 mục, 10 nhóm hoàn thành; D11 47/50.
+- Đặc tả thủ lĩnh thuần hình ảnh, không bond/buff; EXP chỉ nhiệm vụ/thành tựu. Tiến hóa một job active, đóng băng sinh học, không tăng tốc. Nguyên tố chỉ bổ trợ rồng; không nguyên tố ẩn hoặc ảnh hưởng phi chiến đấu. Kỹ năng Lv5, chỉ vật phẩm, không EXP/rarity, một loadout ô chung, kiến trúc đơn giản.
+- Master GDD, sổ truy vết và ghi chú ưu tiên thay diễn giải cũ. Phần mới tái dựng từ tóm tắt quyết định, không phải nguyên văn; chưa khôi phục mọi mô phỏng gốc.
+- Chỉ tài liệu; không code, schema, backend, build/deploy. Chưa chạy kiểm thử game.
+
 ## 2026-12-05 — Đồng bộ từng phần D11
 - Thêm đặc tả D11.01–47 và sổ truy vết 47 ID; tổng GitHub 317 ID. D11.48–50 chưa chọn.
 - D11.36 F theo ý người dùng, D11.37–39: nhập toàn bộ vượt sức chứa, sức chứa là ngưỡng bảo vệ tuyệt đối; không kho phụ/giữ rồng, phần vượt có nguy cơ bị cướp. D11.45 không chuyển đổi trực tiếp, D11.46 cân bằng theo phiên bản, D11.47 HUD đơn giản.

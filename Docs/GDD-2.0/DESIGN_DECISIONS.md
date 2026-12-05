@@ -1,14 +1,60 @@
-# Sổ quyết định GDD 2.0 — 317 ID
+# Sổ quyết định GDD 2.0 — 496 mục
 
-Bản truy vết rút gọn, không thay thế [đặc tả gameplay](README.md). Nguồn: checkpoint, D08.15–17 và đợt đồng bộ D11.01–47. Các nhóm D01/D08/D09/D10 có lựa chọn mới chưa đồng bộ; D11.48–50 chưa chốt. D11.36–39 thay quy tắc tràn kho cũ. Không coi ví dụ là thông số cuối.
+495 ID câu hỏi và 1 lựa chọn độc lập D01-LEADER-DESIGN (ID truy vết đặt khi đồng bộ). Đã đồng bộ toàn bộ quyết định đến D11.47. Các hàng lịch sử giữ phương án gốc; khi mâu thuẫn, lựa chọn mới nhất và [quy tắc ưu tiên](MASTER_GDD.md#7-phụ-thuộc-và-các-quyết-định-ưu-tiên) được áp dụng. D01/D08/D09/D10 phần mới tái dựng từ tóm tắt hội thoại, không phải bản chép nguyên văn. D11.48–50 chưa chọn. Không coi ví dụ là thông số cuối.
 
 |ID|Chọn|Quyết định|
 |---|---|---|
+|D01-LEADER-DESIGN|E|Lựa chọn độc lập: thiết kế thủ lĩnh thông minh đa tầng; các quyết định D01.26–40 giới hạn vai trò cuối cùng là hình ảnh đại diện.|
 |D01.01|A|Khách online, ID/save máy chủ, liên kết sau.|
 |D01.02|E|Bắt buộc liên kết tài khoản trước PvP/liên minh/giao thương, thưởng liên kết một lần/tài khoản.|
 |D01.03|D|Hồ sơ thủ lĩnh: tên, vương quốc, huy hiệu, danh hiệu, thành tựu, avatar, UID ổn định.|
 |D01.04|Tùy chỉnh|Sức mạnh gồm rồng, công trình, công nghệ, năng lực thủ lĩnh; không tính kinh tế riêng.|
 |D01.05|E|Thủ lĩnh có EXP/cấp độ, thiên phú, trang bị/di vật, chuyên môn.|
+|D01.06|D|Thủ lĩnh người mang huyết thống rồng theo cốt truyện, không có quyền kiểm soát tuyệt đối.|
+|D01.07|A|Hình thể hoàn toàn con người; không sừng, vảy, đuôi, cánh, mắt rồng, biến hình.|
+|D01.08|B|Hai mẫu nam/nữ cố định, không khác sức mạnh.|
+|D01.09|A|Ngoại hình cố định theo mẫu: mặt, tóc, da, mắt.|
+|D01.10|A|Trang phục mặc định cố định; ngoại lệ mỹ phẩm D01.37.|
+|D01.11|E|Hiện diện thích ứng, một thủ lĩnh, quản lý từ xa; không cần hiện diện để ra lệnh.|
+|D01.12|E|Điều khiển theo ngữ cảnh, tự idle, chọn điểm đến; người chơi quản lý trực tiếp.|
+|D01.13|D|Vai trò chỉ huy/hỗ trợ, không trực tiếp gây sát thương; D01.31–37 thay phần buff/chỉ huy trung gian bằng hiện diện hình ảnh.|
+|D01.14|A|Không là mục tiêu chiến đấu, không HP, không hiệu ứng thù địch, không chắn đường; rồng cưỡi vẫn là mục tiêu.|
+|D01.15|A|Khi tất cả đội viễn chinh mất khả năng chiến đấu, tự trở về ngay; không mất cá thể vĩnh viễn.|
+|D01.16|A|Không có nhu cầu sinh học thủ lĩnh.|
+|D01.17|D|Hành vi tự chủ theo ngữ cảnh, đi dạo, tương tác hình ảnh với đảo/rồng.|
+|D01.18|C|Tương tác xã hội thủ lĩnh–rồng tự động, không nút tương tác riêng.|
+|D01.19|A|Không hệ thống liên kết tình cảm riêng thủ lĩnh–rồng.|
+|D01.20|A|Tương tác chỉ giải trí, không EXP, tâm trạng, chỉ số, tài nguyên.|
+|D01.21|A|Cấp thủ lĩnh và EXP độc lập cấp nhà chính/rồng.|
+|D01.22|E|Trần cấp toàn game theo phiên bản, có thể mở rộng, giữ cấp hiện tại.|
+|D01.23|C|EXP thủ lĩnh chỉ từ nhiệm vụ/thành tựu được cấu hình; hành động khác chỉ có thể tiến triển nhiệm vụ.|
+|D01.24|E|Đường EXP thích ứng theo tiến trình và ngân sách nhiệm vụ chung, cấu hình phiên bản.|
+|D01.25|A|Không tích lũy EXP dư khi đạt trần; phần thưởng khác vẫn nhận.|
+|D01.26|A|Không thuộc tính sức mạnh riêng thủ lĩnh.|
+|D01.27|A|Năng lực điều phối cố định, không tăng theo cấp; người chơi trực tiếp điều khiển.|
+|D01.28|B|Tối đa 5 rồng trong một đội viễn chinh chiến đấu.|
+|D01.29|F|Một đội viễn chinh chiến đấu mỗi tài khoản; nhiệm vụ kinh tế/phòng thủ/thám sát/vận chuyển độc lập; không bắt buộc thủ lĩnh theo D01.37.|
+|D01.30|E|Viễn chinh liên tiếp nhiều nhiệm vụ hợp lệ, không bắt buộc về sau thắng; toàn đội mất khả năng chiến đấu thì về ngay.|
+|D01.31|A|Chỉ lệnh cơ bản, không kỹ năng/cây kỹ năng/điểm/buff riêng thủ lĩnh; người chơi điều khiển.|
+|D01.32|E|Người chơi trực tiếp điều khiển cả nhóm/cá thể/mục tiêu/đội hình/chiến thuật; rồng tự thực thi.|
+|D01.33|E|Điều khiển nhóm, cá thể, nhóm chiến thuật và nhiệm vụ theo ngữ cảnh.|
+|D01.34|E|Chiến đấu bán tự động: AI thực thi di chuyển/đánh cơ bản, người chơi mục tiêu/đội hình/kỹ năng; không engine thủ lĩnh.|
+|D01.35|E|Tự chiến đấu theo thiết lập hợp lệ nhóm/cá thể/kỹ năng/ngữ cảnh; lệnh tay ưu tiên, không tự tiêu vật phẩm hay mở chuyến ngoài quyền.|
+|D01.36|E|Chọn rồng cưỡi thích ứng theo lựa chọn, tương thích hình thái/kích thước/tuổi/trạng thái; chỉ khi có trang bị đặc biệt đang mang.|
+|D01.37|E|Thủ lĩnh cưỡi rồng và hiệu ứng kỹ năng chỉ mỹ phẩm, không tăng sức mạnh/tốc độ/chỉ số; viễn chinh không cần thủ lĩnh.|
+|D01.38|B|Hai ô mỹ phẩm: cưỡi rồng và hiệu ứng kỹ năng.|
+|D01.39|A|Hai ô độc lập, không set bonus; VFX có thể dùng không cưỡi.|
+|D01.40|A|Mỹ phẩm không cấp, EXP, nâng cấp, tiến hóa.|
+|D01.41|E|Danh hiệu đa tầng theo tiến trình, rồng, gen, tiến hóa, chiến đấu, khám phá, sưu tập, liên minh, sự kiện; người chơi chọn hiển thị.|
+|D01.42|C|Danh hiệu có thưởng một lần tài nguyên/vật phẩm; EXP thủ lĩnh chỉ nhiệm vụ/thành tựu.|
+|D01.43|E|Tự mở khóa danh hiệu dùng ngay; nhận thưởng riêng/lô, tràn theo hộp thư, một lần.|
+|D01.44|A|Tối đa một danh hiệu hiển thị, có thể ẩn; sở hữu nhiều.|
+|D01.45|A|Sở hữu vĩnh viễn, không hết hạn hay giữ hạng để duy trì.|
+|D01.46|A|Hồ sơ tối giản: tên/avatar/mẫu/cấp/EXP/danh hiệu/hai ô mỹ phẩm; thành tựu riêng.|
+|D01.47|A|Truy cập hồ sơ qua avatar; không cần chọn mô hình hay công trình.|
+|D01.48|E|Lưu trạng thái hiện tại, sở hữu, mốc ý nghĩa, tổng hợp và log kỹ thuật/cache; không log từng frame/tương tác nhỏ.|
+|D01.49|E|Hiển thị thích ứng thiết bị/camera/tải/ngữ cảnh/cài đặt, LOD/culling/pool; giữ tín hiệu gameplay.|
+|D01.50|E|Kiến trúc dùng chung module, server thẩm quyền, event/cache/sync, Unity hiển thị; không engine chiến đấu riêng thủ lĩnh.|
 |D02.01|Tùy chỉnh|Thuyền đưa thủ lĩnh tới đảo hoang, tìm thấy trứng cổ.|
 |D02.02|C|Rồng đầu tiên hướng dẫn sau khi nở; trước đó chỉ gợi ý trực quan.|
 |D02.03|A|Rồng đầu tiên cố định là Rồng Mộc.|
@@ -274,7 +320,139 @@ Bản truy vết rút gọn, không thay thế [đặc tả gameplay](README.md)
 |D08.15|E|Chỉ số và vai trò tiến hóa thích ứng đa tầng, tính lại theo nhánh/gen/nguyên tố/huyết thống/đột biến/chuyên môn, trong ngân sách tiềm năng.|
 |D08.16|E|Giới hạn cấp độ tiến hóa thích ứng đa tầng; bảo toàn cấp và EXP, không tự tăng cấp, trần thích ứng.|
 |D08.17|A|Giữ nguyên toàn bộ kỹ năng; không tự đổi, nâng, mở khóa khi tiến hóa; bảo toàn cấp và EXP kỹ năng.|
-
+|D08.18|E|Nguyên tố tiến hóa thích ứng theo affinity/chủ đạo/gen/huyết thống/nhánh/tương thích/ngân sách; không nguyên tố ẩn theo D09.08.|
+|D08.19|E|Giữ genome nền, ID, nguồn gốc; thay biểu hiện/gen đột biến hợp lệ, không viết lại toàn bộ.|
+|D08.20|E|Giữ phả hệ/huyết thống; biểu hiện thích ứng và ngoại lệ mới theo điều kiện.|
+|D08.21|E|Đột biến tiến hóa theo nhóm, tương thích và ngân sách.|
+|D08.22|E|Di truyền tiềm năng tiến hóa tự nhiên, không truyền cấp/hình thái đã đạt.|
+|D08.23|E|Khám phá nhánh theo điều kiện; phân biệt phát hiện và đủ điều kiện.|
+|D08.24|E|Dự báo chi phí/thời gian/xác suất, thông tin biết được và chưa biết; không reroll.|
+|D08.25|E|Gợi ý nhánh theo mục tiêu, người chơi quyết định.|
+|D08.26|A|Không hoạch định tiến hóa nhiều giai đoạn tự động; hàng chờ từng nhiệm vụ vẫn có.|
+|D08.27|E|Môi trường sống thông thường, không bắt buộc công trình; nhánh đặc biệt có thể yêu cầu địa điểm.|
+|D08.28|A|Tạm dừng tất cả nhiệm vụ khi tiến hóa.|
+|D08.29|A|Đóng băng trạng thái sinh học trong tiến hóa, không tính bù sau.|
+|D08.30|C|Hủy tiến hóa đang chạy hoàn 50% chi phí theo quy tắc.|
+|D08.31|A|Không tăng tốc sau khi bắt đầu.|
+|D08.32|B|Tối đa một tiến hóa đang thực hiện mỗi tài khoản.|
+|D08.33|C|Hàng chờ mở rộng theo nghiên cứu/tiến trình.|
+|D08.34|D|Đặt trước 100% khi vào hàng chờ; hủy trước bắt đầu giải phóng toàn bộ còn lại; trừ khi bắt đầu, chịu D11.42–43.|
+|D08.35|E|Tự khởi động nhiệm vụ đã được phép khi đủ điều kiện; kiểm tra lại.|
+|D08.36|E|Ưu tiên thủ công, gợi ý thứ tự; không ngắt nhiệm vụ đang chạy.|
+|D08.37|E|Bỏ qua nhiệm vụ tạm bị chặn, kiểm tra lại; xử lý nhiệm vụ mất điều kiện vĩnh viễn theo quy tắc.|
+|D08.38|A|Không hồi phục sau tiến hóa thông thường; chuyển nhánh/hoàn nguyên vẫn theo D08.10–11.|
+|D08.39|E|Cooldown theo cá thể/nhánh và điều kiện; nhiệm vụ thường vẫn được phép trong cooldown.|
+|D08.40|E|Giới hạn số lần tiến hóa trọn đời, độc lập cấp bậc.|
+|D08.41|E|Tính lượt theo loại tiến hóa/chuyển nhánh/hoàn nguyên/thất bại/hủy.|
+|D08.42|D|Mở rộng số lượt bằng vật phẩm đặc biệt.|
+|D08.43|D|Vật phẩm mở rộng từ shop/sự kiện.|
+|D08.44|E|Giới hạn mở rộng theo cá thể và trần chung.|
+|D08.45|E|Con chỉ thừa hưởng tiềm năng tự nhiên, không số lượt đã dùng/mở rộng hay cấp đạt.|
+|D08.46|E|Thưởng khám phá/mốc/codex/EXP/tài nguyên/thành tựu, không farm lặp; EXP thủ lĩnh chỉ nhiệm vụ/thành tựu D01.23.|
+|D08.47|E|Lịch sử tiến hóa gồm hình thái, sự kiện, thay đổi, lượt và thưởng.|
+|D08.48|E|Codex nhánh đã khám phá/từng sở hữu/hiện có, lưu theo tài khoản, thưởng một lần.|
+|D08.49|E|Quản lý qua hồ sơ/cây/dự báo/gợi ý/hàng chờ/lịch sử/codex, không công trình riêng.|
+|D08.50|E|Kiến trúc chung, timestamp/event, cache, giao dịch nguyên tử, Unity trình bày; không polling liên tục.|
+|D09.01|E|Hệ nguyên tố đa tầng theo cá thể; phạm vi cuối cùng chỉ bổ trợ chiến đấu theo D09.31–40.|
+|D09.02|C|9 nguyên tố cố định: Hỏa, Thủy, Mộc, Thổ, Phong, Lôi, Băng, Quang, Ám.|
+|D09.03|E|Phân tầng năng lực thích ứng cá thể; Quang/Ám không mặc định mạnh hơn.|
+|D09.04|E|Số nguyên tố theo loài/gen/huyết thống/đột biến/tiến hóa/tương thích; không tự tăng.|
+|D09.05|D|Tối đa 6 nguyên tố mỗi rồng: 1 chủ đạo và tối đa 5 phụ.|
+|D09.06|E|Chủ đạo ổn định, đổi có điều kiện; không tự chọn theo affinity cao nhất.|
+|D09.07|E|Nguyên tố phụ có affinity, tiềm năng, thành thạo độc lập.|
+|D09.08|A|Không nguyên tố ẩn; mọi nguyên tố sở hữu đều biểu hiện.|
+|D09.09|D|Sau sinh chỉ có nguyên tố mới qua tiến hóa hoặc đột biến hợp lệ.|
+|D09.10|E|Thêm/thay/mất nguyên tố theo điều kiện; không đổi tự do, giữ kỹ năng.|
+|D09.11|E|Affinity cá thể độc lập thành thạo, có giới hạn.|
+|D09.12|E|Thành thạo qua huấn luyện/sử dụng thực tế; affinity, tiềm năng, nghiên cứu, tiến hóa và trần.|
+|D09.13|E|EXP nguyên tố chỉ cho hiệu ứng thực sự tham gia, theo hoạt động/độ khó/hiệu quả/affinity/trần.|
+|D09.14|E|Trần thành thạo cá thể và toàn game; tiến hóa có thể mở trần, không tự tăng thành thạo.|
+|D09.15|E|Điểm/EXP thành thạo và bậc suy ra; số cụ thể chưa chốt.|
+|D09.16|A|Không tích lũy EXP nguyên tố dư tại trần.|
+|D09.17|A|Mất nguyên tố thì mất EXP/thành thạo/bậc riêng; nhận lại từ đầu, không chuyển sang nguyên tố khác.|
+|D09.18|E|Ngân sách nguyên tố theo loài/gen/huyết thống/tiềm năng/rarity/đột biến/tiến hóa/chuyên môn, có trần.|
+|D09.19|E|Phân bổ ngân sách theo affinity/chủ đạo và đặc tính cá thể, không chia đều tự do.|
+|D09.20|E|Điều chỉnh phân bổ qua huấn luyện/chuyên môn/tiến hóa/đột biến hợp lệ, không đổi tức thì hoặc chuyển EXP.|
+|D09.21|E|Tương thích cặp và tập nguyên tố; đối nghịch có thể hợp lệ, tối đa 6; xác thực khi thay đổi.|
+|D09.22|E|Khắc chế bằng ma trận chung, affinity/thành thạo/kháng/ngữ cảnh và giới hạn; chỉ phần nguyên tố thực tế.|
+|D09.23|E|Hiệp đồng cá thể/đội chiến đấu có giới hạn, không tạo nguyên tố mới hay buff phi chiến đấu.|
+|D09.24|A|Không phạt nội tại tổ hợp đối nghịch hợp lệ.|
+|D09.25|E|Kháng riêng theo 9 nguyên tố, kể cả không sở hữu; có trần, không miễn nhiễm mặc định.|
+|D09.26|E|Xuyên kháng theo nguyên tố thực tế, thành thạo/năng lực/gear/tiềm năng/tiến hóa/ngữ cảnh, có trần.|
+|D09.27|E|Phản ứng theo hiệu ứng hợp lệ, thứ tự, trạng thái, thành thạo và giới hạn.|
+|D09.28|E|Trạng thái từ hành động hợp lệ, giới hạn thời gian/cường độ/điều kiện.|
+|D09.29|E|Cộng dồn hiệu ứng theo mạnh nhất/làm mới/thay thế/cộng có giới hạn và trần mục tiêu.|
+|D09.30|E|Thanh tẩy xóa/giảm trạng thái/cộng dồn/thời gian, không mặc định hồi máu/miễn nhiễm hay độc quyền Quang.|
+|D09.31|A|Nguyên tố không ảnh hưởng môi trường; thích ứng loài/sinh học vẫn độc lập.|
+|D09.32|A|Nguyên tố không ảnh hưởng sản xuất.|
+|D09.33|A|Nguyên tố không ảnh hưởng xây dựng.|
+|D09.34|A|Nguyên tố không ảnh hưởng khám phá; gặp chiến đấu áp quy tắc chiến đấu.|
+|D09.35|A|Nguyên tố không ảnh hưởng sinh học, đói, năng lượng, hồi phục, ngủ, phát triển, kích thước.|
+|D09.36|E|Quyết định cấu trúc nguyên tố kỹ năng cũ được diễn giải lại thành bổ trợ nguyên tố của rồng theo D09.40.|
+|D09.37|E|Quyết định số nguyên tố kỹ năng cũ bị thay: không gắn giới hạn nguyên tố cho kỹ năng; rồng tối đa 6.|
+|D09.38|E|Điều kiện nguyên tố cũ diễn giải lại thành điều kiện kích hoạt bổ trợ của rồng, không điều kiện học/dùng kỹ năng.|
+|D09.39|A|Không chuyển đổi nguyên tố kỹ năng; D09.40 bỏ nguyên tố như thuộc tính quyết định kỹ năng.|
+|D09.40|E|Bổ trợ năng lực rồng thích ứng đa tầng; nguyên tố hỗ trợ rồng, không định nghĩa kỹ năng/vai trò/điều kiện học/dùng.|
+|D09.41|E|Thuộc tính bổ trợ theo đặc tính nguyên tố, loài/gen/huyết thống/affinity/thành thạo/tiến hóa/chuyên môn/ngân sách.|
+|D09.42|E|Trần toàn game, từng thuộc tính, cá thể, tổng và thành thạo; tránh đếm trùng.|
+|D09.43|E|Chỉ số thụ động và hiệu ứng theo sự kiện hợp lệ, xác suất/cooldown/ngân sách.|
+|D09.44|E|Kích hoạt nhiều nguyên tố theo điều kiện/ưu tiên/ngân sách sự kiện/trần đồng thời/tần suất; chủ đạo không bắt buộc.|
+|D09.45|E|Tổng hợp chỉ số nền và bổ trợ, thành phần hiệu ứng/sát thương thực tế, kháng/khắc chế/xuyên đúng thành phần.|
+|D09.46|E|Hồ sơ nguyên tố: chủ đạo/phụ, thành thạo, mở rộng affinity/trần/ngân sách/nguồn/hiệu ứng.|
+|D09.47|D|Quản lý tự động thông tin, gợi ý theo yêu cầu/cache, không tự đổi hoặc tiêu tài nguyên.|
+|D09.48|A|Không lịch sử nguyên tố riêng cho người chơi; trạng thái hiện tại và log kỹ thuật cần thiết.|
+|D09.49|A|Không thông báo nguyên tố riêng; xem trong hồ sơ.|
+|D09.50|E|Catalog chung 9 nguyên tố, event/cache và engine chỉ số/hiệu ứng/chiến đấu chung; Unity VFX/LOD, không DB mỗi hit/frame.|
+|D10.01|E|Hệ kỹ năng đa tầng theo loài/hình thái/gen/huyết thống/tiềm năng/trải nghiệm; tách sở hữu và trang bị, chung engine.|
+|D10.02|E|Phân loại theo chiến đấu/phi chiến đấu, chức năng, kích hoạt, nguồn, mục tiêu/vùng/tiến trình; một ID nhiều tag.|
+|D10.03|E|Giới hạn kỹ năng học theo cá thể/loài/gen/huyết thống/tiềm năng/cấp/tiến hóa và trần chung; không theo số nguyên tố.|
+|D10.04|E|Số ô trang bị theo cá thể/loài/cấp/tiềm năng/chuyên môn/tiến hóa và trần; giữ cấp khi tháo.|
+|D10.05|E|Ô kỹ năng linh hoạt; D10.29–30 thay phân loại ô bằng một bộ trang bị, mọi ô chung.|
+|D10.06|F|Ba nguồn: bẩm sinh, học được, thức tỉnh tiềm năng qua trải nghiệm; học khác nâng cấp.|
+|D10.07|E|Điều kiện học theo kỹ năng, loài/hình thái/tuổi/cấp/gen/huyết thống/nghiên cứu/vật phẩm/tiềm năng/tiến hóa; không nguyên tố.|
+|D10.08|A|Học tức thời khi đủ điều kiện và xác nhận; không queue/timer/tăng tốc.|
+|D10.09|E|Chi phí học thích ứng, miễn phí hoặc tài nguyên/vật phẩm theo độ phức tạp và điều kiện; không rarity kỹ năng.|
+|D10.10|A|Học hợp lệ thành công 100%, trừ chi phí và cấp sở hữu nguyên tử.|
+|D10.11|B|Cấp kỹ năng tối đa 5.|
+|D10.12|F|Chỉ nâng cấp bằng vật phẩm tăng cấp kỹ năng; không EXP kỹ năng, không tăng cấp qua sử dụng/huấn luyện.|
+|D10.13|A|Một loại vật phẩm tăng cấp dùng chung mọi kỹ năng.|
+|D10.14|B|Số vật phẩm yêu cầu tăng theo cấp đích; số cụ thể chưa chốt.|
+|D10.15|E|Xác suất nâng theo cấp/tiềm năng/gen/huyết thống/bảo hộ; không rarity.|
+|D10.16|D|Thất bại tiêu hết vật phẩm, không mất/giảm cấp kỹ năng; tích lũy bảo hộ cho rồng+skill+cấp đích, reset khi thành công.|
+|D10.17|E|Bảo hộ theo cấp đích/xác suất nền/lần thất bại; đảm bảo 100% sau số lần hữu hạn.|
+|D10.18|A|Mọi kỹ năng sở hữu đều có thể đạt Lv5; tiềm năng ảnh hưởng xác suất, không trần.|
+|D10.19|A|Chỉ cần sở hữu, dưới Lv5 và đủ vật phẩm; không thêm cấp/tuổi/nghiên cứu/EXP/tài nguyên.|
+|D10.20|A|Nâng tức thời; server RNG, tiêu vật phẩm và cập nhật cấp/bảo hộ nguyên tử; không queue/timer/công trình.|
+|D10.21|E|Bảng phát triển riêng từng kỹ năng qua 5 cấp, tăng hiệu quả hiện có.|
+|D10.22|A|Chỉ cải thiện hiệu quả hiện có, không thêm chức năng/nhánh/hiệu ứng Lv5 mới; giữ ID và kiểu kích hoạt.|
+|D10.23|E|Vật phẩm tăng cấp từ nhiệm vụ/thành tựu/PvE/boss/khám phá/chế tạo/shop/sự kiện; đường F2P.|
+|D10.24|A|Kỹ năng di truyền bắt đầu Lv1, không thừa hưởng cấp/bảo hộ bố mẹ.|
+|D10.25|E|Tiến hóa/chuyển/hoàn nguyên giữ ID/cấp/bảo hộ; hình ảnh thích ứng, tạm khóa dùng nếu hình thái không tương thích.|
+|D10.26|A|Chỉ trang bị/tháo/đổi thủ công, không tự gợi ý hoặc tự trang bị.|
+|D10.27|C|Chỉ đổi kỹ năng tại vương quốc, không đổi trong viễn chinh kể cả giữa trận; nhiệm vụ trên đảo được phép.|
+|D10.28|A|Trang bị/tháo/đổi miễn phí.|
+|D10.29|A|Một bộ kỹ năng trang bị cho mọi ngữ cảnh, không preset/tự đổi bộ.|
+|D10.30|A|Mọi ô dùng chung cho chủ động/thụ động/điều kiện/chiến đấu/công việc; mỗi skill một ô.|
+|D10.31|A|Không năng lượng/mana/điểm/vật phẩm khi kích hoạt; năng lượng sinh học cho nhiệm vụ vẫn D06.|
+|D10.32|E|Cooldown theo nền/cấp/chỉ số/gear/hiệu ứng hợp lệ, có trần tối thiểu; passive liên tục không cooldown, trigger có thể có nội bộ.|
+|D10.33|E|Bắt đầu cooldown theo kích hoạt/kết thúc/hiệu ứng hết hạn tùy cấu hình; xử lý gián đoạn.|
+|D10.34|E|Gián đoạn theo pha/loại/nguyên nhân/kháng; giữ hiệu ứng đã áp, dừng phần còn khi mất khả năng, không reset lợi dụng.|
+|D10.35|E|Thực thi đồng thời theo loại/pha/hình thái/tương thích/ưu tiên/trần; hiệu ứng tồn tại khác thực thi.|
+|D10.36|E|Tương tác, hiệp đồng/khắc chế/bảo vệ/gián đoạn/liên kết/xung đột giữa skill/rồng/đội có giới hạn.|
+|D10.37|E|Cộng dồn theo mạnh nhất/làm mới/thay thế/cường độ/thời gian/độc lập có giới hạn, dùng chung D09.|
+|D10.38|E|Xung đột theo loại/cường độ/ưu tiên/thời điểm/miễn nhiễm/tương thích, không mặc định mới nhất/mạnh nhất.|
+|D10.39|E|Kích hoạt liên kết từ sự kiện/điều kiện hợp lệ, sở hữu/trang bị/cooldown/thực thi; cùng hoặc khác rồng.|
+|D10.40|E|Giới hạn độ sâu/số lần/nguồn/cooldown nội bộ/vòng lặp/ngân sách sự kiện/ưu tiên; không rollback hiệu ứng hợp lệ.|
+|D10.41|E|Ngân sách sức mạnh nội bộ theo chức năng/cấp/cường độ/phạm vi/mục tiêu/cooldown/thời gian/điều kiện/hiệp đồng/rủi ro; không rarity.|
+|D10.42|A|Không độ hiếm kỹ năng; mọi kỹ năng tối đa Lv5, không màu rarity.|
+|D10.43|E|Phạm vi sở hữu theo loài/hình thái/gen/huyết thống/tiềm năng/tiến hóa/học, không nguyên tố.|
+|D10.44|E|Trần sức mạnh tổng hợp theo chỉ số/cộng dồn/tần suất/hiệp đồng/ngân sách cá thể; không cộng trùng.|
+|D10.45|E|Một ID và chỉ số nền qua mọi chế độ, modifier ngữ cảnh có cấu hình nếu cần; không bản sở hữu riêng.|
+|D10.46|E|Quản lý hồ sơ và giao diện kỹ năng chung, tìm/lọc/so sánh/học/nâng/xác suất/bảo hộ/trang bị; không công trình riêng.|
+|D10.47|A|Không đề xuất kỹ năng/tự tối ưu; thông tin khách quan và so sánh vẫn có.|
+|D10.48|A|Không lịch sử kỹ năng riêng cho người chơi; trạng thái hiện tại, bảo hộ, điều kiện và log kỹ thuật cần thiết.|
+|D10.49|A|Không thông báo kỹ năng riêng; vẫn hiện kết quả thao tác trực tiếp.|
+|D10.50|A|Kiến trúc đơn giản, logic cấu hình từng skill, tái dùng hiệu ứng chung; không hệ thống AI/microservice riêng.|
 |D11.01|E|Kinh tế đa tầng: sản xuất, lao động, khai thác, lưu trữ, tiêu thụ, chuyển giao, cân bằng; không AI kinh tế thời gian thực.|
 |D11.02|D|Sáu tài nguyên cố định: vàng, thức ăn, gỗ, đá, tinh thể, kim cương; vật phẩm đặc biệt thuộc túi đồ.|
 |D11.03|C|Ba nhóm: cơ bản (vàng/thức ăn/gỗ/đá), nâng cao (tinh thể), cao cấp (kim cương).|

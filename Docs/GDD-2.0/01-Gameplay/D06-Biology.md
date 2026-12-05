@@ -1,5 +1,8 @@
 # D06 — Sinh học, chăm sóc và hành vi tự chủ
 
+**Cập nhật ưu tiên 2026-12-05:** [D01.18–20](D01-Account.md) bỏ hệ thống bond thủ lĩnh–rồng và mọi buff/EXP/tâm trạng/thưởng từ giao lưu; thủ lĩnh tự tương tác hình ảnh, không nút riêng. Chăm sóc thủ công/tự động và quan hệ giữa các cá thể rồng vẫn giữ. [D09.31–35](D09-Elements.md) loại ảnh hưởng nguyên tố tới môi trường, sinh học, năng lượng, đói, hồi phục, phát triển, kích thước và công việc; thích ứng theo loài/gen/môi trường vẫn độc lập. [D08.28–29](D08-Evolution.md) dừng mọi nhiệm vụ và đóng băng sinh học khi tiến hóa, không tính bù. [D11](D11-Economy.md) bổ sung tự luân phiên rồng sản xuất, một rồng/công trình, ưu tiên sử dụng tài nguyên và không tự xâm phạm khoản đặt trước. Nội dung cũ mâu thuẫn đã bị thay thế.
+
+
 **Đặc tả gameplay đang xây dựng | 2026-12-04.** Nguồn: [checkpoint quyết định](../CHECKPOINT_2026-12-04.md), với các quyết định mới D08 được tham chiếu khi liên quan. Nội dung diễn giải từ quyết định đã chốt; các UI, mô hình dữ liệu, kiểm thử và chi tiết ghi là đề xuất chưa được duyệt riêng. Không phải bản chép nguyên văn hội thoại.
 
 ## 1. Mục đích và mô hình trạng thái (D06.01–04)
