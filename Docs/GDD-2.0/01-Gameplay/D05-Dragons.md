@@ -35,7 +35,7 @@ Kích thước tự nhiên theo loài/gen/tuổi. D08.13 đã loại bỏ thay �
 Đa số rồng đực/cái, một số loài có cơ chế sinh sản giả tưởng; khác biệt ngoại hình hoặc sinh học không tạo ưu thế sức mạnh mặc định. Di chuyển tùy hình thái/nguyên tố/tiến hóa; bay, đi bộ hay phương thức khác cần thống nhất với D15. Điều khiển linh hoạt: gọi, theo, chỉ điểm, điều khiển trực tiếp; không bỏ hành vi tự chủ khi rảnh. Chưa chốt joystick hoặc camera của chế độ trực tiếp.
 
 ## 5. Rồng đại diện (D05.29–31)
-Một rồng đại diện chính gắn với hồ sơ; không nhất thiết là rồng có điểm chiến đấu cao nhất. Theo D01.21–35, cấp thủ lĩnh không mở rộng sức chứa chỉ huy và thủ lĩnh không có thiên phú, nên "nhóm đồng hành mở dần theo cấp/thiên phú thủ lĩnh" không còn áp; đội viễn chinh cố định tối đa 5 rồng. Theo D01.18–20 không còn bond thủ lĩnh–rồng, nên điều kiện "liên kết tối thiểu" khi đổi đại diện (D05.31) và lợi ích liên kết của D05.30 không còn hiệu lực. Đổi đại diện giữ cooldown và giữ EXP/tiến trình của rồng cũ. **Chưa chốt:** điều kiện thay thế (nếu có) khi đổi đại diện, quyền lợi hồ sơ còn lại và độ dài cooldown.
+Một rồng đại diện chính gắn với hồ sơ; không nhất thiết là rồng có điểm chiến đấu cao nhất. Theo D01.21–35, cấp thủ lĩnh không mở rộng sức chứa chỉ huy và thủ lĩnh không có thiên phú, nên "nhóm đồng hành mở dần theo cấp/thiên phú thủ lĩnh" không còn áp; đội viễn chinh cố định tối đa 5 rồng. Theo D01.18–20 không còn bond thủ lĩnh–rồng, nên điều kiện "liên kết tối thiểu" khi đổi đại diện (D05.31) và lợi ích liên kết của D05.30 không còn hiệu lực. **D05.31 (cập nhật 2026-12-05): đổi đại diện chỉ cần hết cooldown, không điều kiện nào khác**; giữ EXP/tiến trình của rồng cũ. Độ dài cooldown và quyền lợi hồ sơ còn lại chưa chốt.
 
 ## 6. Trang bị (D05.32–40)
 Trang bị theo giải phẫu/loài, cấp độ, nguyên tố, vai trò, kích thước, tiến hóa và tương thích. Có cường hóa, nâng độ hiếm, khảm và chuyên môn. Cường hóa cơ bản luôn thành công; nâng cao có xác suất thất bại kèm bảo hộ hoặc tiến độ tích lũy. Không có độ bền, sửa chữa hay hao mòn. Chuyển trang bị theo loại/điều kiện, giữ tiến trình cường hóa và khảm. Không thể dùng một vật phẩm vật lý cho hai rồng đồng thời. Trang bị chỉ hiện ở chỉ số/giao diện, không gắn giáp 3D.
@@ -95,7 +95,7 @@ Hồ sơ hiển thị tên/loài/độ hiếm/cấp/tuổi/nhánh/vai trò/trạ
 |D05.28|E|Tự chủ và điều khiển linh hoạt: gọi, theo, chỉ vị trí, chế độ trực tiếp.|
 |D05.29|E|Một rồng đại diện chính và nhóm đồng hành mở rộng theo cấp/thiên phú thủ lĩnh.|
 |D05.30|E|Rồng đại diện có lợi ích hồ sơ/liên kết/EXP/phối hợp.|
-|D05.31|E|Đổi đại diện có liên kết tối thiểu/cooldown, giữ tiến trình cũ.|
+|D05.31|Tùy chỉnh|Đổi đại diện chỉ cần cooldown, không điều kiện khác; giữ tiến trình cũ. Cập nhật 2026-12-05, thay E (bỏ liên kết tối thiểu theo D01.18–20).|
 |D05.32|E|Trang bị đa dạng theo giải phẫu và vai trò.|
 |D05.33|E|Yêu cầu trang bị theo loài/cấp/nguyên tố/vai trò/kích thước/tiến hóa/tương thích.|
 |D05.34|E|Cường hóa, nâng độ hiếm, khảm, chuyên môn trang bị.|

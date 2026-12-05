@@ -6,7 +6,7 @@
 - D06: bỏ đoạn bond thủ lĩnh–rồng và nút vuốt ve riêng (D01.18–20).
 - D07: bỏ "nguyên tố ẩn" trong mô tả di truyền (D09.08).
 - D04: ghi ngoại lệ một công trình mỗi loại cho 7 công trình kinh tế (D11).
-- Còn mở: điều kiện thay thế khi đổi rồng đại diện; D06.41 (dự báo cạn kho) so với D11.47 (không dự báo kinh tế riêng).
+- Người dùng chốt: D05.31 đổi rồng đại diện chỉ cần cooldown, không điều kiện khác; D06.41 bỏ hẳn dự báo (khớp D11.47), D06.44 cảnh báo không dựa dự báo. Không tăng tổng số quyết định.
 
 ## 2026-12-05 — Hoàn tất đồng bộ đến D11.47
 - Thêm 179 quyết định: D01.06–50 + 1 lựa chọn thiết kế độc lập (46), D08.18–50 (33), D09 (50), D10 (50). Tổng 496 mục, 10 nhóm hoàn thành; D11 47/50.

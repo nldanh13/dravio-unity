@@ -45,7 +45,7 @@ flowchart TD
 Sơ đồ là minh họa, không chốt ưu tiên giữa phòng thủ và nhu cầu sinh học.
 
 ## 6. Quản lý đàn (D06.39–45)
-Bảng quản lý tập trung theo cá thể/nhóm/habitat/tất cả. Cho phép bật auto care, đặt dự trữ, ưu tiên; nếu thức ăn khan hiếm hệ thống phân bổ thích ứng theo đói, sức khỏe, tuổi, nhiệm vụ và ưu tiên người chơi. Chưa chốt thứ tự và tỷ lệ. Dự báo tiêu hao, sản lượng, cạn kho, tăng trưởng; đề xuất thay đổi dựa dữ liệu hiện có. Tự động hóa chỉ trong quyền đã cấp, các lựa chọn quan trọng như sinh sản, tiến hóa, chi kim cương cần xác nhận. Cảnh báo gom nhóm theo mức độ/dự báo/tùy chỉnh; ngoài đảo chỉ hiện trạng thái khi cần, không phủ thanh trạng thái của rồng khỏe.
+Bảng quản lý tập trung theo cá thể/nhóm/habitat/tất cả. Cho phép bật auto care, đặt dự trữ, ưu tiên; nếu thức ăn khan hiếm hệ thống phân bổ thích ứng theo đói, sức khỏe, tuổi, nhiệm vụ và ưu tiên người chơi. Chưa chốt thứ tự và tỷ lệ. **Không có dự báo** tiêu hao, sản lượng, cạn kho hay tăng trưởng và không có đề xuất tự động (D06.41 cập nhật 2026-12-05, khớp D11.47). Tự động hóa chỉ trong quyền đã cấp, các lựa chọn quan trọng như sinh sản, tiến hóa, chi kim cương cần xác nhận. Cảnh báo gom nhóm theo mức độ/tùy chỉnh; ngoài đảo chỉ hiện trạng thái khi cần, không phủ thanh trạng thái của rồng khỏe.
 
 ## 7. Khi không đăng nhập và ngày đêm (D06.42, 46–50)
 Không chế độ chơi mất mạng; nhưng tiến trình máy chủ tiếp tục khi tài khoản không đăng nhập. Tính lại mức no, năng lượng, tuổi, công việc và hồi phục theo timestamp/sự kiện, bảo tồn nếu thiếu thức ăn, không chết. Không có công trình riêng để ngủ/chơi/hồi phục. Ngày đêm đồng bộ toàn cầu, chu kỳ đúng 120 phút (12 chu kỳ/ngày thực), thiết bị tính ánh sáng theo giờ máy chủ. Ngày đêm ảnh hưởng ngủ/hành vi có giới hạn; thời tiết chủ yếu hình ảnh, không trực tiếp gián đoạn chiến đấu/sản xuất. Ban ngày, ban đêm và sóng biển là ưu tiên đồ họa đầu tiên; chưa chốt phân đoạn bình minh/hoàng hôn.
@@ -108,10 +108,10 @@ Máy chủ quản lý trạng thái sinh học chính thức, mốc thời gian,
 |D06.38|E|Phối hợp nhiệm vụ, giữ tiến trình, tự chăm sóc/tiếp tục/thay thế theo loại và thiết lập.|
 |D06.39|E|Quản lý sinh học tập trung theo đàn/nhóm/habitat/cá thể, auto care, cảnh báo, ưu tiên.|
 |D06.40|E|Phân bổ thức ăn khi thiếu theo đói/sức khỏe/tuổi/nhiệm vụ/ưu tiên người chơi.|
-|D06.41|E|Dự báo tiêu hao/sản xuất/cạn kho/tăng trưởng và đề xuất.|
+|D06.41|Tùy chỉnh|Bỏ hẳn dự báo tiêu hao/sản xuất/cạn kho/tăng trưởng và đề xuất. Cập nhật 2026-12-05, thay E, khớp D11.47.|
 |D06.42|E|Sinh học tiếp tục khi không đăng nhập theo timestamp/sự kiện, bảo tồn khi thiếu thức ăn, không chết.|
 |D06.43|E|Tự động hóa có quyền; chăm sóc/phối hợp nhiệm vụ, các quyết định quan trọng phải xác nhận.|
-|D06.44|E|Cảnh báo đa tầng, gom nhóm theo mức độ/dự báo/tùy chỉnh.|
+|D06.44|E|Cảnh báo đa tầng, gom nhóm theo mức độ/tùy chỉnh (không theo dự báo vì D06.41 đã bỏ).|
 |D06.45|E|Trạng thái hiển thị theo ngữ cảnh, không thanh trạng thái liên tục khi khỏe.|
 |D06.46|A|Không công trình hỗ trợ sinh học riêng (ngủ/chơi/hồi phục), dùng habitat/môi trường.|
 |D06.47|E|Ngày đêm ảnh hưởng giới hạn hành vi/ngủ; thời tiết chủ yếu hình ảnh, không gián đoạn chiến đấu/sản xuất trực tiếp.|
