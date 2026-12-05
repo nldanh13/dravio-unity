@@ -1,6 +1,6 @@
-# Sổ quyết định GDD 2.0 — 540 mục
+# Sổ quyết định GDD 2.0 — 545 mục
 
-538 ID câu hỏi và 2 lựa chọn độc lập (D01-LEADER-DESIGN, GEN-REGION-COMPLIANCE). Đã đồng bộ toàn bộ quyết định đến D12.40. Các hàng lịch sử giữ phương án gốc; khi mâu thuẫn, lựa chọn mới nhất và [quy tắc ưu tiên](MASTER_GDD.md#7-phụ-thuộc-và-các-quyết-định-ưu-tiên) được áp dụng. D01/D08/D09/D10 phần mới tái dựng từ tóm tắt hội thoại, không phải bản chép nguyên văn. D11.48–50 chưa chọn. Không coi ví dụ là thông số cuối.
+543 ID câu hỏi và 2 lựa chọn độc lập (D01-LEADER-DESIGN, GEN-REGION-COMPLIANCE). Đã đồng bộ toàn bộ quyết định đến D12.45. Các hàng lịch sử giữ phương án gốc; khi mâu thuẫn, lựa chọn mới nhất và [quy tắc ưu tiên](MASTER_GDD.md#7-phụ-thuộc-và-các-quyết-định-ưu-tiên) được áp dụng. D01/D08/D09/D10 phần mới tái dựng từ tóm tắt hội thoại, không phải bản chép nguyên văn. D11.48–50 chưa chọn. Không coi ví dụ là thông số cuối.
 
 |ID|Chọn|Quyết định|
 |---|---|---|
@@ -544,3 +544,8 @@
 |D12.38|C|Thời gian tối đa một nút 48 giờ (trước giảm).|
 |D12.39|A|Không có nút ẩn; mọi nút của thời đại đã mở đều hiện rõ.|
 |D12.40|B|Xem trước thời đại kế tiếp dạng mờ, không bắt đầu được, chỉ hiện nhánh đã mở.|
+|D12.41|A|Ở khu vực giới hạn giờ chơi, nghiên cứu vẫn chạy theo thời gian thực; giới hạn chỉ tính thời gian đăng nhập.|
+|D12.42|A|Đếm ngược hiển thị theo giờ máy chủ; lệch thì lấy máy chủ làm chuẩn.|
+|D12.43|B|Hủy nút đang chạy hỏi xác nhận một lần, hiện số tài nguyên hoàn (50%, D04.35).|
+|D12.44|B|Trang tổng hợp chỉ số từ nghiên cứu so với trần theo từng loại.|
+|D12.45|A|Nhánh mở muộn hiện đủ nút thời đại cũ, được giảm thời gian theo D12.19.|

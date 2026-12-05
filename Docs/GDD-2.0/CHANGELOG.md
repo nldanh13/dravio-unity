@@ -1,5 +1,9 @@
 # Changelog — GDD 2.0
 
+## 2026-12-05 — D12.41–45
+- D12.41 A nghiên cứu chạy thời gian thực ở khu vực giới hạn giờ chơi; D12.42 A đếm ngược theo giờ máy chủ; D12.43 B xác nhận khi hủy; D12.44 B trang tổng hợp chỉ số; D12.45 A nhánh mở muộn hiện đủ nút cũ. Người dùng chốt theo đề xuất.
+- Tổng 545 mục; D12 45/50.
+
 ## 2026-12-05 — D12.36–40
 - D12.36 B tăng tốc dùng chung với xây; D12.37 B tinh thể/vật phẩm đặc biệt kiếm được, mua có giới hạn; D12.38 C tối đa 48 giờ; D12.39 A không nút ẩn; D12.40 B xem trước thời đại kế tiếp. Người dùng chốt theo đề xuất.
 - Tổng 540 mục; D12 40/50.
