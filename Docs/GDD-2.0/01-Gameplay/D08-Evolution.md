@@ -120,6 +120,8 @@ Thưởng mốc/khám phá/codex, EXP rồng hoặc tài nguyên theo cấu hìn
 
 **Cải tiến 2026-12-05 (D08.43–44):** vật phẩm mở rộng lượt tiến hóa **luôn có nguồn F2P định kỳ** (nhiệm vụ tuần, thành tựu, sự kiện), không chỉ shop. Số lượt mua bằng kim cương có **giới hạn riêng cho mỗi rồng**, thấp hơn trần chung, để phần còn lại chỉ đạt được bằng chơi. Người F2P vẫn tới được trần, chỉ chậm hơn. Con số chốt ở D24.
 
+Chi tiết: [Cải tiến 2026-12-05 §3](IMP-2026-12-05-Improvements.md).
+
 ## 17. Kỹ thuật và kiểm thử bổ sung (50)
 Máy chủ giữ trạng thái/job/queue, xử lý sự kiện và thời điểm, khóa giao dịch nguyên tử, idempotency và bảo hộ; Unity chỉ trình bày cây, đếm thời gian, hình thái. Đề xuất evolution_definitions, dragon_evolution_state, evolution_jobs, evolution_queue, evolution_history, evolution_expansions, evolution_codex, evolution_reward_claims; tái sử dụng bảng hiện có. Test một job active/tài khoản, reserve không trùng, hủy đúng 50%, đóng băng không catchup, reconnect hoàn thành một lần, bỏ qua thiếu chi phí, mất nguyên tố không mất skill, con không thừa hưởng lượt, codex thưởng một lần, không tăng tốc. Chưa kiểm thử Unity/backend.
 

@@ -73,7 +73,7 @@ Unity là client duy nhất. Máy chủ quản lý quyền sở hữu, tài nguy
 - D11.36–39: kho là ngưỡng bảo vệ tuyệt đối, không trần số dư thu hoạch/khai thác; không kho phụ hoặc giữ đội hình khi về. D11.42–43: đặt trước không tăng bảo vệ, giữ job thiếu và khôi phục. D11.45 không chuyển đổi trực tiếp, D11.47 HUD chỉ sáu số dư.
 
 ## 7b. Cải tiến 2026-12-05 (người dùng duyệt)
-Mục tiêu: logic, tối ưu, không gây khó chịu. Chi tiết trong từng đặc tả, đánh dấu "Cải tiến 2026-12-05".
+Mục tiêu: logic, tối ưu, không gây khó chịu. Tóm tắt trong từng đặc tả (đánh dấu "Cải tiến 2026-12-05"); **đặc tả chi tiết (luồng, bảng số đề xuất, UI, ngoại lệ, kiểm thử) ở [IMP-2026-12-05-Improvements.md](01-Gameplay/IMP-2026-12-05-Improvements.md)**.
 - F2P công bằng: thợ thứ ba mở bằng chuỗi nhiệm vụ đầu (D04.14); 3 slot bố cục thêm tạm khóa tới D14 (D03.25); lượt tiến hóa thêm có nguồn F2P định kỳ và giới hạn mua mỗi rồng (D08.43–44); sách kỹ năng có nguồn F2P ngày/tuần, shop giới hạn mỗi ngày (D10.23).
 - Lỗ hổng: thả rồng về tự nhiên, giữ codex/phả hệ (D05.18); trần cứng số rồng theo nhà chính, đảo đầy thì trứng chờ kho (D05.20); nông trại/mỏ vàng thứ hai (D11.25); chuỗi gợi ý "Hành trình đầu tiên" (D02.18).
 - Giảm độ nặng: máy chủ chỉ lưu no/năng lượng/sức khỏe, tâm trạng do Unity suy ra (D06.01–02); ký ức nguyên tố 50% khi mất (D09.17); nhắc liên kết nhẹ và chọn bản giữ khi trùng dữ liệu (D01.02).

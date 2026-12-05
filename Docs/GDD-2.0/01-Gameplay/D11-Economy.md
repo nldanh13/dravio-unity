@@ -21,6 +21,8 @@ Tổng 7 công trình kinh tế khi mở khóa đủ (9 sau cải tiến 2026-12
 
 **Cải tiến 2026-12-05 (D11.25):** thêm **nông trại thứ hai ở nhà chính cấp 10** (đàn rồng lớn cần nhiều thức ăn hơn) và **mỏ vàng thứ hai ở cấp 18** (chi phí nâng cấp cuối game). Tối đa 9 công trình kinh tế; kho vẫn một mỗi loại. Công trình thứ hai có cấp, đệm nội bộ và một rồng hỗ trợ riêng; thu hoạch hàng loạt gom cả hai. Gỗ, đá, tinh thể giữ một công trình vì nguồn bổ sung đến từ khai thác thế giới.
 
+Chi tiết: [Cải tiến 2026-12-05 §7](IMP-2026-12-05-Improvements.md).
+
 ## 3. Sản xuất và lao động (07–08,16–24,38)
 Sản xuất cơ sở tự động, cả khi đăng xuất, không cần rồng. Cấp công trình, nghiên cứu, chuyên môn, thuộc tính và kỹ năng phù hợp bổ trợ trong giới hạn. Nguyên tố không ảnh hưởng kinh tế. Công trình nâng cấp dùng cấp cũ đến hoàn thành theo D04.26. Sức chứa nội bộ hữu hạn, theo cấp/loại/năng suất cơ sở/thời gian tích lũy/nghiên cứu. Đầy thì dừng, thu hoạch thì tiếp tục. Không thêm giới hạn thời gian đăng xuất. Thu hoạch thủ công từng công trình hoặc tất cả; chuyển toàn bộ số đã tích lũy vào kho, không tự thu hoạch khi đăng xuất. Nông trại tân thủ tự sản xuất, không cần gieo hạt. Ví dụ giả định 1.000/giờ, đệm 24.000: 8h có 8.000, 24h và 72h đều 24.000.
 

@@ -17,6 +17,8 @@ Thợ được điều chuyển tự do. Dự án còn ít nhất một thợ ti
 
 **Cải tiến 2026-12-05 (D04.14):** thợ xây gồm **2 miễn phí, 1 mở miễn phí khi hoàn thành chuỗi "Hành trình đầu tiên" (D02.18), 2 mở bằng kim cương**; trần vẫn 5. Người chơi F2P có 3 thợ, đủ để luôn có hai dự án dài và một dự án ngắn chạy song song.
 
+Chi tiết: [Cải tiến 2026-12-05 §1, §7](IMP-2026-12-05-Improvements.md).
+
 ## 3. Luồng xây/nâng (D04.24–30)
 Nhà chính cần tài nguyên, công trình tiên quyết và thợ rảnh; không có yêu cầu trực tiếp cấp rồng/nghiên cứu. Công trình thường cần tài nguyên, cấp nhà chính, thợ; công trình đặc biệt có tiên quyết riêng. Trong nâng cấp, công trình vận hành đầy đủ theo cấp cũ đến khi hoàn thành. Không phá hủy công trình chức năng; chỉ tạm cất khi bố trí lại. Đường/trang trí ngoại lệ.
 

@@ -43,6 +43,8 @@ Người chơi có thể thả một rồng để giải phóng chỗ. Luồng: 
 - **Nhận lại:** một ít thức ăn/vàng và vật phẩm nhỏ theo cấp và giai đoạn tuổi. Giá trị luôn thấp hơn chi phí lai tạo trung bình để không thành vòng farm; không hoàn kim cương.
 - **Được giữ:** mục codex, phả hệ (ID vẫn được bố mẹ/con tham chiếu, hiện là "đã về tự nhiên"), danh hiệu đã mở. Trang bị tự tháo về túi đồ. Không hoàn tác.
 
+Chi tiết: [Cải tiến 2026-12-05 §5, §6](IMP-2026-12-05-Improvements.md).
+
 ## 5. Rồng đại diện (D05.29–31)
 Một rồng đại diện chính gắn với hồ sơ; không nhất thiết là rồng có điểm chiến đấu cao nhất. Theo D01.21–35, cấp thủ lĩnh không mở rộng sức chứa chỉ huy và thủ lĩnh không có thiên phú, nên "nhóm đồng hành mở dần theo cấp/thiên phú thủ lĩnh" không còn áp; đội viễn chinh cố định tối đa 5 rồng. Theo D01.18–20 không còn bond thủ lĩnh–rồng, nên điều kiện "liên kết tối thiểu" khi đổi đại diện (D05.31) và lợi ích liên kết của D05.30 không còn hiệu lực. **D05.31 (cập nhật 2026-12-05): đổi đại diện chỉ cần hết cooldown, không điều kiện nào khác**; giữ EXP/tiến trình của rồng cũ. Độ dài cooldown và quyền lợi hồ sơ còn lại chưa chốt.
 

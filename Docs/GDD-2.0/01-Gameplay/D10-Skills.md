@@ -25,6 +25,8 @@ Mỗi skill có bảng 5 cấp, cải thiện chỉ số/hiệu quả đang có 
 
 **Cải tiến 2026-12-05 (D10.23):** sách tăng cấp kỹ năng có **nguồn F2P bảo đảm hằng ngày** (nhiệm vụ ngày) **và hằng tuần** (rương tuần), đủ để người chơi đều đặn nâng một kỹ năng mục tiêu lên Lv5 trong khoảng thời gian chốt ở D24. Shop chỉ bán **số lượt có giới hạn mỗi ngày**, không gói số lượng lớn. Kết hợp bảo hộ hữu hạn D10.17, người chơi không bao giờ "đập mãi không lên".
 
+Chi tiết: [Cải tiến 2026-12-05 §4](IMP-2026-12-05-Improvements.md).
+
 ## 3. Bảo toàn và trang bị (25–30)
 Tiến hóa/chuyển hình thái/hoàn nguyên giữ ID, cấp, bảo hộ, trần 5. Nếu hình thái khiến thực thi không tương thích, tạm khóa dùng, không xóa/đổi skill hay tự nâng; hiệu ứng/hình ảnh thích ứng nếu hợp lệ. Không điều kiện nguyên tố. Người chơi tự trang bị/tháo/đổi, miễn phí, chỉ tại vương quốc, không giữa trận hoặc trên viễn chinh; trên đảo đang làm nhiệm vụ vẫn đổi được (đề xuất áp hiệu quả về sau, không hồi tố). Một bộ duy nhất cho tất cả ngữ cảnh; mọi ô chung cho chủ động/thụ động/điều kiện/chiến đấu/lao động, không preset hoặc auto swap. Chỉ skill phù hợp hoạt động mới có hiệu quả, không dùng passive chưa trang bị, không cộng trùng đa chức năng. Không reset cooldown khi tháo. Ô trống được phép; đòn đánh cơ bản không tốn ô là đề xuất. Không AI gợi ý trang bị.
 
