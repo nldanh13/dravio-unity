@@ -1,32 +1,14 @@
 # Changelog — GDD 2.0
 
-## 2026-12-05 — D12.41–45
-- D12.41 A nghiên cứu chạy thời gian thực ở khu vực giới hạn giờ chơi; D12.42 A đếm ngược theo giờ máy chủ; D12.43 B xác nhận khi hủy; D12.44 B trang tổng hợp chỉ số; D12.45 A nhánh mở muộn hiện đủ nút cũ. Người dùng chốt theo đề xuất.
-- Tổng 545 mục; D12 45/50.
+## 2026-12-05 — D12.18–47
+- Ghép các quyết định người dùng chốt theo đề xuất trong thread (trước đánh số D12.11–45 ở PR #251) sau bản D12.11–17 trên main, đánh số lại thành D12.18–47. Bỏ các câu trùng hoặc mâu thuẫn với D12.11–17: số thời đại, 5 nhánh mở dần, số nút tăng dần, điều kiện chỉ cho nút hiếm, nhánh mở muộn. Điều chỉnh để khớp main: khai thác thuộc Kinh tế, Chiến đấu gồm tấn công và phòng thủ, cấp Học viện chỉ giảm thời gian (không thêm điều kiện mở thời đại).
+- D12.18 tối đa 48 giờ; D12.19–21 độc lập thợ xây, đặt trước 1 nút, slot 2; D12.22–24 thưởng thời đại, bắt kịp, thông báo; D12.25–29 nội dung 4 nhánh và trần; D12.30–34 người mới, liên minh, áp hiệu ứng, lịch sử, máy chủ tính lười; D12.35–41 Học viện, chiến đấu, giữ chỗ, sự kiện, hồ sơ, tăng tốc, vật phẩm; D12.42–47 không ẩn, xem trước, giới hạn giờ chơi, giờ máy chủ, hủy, tổng hợp.
+- Tổng 547 mục; D12 47/50.
 
-## 2026-12-05 — D12.36–40
-- D12.36 B tăng tốc dùng chung với xây; D12.37 B tinh thể/vật phẩm đặc biệt kiếm được, mua có giới hạn; D12.38 C tối đa 48 giờ; D12.39 A không nút ẩn; D12.40 B xem trước thời đại kế tiếp. Người dùng chốt theo đề xuất.
-- Tổng 540 mục; D12 40/50.
-
-## 2026-12-05 — D12.31–35
-- D12.31 C thời đại cần cả nhà chính và Học viện; D12.32 B chiến đấu không ảnh hưởng nghiên cứu; D12.33 C tài nguyên giữ chỗ vẫn có thể bị cướp; D12.34 B sự kiện giảm thời gian; D12.35 B chỉ lộ huy hiệu thời đại. Người dùng chốt theo đề xuất.
-- Tổng 535 mục; D12 35/50.
-
-## 2026-12-05 — D12.26–30
-- D12.26 B nghiên cứu đầu tiên trong chuỗi nhiệm vụ; D12.27 B cây liên minh riêng; D12.28 B áp hiệu ứng ngay cho chỉ số liên tục; D12.29 B lịch sử trên cây; D12.30 A máy chủ tính lười. Người dùng chốt theo đề xuất.
-- Tổng 530 mục; D12 30/50.
-
-## 2026-12-05 — D12.21–25
-- D12.21 C nhánh Kinh tế; D12.22 B nhánh Rồng không chỉ số chiến đấu; D12.23 B nhánh Khám phá giữ trần 5 chuyến; D12.24 B khung Chiến đấu/Phòng thủ; D12.25 B trần theo loại chỉ số, cộng dồn. Người dùng chốt theo đề xuất.
-- Tổng 525 mục; D12 25/50.
-
-## 2026-12-05 — D12.16–20
-- D12.16 B đặt trước 1 nút; D12.17 C slot 2 là nút Kinh tế thời đại 3; D12.18 B thưởng thời đại là trang trí/danh hiệu; D12.19 B giảm thời gian nút thời đại cũ; D12.20 B thông báo đẩy mặc định tắt. Người dùng chốt theo đề xuất.
-- Tổng 520 mục; D12 20/50.
-
-## 2026-12-05 — D12.11–15
-- D12.11 B 5 thời đại theo dải nhà chính; D12.12 C 5 nhánh mở dần; D12.13 D số nút tăng dần 8 → 20–25; D12.14 D chỉ nút hiếm có điều kiện đặc biệt, hiện rõ; D12.15 B nghiên cứu độc lập với thợ xây. Người dùng chốt theo đề xuất.
-- Tổng 515 mục; D12 15/50.
+## 2026-12-05 — D12.11–17
+- Chốt 5 thời đại (B), 4 nhánh (C), số công nghệ/cấp/điều kiện/liên kết/chi phí thích ứng (E, D12.13–17). Giữ D12.01–10 và các quyết định D11 trên main.
+- Mở rộng đặc tả, bảng minh họa, luồng phụ thuộc, kỹ thuật và kiểm thử đề xuất. Tên/mốc thời đại, 107 công nghệ minh họa, số cấp và hệ số chi phí chưa chốt. Không chọn D12.18.
+- Tổng 517 mục (515 câu + 2 lựa chọn độc lập); D12 17/50. Chỉ tài liệu, không code, schema, build/deploy.
 
 ## 2026-12-05 — D12.06–10
 - D12.06 C xen kẽ nút mở khóa và nút chỉ số; D12.07 C nghiên cứu mở hệ rồng, rồng không làm việc; D12.08 A không nút loại trừ; D12.09 B nâng Học viện không dừng nghiên cứu; D12.10 C giao diện tab thời đại, không gợi ý tự động. Người dùng chốt theo đề xuất.
