@@ -1,6 +1,6 @@
 # D09 — Nguyên tố
 
-**Đặc tả gameplay | 2026-12-05 | 50/50 đã chốt.** Tái dựng từ tóm tắt quyết định hội thoại, không phải bản chép nguyên văn. D09.40 là luật ưu tiên sửa cách hiểu cũ D09.36–39 và các nhóm trước. Thông số/thuật toán/UI/schema cụ thể chỉ là đề xuất.
+**Đặc tả gameplay | 2026-12-05 | 50/50 đã chốt.** Tái dựng từ tóm tắt quyết định hội thoại, không phải bản chép nguyên văn. D09.40 là luật ưu tiên sửa cách hiểu cũ D09.36–39 và các nhóm trước. Thông số/thuật toán/UI/schema cụ thể chỉ là đề xuất. **Đặc tả chi tiết và số liệu:** [D09-Elements-Detail.md](D09-Elements-Detail.md).
 
 ## 1. Mục tiêu và phạm vi (01–10,31–40)
 Nguyên tố là đặc tính bổ trợ năng lực **cá thể rồng**, không phải danh mục kỹ năng hoặc nghề. Chín loại cố định: Hỏa, Thủy, Mộc, Thổ, Phong, Lôi, Băng, Quang, Ám. Không có nguyên tố thứ mười hoặc mặc định Quang/Ám vượt trội. Mỗi cá thể tối đa sáu: một chủ đạo, tối đa năm phụ. Loài/gen/huyết thống/đột biến/tiến hóa/tương thích và ngân sách quyết định tập hợp. Chủ đạo ổn định, không tự đổi theo affinity cao nhất; nguyên tố phụ độc lập. Không có nguyên tố ẩn: mọi nguyên tố đang sở hữu đều biểu hiện; gen ẩn phi nguyên tố vẫn được phép. Sau sinh chỉ thêm qua đột biến hoặc tiến hóa hợp lệ; không mua/học/lên cấp để tự thêm. Thêm/thay/mất phải xác thực điều kiện, không đổi tự do.
