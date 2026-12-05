@@ -1,6 +1,6 @@
 # D01 — Tài khoản và thủ lĩnh
 
-**Đặc tả gameplay | 2026-12-05 | 50/50 câu và 1 lựa chọn thiết kế độc lập.** D01.01–05 từ checkpoint; phần mở rộng tái dựng từ tóm tắt quyết định hội thoại, không phải chép nguyên văn. Quy tắc mới nhất ưu tiên; con số ngoài quyết định, UI và dữ liệu kỹ thuật ghi đề xuất.
+**Đặc tả gameplay | 2026-12-05 | 50/50 câu và 1 lựa chọn thiết kế độc lập.** D01.01–05 từ checkpoint; phần mở rộng tái dựng từ tóm tắt quyết định hội thoại, không phải chép nguyên văn. Quy tắc mới nhất ưu tiên; con số ngoài quyết định, UI và dữ liệu kỹ thuật ghi đề xuất. **Đặc tả chi tiết và số liệu:** [D01-Account-Detail.md](D01-Account-Detail.md).
 
 ## 1. Tài khoản và phiên (01–05)
 Bắt đầu khách online, UID và tiến trình do máy chủ quản lý. Không lưu chơi offline; chỉ tiếp tục các tác vụ hợp lệ khi đăng xuất. Liên kết bắt buộc trước PvP, liên minh, giao thương; thưởng liên kết một lần, không đổi UID/mất tiến trình. Một tài khoản một phiên thiết bị hoạt động theo định hướng dự án; cơ chế chuyển phiên D23 cần đặc tả. Hồ sơ có danh tính người chơi và thủ lĩnh. D01.04–05 là quyết định lịch sử: phần năng lực, thiên phú, trang bị RPG và sức mạnh thủ lĩnh bị thay bởi D01.26–40. Không thêm chỉ số sức mạnh riêng hoặc tính kinh tế như sức mạnh độc lập.
