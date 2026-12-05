@@ -1,6 +1,6 @@
 # D12 — Nghiên cứu
 
-**Đặc tả gameplay đang xây dựng | 2026-12-05 | 5/50 đã chốt.** D12.01–05 do người dùng chốt theo đề xuất trong thread. Các con số, tên nhánh và giao diện là đề xuất, chưa phải luật. Tham khảo: [Nghiên cứu tham khảo 2026-12-05 §9](../Research/RESEARCH_2026-12-05.md).
+**Đặc tả gameplay đang xây dựng | 2026-12-05 | 10/50 đã chốt.** D12.01–10 do người dùng chốt theo đề xuất trong thread. Các con số, tên nhánh và giao diện là đề xuất, chưa phải luật. Tham khảo: [Nghiên cứu tham khảo 2026-12-05 §9](../Research/RESEARCH_2026-12-05.md).
 
 ## 1. Mô hình nghiên cứu — D12.01 D
 Nghiên cứu tổ chức thành **cây theo thời đại**, khớp kiến trúc theo thời đại của D04.01 và mốc nhà chính. Mỗi thời đại có các **nhánh theo nhóm**: kinh tế, rồng, chiến đấu, khám phá (danh sách nhóm là đề xuất). Người chơi thấy rõ "đang ở thời đại nào" và những gì sẽ mở ở thời đại sau.
@@ -49,17 +49,34 @@ Không bắt buộc kim cương. Chi phí trừ khi bắt đầu (D11.41). Bản
 ## 5. Thời gian và tăng tốc — D12.05 C
 Thời gian tăng theo thời đại và độ sâu nút. Tăng tốc bằng vật phẩm hoặc kim cương; **hoàn thành miễn phí khi thời gian còn lại dưới ngưỡng**, ngưỡng tăng theo cấp nhà chính, giống D04.28–29. Liên minh giúp giảm thời gian nghiên cứu để D16 quyết định. Đường cong thời gian tham khảo khuyến nghị §4 của báo cáo nghiên cứu: phút ở đầu game, giờ ở giữa, tối đa khoảng 1–2 ngày ở cuối.
 
-## 6. Kiểm thử đề xuất
+## 6. Hiệu ứng nút — D12.06 C
+Cây xen kẽ hai loại nút. **Nút mở khóa** mở công trình, slot, tính năng hoặc cấp mới, là cột mốc chính của mỗi nhánh. **Nút chỉ số** cộng % nhưng mỗi nút đủ lớn để cảm nhận (đề xuất ≥5%), không làm chuỗi +1%. Đề xuất mỗi nhánh trong một thời đại có ít nhất một nút mở khóa. Trần tổng chỉ số và quy tắc không cộng trùng với công trình/kỹ năng do D24 cân bằng.
+
+## 7. Nghiên cứu và rồng — D12.07 C
+Nhánh Rồng mở hoặc nâng các hệ đã nhắc trong D07/D08: phân tích gen (D07.41), slot ấp thêm (D07.47), điều kiện tiến hóa liên quan nghiên cứu (D08.04). Rồng không phải phân công vào Học viện và không tăng tốc nghiên cứu, nên không thêm việc phải quản lý.
+
+## 8. Không có nút loại trừ — D12.08 A
+Mọi nút đều mở được theo thời gian, không chọn một bỏ một. Sự lựa chọn hướng đi nằm ở chuyên môn công trình (D04.31) và nhánh tiến hóa (D08), tránh người chơi hối hận vì chọn sai.
+
+## 9. Nâng cấp Học viện — D12.09 B
+Nâng cấp Học viện không làm dừng nghiên cứu đang chạy; nghiên cứu tiếp tục theo chỉ số cấp cũ đến khi xong, giống luật công trình D04.26. Cấp mới chỉ áp cho nghiên cứu bắt đầu sau khi nâng xong.
+
+## 10. Giao diện cây — D12.10 C
+Tab theo thời đại; trong tab nhóm theo nhánh (kinh tế, rồng, chiến đấu, khám phá). Nút mở khóa có khung nổi bật. Chọn nút hiện chi phí, thời gian, hiệu ứng và tiên quyết còn thiếu (bấm để nhảy tới). Không gợi ý tự động hay đánh dấu "nên làm", nhất quán D10.47. Thiết kế cho màn ngang điện thoại.
+
+## 11. Kiểm thử đề xuất
 - Nút ở thời đại chưa mở không bắt đầu được, kèm lý do.
 - Slot thứ 2 chỉ mở bằng tiến trình; không có API mua slot.
 - Đặt trước, hủy trước/sau bắt đầu trả đúng quy tắc D11.
 - Ngưỡng miễn phí áp đúng theo cấp nhà chính; retry không trừ hai lần.
 - Nút tăng chỉ số không vượt trần tổng, không cộng trùng với công trình/kỹ năng.
+- Nâng Học viện khi đang nghiên cứu: nghiên cứu không dừng, dùng chỉ số cấp cũ.
+- Không tồn tại cặp nút loại trừ; mọi nút đều có đường mở.
 
-## 7. Chưa chốt
-D12.06–50: số thời đại và nút, danh sách nhánh chính thức, hiệu ứng từng nút, nghiên cứu có điều kiện đặc biệt, liên quan nghiên cứu với tiến hóa (D08), di truyền (D07.41), slot ấp (D07.47), hàng chờ xây (D04.34), giao diện cây, lịch sử/thông báo/kiến trúc.
+## 12. Chưa chốt
+D12.11–50: số thời đại và nút, danh sách nhánh chính thức, hiệu ứng từng nút, nghiên cứu có điều kiện đặc biệt, hàng chờ nghiên cứu, liên quan với hàng chờ xây (D04.34), lịch sử/thông báo/kiến trúc.
 
-## 8. Truy vết
+## 13. Truy vết
 |ID|Chọn|Nội dung|
 |---|---|---|
 |D12.01|D|Cây nghiên cứu theo thời đại, mỗi thời đại có nhánh theo nhóm (kinh tế, rồng, chiến đấu, khám phá); mở thời đại theo nhà chính.|
@@ -67,3 +84,8 @@ D12.06–50: số thời đại và nút, danh sách nhánh chính thức, hiệ
 |D12.03|D|Một slot nghiên cứu, mở slot thứ hai bằng tiến trình; không bán slot.|
 |D12.04|D|Chi phí theo nhóm tài nguyên, thêm tinh thể cho nút cao cấp và vật phẩm đặc biệt cho nút hiếm; không bắt buộc kim cương.|
 |D12.05|C|Tăng tốc bằng vật phẩm/kim cương, miễn phí khi thời gian còn lại dưới ngưỡng theo nhà chính; liên minh giúp để D16.|
+|D12.06|C|Xen kẽ nút mở khóa (công trình, slot, tính năng) và nút cộng chỉ số; ưu tiên nút mở khóa, tránh chuỗi +% nhỏ.|
+|D12.07|C|Nghiên cứu mở/nâng hệ rồng (phân tích gen D07.41, slot ấp D07.47, điều kiện tiến hóa D08.04); rồng không trực tiếp làm việc nghiên cứu.|
+|D12.08|A|Không có nút loại trừ; mọi nút đều mở được dần.|
+|D12.09|B|Nâng cấp Học viện không dừng nghiên cứu đang chạy; nghiên cứu theo cấp cũ đến khi xong (giống D04.26).|
+|D12.10|C|Giao diện tab theo thời đại, nhóm theo nhánh, đánh dấu rõ nút mở khóa và tiên quyết còn thiếu; không gợi ý tự động (D10.47).|
