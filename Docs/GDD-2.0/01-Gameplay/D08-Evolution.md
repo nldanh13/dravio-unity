@@ -1,6 +1,6 @@
 # D08 — Tiến hóa của rồng
 
-**Đặc tả gameplay đang xây dựng | 2026-12-05.** Nguồn: [checkpoint quyết định](../CHECKPOINT_2026-12-04.md), lựa chọn D08.15–50 (phần 18–50 tái dựng từ tóm tắt hội thoại). Nội dung diễn giải từ quyết định đã chốt; các UI, mô hình dữ liệu, kiểm thử và chi tiết ghi là đề xuất chưa được duyệt riêng. Không phải bản chép nguyên văn hội thoại.
+**Đặc tả gameplay đang xây dựng | 2026-12-05.** Nguồn: [checkpoint quyết định](../CHECKPOINT_2026-12-04.md), lựa chọn D08.15–50 (phần 18–50 tái dựng từ tóm tắt hội thoại). Nội dung diễn giải từ quyết định đã chốt; các UI, mô hình dữ liệu, kiểm thử và chi tiết ghi là đề xuất chưa được duyệt riêng. Không phải bản chép nguyên văn hội thoại. **Đặc tả chi tiết và số liệu:** [D08-Evolution-Detail.md](D08-Evolution-Detail.md).
 
 **50/50 đã chốt.** D09 và D10 ưu tiên hơn các diễn giải cũ về nguyên tố ẩn, EXP kỹ năng và hiệu ứng nguyên tố ngoài chiến đấu; D01.23 ưu tiên về EXP thủ lĩnh. Các câu 01–17 giữ nội dung lịch sử khi không mâu thuẫn.
 

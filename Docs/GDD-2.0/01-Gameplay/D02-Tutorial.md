@@ -3,7 +3,7 @@
 **Cập nhật ưu tiên 2026-12-05:** [D01](D01-Account.md) thủ lĩnh là hình ảnh đại diện, người chơi điều khiển trực tiếp; cảnh xây đầu tiên cùng Rồng Mộc giữ như trình bày, không tạo hệ chỉ số lao động của thủ lĩnh. [D11.07–08/17–18/38–39](D11-Economy.md) nông trại tự sản xuất có đệm hữu hạn, kể cả khi đăng xuất; thu hoạch thủ công nhập toàn bộ, phần vượt ngưỡng có nguy cơ bị cướp, phần trong ngưỡng bảo vệ tuyệt đối. [D09](D09-Elements.md) Mộc không tạo buff sản xuất hay sinh học.
 
 
-**Đặc tả gameplay đang xây dựng | 2026-12-04.** Nguồn: [checkpoint quyết định](../CHECKPOINT_2026-12-04.md). Phần diễn giải và luồng được phát triển từ lựa chọn đã chốt; mọi UI, mô hình dữ liệu, kiểm thử và quy tắc ghi là đề xuất chưa được duyệt riêng. Không phải bản chép nguyên văn hội thoại.
+**Đặc tả gameplay đang xây dựng | 2026-12-04.** Nguồn: [checkpoint quyết định](../CHECKPOINT_2026-12-04.md). Phần diễn giải và luồng được phát triển từ lựa chọn đã chốt; mọi UI, mô hình dữ liệu, kiểm thử và quy tắc ghi là đề xuất chưa được duyệt riêng. Không phải bản chép nguyên văn hội thoại. **Đặc tả chi tiết và số liệu:** [D02-Tutorial-Detail.md](D02-Tutorial-Detail.md).
 
 ## 1. Mục tiêu
 Giới thiệu đảo hoang, rồng và vòng lặp kinh tế bằng một hành trình có ý nghĩa thay vì nhiều màn hướng dẫn bắt buộc. Rồng Mộc là người bạn đồng hành đầu tiên; sau khi hoàn thành vòng xây–thu hoạch–cho ăn, người chơi tự do phát triển. Nhà chính và tổ rồng đã có sẵn theo GDD 1.0; nguyên nhân tồn tại của hai công trình trên đảo hoang chưa có cốt truyện chi tiết.

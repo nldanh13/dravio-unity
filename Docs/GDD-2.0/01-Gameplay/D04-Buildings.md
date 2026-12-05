@@ -3,7 +3,7 @@
 **Cập nhật ưu tiên 2026-12-05:** [D01](D01-Account.md) thủ lĩnh chỉ hiện diện hình ảnh, không phải đơn vị lao động có chỉ số; thợ xây và rồng hỗ trợ theo D04. [D09.32–33](D09-Elements.md) nguyên tố không ảnh hưởng sản xuất/xây dựng. [D11](D11-Economy.md) một công trình mỗi loại tài nguyên sản xuất được, hai kho, sức chứa kho là ngưỡng bảo vệ tuyệt đối; thu hoạch và hàng khai thác nhập toàn bộ, không giữ hàng dư ngoài kho. Đặt trước không tăng bảo vệ, thiếu do cướp xử lý D11.42–43. Các mô tả cũ mâu thuẫn được thay bằng luật mới.
 
 
-**Đặc tả gameplay đang xây dựng | 2026-12-04.** Nguồn: [checkpoint quyết định](../CHECKPOINT_2026-12-04.md). Phần diễn giải và luồng được phát triển từ lựa chọn đã chốt; mọi UI, mô hình dữ liệu, kiểm thử và quy tắc ghi là đề xuất chưa được duyệt riêng. Không phải bản chép nguyên văn hội thoại.
+**Đặc tả gameplay đang xây dựng | 2026-12-04.** Nguồn: [checkpoint quyết định](../CHECKPOINT_2026-12-04.md). Phần diễn giải và luồng được phát triển từ lựa chọn đã chốt; mọi UI, mô hình dữ liệu, kiểm thử và quy tắc ghi là đề xuất chưa được duyệt riêng. Không phải bản chép nguyên văn hội thoại. **Đặc tả chi tiết và số liệu:** [D04-Buildings-Detail.md](D04-Buildings-Detail.md).
 
 ## 1. Kiến trúc và phân loại (D04.01–11, 42–44, 50)
 Nhà chính là trục tiến trình, tối đa cấp 25, footprint 5×5 không đổi qua nâng cấp. Kiến trúc phát triển theo thời đại, có biến đổi nhỏ từng cấp và lớn ở mốc. Ngoại hình nguyên tố nhà chính mở bằng nghiên cứu/skin/sự kiện/thành tựu, không phụ thuộc rồng đại diện, chỉ thẩm mỹ. Island Skin là hệ thống khác. Công trình chia nhóm quản lý, kinh tế, rồng, nghiên cứu, phòng thủ, khám phá, xã hội/giao thương, chế tạo, trang trí. Kết hợp chuyên dụng và đa chức năng; không mặc định mỗi tính năng cần một tòa nhà.

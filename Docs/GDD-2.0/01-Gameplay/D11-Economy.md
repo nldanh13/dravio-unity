@@ -1,6 +1,6 @@
 # D11 — Kinh tế và tài nguyên
 
-**Đặc tả đang xây dựng | 2026-12-05 | 50/50 đã chốt.** D11.01–08 khôi phục từ tóm tắt; các lượt còn lại diễn giải từ hội thoại, không phải bản chép nguyên văn. Thông số minh họa và schema/thuật toán đề xuất chưa phải luật. D11.48–50 chốt 2026-12-05. D11.36–39 ưu tiên hơn quy tắc tràn kho cũ.
+**Đặc tả đang xây dựng | 2026-12-05 | 50/50 đã chốt.** D11.01–08 khôi phục từ tóm tắt; các lượt còn lại diễn giải từ hội thoại, không phải bản chép nguyên văn. Thông số minh họa và schema/thuật toán đề xuất chưa phải luật. D11.48–50 chốt 2026-12-05. D11.36–39 ưu tiên hơn quy tắc tràn kho cũ. **Đặc tả chi tiết và số liệu:** [D11-Economy-Detail.md](D11-Economy-Detail.md).
 
 ## 1. Mô hình tài nguyên (01–06)
 Sáu tài nguyên có giá trị độc lập: vàng, thức ăn, gỗ, đá (cơ bản), tinh thể (nâng cao), kim cương (cao cấp). Vật phẩm đặc biệt nằm trong túi đồ. Không bắt buộc kim cương để lấy tinh thể; nguồn tinh thể gồm sản xuất chậm, khai thác, viễn chinh, nhiệm vụ, liên minh, sự kiện, giao thương. Kim cương đến từ shop, nhiệm vụ, thành tựu, khám phá, sự kiện và tiến trình, không tự sản xuất; nguồn miễn phí có kiểm soát. Monetization sau alpha theo định hướng dự án. Đề xuất phân biệt nguồn kim cương mua/miễn phí nội bộ nhưng HUD một số dư. Không tạo tài nguyên khi giao thương/cướp; chỉ đổi quyền sở hữu.

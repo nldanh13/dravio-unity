@@ -1,6 +1,6 @@
 # D03 — Hòn đảo, lưới xây dựng và bố cục
 
-**Đặc tả gameplay đang xây dựng | 2026-12-04.** Nguồn: [checkpoint quyết định](../CHECKPOINT_2026-12-04.md). Phần diễn giải và luồng được phát triển từ lựa chọn đã chốt; mọi UI, mô hình dữ liệu, kiểm thử và quy tắc ghi là đề xuất chưa được duyệt riêng. Không phải bản chép nguyên văn hội thoại.
+**Đặc tả gameplay đang xây dựng | 2026-12-04.** Nguồn: [checkpoint quyết định](../CHECKPOINT_2026-12-04.md). Phần diễn giải và luồng được phát triển từ lựa chọn đã chốt; mọi UI, mô hình dữ liệu, kiểm thử và quy tắc ghi là đề xuất chưa được duyệt riêng. Không phải bản chép nguyên văn hội thoại. **Đặc tả chi tiết và số liệu:** [D03-Island-Detail.md](D03-Island-Detail.md).
 
 ## 1. Định hướng thế giới
 Đảo có lõi đất phẳng dành cho xây dựng và cảnh quan tự nhiên ở ngoài: bãi biển, cây, đá, thác nước. Người chơi xây trong một vùng chung, không bắt buộc phân vùng dân cư, kinh tế hay phòng thủ. Cảnh quan ngoài vùng xây chỉ đổi bằng Island Skin. Mục tiêu hình ảnh là đảo nhỏ gọn, dễ nhìn công trình/rồng, không tăng gánh nặng Android bằng chi tiết thừa.
