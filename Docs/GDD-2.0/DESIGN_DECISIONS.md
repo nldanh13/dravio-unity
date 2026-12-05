@@ -1,6 +1,6 @@
-# Sổ quyết định GDD 2.0 — 510 mục
+# Sổ quyết định GDD 2.0 — 517 mục
 
-508 ID câu hỏi và 2 lựa chọn độc lập (D01-LEADER-DESIGN, GEN-REGION-COMPLIANCE). Đã đồng bộ toàn bộ quyết định đến D12.10. Các hàng lịch sử giữ phương án gốc; khi mâu thuẫn, lựa chọn mới nhất và [quy tắc ưu tiên](MASTER_GDD.md#7-phụ-thuộc-và-các-quyết-định-ưu-tiên) được áp dụng. D01/D08/D09/D10 phần mới tái dựng từ tóm tắt hội thoại, không phải bản chép nguyên văn. D11.48–50 chưa chọn. Không coi ví dụ là thông số cuối.
+515 ID câu hỏi và 2 lựa chọn độc lập (D01-LEADER-DESIGN, GEN-REGION-COMPLIANCE). Đã đồng bộ toàn bộ quyết định đến D12.17. Các hàng lịch sử giữ phương án gốc; khi mâu thuẫn, lựa chọn mới nhất và [quy tắc ưu tiên](MASTER_GDD.md#7-phụ-thuộc-và-các-quyết-định-ưu-tiên) được áp dụng. D01/D08/D09/D10 phần mới tái dựng từ tóm tắt hội thoại, không phải bản chép nguyên văn. D11 đã hoàn thành; D12.18–50 chưa chọn. Không coi ví dụ là thông số cuối.
 
 |ID|Chọn|Quyết định|
 |---|---|---|
@@ -514,3 +514,10 @@
 |D12.08|A|Không có nút loại trừ; mọi nút đều mở được dần.|
 |D12.09|B|Nâng cấp Học viện không dừng nghiên cứu đang chạy; nghiên cứu theo cấp cũ đến khi xong (giống D04.26).|
 |D12.10|C|Giao diện tab theo thời đại, nhóm theo nhánh, đánh dấu rõ nút mở khóa và tiên quyết còn thiếu; không gợi ý tự động (D10.47).|
+|D12.11|B|Năm thời đại công nghệ; mở theo tiến trình nhà chính; tiếp tục nghiên cứu thời đại cũ, không reset. Tên và mốc mở cụ thể chưa chốt.|
+|D12.12|C|Bốn nhánh trong mỗi thời đại: kinh tế, rồng, chiến đấu, khám phá.|
+|D12.13|E|Số lượng công nghệ thích ứng theo nội dung, nhu cầu mở khóa, đặc điểm nhánh và thời đại; không ép các nhóm bằng nhau.|
+|D12.14|E|Số cấp công nghệ theo chức năng, thời đại và giới hạn; nút mở khóa thường một cấp, nút chỉ số có thể nhiều cấp; độc lập cấp Học viện/nhà chính.|
+|D12.15|E|Điều kiện thích ứng theo công nghệ: nhà chính, Học viện, thời đại, tiền đề, công trình liên quan, rồng, thành tựu, khám phá và điều kiện đặc biệt; không bắt buộc mọi nhóm, không khóa vĩnh viễn.|
+|D12.16|E|Liên kết tiền đề thích ứng cùng nhánh, khác nhánh, khác thời đại, nhiều tiền đề; không phụ thuộc vòng lặp, mọi công nghệ có đường mở hợp lệ.|
+|D12.17|E|Chi phí thích ứng theo thời đại, cấp, chức năng, giá trị mở khóa/hiệu quả và cân bằng kinh tế; cấu hình chung theo phiên bản, không định giá theo tài sản cá nhân; giữ D12.04 không bắt buộc kim cương.|

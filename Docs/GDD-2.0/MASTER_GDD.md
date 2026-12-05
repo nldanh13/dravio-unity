@@ -90,8 +90,11 @@ Xem [D11-Economy.md](01-Gameplay/D11-Economy.md). Chỉ sáu tài nguyên; một
 
 D11.48 D: lịch sử chỉ sự kiện lớn (bị cướp, hoàn trả, mua kim cương). D11.49 D: chỉ thông báo bị cướp và đệm đầy, tối đa một thông báo đẩy mỗi ngày, tắt được. D11.50 A: kiến trúc đơn giản, một bảng số dư và một sổ giao dịch.
 
+## 7b. D12 — Nghiên cứu (17/50)
+Một Học viện, 5 thời đại theo nhà chính, 4 nhánh (kinh tế, rồng, chiến đấu, khám phá); tối đa 2 slot, slot thứ 2 mở qua tiến trình, không bán. Số nút/cấp linh hoạt, điều kiện đa tầng theo công nghệ, liên kết chéo không chu trình, không loại trừ vĩnh viễn. Chi phí cấu hình chung theo thời đại/cấp/chức năng/giá trị, không bắt buộc kim cương; giữ tăng tốc D12.05, không phân công rồng, nâng Học viện không gián đoạn nghiên cứu đang chạy, không gợi ý tự động. Tên/mốc mở thời đại, danh mục và thông số cụ thể chưa chốt. [Đặc tả](01-Gameplay/D12-Research.md).
+
 ## 8. Phạm vi chưa hoàn thành
-D12.11–50 Nghiên cứu ([đặc tả](01-Gameplay/D12-Research.md), 10/50); D13 Chiến đấu; D14 Phòng thủ; D15 Bản đồ; D16 Liên minh; D17 Giao thương; D18 Island Skin; D19 Vật phẩm; D20 Tiến trình; D21 Giao diện; D22 Âm thanh; D23 Máy chủ; D24 Cân bằng. Những đề xuất cũ về PvP, mất tài nguyên có giới hạn, khiên, tự phục hồi công trình, rút lui và không mất cá thể là nền GDD 1.0, sẽ chi tiết hóa sau.
+D12.18–50 Nghiên cứu ([đặc tả](01-Gameplay/D12-Research.md), 17/50); D13 Chiến đấu; D14 Phòng thủ; D15 Bản đồ; D16 Liên minh; D17 Giao thương; D18 Island Skin; D19 Vật phẩm; D20 Tiến trình; D21 Giao diện; D22 Âm thanh; D23 Máy chủ; D24 Cân bằng. Những đề xuất cũ về PvP, mất tài nguyên có giới hạn, khiên, tự phục hồi công trình, rút lui và không mất cá thể là nền GDD 1.0, sẽ chi tiết hóa sau.
 
 ## 9. Tiêu chuẩn bàn giao
 Mỗi nhóm có đặc tả, quyết định truy vết, flow, UI, ngoại lệ, phụ thuộc, câu hỏi mở và kiểm thử. Khi tất cả nhóm chốt: rà soát mâu thuẫn, đối chiếu code hiện tại, lập architecture/schema, roadmap/backlog, cân bằng, test plan và release criteria; APK Android chỉ build thủ công sau duyệt. Tài liệu này chưa phải cam kết mọi tính năng đã tồn tại trong Unity.
