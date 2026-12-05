@@ -23,11 +23,11 @@ Chướng ngại ban đầu và tái sinh tạo hoạt động dọn dẹp có �
 Đường là tile 1×1, hình dạng/chiều rộng/chiều dài tùy ý trong vùng hợp lệ. Người chơi kéo ngón tay để lát; đường có giá vàng từng ô, vật liệu phụ thuộc tiến trình nhà chính/nguyên tố/skin. Rồng và nhân vật ưu tiên đường khi tìm lối nhưng vẫn có thể đi ở vùng hợp lệ không lát. Đường có thể chuyển vị trí, thu hồi để tái sử dụng, không trả tiền mua lại phần đã sở hữu. Không dùng đường như tường phòng thủ. Đề xuất UI hiển thị preview tuyến, số ô mới và chi phí trước xác nhận; quy tắc khi đường không hợp lệ cần thử nghiệm.
 
 ## 5. Bố cục (D03.21–26)
-Không xây tường/rào phòng thủ; phòng thủ bằng rồng và công trình chức năng. Hai cách bố trí: di chuyển trực tiếp một công trình hoặc vào chế độ chỉnh toàn đảo. Có thể cất tạm từng hoặc toàn bộ công trình để sắp xếp; không xóa cấp/tiến trình. Có tối đa năm bố cục, hai miễn phí, ba mở bằng kim cương, chỉ một hoạt động; các bố cục dùng chung tài sản sở hữu, không nhân bản công trình sản xuất. Cooldown chuyển bố cục 24 giờ. Giá slot và quy tắc khi bị tấn công chưa chốt.
+Không xây tường/rào phòng thủ; phòng thủ bằng rồng và công trình chức năng. Hai cách bố trí: di chuyển trực tiếp một công trình hoặc vào chế độ chỉnh toàn đảo. Có thể cất tạm từng hoặc toàn bộ công trình để sắp xếp; không xóa cấp/tiến trình. Có tối đa năm bố cục, tất cả mở miễn phí qua D14.35, chỉ một hoạt động; các bố cục dùng chung tài sản sở hữu, không nhân bản công trình sản xuất. Cooldown chuyển bố cục 24 giờ. Quy tắc raid và layout active xem D14.34–39.
 
 Luồng đề xuất: chọn bố cục → chỉnh bản nháp → kiểm tra footprint, số lượng tài sản, phạm vi vùng mở → xem trước → xác nhận áp dụng. Bố cục hoạt động cũ nên giữ nguyên đến khi xác nhận thành công; hủy chỉnh sửa không mất công trình. Cần duyệt rõ công trình tạm cất có tiếp tục sản xuất hay không và điều kiện hợp lệ khi lưu bố cục.
 
-**Cải tiến 2026-12-05 (D03.25):** bản đầu chỉ có **2 bố cục miễn phí**. Ba slot còn lại hiển thị khóa với chú thích "mở cùng hệ thống phòng thủ", không bán kim cương, vì giá trị chính của bố cục thứ ba trở đi là phòng thủ PvP (D14) chưa thiết kế. Cách mở chốt cùng D14.
+**Cải tiến 2026-12-05 (D03.25):** bản đầu chỉ có **2 bố cục miễn phí**. Ba slot còn lại hiển thị khóa với chú thích "mở cùng hệ thống phòng thủ", không bán kim cương, vì giá trị chính của bố cục thứ ba trở đi là phòng thủ PvP (D14) chưa thiết kế. Đây là checkpoint lịch sử; D14.35 theo ủy quyền đã chốt slot 3/4/5 mở miễn phí ở nhà chính 10/18/25. Slot chưa phát hành giữ khóa theo feature flag; không bán. Khi lưu active phải đặt đủ công trình chức năng, không cất để né raid.
 
 Chi tiết: [Cải tiến 2026-12-05 §2](IMP-2026-12-05-Improvements.md).
 
