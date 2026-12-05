@@ -1,6 +1,6 @@
 # D12 — Nghiên cứu
 
-**Đặc tả gameplay đang xây dựng | 2026-12-05 | 25/50 đã chốt.** D12.01–25 do người dùng chốt theo đề xuất trong thread. Các con số, tên nhánh và giao diện là đề xuất, chưa phải luật. Tham khảo: [Nghiên cứu tham khảo 2026-12-05 §9](../Research/RESEARCH_2026-12-05.md).
+**Đặc tả gameplay đang xây dựng | 2026-12-05 | 30/50 đã chốt.** D12.01–30 do người dùng chốt theo đề xuất trong thread. Các con số, tên nhánh và giao diện là đề xuất, chưa phải luật. Tham khảo: [Nghiên cứu tham khảo 2026-12-05 §9](../Research/RESEARCH_2026-12-05.md).
 
 ## 1. Mô hình nghiên cứu — D12.01 D
 Nghiên cứu tổ chức thành **cây theo thời đại**, khớp kiến trúc theo thời đại của D04.01 và mốc nhà chính. Mỗi thời đại có các **nhánh theo nhóm**: kinh tế, rồng, chiến đấu, khám phá (danh sách nhóm là đề xuất). Người chơi thấy rõ "đang ở thời đại nào" và những gì sẽ mở ở thời đại sau.
@@ -102,7 +102,18 @@ Chỉ số chiến đấu của rồng chỉ nằm ở nhánh Chiến đấu, kh
 ## 19. Trần chỉ số — D12.25 B
 Mỗi loại chỉ số có **trần riêng** cho phần đến từ nghiên cứu (ví dụ sản lượng tối đa +50%; số cụ thể ở D24). Các nút cùng loại **cộng dồn**, không nhân với nhau. Phần nghiên cứu cộng với công trình/kỹ năng theo quy tắc không đếm trùng D04.41, D09.42, D10.44. Màn hình nút hiện "đang có X% / trần Y%".
 
-## 20. Kiểm thử đề xuất
+## 20. Người mới và liên minh — D12.26 B, D12.27 B
+- Chuỗi "Hành trình đầu tiên" có một bước **nghiên cứu nút đầu tiên**: miễn phí, xong ngay, dạy cách mở cây và đọc nút trong một bước.
+- **Công nghệ liên minh là cây riêng** của liên minh (chi tiết D16). Cây cá nhân không có nút nào yêu cầu liên minh, nên khi mô-đun liên minh bị tắt theo khu vực (GEN-REGION-COMPLIANCE) người chơi vẫn nghiên cứu trọn vẹn.
+
+## 21. Áp hiệu ứng và lịch sử — D12.28 B, D12.29 B
+- Khi nút xong: chỉ số liên tục (sản lượng, sức chứa, hồi năng lượng) **áp ngay**; việc đã bắt đầu (xây, ấp, chuyến khai thác) **giữ chỉ số lúc bắt đầu**, giống D12.09.
+- Lịch sử chỉ là trạng thái "đã xong" trên cây; không nhật ký riêng, nhất quán D11.48.
+
+## 22. Kiến trúc máy chủ — D12.30 A
+Máy chủ lưu mỗi slot: nút đang chạy, thời điểm bắt đầu, thời điểm kết thúc, nút đặt trước. Khi người chơi mở game hoặc gửi lệnh, máy chủ **tính lười**: nút nào đã đến giờ thì đánh dấu xong, áp hiệu ứng tại thời điểm kết thúc, rồi bắt đầu nút đặt trước từ đúng thời điểm đó. Không cần tác vụ quét định kỳ, phù hợp gói miễn phí (D11.50). Mọi lệnh có khóa chống gửi lặp để không trừ tài nguyên hai lần.
+
+## 23. Kiểm thử đề xuất
 - Nút ở thời đại chưa mở không bắt đầu được, kèm lý do.
 - Slot thứ 2 chỉ mở bằng tiến trình; không có API mua slot.
 - Đặt trước, hủy trước/sau bắt đầu trả đúng quy tắc D11.
@@ -118,11 +129,13 @@ Mỗi loại chỉ số có **trần riêng** cho phần đến từ nghiên c�
 - Thông báo đẩy nghiên cứu mặc định tắt.
 - Tổng phần nghiên cứu của một chỉ số không vượt trần; các nút cộng dồn, không nhân.
 - Không nút Khám phá nào tăng số chuyến khai thác đồng thời.
+- Tắt mô-đun liên minh không làm khóa nút nào trong cây cá nhân.
+- Offline nhiều ngày: tính lười cho kết quả giống chạy liên tục (nút xong, nút đặt trước bắt đầu đúng thời điểm).
 
-## 21. Chưa chốt
-D12.26–50: danh sách nút cụ thể, lịch sử/thông báo/kiến trúc.
+## 24. Chưa chốt
+D12.31–50: danh sách nút cụ thể, lịch sử/thông báo/kiến trúc.
 
-## 22. Truy vết
+## 25. Truy vết
 |ID|Chọn|Nội dung|
 |---|---|---|
 |D12.01|D|Cây nghiên cứu theo thời đại, mỗi thời đại có nhánh theo nhóm (kinh tế, rồng, chiến đấu, khám phá); mở thời đại theo nhà chính.|
@@ -150,3 +163,8 @@ D12.26–50: danh sách nút cụ thể, lịch sử/thông báo/kiến trúc.
 |D12.23|B|Nhánh Khám phá: sức tải, tốc độ khai thác (D11.31–32) và mở vùng bản đồ/loại nguồn mới (chi tiết D15); giữ trần 5 chuyến D11.30.|
 |D12.24|B|Nhánh Chiến đấu/Phòng thủ: chỉ chốt khung, mỗi thời đại mở 1 khả năng mới và chỉ số có trần; chi tiết ở D13/D14.|
 |D12.25|B|Trần theo từng loại chỉ số (ví dụ sản lượng tối đa +50%); các nút cộng dồn, không nhân; không đếm trùng (D04.41).|
+|D12.26|B|Nghiên cứu đầu tiên là một bước của chuỗi "Hành trình đầu tiên"; nút đầu miễn phí, xong ngay.|
+|D12.27|B|Cây công nghệ liên minh riêng (chi tiết D16); cây cá nhân không phụ thuộc liên minh.|
+|D12.28|B|Chỉ số liên tục (sản lượng, sức chứa) áp ngay khi xong; việc đã bắt đầu (xây, ấp) giữ chỉ số lúc bắt đầu.|
+|D12.29|B|Lịch sử là trạng thái "đã xong" trên cây; không nhật ký riêng (D11.48).|
+|D12.30|A|Máy chủ lưu trạng thái nút và thời điểm bắt đầu/kết thúc, tính hoàn thành khi có yêu cầu; nút đặt trước tự bắt đầu tính cùng cách (D11.50).|

@@ -1,6 +1,6 @@
-# Sổ quyết định GDD 2.0 — 525 mục
+# Sổ quyết định GDD 2.0 — 530 mục
 
-523 ID câu hỏi và 2 lựa chọn độc lập (D01-LEADER-DESIGN, GEN-REGION-COMPLIANCE). Đã đồng bộ toàn bộ quyết định đến D12.25. Các hàng lịch sử giữ phương án gốc; khi mâu thuẫn, lựa chọn mới nhất và [quy tắc ưu tiên](MASTER_GDD.md#7-phụ-thuộc-và-các-quyết-định-ưu-tiên) được áp dụng. D01/D08/D09/D10 phần mới tái dựng từ tóm tắt hội thoại, không phải bản chép nguyên văn. D11.48–50 chưa chọn. Không coi ví dụ là thông số cuối.
+528 ID câu hỏi và 2 lựa chọn độc lập (D01-LEADER-DESIGN, GEN-REGION-COMPLIANCE). Đã đồng bộ toàn bộ quyết định đến D12.30. Các hàng lịch sử giữ phương án gốc; khi mâu thuẫn, lựa chọn mới nhất và [quy tắc ưu tiên](MASTER_GDD.md#7-phụ-thuộc-và-các-quyết-định-ưu-tiên) được áp dụng. D01/D08/D09/D10 phần mới tái dựng từ tóm tắt hội thoại, không phải bản chép nguyên văn. D11.48–50 chưa chọn. Không coi ví dụ là thông số cuối.
 
 |ID|Chọn|Quyết định|
 |---|---|---|
@@ -529,3 +529,8 @@
 |D12.23|B|Nhánh Khám phá: sức tải, tốc độ khai thác (D11.31–32) và mở vùng bản đồ/loại nguồn mới (chi tiết D15); giữ trần 5 chuyến D11.30.|
 |D12.24|B|Nhánh Chiến đấu/Phòng thủ: chỉ chốt khung, mỗi thời đại mở 1 khả năng mới và chỉ số có trần; chi tiết ở D13/D14.|
 |D12.25|B|Trần theo từng loại chỉ số (ví dụ sản lượng tối đa +50%); các nút cộng dồn, không nhân; không đếm trùng (D04.41).|
+|D12.26|B|Nghiên cứu đầu tiên là một bước của chuỗi "Hành trình đầu tiên"; nút đầu miễn phí, xong ngay.|
+|D12.27|B|Cây công nghệ liên minh riêng (chi tiết D16); cây cá nhân không phụ thuộc liên minh.|
+|D12.28|B|Chỉ số liên tục (sản lượng, sức chứa) áp ngay khi xong; việc đã bắt đầu (xây, ấp) giữ chỉ số lúc bắt đầu.|
+|D12.29|B|Lịch sử là trạng thái "đã xong" trên cây; không nhật ký riêng (D11.48).|
+|D12.30|A|Máy chủ lưu trạng thái nút và thời điểm bắt đầu/kết thúc, tính hoàn thành khi có yêu cầu; nút đặt trước tự bắt đầu tính cùng cách (D11.50).|

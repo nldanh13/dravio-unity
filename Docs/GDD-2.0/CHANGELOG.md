@@ -1,5 +1,9 @@
 # Changelog — GDD 2.0
 
+## 2026-12-05 — D12.26–30
+- D12.26 B nghiên cứu đầu tiên trong chuỗi nhiệm vụ; D12.27 B cây liên minh riêng; D12.28 B áp hiệu ứng ngay cho chỉ số liên tục; D12.29 B lịch sử trên cây; D12.30 A máy chủ tính lười. Người dùng chốt theo đề xuất.
+- Tổng 530 mục; D12 30/50.
+
 ## 2026-12-05 — D12.21–25
 - D12.21 C nhánh Kinh tế; D12.22 B nhánh Rồng không chỉ số chiến đấu; D12.23 B nhánh Khám phá giữ trần 5 chuyến; D12.24 B khung Chiến đấu/Phòng thủ; D12.25 B trần theo loại chỉ số, cộng dồn. Người dùng chốt theo đề xuất.
 - Tổng 525 mục; D12 25/50.
