@@ -6,7 +6,7 @@
 |---|---|---|
 |D01-LEADER-DESIGN|E|Lựa chọn độc lập: thiết kế thủ lĩnh thông minh đa tầng; các quyết định D01.26–40 giới hạn vai trò cuối cùng là hình ảnh đại diện.|
 |D01.01|A|Khách online, ID/save máy chủ, liên kết sau.|
-|D01.02|E|Bắt buộc liên kết tài khoản trước PvP/liên minh/giao thương, thưởng liên kết một lần/tài khoản.|
+|D01.02|Tùy chỉnh|Bắt buộc liên kết trước PvP/liên minh/giao thương, thưởng liên kết một lần. Nhắc liên kết nhẹ sau ngày chơi đầu; liên kết vào tài khoản đã có dữ liệu thì người chơi chọn bản giữ. Cập nhật Cải tiến 2026-12-05, thay E.|
 |D01.03|D|Hồ sơ thủ lĩnh: tên, vương quốc, huy hiệu, danh hiệu, thành tựu, avatar, UID ổn định.|
 |D01.04|Tùy chỉnh|Sức mạnh gồm rồng, công trình, công nghệ, năng lực thủ lĩnh; không tính kinh tế riêng.|
 |D01.05|E|Thủ lĩnh có EXP/cấp độ, thiên phú, trang bị/di vật, chuyên môn.|
@@ -72,7 +72,7 @@
 |D02.15|E|Cho ăn thủ công và tự động.|
 |D02.16|B|Lần cho ăn đầu tăng cấp 1→2, không đổi tuổi sinh học.|
 |D02.17|E|Kết thúc hướng dẫn bắt buộc sau đó, tự do phát triển.|
-|D02.18|A|Hoàn toàn tự do, nhiệm vụ tùy chọn vẫn có.|
+|D02.18|Tùy chỉnh|Tự do sau hướng dẫn; thêm chuỗi gợi ý không bắt buộc 'Hành trình đầu tiên' cho 30–60 phút đầu. Cập nhật Cải tiến 2026-12-05, thay A.|
 |D03.01|D|Trung tâm phẳng, xung quanh thiên nhiên/bãi biển/cây/đá/thác.|
 |D03.02|A|Vùng xây chung, không chia khu bắt buộc.|
 |D03.03|E|Mở rộng bằng cấp nhà chính và tài nguyên.|
@@ -97,7 +97,7 @@
 |D03.22|D|Di chuyển trực tiếp và chế độ chỉnh sửa toàn đảo.|
 |D03.23|D|Tạm cất công trình riêng/toàn bộ khi bố trí lại; giữ cấp và tiến trình.|
 |D03.24|Tùy chỉnh|Tối đa 5 bố cục lưu, 2 miễn phí, 1 hoạt động, dùng chung tài sản.|
-|D03.25|B|3 slot bố cục thêm mở bằng kim cương.|
+|D03.25|Tùy chỉnh|3 slot bố cục thêm tạm khóa, chưa bán; cách mở chốt cùng D14 Phòng thủ. Bản đầu chỉ 2 slot miễn phí. Cập nhật Cải tiến 2026-12-05, thay B.|
 |D03.26|D|Cooldown đổi bố cục 24h.|
 |D03.27|A|Trang trí chỉ thẩm mỹ.|
 |D03.28|E|Trang trí từ vàng/kim cương/cấp nhà chính/nhiệm vụ/thành tựu/sự kiện/khám phá.|
@@ -113,10 +113,10 @@
 |D04.08|E|Nhóm công trình quản lý, kinh tế, rồng, nghiên cứu, phòng thủ, khám phá, xã hội/giao thương, chế tạo, trang trí; danh sách cụ thể chưa chốt.|
 |D04.09|E|Footprint theo chức năng và ngoại lệ, cố định khi nâng cấp; chỉ nhà chính 5×5 và đường 1×1 đã chốt.|
 |D04.10|E|Giới hạn cấp theo loại và không vượt nhà chính.|
-|D04.11|E|Số lượng theo cấp nhà chính, đường/trang trí ngoại lệ.|
+|D04.11|Tùy chỉnh|Số lượng theo cấp nhà chính, đường/trang trí ngoại lệ; công trình kinh tế theo D11.25 cập nhật. Cập nhật Cải tiến 2026-12-05.|
 |D04.12|E|Thủ lĩnh chỉ huy/thiên phú, thợ xây thực hiện, rồng hỗ trợ.|
 |D04.13|B|Tối đa 5 thợ xây.|
-|D04.14|B|2 miễn phí, 3 mở bằng kim cương.|
+|D04.14|Tùy chỉnh|2 thợ miễn phí, 1 mở bằng chuỗi 'Hành trình đầu tiên', 2 mở bằng kim cương; tổng tối đa 5. Cập nhật Cải tiến 2026-12-05, thay B.|
 |D04.15|B|Nhà thợ xây dùng chung.|
 |D04.16|E|Nhà thợ xây không có cấp; hiệu suất qua công nghệ/thiên phú/rồng.|
 |D04.17|D|Tự do phân bổ cả 5 thợ vào cùng hoặc nhiều dự án.|
@@ -170,9 +170,9 @@
 |D05.15|E|Một nhiệm vụ chủ động mỗi lúc, hiệu ứng thụ động đủ điều kiện.|
 |D05.16|E|Hành vi tự chủ khi rảnh theo sinh học/tính cách/môi trường/xã hội.|
 |D05.17|E|Có thể từ chối/tạm dừng nhiệm vụ theo điều kiện; D06.16 giới hạn tính cách chỉ tác động hành vi.|
-|D05.18|E|Giới hạn sở hữu theo nơi ở/tiến trình, phân biệt sở hữu/hoạt động/hiển thị.|
+|D05.18|Tùy chỉnh|Giới hạn sở hữu theo nơi ở/tiến trình, phân biệt sở hữu/hoạt động/hiển thị; có chức năng thả rồng về tự nhiên. Cập nhật Cải tiến 2026-12-05.|
 |D05.19|F tùy chỉnh|Tất cả rồng đang ở đảo được hiện 3D, không giảm số theo thiết bị; rồng đi xa không hiện; dùng LOD/culling.|
-|D05.20|E|Sức chứa đảo theo nhà chính/diện tích/nơi ở/loài/kích thước.|
+|D05.20|Tùy chỉnh|Sức chứa đảo là trần cứng theo cấp nhà chính (và nơi ở/loài/kích thước trong trần đó); đảo đầy thì trứng chờ trong kho. Cập nhật Cải tiến 2026-12-05, thay E.|
 |D05.21|E|Kích thước theo loài/gen/tuổi; lớn không đồng nghĩa mạnh; D08.13 loại bỏ thay đổi kích thước do tiến hóa.|
 |D05.22|E|Phân biệt kích thước sinh học và tỷ lệ hiển thị theo bối cảnh, không đổi lợi thế gameplay.|
 |D05.23|E|3D stylized nhất quán, non dễ thương, trưởng thành mạnh mẽ, tiến hóa ấn tượng.|
@@ -203,8 +203,8 @@
 |D05.48|E|Danh hiệu đa dạng, một số có lợi ích; thay A.|
 |D05.49|E|Lịch sử mốc quan trọng, thống kê tổng hợp, phả hệ/ký ức có giới hạn.|
 |D05.50|E|Hồ sơ rồng thông minh đa tầng, tổng quan/chi tiết/nhiệm vụ/đề xuất.|
-|D06.01|E|Sinh học thông minh đa tầng, tự chăm sóc, tối ưu máy chủ.|
-|D06.02|E|Nhu cầu chung và riêng theo loài/nguyên tố/tuổi/gen/tính cách.|
+|D06.01|Tùy chỉnh|Sinh học tối giản phía máy chủ: chỉ no, năng lượng, sức khỏe (cùng tuổi/tăng trưởng) có hậu quả và được lưu; tâm trạng/hành vi do Unity trình bày. Cập nhật Cải tiến 2026-12-05, thay E.|
+|D06.02|Tùy chỉnh|Nhu cầu có hậu quả gồm no, năng lượng, sức khỏe; mức tiêu hao theo loài/tuổi/gen. Tâm trạng, chơi, giao tiếp là hình ảnh. Cập nhật Cải tiến 2026-12-05, thay E.|
 |D06.03|E|Tiêu hao thích ứng theo thời gian/hoạt động/loài/tuổi/kích thước/gen/môi trường; tính cách chỉ hành vi theo D06.16.|
 |D06.04|A|Một tài nguyên thức ăn chung cho mọi rồng, không phân loại thức ăn.|
 |D06.05|E|Cho ăn tự động theo ngưỡng, thủ công riêng/hàng loạt, dự trữ tối thiểu, hoạt động khi không đăng nhập nếu đủ tài nguyên.|
@@ -345,8 +345,8 @@
 |D08.40|E|Giới hạn số lần tiến hóa trọn đời, độc lập cấp bậc.|
 |D08.41|E|Tính lượt theo loại tiến hóa/chuyển nhánh/hoàn nguyên/thất bại/hủy.|
 |D08.42|D|Mở rộng số lượt bằng vật phẩm đặc biệt.|
-|D08.43|D|Vật phẩm mở rộng từ shop/sự kiện.|
-|D08.44|E|Giới hạn mở rộng theo cá thể và trần chung.|
+|D08.43|Tùy chỉnh|Vật phẩm mở rộng lượt từ shop/sự kiện, và luôn có nguồn F2P định kỳ (nhiệm vụ, thành tựu, sự kiện). Cập nhật Cải tiến 2026-12-05, thay D.|
+|D08.44|Tùy chỉnh|Giới hạn mở rộng theo cá thể và trần chung; lượt mua từ shop có giới hạn riêng mỗi cá thể, nguồn F2P không bị giới hạn bởi lượt đã mua. Cập nhật Cải tiến 2026-12-05, thay E.|
 |D08.45|E|Con chỉ thừa hưởng tiềm năng tự nhiên, không số lượt đã dùng/mở rộng hay cấp đạt.|
 |D08.46|E|Thưởng khám phá/mốc/codex/EXP/tài nguyên/thành tựu, không farm lặp; EXP thủ lĩnh chỉ nhiệm vụ/thành tựu D01.23.|
 |D08.47|E|Lịch sử tiến hóa gồm hình thái, sự kiện, thay đổi, lượt và thưởng.|
@@ -369,7 +369,7 @@
 |D09.14|E|Trần thành thạo cá thể và toàn game; tiến hóa có thể mở trần, không tự tăng thành thạo.|
 |D09.15|E|Điểm/EXP thành thạo và bậc suy ra; số cụ thể chưa chốt.|
 |D09.16|A|Không tích lũy EXP nguyên tố dư tại trần.|
-|D09.17|A|Mất nguyên tố thì mất EXP/thành thạo/bậc riêng; nhận lại từ đầu, không chuyển sang nguyên tố khác.|
+|D09.17|Tùy chỉnh|Mất nguyên tố thì lưu 'ký ức nguyên tố' bằng 50% thành thạo; nhận lại đúng nguyên tố đó thì khôi phục phần này; không chuyển sang nguyên tố khác, không cộng dồn qua nhiều lần. Cập nhật Cải tiến 2026-12-05, thay A.|
 |D09.18|E|Ngân sách nguyên tố theo loài/gen/huyết thống/tiềm năng/rarity/đột biến/tiến hóa/chuyên môn, có trần.|
 |D09.19|E|Phân bổ ngân sách theo affinity/chủ đạo và đặc tính cá thể, không chia đều tự do.|
 |D09.20|E|Điều chỉnh phân bổ qua huấn luyện/chuyên môn/tiến hóa/đột biến hợp lệ, không đổi tức thì hoặc chuyển EXP.|
@@ -425,7 +425,7 @@
 |D10.20|A|Nâng tức thời; server RNG, tiêu vật phẩm và cập nhật cấp/bảo hộ nguyên tử; không queue/timer/công trình.|
 |D10.21|E|Bảng phát triển riêng từng kỹ năng qua 5 cấp, tăng hiệu quả hiện có.|
 |D10.22|A|Chỉ cải thiện hiệu quả hiện có, không thêm chức năng/nhánh/hiệu ứng Lv5 mới; giữ ID và kiểu kích hoạt.|
-|D10.23|E|Vật phẩm tăng cấp từ nhiệm vụ/thành tựu/PvE/boss/khám phá/chế tạo/shop/sự kiện; đường F2P.|
+|D10.23|Tùy chỉnh|Vật phẩm tăng cấp kỹ năng từ nhiệm vụ/thành tựu/PvE/boss/khám phá/chế tạo/shop/sự kiện; có nguồn F2P bảo đảm hằng ngày và hằng tuần; shop giới hạn lượt mua mỗi ngày. Cập nhật Cải tiến 2026-12-05, thay E.|
 |D10.24|A|Kỹ năng di truyền bắt đầu Lv1, không thừa hưởng cấp/bảo hộ bố mẹ.|
 |D10.25|E|Tiến hóa/chuyển/hoàn nguyên giữ ID/cấp/bảo hộ; hình ảnh thích ứng, tạm khóa dùng nếu hình thái không tương thích.|
 |D10.26|A|Chỉ trang bị/tháo/đổi thủ công, không tự gợi ý hoặc tự trang bị.|
@@ -477,7 +477,7 @@
 |D11.22|C|Tự động luân phiên; chọn rồng rảnh hợp lệ, không lấy rồng đang làm nhiệm vụ khác.|
 |D11.23|E|Chọn lao động theo khả dụng, năng lượng, năng suất, chuyên môn, kỹ năng và hiệu suất; chỉ chọn khi cần bổ sung.|
 |D11.24|E|Giới hạn từng nguồn bổ trợ, tránh trùng, giảm dần khi cần, trần theo công trình/giai đoạn.|
-|D11.25|A|Một công trình mỗi tài nguyên sản xuất được: 5 loại; cùng hai kho là 7 công trình kinh tế.|
+|D11.25|Tùy chỉnh|Mỗi tài nguyên sản xuất một công trình; ngoại lệ nông trại thứ hai ở nhà chính cấp 10 và mỏ vàng thứ hai ở cấp 18; hai kho giữ một mỗi loại; tối đa 9 công trình kinh tế. Cập nhật Cải tiến 2026-12-05, thay A.|
 |D11.26|E|Nguồn khai thác hữu hạn theo loại, khu vực, cấp, tái tạo/tái xuất hiện; không mỏ kim cương thông thường.|
 |D11.27|E|Phân cấp điểm theo loại, cấp, trữ lượng, khu vực, điều kiện, tiến trình thế giới.|
 |D11.28|E|Quyền khai thác theo nguồn: thường người đến trước, cá nhân độc lập, cộng đồng đồng thời, liên minh chia sẻ, đặc biệt/sự kiện cấu hình; không mặc định PvP.|

@@ -34,6 +34,15 @@ Kích thước tự nhiên theo loài/gen/tuổi. D08.13 đã loại bỏ thay �
 
 Đa số rồng đực/cái, một số loài có cơ chế sinh sản giả tưởng; khác biệt ngoại hình hoặc sinh học không tạo ưu thế sức mạnh mặc định. Di chuyển tùy hình thái/nguyên tố/tiến hóa; bay, đi bộ hay phương thức khác cần thống nhất với D15. Điều khiển linh hoạt: gọi, theo, chỉ điểm, điều khiển trực tiếp; không bỏ hành vi tự chủ khi rảnh. Chưa chốt joystick hoặc camera của chế độ trực tiếp.
 
+### Cải tiến 2026-12-05 — trần rồng trên đảo (D05.20)
+Số rồng thuộc đảo có **trần cứng theo cấp nhà chính**, tính cả rồng đang đi xa để không lách trần bằng viễn chinh. Trần bảo đảm D05.19 (hiện mọi rồng có mặt trong 3D) chạy được trên máy yếu; bảng số chốt ở D24 sau khi đo FPS Android. Khi đảo đầy: không mất gì, không chặn lai tạo; trứng mới chờ trong kho trứng (không hư theo D07.49) và giao diện ấp ghi rõ "đảo đầy, nâng nhà chính hoặc thả rồng để ấp tiếp". Nâng nhà chính không bao giờ làm giảm trần.
+
+### Cải tiến 2026-12-05 — thả rồng về tự nhiên (D05.18)
+Người chơi có thể thả một rồng để giải phóng chỗ. Luồng: chọn rồng → màn xem trước (phần nhận lại, những gì được giữ) → xác nhận; rồng hiếm từ Epic trở lên hoặc có đột biến cần giữ nút 2 giây. Có cảnh rồng bay về chân trời, không mang cảm giác bị phạt.
+- **Không thả được:** rồng duy nhất, rồng đại diện (đổi đại diện trước), rồng đang nhiệm vụ/viễn chinh/sinh sản/tiến hóa, rồng đang trong hợp đồng lai với người khác.
+- **Nhận lại:** một ít thức ăn/vàng và vật phẩm nhỏ theo cấp và giai đoạn tuổi. Giá trị luôn thấp hơn chi phí lai tạo trung bình để không thành vòng farm; không hoàn kim cương.
+- **Được giữ:** mục codex, phả hệ (ID vẫn được bố mẹ/con tham chiếu, hiện là "đã về tự nhiên"), danh hiệu đã mở. Trang bị tự tháo về túi đồ. Không hoàn tác.
+
 ## 5. Rồng đại diện (D05.29–31)
 Một rồng đại diện chính gắn với hồ sơ; không nhất thiết là rồng có điểm chiến đấu cao nhất. Theo D01.21–35, cấp thủ lĩnh không mở rộng sức chứa chỉ huy và thủ lĩnh không có thiên phú, nên "nhóm đồng hành mở dần theo cấp/thiên phú thủ lĩnh" không còn áp; đội viễn chinh cố định tối đa 5 rồng. Theo D01.18–20 không còn bond thủ lĩnh–rồng, nên điều kiện "liên kết tối thiểu" khi đổi đại diện (D05.31) và lợi ích liên kết của D05.30 không còn hiệu lực. **D05.31 (cập nhật 2026-12-05): đổi đại diện chỉ cần hết cooldown, không điều kiện nào khác**; giữ EXP/tiến trình của rồng cũ. Độ dài cooldown và quyền lợi hồ sơ còn lại chưa chốt.
 
@@ -82,9 +91,9 @@ Hồ sơ hiển thị tên/loài/độ hiếm/cấp/tuổi/nhánh/vai trò/trạ
 |D05.15|E|Một nhiệm vụ chủ động mỗi lúc, hiệu ứng thụ động đủ điều kiện.|
 |D05.16|E|Hành vi tự chủ khi rảnh theo sinh học/tính cách/môi trường/xã hội.|
 |D05.17|E|Có thể từ chối/tạm dừng nhiệm vụ theo điều kiện; D06.16 giới hạn tính cách chỉ tác động hành vi.|
-|D05.18|E|Giới hạn sở hữu theo nơi ở/tiến trình, phân biệt sở hữu/hoạt động/hiển thị.|
+|D05.18|Tùy chỉnh|Giới hạn sở hữu theo nơi ở/tiến trình, phân biệt sở hữu/hoạt động/hiển thị; có chức năng thả rồng về tự nhiên. Cập nhật Cải tiến 2026-12-05.|
 |D05.19|F tùy chỉnh|Tất cả rồng đang ở đảo được hiện 3D, không giảm số theo thiết bị; rồng đi xa không hiện; dùng LOD/culling.|
-|D05.20|E|Sức chứa đảo theo nhà chính/diện tích/nơi ở/loài/kích thước.|
+|D05.20|Tùy chỉnh|Sức chứa đảo là trần cứng theo cấp nhà chính (và nơi ở/loài/kích thước trong trần đó); đảo đầy thì trứng chờ trong kho. Cập nhật Cải tiến 2026-12-05, thay E.|
 |D05.21|E|Kích thước theo loài/gen/tuổi; lớn không đồng nghĩa mạnh; D08.13 loại bỏ thay đổi kích thước do tiến hóa.|
 |D05.22|E|Phân biệt kích thước sinh học và tỷ lệ hiển thị theo bối cảnh, không đổi lợi thế gameplay.|
 |D05.23|E|3D stylized nhất quán, non dễ thương, trưởng thành mạnh mẽ, tiến hóa ấn tượng.|

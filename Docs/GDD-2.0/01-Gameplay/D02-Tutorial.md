@@ -37,6 +37,9 @@ flowchart TD
  I --> J[Tự do phát triển]
 ~~~
 
+### Cải tiến 2026-12-05 — Hành trình đầu tiên (D02.18)
+Sau mốc cấp 2, mở chuỗi khoảng 8–10 nhiệm vụ gợi ý cho 30–60 phút đầu, **không bắt buộc**: thu hoạch lần hai, lát đường, dọn một chướng ngại, xây công trình kinh tế tiếp theo, nâng nhà chính lên cấp 2, ấp quả trứng thứ hai, cho rồng hỗ trợ xây. Luôn chỉ hiện **một mục tiêu kế tiếp** ở góc màn hình, có nút ẩn; không mũi tên ép, không khóa menu, không hộp thoại dài. Mỗi bước thưởng nhỏ đủ để bước sau làm được ngay, nên người chơi không bị kẹt thiếu tài nguyên. Hoàn thành chuỗi mở thợ xây thứ ba (xem D04.14). Danh sách bước và phần thưởng là đề xuất.
+
 ## 3. Hành vi giao diện — đề xuất
 Chỉ làm nổi bật mục tiêu hiện tại. Khi trứng đang ấp, người chơi nhìn thấy tiến độ; sau nở, camera tập trung rồng và chỉ dẫn đến nông trại. Khi thu hoạch thành công, số thức ăn hiển thị thay đổi. Mốc lên cấp là phần thưởng hiểu vòng lặp chăm sóc, không phải biến đổi mô hình trưởng thành. Không bắt buộc kéo dài tutorial để giới thiệu mọi menu.
 
@@ -70,4 +73,4 @@ Lưu bước tân thủ và cờ hoàn thành giao dịch trên máy chủ. Nế
 |D02.15|E|Cho ăn thủ công và tự động.|
 |D02.16|B|Lần cho ăn đầu tăng cấp 1→2, không đổi tuổi sinh học.|
 |D02.17|E|Kết thúc hướng dẫn bắt buộc sau đó, tự do phát triển.|
-|D02.18|A|Hoàn toàn tự do, nhiệm vụ tùy chọn vẫn có.|
+|D02.18|Tùy chỉnh|Tự do sau hướng dẫn; thêm chuỗi gợi ý không bắt buộc 'Hành trình đầu tiên' cho 30–60 phút đầu. Cập nhật Cải tiến 2026-12-05, thay A.|

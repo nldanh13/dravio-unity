@@ -5,6 +5,10 @@
 ## 1. Tài khoản và phiên (01–05)
 Bắt đầu khách online, UID và tiến trình do máy chủ quản lý. Không lưu chơi offline; chỉ tiếp tục các tác vụ hợp lệ khi đăng xuất. Liên kết bắt buộc trước PvP, liên minh, giao thương; thưởng liên kết một lần, không đổi UID/mất tiến trình. Một tài khoản một phiên thiết bị hoạt động theo định hướng dự án; cơ chế chuyển phiên D23 cần đặc tả. Hồ sơ có danh tính người chơi và thủ lĩnh. D01.04–05 là quyết định lịch sử: phần năng lực, thiên phú, trang bị RPG và sức mạnh thủ lĩnh bị thay bởi D01.26–40. Không thêm chỉ số sức mạnh riêng hoặc tính kinh tế như sức mạnh độc lập.
 
+**Cải tiến 2026-12-05 — nhắc liên kết và xung đột dữ liệu (D01.02):**
+- Nhắc liên kết lần đầu sau khoảng 24 giờ chơi hoặc khi nhà chính đạt cấp 3, tùy mốc nào đến trước. Nhắc là thẻ nhỏ không chặn thao tác, tối đa một lần mỗi ngày, có nút "Để sau 7 ngày". Không nhắc giữa trận, lúc đang ấp/tiến hóa hoặc ngay khi vừa mở game.
+- Liên kết vào tài khoản đã có dữ liệu: không gộp. Hiện hai bản cạnh nhau (tên thủ lĩnh, cấp nhà chính, số rồng, lần chơi cuối) để người chơi chọn bản giữ, xác nhận hai bước. Bản không chọn được lưu ẩn 30 ngày để khôi phục nếu chọn nhầm, rồi mới xóa. Con số 24 giờ, cấp 3 và 30 ngày là đề xuất cân chỉnh.
+
 ## 2. Hình tượng và hiện diện (06–20)
 Thủ lĩnh là người mang huyết thống rồng trong cốt truyện nhưng hình thể hoàn toàn người. Hai mẫu nam/nữ cố định, không lợi thế giới tính; mặt/tóc/da/mắt/trang phục mặc định không tùy chỉnh ngoài mỹ phẩm đã chốt. Có một hình ảnh đại diện, tự đi dạo và tương tác xã hội với rồng theo ngữ cảnh. Người chơi điều khiển toàn bộ vương quốc, không cần đưa thủ lĩnh đến công trình để thao tác. Thủ lĩnh không cần ăn, ngủ, năng lượng hoặc HP, không là mục tiêu, không chắn đường, không bị hiệu ứng thù địch; hình ảnh cưỡi không khiến rồng mất quyền bị nhắm mục tiêu.
 
@@ -31,7 +35,7 @@ Kiểm thử đề xuất: liên kết giữ UID; thưởng một lần; không 
 |ID|Chọn|Nội dung|
 |---|---|---|
 |D01.01|A|Khách online, ID/save máy chủ, liên kết sau.|
-|D01.02|E|Bắt buộc liên kết tài khoản trước PvP/liên minh/giao thương, thưởng liên kết một lần/tài khoản.|
+|D01.02|Tùy chỉnh|Bắt buộc liên kết trước PvP/liên minh/giao thương, thưởng liên kết một lần. Nhắc liên kết nhẹ sau ngày chơi đầu; liên kết vào tài khoản đã có dữ liệu thì người chơi chọn bản giữ. Cập nhật Cải tiến 2026-12-05, thay E.|
 |D01.03|D|Hồ sơ thủ lĩnh: tên, vương quốc, huy hiệu, danh hiệu, thành tựu, avatar, UID ổn định.|
 |D01.04|Tùy chỉnh|Sức mạnh gồm rồng, công trình, công nghệ, năng lực thủ lĩnh; không tính kinh tế riêng.|
 |D01.05|E|Thủ lĩnh có EXP/cấp độ, thiên phú, trang bị/di vật, chuyên môn.|

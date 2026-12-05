@@ -1,5 +1,12 @@
 # Changelog — GDD 2.0
 
+## 2026-12-05 — Cải tiến thiết kế (người dùng duyệt cả 11 đề xuất)
+- Sửa 14 ID thành "Tùy chỉnh": D01.02, D02.18, D03.25, D04.11, D04.14, D05.18, D05.20, D06.01, D06.02, D08.43, D08.44, D09.17, D10.23, D11.25. Không thêm ID, tổng vẫn 496.
+- F2P: thợ thứ ba qua chuỗi nhiệm vụ đầu; slot bố cục thêm tạm khóa tới D14; nguồn F2P bảo đảm cho lượt tiến hóa và sách kỹ năng, giới hạn mua trong shop.
+- Gameplay: thả rồng về tự nhiên; trần cứng số rồng theo nhà chính, trứng chờ kho khi đầy; nông trại thứ hai (nhà chính 10) và mỏ vàng thứ hai (18); chuỗi "Hành trình đầu tiên".
+- Gọn hơn: máy chủ chỉ lưu no/năng lượng/sức khỏe; ký ức nguyên tố 50%; nhắc liên kết nhẹ và chọn bản giữ khi liên kết trùng dữ liệu.
+- Các con số mới (24 giờ, cấp 3, 30 ngày, 8–10 nhiệm vụ, giới hạn mua) là đề xuất, chốt ở D24.
+
 ## 2026-12-05 — Đồng bộ văn bản đặc tả với quyết định mới
 - Viết lại các đoạn diễn giải cũ còn trái D01/D09/D10/D11 trong D04, D05, D06, D07. Không đổi lựa chọn nào; sổ truy vết giữ nguyên ID và nội dung lịch sử.
 - D05: bỏ tầng chỉ số "liên kết thủ lĩnh", điều kiện "liên kết tối thiểu" khi đổi đại diện và nhóm đồng hành theo cấp/thiên phú thủ lĩnh (D01.18–35); mục kỹ năng theo D10 (Lv5, vật phẩm chung, một loadout, không EXP/preset kỹ năng).

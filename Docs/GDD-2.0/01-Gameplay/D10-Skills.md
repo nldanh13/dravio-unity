@@ -23,6 +23,8 @@ flowchart TD
 ~~~
 Mỗi skill có bảng 5 cấp, cải thiện chỉ số/hiệu quả đang có (sát thương, thời gian, cooldown, phạm vi, sản lượng nếu phù hợp). Không mở chức năng mới, nhánh, kiểu kích hoạt khác hay bonus đặc biệt Lv5. Vật phẩm từ nhiệm vụ, thành tựu, PvE/boss, khám phá, chế tạo, shop/sự kiện; phải có đường F2P, giá/nguồn cụ thể chưa chốt. Kỹ năng truyền cho con bắt đầu Lv1, không cấp hoặc pity bố mẹ. Huấn luyện có thể phục vụ học/thức tỉnh chứ không nâng cấp.
 
+**Cải tiến 2026-12-05 (D10.23):** sách tăng cấp kỹ năng có **nguồn F2P bảo đảm hằng ngày** (nhiệm vụ ngày) **và hằng tuần** (rương tuần), đủ để người chơi đều đặn nâng một kỹ năng mục tiêu lên Lv5 trong khoảng thời gian chốt ở D24. Shop chỉ bán **số lượt có giới hạn mỗi ngày**, không gói số lượng lớn. Kết hợp bảo hộ hữu hạn D10.17, người chơi không bao giờ "đập mãi không lên".
+
 ## 3. Bảo toàn và trang bị (25–30)
 Tiến hóa/chuyển hình thái/hoàn nguyên giữ ID, cấp, bảo hộ, trần 5. Nếu hình thái khiến thực thi không tương thích, tạm khóa dùng, không xóa/đổi skill hay tự nâng; hiệu ứng/hình ảnh thích ứng nếu hợp lệ. Không điều kiện nguyên tố. Người chơi tự trang bị/tháo/đổi, miễn phí, chỉ tại vương quốc, không giữa trận hoặc trên viễn chinh; trên đảo đang làm nhiệm vụ vẫn đổi được (đề xuất áp hiệu quả về sau, không hồi tố). Một bộ duy nhất cho tất cả ngữ cảnh; mọi ô chung cho chủ động/thụ động/điều kiện/chiến đấu/lao động, không preset hoặc auto swap. Chỉ skill phù hợp hoạt động mới có hiệu quả, không dùng passive chưa trang bị, không cộng trùng đa chức năng. Không reset cooldown khi tháo. Ô trống được phép; đòn đánh cơ bản không tốn ô là đề xuất. Không AI gợi ý trang bị.
 
@@ -70,7 +72,7 @@ Hồ sơ rồng và giao diện kỹ năng chung: tìm/lọc/so sánh thông tin
 |D10.20|A|Nâng tức thời; server RNG, tiêu vật phẩm và cập nhật cấp/bảo hộ nguyên tử; không queue/timer/công trình.|
 |D10.21|E|Bảng phát triển riêng từng kỹ năng qua 5 cấp, tăng hiệu quả hiện có.|
 |D10.22|A|Chỉ cải thiện hiệu quả hiện có, không thêm chức năng/nhánh/hiệu ứng Lv5 mới; giữ ID và kiểu kích hoạt.|
-|D10.23|E|Vật phẩm tăng cấp từ nhiệm vụ/thành tựu/PvE/boss/khám phá/chế tạo/shop/sự kiện; đường F2P.|
+|D10.23|Tùy chỉnh|Vật phẩm tăng cấp kỹ năng từ nhiệm vụ/thành tựu/PvE/boss/khám phá/chế tạo/shop/sự kiện; có nguồn F2P bảo đảm hằng ngày và hằng tuần; shop giới hạn lượt mua mỗi ngày. Cập nhật Cải tiến 2026-12-05, thay E.|
 |D10.24|A|Kỹ năng di truyền bắt đầu Lv1, không thừa hưởng cấp/bảo hộ bố mẹ.|
 |D10.25|E|Tiến hóa/chuyển/hoàn nguyên giữ ID/cấp/bảo hộ; hình ảnh thích ứng, tạm khóa dùng nếu hình thái không tương thích.|
 |D10.26|A|Chỉ trang bị/tháo/đổi thủ công, không tự gợi ý hoặc tự trang bị.|

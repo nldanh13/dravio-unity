@@ -27,6 +27,8 @@ Không xây tường/rào phòng thủ; phòng thủ bằng rồng và công tr�
 
 Luồng đề xuất: chọn bố cục → chỉnh bản nháp → kiểm tra footprint, số lượng tài sản, phạm vi vùng mở → xem trước → xác nhận áp dụng. Bố cục hoạt động cũ nên giữ nguyên đến khi xác nhận thành công; hủy chỉnh sửa không mất công trình. Cần duyệt rõ công trình tạm cất có tiếp tục sản xuất hay không và điều kiện hợp lệ khi lưu bố cục.
 
+**Cải tiến 2026-12-05 (D03.25):** bản đầu chỉ có **2 bố cục miễn phí**. Ba slot còn lại hiển thị khóa với chú thích "mở cùng hệ thống phòng thủ", không bán kim cương, vì giá trị chính của bố cục thứ ba trở đi là phòng thủ PvP (D14) chưa thiết kế. Cách mở chốt cùng D14.
+
 ## 6. Trang trí và Island Skin (D03.27–30)
 Trang trí thuần thẩm mỹ, không cộng chỉ số, kiếm qua vàng/kim cương/nhà chính/nhiệm vụ/thành tựu/sự kiện/khám phá. Không đặt số lượng cap riêng, vẫn bị giới hạn bởi sở hữu, diện tích và hiệu suất. Island Skin có thể đổi cảnh quan, nhưng giữ vùng xây, bố cục và đường; thuộc tính gameplay của skin sẽ được thiết kế D18, khác trang trí và skin ngoại hình nhà chính.
 
@@ -68,7 +70,7 @@ Giao diện xây dựng cần lưới hợp lệ/không hợp lệ, vùng mở r
 |D03.22|D|Di chuyển trực tiếp và chế độ chỉnh sửa toàn đảo.|
 |D03.23|D|Tạm cất công trình riêng/toàn bộ khi bố trí lại; giữ cấp và tiến trình.|
 |D03.24|Tùy chỉnh|Tối đa 5 bố cục lưu, 2 miễn phí, 1 hoạt động, dùng chung tài sản.|
-|D03.25|B|3 slot bố cục thêm mở bằng kim cương.|
+|D03.25|Tùy chỉnh|3 slot bố cục thêm tạm khóa, chưa bán; cách mở chốt cùng D14 Phòng thủ. Bản đầu chỉ 2 slot miễn phí. Cập nhật Cải tiến 2026-12-05, thay B.|
 |D03.26|D|Cooldown đổi bố cục 24h.|
 |D03.27|A|Trang trí chỉ thẩm mỹ.|
 |D03.28|E|Trang trí từ vàng/kim cương/cấp nhà chính/nhiệm vụ/thành tựu/sự kiện/khám phá.|

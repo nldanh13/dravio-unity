@@ -11,6 +11,8 @@ Nguyên tố là đặc tính bổ trợ năng lực **cá thể rồng**, khôn
 Affinity là mức tương thích tự nhiên, không đồng nhất với EXP/thành thạo. Thành thạo tiến triển qua huấn luyện và sử dụng hợp lệ; EXP chỉ cho nguyên tố thực sự đóng góp hiệu ứng, không đồng loạt cộng cho cả sáu. Mức nhận phụ thuộc hoạt động, độ khó, hiệu quả, affinity và giới hạn. Trần theo cá thể và toàn game; tiến hóa có thể mở trần nhưng không tự tăng thành thạo; không thừa hưởng thành thạo bố mẹ. Đạt trần không tích lũy dư. Khi mất nguyên tố, EXP/bậc/thành thạo nguyên tố đó reset; nhận lại từ đầu, không chuyển sang nguyên tố khác.
 Ngân sách nguyên tố hữu hạn theo loài, gen, huyết thống, tiềm năng, rarity, đột biến, tiến hóa, chuyên môn. Phân bổ theo đặc tính/affinity/chủ đạo, không chia đều tự do; thay đổi qua quá trình hợp lệ, không đổi tức thì hoặc chuyển EXP. Tương thích kiểm tra cả cặp và toàn tập; đối nghịch có thể cùng tồn tại nếu hợp lệ, không phạt nội tại. Không cần kiểm tra gen toàn bộ mỗi hit. Trần, công thức XP và bậc chưa chốt.
 
+**Cải tiến 2026-12-05 (D09.17):** khi mất nguyên tố, rồng giữ **"ký ức nguyên tố" bằng 50% thành thạo** của nguyên tố đó (làm tròn xuống). Nhận lại đúng nguyên tố đó thì bắt đầu từ mức ký ức thay vì 0. Ký ức = giá trị lớn nhất giữa ký ức cũ và 50% mức lúc mất, nên mất/nhận lặp lại không cộng dồn hay farm được. Không chuyển sang nguyên tố khác. Hồ sơ hiện ký ức dưới dạng mờ để người chơi biết mình không mất trắng.
+
 ## 3. Khắc chế và trạng thái (22–30)
 Ma trận khắc chế chung; tính theo thành phần nguyên tố thực tế và kháng/xuyên/thành thạo/ngữ cảnh, không nhân toàn bộ sát thương với cả sáu nguyên tố. Rồng có kháng với cả chín loại kể cả không sở hữu; có trần, không miễn nhiễm mặc định. Xuyên kháng áp đúng thành phần. Hiệp đồng cá thể/đội có giới hạn, không tạo nguyên tố mới. Phản ứng từ sự kiện và trạng thái hợp lệ; giới hạn thứ tự, cường độ, thời gian, tần suất/chuỗi. Dùng engine hiệu ứng chung, kiểu cộng dồn theo cấu hình (mạnh nhất, làm mới, thay thế, tăng cường độ/thời gian có giới hạn). Thanh tẩy giảm/xóa trạng thái hợp lệ, không mặc định hồi máu, không đảo ngược sát thương đã gây, không mặc định miễn nhiễm hay chỉ Quang dùng được. Chi tiết D13 và D10.32–40.
 
@@ -50,7 +52,7 @@ Kiểm thử đề xuất: rồng tối đa sáu và đúng một chủ đạo; 
 |D09.14|E|Trần thành thạo cá thể và toàn game; tiến hóa có thể mở trần, không tự tăng thành thạo.|
 |D09.15|E|Điểm/EXP thành thạo và bậc suy ra; số cụ thể chưa chốt.|
 |D09.16|A|Không tích lũy EXP nguyên tố dư tại trần.|
-|D09.17|A|Mất nguyên tố thì mất EXP/thành thạo/bậc riêng; nhận lại từ đầu, không chuyển sang nguyên tố khác.|
+|D09.17|Tùy chỉnh|Mất nguyên tố thì lưu 'ký ức nguyên tố' bằng 50% thành thạo; nhận lại đúng nguyên tố đó thì khôi phục phần này; không chuyển sang nguyên tố khác, không cộng dồn qua nhiều lần. Cập nhật Cải tiến 2026-12-05, thay A.|
 |D09.18|E|Ngân sách nguyên tố theo loài/gen/huyết thống/tiềm năng/rarity/đột biến/tiến hóa/chuyên môn, có trần.|
 |D09.19|E|Phân bổ ngân sách theo affinity/chủ đạo và đặc tính cá thể, không chia đều tự do.|
 |D09.20|E|Điều chỉnh phân bổ qua huấn luyện/chuyên môn/tiến hóa/đột biến hợp lệ, không đổi tức thì hoặc chuyển EXP.|
