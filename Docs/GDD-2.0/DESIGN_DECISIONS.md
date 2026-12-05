@@ -1,6 +1,6 @@
-# Sổ quyết định GDD 2.0 — 505 mục
+# Sổ quyết định GDD 2.0 — 510 mục
 
-503 ID câu hỏi và 2 lựa chọn độc lập (D01-LEADER-DESIGN, GEN-REGION-COMPLIANCE). Đã đồng bộ toàn bộ quyết định đến D12.05. Các hàng lịch sử giữ phương án gốc; khi mâu thuẫn, lựa chọn mới nhất và [quy tắc ưu tiên](MASTER_GDD.md#7-phụ-thuộc-và-các-quyết-định-ưu-tiên) được áp dụng. D01/D08/D09/D10 phần mới tái dựng từ tóm tắt hội thoại, không phải bản chép nguyên văn. D11.48–50 chưa chọn. Không coi ví dụ là thông số cuối.
+508 ID câu hỏi và 2 lựa chọn độc lập (D01-LEADER-DESIGN, GEN-REGION-COMPLIANCE). Đã đồng bộ toàn bộ quyết định đến D12.10. Các hàng lịch sử giữ phương án gốc; khi mâu thuẫn, lựa chọn mới nhất và [quy tắc ưu tiên](MASTER_GDD.md#7-phụ-thuộc-và-các-quyết-định-ưu-tiên) được áp dụng. D01/D08/D09/D10 phần mới tái dựng từ tóm tắt hội thoại, không phải bản chép nguyên văn. D11.48–50 chưa chọn. Không coi ví dụ là thông số cuối.
 
 |ID|Chọn|Quyết định|
 |---|---|---|
@@ -509,3 +509,8 @@
 |D12.04|D|Chi phí theo nhóm tài nguyên, thêm tinh thể cho nút cao cấp và vật phẩm đặc biệt cho nút hiếm; không bắt buộc kim cương.|
 |D12.05|C|Tăng tốc bằng vật phẩm/kim cương, miễn phí khi thời gian còn lại dưới ngưỡng theo nhà chính; liên minh giúp để D16.|
 |GEN-REGION-COMPLIANCE|Tùy chỉnh|Lựa chọn độc lập 2026-12-05: luật từng nước thiết kế thành mô-đun tuân thủ theo khu vực; nước nào yêu cầu gì thì bật/bổ sung tính năng cho khu vực đó, lõi game không phụ thuộc luật một nước.|
+|D12.06|C|Xen kẽ nút mở khóa (công trình, slot, tính năng) và nút cộng chỉ số; ưu tiên nút mở khóa, tránh chuỗi +% nhỏ.|
+|D12.07|C|Nghiên cứu mở/nâng hệ rồng (phân tích gen D07.41, slot ấp D07.47, điều kiện tiến hóa D08.04); rồng không trực tiếp làm việc nghiên cứu.|
+|D12.08|A|Không có nút loại trừ; mọi nút đều mở được dần.|
+|D12.09|B|Nâng cấp Học viện không dừng nghiên cứu đang chạy; nghiên cứu theo cấp cũ đến khi xong (giống D04.26).|
+|D12.10|C|Giao diện tab theo thời đại, nhóm theo nhánh, đánh dấu rõ nút mở khóa và tiên quyết còn thiếu; không gợi ý tự động (D10.47).|

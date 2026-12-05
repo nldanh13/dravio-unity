@@ -1,5 +1,9 @@
 # Changelog — GDD 2.0
 
+## 2026-12-05 — D12.06–10
+- D12.06 C xen kẽ nút mở khóa và nút chỉ số; D12.07 C nghiên cứu mở hệ rồng, rồng không làm việc; D12.08 A không nút loại trừ; D12.09 B nâng Học viện không dừng nghiên cứu; D12.10 C giao diện tab thời đại, không gợi ý tự động. Người dùng chốt theo đề xuất.
+- Tổng 510 mục; D12 10/50.
+
 ## 2026-12-05 — Bắt đầu D12 Nghiên cứu, nguyên tắc tuân thủ theo khu vực
 - D12.01 D cây theo thời đại; D12.02 B một Học viện; D12.03 D 1 slot, slot 2 mở bằng tiến trình; D12.04 D chi phí theo nhóm tài nguyên; D12.05 C tăng tốc và ngưỡng miễn phí như xây dựng. Người dùng chốt theo đề xuất.
 - GEN-REGION-COMPLIANCE: luật từng nước là mô-đun tuân thủ theo khu vực; tính năng có thể bị hạn chế phải tắt được mà không phá vòng chơi chính (MASTER_GDD §6a).
