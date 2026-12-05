@@ -1,5 +1,11 @@
 # Changelog — GDD 2.0
 
+## 2026-12-05 — Hoàn thành baseline thiết kế bottom-up theo ủy quyền
+- Người dùng giao trợ lý quyết định toàn bộ phần còn lại, không hỏi A–E từng chi tiết. Giữ 547 hàng có sẵn trên main (bao gồm D12.18–47 đã đồng bộ ở lần cập nhật khác); bổ sung 603 ID: D12.48–50 và D13–D24. Tổng 1.150 ID duy nhất, 24/24 nhóm có baseline thiết kế.
+- Hoàn thiện nghiên cứu, chiến đấu, phòng thủ, bản đồ, liên minh, giao thương, skin, vật phẩm, tiến trình, UI, âm thanh, kiến trúc máy chủ, cân bằng và roadmap P0–P4. Giữ nút Kinh tế III mở slot 2, mỗi slot đặt trước một nghiên cứu, giảm thời gian theo Học viện/thời đại/sự kiện và bước nghiên cứu đầu miễn phí/tức thời.
+- Giải quyết D03.25 qua D14.35: 3 slot bố cục còn lại mở miễn phí theo nhà chính 10/18/25; giữ lịch sử. PvP chỉ cướp phần vượt ngưỡng, không mất rồng/công trình thật; F2P, region flags và Supabase Seoul miễn phí.
+- Chỉ docs; không đổi code/schema/backend, không chạy build/deploy, không phát sinh phí. Chưa đo tải/cân bằng; con số baseline cần simulator/playtest.
+
 ## 2026-12-05 — D12.18–47
 - Ghép các quyết định người dùng chốt theo đề xuất trong thread (trước đánh số D12.11–45 ở PR #251) sau bản D12.11–17 trên main, đánh số lại thành D12.18–47. Bỏ các câu trùng hoặc mâu thuẫn với D12.11–17: số thời đại, 5 nhánh mở dần, số nút tăng dần, điều kiện chỉ cho nút hiếm, nhánh mở muộn. Điều chỉnh để khớp main: khai thác thuộc Kinh tế, Chiến đấu gồm tấn công và phòng thủ, cấp Học viện chỉ giảm thời gian (không thêm điều kiện mở thời đại).
 - D12.18 tối đa 48 giờ; D12.19–21 độc lập thợ xây, đặt trước 1 nút, slot 2; D12.22–24 thưởng thời đại, bắt kịp, thông báo; D12.25–29 nội dung 4 nhánh và trần; D12.30–34 người mới, liên minh, áp hiệu ứng, lịch sử, máy chủ tính lười; D12.35–41 Học viện, chiến đấu, giữ chỗ, sự kiện, hồ sơ, tăng tốc, vật phẩm; D12.42–47 không ẩn, xem trước, giới hạn giờ chơi, giờ máy chủ, hủy, tổng hợp.
