@@ -1,6 +1,6 @@
 # D12 — Nghiên cứu: đặc tả chi tiết
 
-**Tài liệu bổ trợ cho [D12-Research.md](D12-Research.md) | 2026-12-05.** Tài liệu này không thêm quyết định mới. Nó diễn giải D12.01–47 thành công thức, danh sách nút nháp, luồng trạng thái, lệnh máy chủ, dữ liệu, giao diện và trường hợp biên. Mọi con số, tên nút và hệ số chỉ là **đề xuất để chơi thử**; số chính thức chốt ở D24. D12.48–50 chưa chốt nên phần liên quan được ghi rõ là "chờ".
+**Tài liệu bổ trợ cho [D12-Research.md](D12-Research.md) | 2026-12-05.** Tài liệu này không thêm quyết định mới. Nó diễn giải D12.01–47 thành công thức, danh sách nút nháp, luồng trạng thái, lệnh máy chủ, dữ liệu, giao diện và trường hợp biên. Mọi con số, tên nút và hệ số chỉ là **đề xuất để chơi thử**; số chính thức chốt ở D24. Số liệu kinh tế dùng chung [bảng số liệu gốc](../Appendix/NUMBERS_BASELINE.md). D12.48–50 chưa chốt nên phần liên quan được ghi rõ là "chờ".
 
 Đã đối chiếu các ràng buộc từ D04 (D04.26, .28–29, .31, .34–35), D07.41, D07.47, D08.04, D10.12, D11 (D11.02–05, .30–32, .39–43, .48–50) và GEN-REGION-COMPLIANCE.
 
@@ -64,21 +64,32 @@ T_thực = làm_tròn_lên_phút(T_gốc × (1 − giảm_tổng))
 **Ví dụ**: nút chỉ số thời đại II, cấp 3, Học viện cấp 9, người chơi đang ở thời đại III, có sự kiện:
 T_gốc = 30 phút × 1,6² = 76,8 phút → giảm = 20% + 50% + 20% = 90%, chặn còn 60% → T_thực = 31 phút.
 
-### 3.3 Chi phí (giữ ví dụ D12.17, thêm ánh xạ theo nhánh)
+### 3.3 Chi phí (thay ví dụ minh họa của D12.17)
+Chi phí gắn với sản lượng của [bảng số liệu gốc §7](../Appendix/NUMBERS_BASELINE.md), để nghiên cứu luôn chiếm khoảng 25–35% thu nhập tài nguyên chính của nhánh, ở mọi thời đại:
 ```
-cơ_sở = 5.000 × 1,8^(thời đại − 1) × 1,5^(cấp − 1) × hệ_số_loại
+chi_phí_chính = max(sàn(thời đại), giá_giờ(thời đại) × T_gốc(giờ))
+chi_phí_phụ   = 80% chi_phí_chính
+tinh_thể      = 5% chi_phí_chính từ thời đại III
 ```
-| Nhánh | Tài nguyên 1 (100% cơ sở) | Tài nguyên 2 (80%) | Từ thời đại III |
-|---|---|---|---|
-| Kinh tế | Gỗ | Đá | + tinh thể 5% |
-| Rồng | Thức ăn | Vàng | + tinh thể 5% |
-| Chiến đấu | Vàng | Đá | + tinh thể 5% |
-| Khám phá | Gỗ | Thức ăn | + tinh thể 5% |
+| Thời đại | Giá mỗi giờ nghiên cứu | Sàn mỗi lần | Mở khóa cấp 1 | Chỉ số cấp 3 |
+|---|---:|---:|---|---|
+| I | 120 | 150 | 2 phút: 150 + 120 | 3 phút: 150 + 120 |
+| II | 233 | 500 | 45 phút: 500 + 400 | 77 phút: 500 + 400 |
+| III | 532 | 2.000 | 3 giờ: 2.000 + 1.600 + 100 tinh thể | 5 giờ 7 phút: 2.720 + 2.180 + 136 tinh thể |
+| IV | 2.000 | 15.000 | 12 giờ: 24.000 + 19.200 + 1.200 tinh thể | 20 giờ 29 phút: 41.000 + 32.800 + 2.050 tinh thể |
+| V | 6.360 | 60.000 | 24 giờ: 153.000 + 122.000 + 7.650 tinh thể | 41 giờ: 261.000 + 209.000 + 13.050 tinh thể |
 
-- Nút hiếm (thời đại IV–V) cần thêm 1–3 vật phẩm đặc biệt trong túi đồ (D12.04).
-- Không bao giờ cần kim cương. Kim cương chỉ dùng để tăng tốc.
-- Chi phí bị trừ **lúc bắt đầu** (D11.41). Cùng nút, cùng cấp, cùng phiên bản cấu hình thì mọi tài khoản trả cùng một giá (D12.17).
-- Cần kiểm tra ở D24: chi phí một nút không được vượt sức chứa kho ở cấp nhà chính tương ứng, nếu không người chơi sẽ không bao giờ đủ tiền.
+| Nhánh | Tài nguyên chính | Tài nguyên phụ |
+|---|---|---|
+| Kinh tế | Gỗ | Đá |
+| Rồng | Thức ăn | Vàng |
+| Chiến đấu | Vàng | Đá |
+| Khám phá | Gỗ | Thức ăn |
+
+- Nút hiếm ở thời đại IV–V cần thêm 1–3 vật phẩm đặc biệt (D12.04).
+- Không bao giờ cần kim cương; kim cương chỉ để tăng tốc.
+- Chi phí trừ **lúc bắt đầu** (D11.41). Cùng nút, cùng cấp, cùng phiên bản thì mọi tài khoản trả như nhau (D12.17).
+- Kiểm tra: chi phí lớn nhất (thời đại V, 48 giờ, khoảng 305.000 gỗ) nhỏ hơn ngưỡng bảo vệ ở nhà chính 25 (2,73 triệu), nên người chơi luôn tích đủ mà không bị cướp.
 
 ### 3.4 Ước lượng tổng thời gian
 Giả định trung bình 2,5 cấp mỗi công nghệ, Học viện chạy 80% thời gian, chưa tính các khoản giảm:
@@ -226,7 +237,7 @@ function settle(player, now):
     "prereqs": [{"id": "KT1-02", "level": 1}],
     "requirements": [{"type": "hq_level", "min": 3}],
     "levels": [{"level": 1, "time_s": 90,
-                "cost": {"wood": 7500, "stone": 6000},
+                "cost": {"wood": 150, "stone": 120},
                 "effects": [{"type": "build_queue_capacity", "add": 1}]}]
   }]
 }
@@ -252,7 +263,7 @@ function settle(player, now):
 | Chi tiết nút | Hiệu ứng cấp này → cấp sau; chi phí, kèm số đang có (đỏ nếu thiếu); thời gian gốc và thực, ghi rõ từng khoản giảm; điều kiện ✓/✗, bấm để nhảy tới; nút Bắt đầu hoặc Đặt trước |
 | Thanh slot | 1–2 slot ở đầu màn hình, đếm ngược theo giờ máy chủ; nút tăng tốc; nút "Xong miễn phí" khi dưới ngưỡng |
 | Tổng hợp | Mỗi chỉ số hiện "+30% / trần 50%", bấm để lọc các nút liên quan (D12.47) |
-| Hủy | Hộp xác nhận một lần: "Hủy và nhận lại 7.500 gỗ, 6.000 đá (50%)?" (D12.46) |
+| Hủy | Hộp xác nhận một lần: "Hủy và nhận lại 1.360 gỗ, 1.090 đá (50%)?" (D12.46) |
 | Ngoài cây | Chấm đỏ trên Học viện khi có slot trống hoặc job đã xong. Thông báo đẩy mặc định tắt (D12.24) |
 
 Màn hình ngang điện thoại, mọi vùng bấm tối thiểu 44 pt. Không có nhãn "nên làm" (D12.10).
