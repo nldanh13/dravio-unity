@@ -8,6 +8,14 @@
 ## 1. Mục đích và mô hình trạng thái (D06.01–04)
 Rồng sống và tự chăm sóc phù hợp loài/cá thể, không đòi người chơi thao tác liên tục. Nhu cầu chung gồm các chiều như no, năng lượng, sức khỏe, ngủ/nghỉ, tâm trạng, liên kết, thích ứng và xã hội; đây là danh sách khái niệm, số thanh/trường chưa chốt. Một số nhu cầu đặc thù theo loài/nguyên tố/tuổi/gen. Tiêu hao theo thời gian, hoạt động, kích thước, đặc điểm di truyền và môi trường. Tính cách chỉ quyết định hành vi tự chủ, không dùng làm hệ số chỉ số (D06.16). **Chỉ một tài nguyên thức ăn chung**, không thêm thức ăn theo loài/độ hiếm/nguyên tố.
 
+### Cải tiến 2026-12-05 — sinh học tối giản (D06.01–02)
+**Máy chủ chỉ tính và lưu ba chỉ số có hậu quả: no, năng lượng, sức khỏe** (cùng tuổi/tăng trưởng D06.26–34), theo timestamp. Đây là những gì ảnh hưởng công việc, nghỉ ngơi và hồi phục.
+- **Tâm trạng** không lưu: Unity suy ra từ ba chỉ số trên và ngữ cảnh (ngày/đêm, vừa được cho ăn, đang làm việc) để chọn animation, biểu cảm, âm thanh. Đúng D06.14: không ảnh hưởng chỉ số.
+- **Tính cách** là dữ liệu tĩnh của cá thể (từ gen D07.18), máy chủ lưu một lần; Unity dùng để chọn kiểu hành vi rảnh.
+- **Quan hệ xã hội** là danh sách nhỏ, chỉ ghi ở sự kiện có ý nghĩa (cùng ổ, bố mẹ–con, bạn đời qua lai tạo); không mô phỏng tương tác phía máy chủ. Unity hiển thị đi cùng, chơi đùa.
+- Hai thiết bị có thể thấy hành vi rảnh khác nhau; điều này chấp nhận được vì không có hậu quả gameplay.
+Lợi ích: giảm tải máy chủ, giảm dữ liệu đồng bộ, người chơi chỉ cần theo dõi ba thứ. Các thanh trạng thái chỉ hiện khi có vấn đề (D06.45).
+
 ## 2. Vòng chăm sóc (D06.05–13)
 Cho ăn riêng hoặc hàng loạt thủ công; tự động theo ngưỡng no nếu bật, còn thức ăn và không xâm phạm dự trữ tối thiểu. Khi thiếu thức ăn, phân tầng đói: giảm hiệu quả, thay đổi tâm trạng, sức khỏe có thể suy giảm, từ chối hoạt động và vào trạng thái bảo tồn khi rất đói; không chết đói. Mức no, ngưỡng và tốc độ tiêu hao chưa chốt. Không bệnh, nhiễm trùng, bệnh di truyền; không hệ thống thuốc trị bệnh. Sức khỏe sinh học tách HP chiến đấu, không tác động trực tiếp qua lại. Hồi phục tự nhiên qua thức ăn, ngủ, nghỉ, môi trường, kể cả khi không đăng nhập.
 
@@ -68,8 +76,8 @@ Máy chủ quản lý trạng thái sinh học chính thức, mốc thời gian,
 ## Phụ lục — truy vết quyết định
 | ID | Chọn | Nội dung đã ghi nhận |
 |---|---|---|
-|D06.01|E|Sinh học thông minh đa tầng, tự chăm sóc, tối ưu máy chủ.|
-|D06.02|E|Nhu cầu chung và riêng theo loài/nguyên tố/tuổi/gen/tính cách.|
+|D06.01|Tùy chỉnh|Sinh học tối giản phía máy chủ: chỉ no, năng lượng, sức khỏe (cùng tuổi/tăng trưởng) có hậu quả và được lưu; tâm trạng/hành vi do Unity trình bày. Cập nhật Cải tiến 2026-12-05, thay E.|
+|D06.02|Tùy chỉnh|Nhu cầu có hậu quả gồm no, năng lượng, sức khỏe; mức tiêu hao theo loài/tuổi/gen. Tâm trạng, chơi, giao tiếp là hình ảnh. Cập nhật Cải tiến 2026-12-05, thay E.|
 |D06.03|E|Tiêu hao thích ứng theo thời gian/hoạt động/loài/tuổi/kích thước/gen/môi trường; tính cách chỉ hành vi theo D06.16.|
 |D06.04|A|Một tài nguyên thức ăn chung cho mọi rồng, không phân loại thức ăn.|
 |D06.05|E|Cho ăn tự động theo ngưỡng, thủ công riêng/hàng loạt, dự trữ tối thiểu, hoạt động khi không đăng nhập nếu đủ tài nguyên.|

@@ -8,12 +8,14 @@
 ## 1. Kiến trúc và phân loại (D04.01–11, 42–44, 50)
 Nhà chính là trục tiến trình, tối đa cấp 25, footprint 5×5 không đổi qua nâng cấp. Kiến trúc phát triển theo thời đại, có biến đổi nhỏ từng cấp và lớn ở mốc. Ngoại hình nguyên tố nhà chính mở bằng nghiên cứu/skin/sự kiện/thành tựu, không phụ thuộc rồng đại diện, chỉ thẩm mỹ. Island Skin là hệ thống khác. Công trình chia nhóm quản lý, kinh tế, rồng, nghiên cứu, phòng thủ, khám phá, xã hội/giao thương, chế tạo, trang trí. Kết hợp chuyên dụng và đa chức năng; không mặc định mỗi tính năng cần một tòa nhà.
 
-Cấp và số lượng công trình phụ thuộc loại và nhà chính; cấp công trình không vượt cấp nhà chính. Ngoại lệ đã chốt ở D11.09–15: bảy công trình kinh tế (mỏ vàng, nông trại, xưởng gỗ, mỏ đá, công trình tinh thể, kho cơ bản, kho tinh thể) mỗi loại tối đa một, không nhân bản theo cấp nhà chính. Mở công trình thường qua nhà chính, loại đặc biệt qua nghiên cứu/nhiệm vụ/bản thiết kế. Không áp một tổng cap chung khi chưa thử nghiệm; kiểm soát từng loại, đất và hiệu suất. Footprint cố định khi nâng cấp; kích thước ngoài nhà chính và đường chưa duyệt. Tổ rồng dùng chung chức năng ấp/kho, không thêm công trình lai riêng (D07); không công trình chăm sóc sinh học riêng (D06).
+Cấp và số lượng công trình phụ thuộc loại và nhà chính; cấp công trình không vượt cấp nhà chính. Ngoại lệ đã chốt ở D11.09–15: bảy công trình kinh tế (mỏ vàng, nông trại, xưởng gỗ, mỏ đá, công trình tinh thể, kho cơ bản, kho tinh thể) mỗi loại tối đa một, không nhân bản theo cấp nhà chính; ngoại lệ cải tiến 2026-12-05: nông trại thứ hai ở nhà chính 10, mỏ vàng thứ hai ở nhà chính 18. Mở công trình thường qua nhà chính, loại đặc biệt qua nghiên cứu/nhiệm vụ/bản thiết kế. Không áp một tổng cap chung khi chưa thử nghiệm; kiểm soát từng loại, đất và hiệu suất. Footprint cố định khi nâng cấp; kích thước ngoài nhà chính và đường chưa duyệt. Tổ rồng dùng chung chức năng ấp/kho, không thêm công trình lai riêng (D07); không công trình chăm sóc sinh học riêng (D06).
 
 ## 2. Nguồn lực xây dựng (D04.12–23)
 Thủ lĩnh chỉ huy, thợ xây thực hiện, rồng hỗ trợ. Tối đa 5 thợ, 2 miễn phí và 3 mua bằng kim cương. Nhà thợ xây dùng chung, không có cấp; hiệu suất phát triển bằng nghiên cứu, thiên phú và rồng. Người chơi phân bổ từ một đến toàn bộ thợ vào một dự án hoặc chia nhiều dự án. Hiệu suất biên giảm dần: thợ thứ hai có đóng góp thêm nhưng không mặc nhiên nhân đôi tốc độ. Hệ số cụ thể chưa duyệt.
 
 Thợ được điều chuyển tự do. Dự án còn ít nhất một thợ tiếp tục, kể cả không đăng nhập; rút hết thợ thì tạm dừng, bảo tồn tiến độ. Mỗi dự án có tối đa một rồng hỗ trợ, gán thủ công hoặc tự động theo thiết lập. Rồng tiêu năng lượng theo thời gian; hết năng lượng thì ngừng hỗ trợ, thợ vẫn làm. Có thể luân chuyển rồng phù hợp; không cho một rồng thực hiện hai nhiệm vụ chủ động đồng thời (D05.15). Dọn chướng ngại không chiếm thợ theo D03.14.
+
+**Cải tiến 2026-12-05 (D04.14):** thợ xây gồm **2 miễn phí, 1 mở miễn phí khi hoàn thành chuỗi "Hành trình đầu tiên" (D02.18), 2 mở bằng kim cương**; trần vẫn 5. Người chơi F2P có 3 thợ, đủ để luôn có hai dự án dài và một dự án ngắn chạy song song.
 
 ## 3. Luồng xây/nâng (D04.24–30)
 Nhà chính cần tài nguyên, công trình tiên quyết và thợ rảnh; không có yêu cầu trực tiếp cấp rồng/nghiên cứu. Công trình thường cần tài nguyên, cấp nhà chính, thợ; công trình đặc biệt có tiên quyết riêng. Trong nâng cấp, công trình vận hành đầy đủ theo cấp cũ đến khi hoàn thành. Không phá hủy công trình chức năng; chỉ tạm cất khi bố trí lại. Đường/trang trí ngoại lệ.
@@ -70,10 +72,10 @@ Kiểm thử: 5 thợ có thể cùng một dự án; thợ tăng tốc theo bi�
 |D04.08|E|Nhóm công trình quản lý, kinh tế, rồng, nghiên cứu, phòng thủ, khám phá, xã hội/giao thương, chế tạo, trang trí; danh sách cụ thể chưa chốt.|
 |D04.09|E|Footprint theo chức năng và ngoại lệ, cố định khi nâng cấp; chỉ nhà chính 5×5 và đường 1×1 đã chốt.|
 |D04.10|E|Giới hạn cấp theo loại và không vượt nhà chính.|
-|D04.11|E|Số lượng theo cấp nhà chính, đường/trang trí ngoại lệ.|
+|D04.11|Tùy chỉnh|Số lượng theo cấp nhà chính, đường/trang trí ngoại lệ; công trình kinh tế theo D11.25 cập nhật. Cập nhật Cải tiến 2026-12-05.|
 |D04.12|E|Thủ lĩnh chỉ huy/thiên phú, thợ xây thực hiện, rồng hỗ trợ.|
 |D04.13|B|Tối đa 5 thợ xây.|
-|D04.14|B|2 miễn phí, 3 mở bằng kim cương.|
+|D04.14|Tùy chỉnh|2 thợ miễn phí, 1 mở bằng chuỗi 'Hành trình đầu tiên', 2 mở bằng kim cương; tổng tối đa 5. Cập nhật Cải tiến 2026-12-05, thay B.|
 |D04.15|B|Nhà thợ xây dùng chung.|
 |D04.16|E|Nhà thợ xây không có cấp; hiệu suất qua công nghệ/thiên phú/rồng.|
 |D04.17|D|Tự do phân bổ cả 5 thợ vào cùng hoặc nhiều dự án.|

@@ -15,9 +15,11 @@ Sáu tài nguyên có giá trị độc lập: vàng, thức ăn, gỗ, đá (c�
 | Công trình tinh thể |1|Sản xuất tinh thể|
 | Kho cơ bản |1|Ngưỡng bảo vệ riêng vàng/thức ăn/gỗ/đá|
 | Kho tinh thể |1|Ngưỡng bảo vệ tinh thể|
-Tổng 7 công trình kinh tế khi mở khóa đủ; tên và footprint chưa chốt. Nhà chính cung cấp sức chứa cơ sở, tăng theo cấp/nghiên cứu/tiến trình; cộng ngưỡng kho riêng từng loại, không chia sẻ dung lượng. Kim cương ví độc lập. Không nhân bản công trình theo cấp nhà chính.
+Tổng 7 công trình kinh tế khi mở khóa đủ (9 sau cải tiến 2026-12-05: thêm nông trại và mỏ vàng thứ hai); tên và footprint chưa chốt. Nhà chính cung cấp sức chứa cơ sở, tăng theo cấp/nghiên cứu/tiến trình; cộng ngưỡng kho riêng từng loại, không chia sẻ dung lượng. Kim cương ví độc lập. Không nhân bản công trình theo cấp nhà chính.
 
 **Luật cuối:** sức chứa kho là ngưỡng bảo vệ tuyệt đối, không phải trần số dư. Thu hoạch và hàng khai thác nhập toàn bộ, vượt ngưỡng không giới hạn, dùng bình thường, không hết hạn chỉ vì vượt mức. Không kho phụ. Ví dụ số dư 150.000, ngưỡng 100.000: 100.000 an toàn, 50.000 có rủi ro. Thu thêm 20.000 thì rủi ro 70.000; chi 80.000 còn 90.000 an toàn. Nâng ngưỡng làm giảm phần rủi ro. Các số là minh họa.
+
+**Cải tiến 2026-12-05 (D11.25):** thêm **nông trại thứ hai ở nhà chính cấp 10** (đàn rồng lớn cần nhiều thức ăn hơn) và **mỏ vàng thứ hai ở cấp 18** (chi phí nâng cấp cuối game). Tối đa 9 công trình kinh tế; kho vẫn một mỗi loại. Công trình thứ hai có cấp, đệm nội bộ và một rồng hỗ trợ riêng; thu hoạch hàng loạt gom cả hai. Gỗ, đá, tinh thể giữ một công trình vì nguồn bổ sung đến từ khai thác thế giới.
 
 ## 3. Sản xuất và lao động (07–08,16–24,38)
 Sản xuất cơ sở tự động, cả khi đăng xuất, không cần rồng. Cấp công trình, nghiên cứu, chuyên môn, thuộc tính và kỹ năng phù hợp bổ trợ trong giới hạn. Nguyên tố không ảnh hưởng kinh tế. Công trình nâng cấp dùng cấp cũ đến hoàn thành theo D04.26. Sức chứa nội bộ hữu hạn, theo cấp/loại/năng suất cơ sở/thời gian tích lũy/nghiên cứu. Đầy thì dừng, thu hoạch thì tiếp tục. Không thêm giới hạn thời gian đăng xuất. Thu hoạch thủ công từng công trình hoặc tất cả; chuyển toàn bộ số đã tích lũy vào kho, không tự thu hoạch khi đăng xuất. Nông trại tân thủ tự sản xuất, không cần gieo hạt. Ví dụ giả định 1.000/giờ, đệm 24.000: 8h có 8.000, 24h và 72h đều 24.000.
@@ -103,7 +105,7 @@ Kiểm thử đề xuất:
 |D11.22|C|Tự động luân phiên; chọn rồng rảnh hợp lệ, không lấy rồng đang làm nhiệm vụ khác.|
 |D11.23|E|Chọn lao động theo khả dụng, năng lượng, năng suất, chuyên môn, kỹ năng và hiệu suất; chỉ chọn khi cần bổ sung.|
 |D11.24|E|Giới hạn từng nguồn bổ trợ, tránh trùng, giảm dần khi cần, trần theo công trình/giai đoạn.|
-|D11.25|A|Một công trình mỗi tài nguyên sản xuất được: 5 loại; cùng hai kho là 7 công trình kinh tế.|
+|D11.25|Tùy chỉnh|Mỗi tài nguyên sản xuất một công trình; ngoại lệ nông trại thứ hai ở nhà chính cấp 10 và mỏ vàng thứ hai ở cấp 18; hai kho giữ một mỗi loại; tối đa 9 công trình kinh tế. Cập nhật Cải tiến 2026-12-05, thay A.|
 |D11.26|E|Nguồn khai thác hữu hạn theo loại, khu vực, cấp, tái tạo/tái xuất hiện; không mỏ kim cương thông thường.|
 |D11.27|E|Phân cấp điểm theo loại, cấp, trữ lượng, khu vực, điều kiện, tiến trình thế giới.|
 |D11.28|E|Quyền khai thác theo nguồn: thường người đến trước, cá nhân độc lập, cộng đồng đồng thời, liên minh chia sẻ, đặc biệt/sự kiện cấu hình; không mặc định PvP.|

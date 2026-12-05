@@ -118,6 +118,8 @@ Tự bắt đầu job được cấp quyền, tái xác thực điều kiện v�
 Giới hạn lượt tiến hóa trọn đời độc lập cấp bậc. Phân loại lượt theo tiến hóa mới, đổi nhánh, hoàn nguyên, hủy/thất bại; đề xuất +1 nhánh mới, 0 hủy/thất bại/nhánh đã biết/hoàn nguyên, chưa phải bảng chính thức. Mở rộng bằng vật phẩm đặc biệt từ shop/sự kiện, có giới hạn cá thể và toàn game. Di truyền không truyền lượt đã dùng, lượt mua hoặc cấp đạt.
 Thưởng mốc/khám phá/codex, EXP rồng hoặc tài nguyên theo cấu hình, không farm lặp; không thưởng EXP thủ lĩnh trực tiếp (D01.23). Lịch sử hình thái, tiến hóa, lượt, thay đổi và nhận thưởng được lưu; có thể chứa thay đổi nguyên tố như một phần sự kiện tiến hóa, không tạo lịch sử nguyên tố riêng. Codex lưu nhánh phát hiện/từng sở hữu/hiện có theo tài khoản, thưởng một lần. UI hồ sơ/cây, preview, gợi ý, hàng chờ, lọc, lịch sử/codex; không công trình riêng hoặc tự tiêu vật phẩm.
 
+**Cải tiến 2026-12-05 (D08.43–44):** vật phẩm mở rộng lượt tiến hóa **luôn có nguồn F2P định kỳ** (nhiệm vụ tuần, thành tựu, sự kiện), không chỉ shop. Số lượt mua bằng kim cương có **giới hạn riêng cho mỗi rồng**, thấp hơn trần chung, để phần còn lại chỉ đạt được bằng chơi. Người F2P vẫn tới được trần, chỉ chậm hơn. Con số chốt ở D24.
+
 ## 17. Kỹ thuật và kiểm thử bổ sung (50)
 Máy chủ giữ trạng thái/job/queue, xử lý sự kiện và thời điểm, khóa giao dịch nguyên tử, idempotency và bảo hộ; Unity chỉ trình bày cây, đếm thời gian, hình thái. Đề xuất evolution_definitions, dragon_evolution_state, evolution_jobs, evolution_queue, evolution_history, evolution_expansions, evolution_codex, evolution_reward_claims; tái sử dụng bảng hiện có. Test một job active/tài khoản, reserve không trùng, hủy đúng 50%, đóng băng không catchup, reconnect hoàn thành một lần, bỏ qua thiếu chi phí, mất nguyên tố không mất skill, con không thừa hưởng lượt, codex thưởng một lần, không tăng tốc. Chưa kiểm thử Unity/backend.
 
@@ -167,8 +169,8 @@ Máy chủ giữ trạng thái/job/queue, xử lý sự kiện và thời điể
 |D08.40|E|Giới hạn số lần tiến hóa trọn đời, độc lập cấp bậc.|
 |D08.41|E|Tính lượt theo loại tiến hóa/chuyển nhánh/hoàn nguyên/thất bại/hủy.|
 |D08.42|D|Mở rộng số lượt bằng vật phẩm đặc biệt.|
-|D08.43|D|Vật phẩm mở rộng từ shop/sự kiện.|
-|D08.44|E|Giới hạn mở rộng theo cá thể và trần chung.|
+|D08.43|Tùy chỉnh|Vật phẩm mở rộng lượt từ shop/sự kiện, và luôn có nguồn F2P định kỳ (nhiệm vụ, thành tựu, sự kiện). Cập nhật Cải tiến 2026-12-05, thay D.|
+|D08.44|Tùy chỉnh|Giới hạn mở rộng theo cá thể và trần chung; lượt mua từ shop có giới hạn riêng mỗi cá thể, nguồn F2P không bị giới hạn bởi lượt đã mua. Cập nhật Cải tiến 2026-12-05, thay E.|
 |D08.45|E|Con chỉ thừa hưởng tiềm năng tự nhiên, không số lượt đã dùng/mở rộng hay cấp đạt.|
 |D08.46|E|Thưởng khám phá/mốc/codex/EXP/tài nguyên/thành tựu, không farm lặp; EXP thủ lĩnh chỉ nhiệm vụ/thành tựu D01.23.|
 |D08.47|E|Lịch sử tiến hóa gồm hình thái, sự kiện, thay đổi, lượt và thưởng.|
