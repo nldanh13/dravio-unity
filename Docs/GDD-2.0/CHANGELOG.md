@@ -1,5 +1,9 @@
 # Changelog — GDD 2.0
 
+## 2026-12-05 — D12.16–20
+- D12.16 B đặt trước 1 nút; D12.17 C slot 2 là nút Kinh tế thời đại 3; D12.18 B thưởng thời đại là trang trí/danh hiệu; D12.19 B giảm thời gian nút thời đại cũ; D12.20 B thông báo đẩy mặc định tắt. Người dùng chốt theo đề xuất.
+- Tổng 520 mục; D12 20/50.
+
 ## 2026-12-05 — D12.11–15
 - D12.11 B 5 thời đại theo dải nhà chính; D12.12 C 5 nhánh mở dần; D12.13 D số nút tăng dần 8 → 20–25; D12.14 D chỉ nút hiếm có điều kiện đặc biệt, hiện rõ; D12.15 B nghiên cứu độc lập với thợ xây. Người dùng chốt theo đề xuất.
 - Tổng 515 mục; D12 15/50.

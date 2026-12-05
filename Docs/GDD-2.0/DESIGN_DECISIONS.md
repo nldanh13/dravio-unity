@@ -1,6 +1,6 @@
-# Sổ quyết định GDD 2.0 — 515 mục
+# Sổ quyết định GDD 2.0 — 520 mục
 
-513 ID câu hỏi và 2 lựa chọn độc lập (D01-LEADER-DESIGN, GEN-REGION-COMPLIANCE). Đã đồng bộ toàn bộ quyết định đến D12.15. Các hàng lịch sử giữ phương án gốc; khi mâu thuẫn, lựa chọn mới nhất và [quy tắc ưu tiên](MASTER_GDD.md#7-phụ-thuộc-và-các-quyết-định-ưu-tiên) được áp dụng. D01/D08/D09/D10 phần mới tái dựng từ tóm tắt hội thoại, không phải bản chép nguyên văn. D11.48–50 chưa chọn. Không coi ví dụ là thông số cuối.
+518 ID câu hỏi và 2 lựa chọn độc lập (D01-LEADER-DESIGN, GEN-REGION-COMPLIANCE). Đã đồng bộ toàn bộ quyết định đến D12.20. Các hàng lịch sử giữ phương án gốc; khi mâu thuẫn, lựa chọn mới nhất và [quy tắc ưu tiên](MASTER_GDD.md#7-phụ-thuộc-và-các-quyết-định-ưu-tiên) được áp dụng. D01/D08/D09/D10 phần mới tái dựng từ tóm tắt hội thoại, không phải bản chép nguyên văn. D11.48–50 chưa chọn. Không coi ví dụ là thông số cuối.
 
 |ID|Chọn|Quyết định|
 |---|---|---|
@@ -519,3 +519,8 @@
 |D12.13|D|Số nút tăng dần theo thời đại, khoảng 8 ở thời đại đầu đến 20–25 ở thời đại cuối; số chính xác ở D24.|
 |D12.14|D|Chỉ nút hiếm có điều kiện ngoài tài nguyên (rồng hệ/cấp tiến hóa, thành tích/nhiệm vụ); điều kiện luôn hiện rõ.|
 |D12.15|B|Nghiên cứu độc lập hoàn toàn với thợ xây; Học viện có slot riêng.|
+|D12.16|B|Đặt trước 1 nút nghiên cứu; giữ chỗ tài nguyên như hàng chờ xây D04.35.|
+|D12.17|C|Slot nghiên cứu thứ 2 mở bằng một nút mở khóa trong nhánh Kinh tế, thời đại 3.|
+|D12.18|B|Hoàn thành một thời đại thưởng trang trí đảo hoặc danh hiệu, không tăng sức mạnh.|
+|D12.19|B|Nút ở thời đại thấp hơn thời đại hiện tại giảm thời gian nghiên cứu (đề xuất 50%); chi phí giữ nguyên.|
+|D12.20|B|Thông báo đẩy khi nghiên cứu xong, mặc định tắt, người chơi tự bật; nhất quán D11.49.|

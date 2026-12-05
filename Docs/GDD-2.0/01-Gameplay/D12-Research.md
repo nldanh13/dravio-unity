@@ -1,6 +1,6 @@
 # D12 — Nghiên cứu
 
-**Đặc tả gameplay đang xây dựng | 2026-12-05 | 15/50 đã chốt.** D12.01–15 do người dùng chốt theo đề xuất trong thread. Các con số, tên nhánh và giao diện là đề xuất, chưa phải luật. Tham khảo: [Nghiên cứu tham khảo 2026-12-05 §9](../Research/RESEARCH_2026-12-05.md).
+**Đặc tả gameplay đang xây dựng | 2026-12-05 | 20/50 đã chốt.** D12.01–20 do người dùng chốt theo đề xuất trong thread. Các con số, tên nhánh và giao diện là đề xuất, chưa phải luật. Tham khảo: [Nghiên cứu tham khảo 2026-12-05 §9](../Research/RESEARCH_2026-12-05.md).
 
 ## 1. Mô hình nghiên cứu — D12.01 D
 Nghiên cứu tổ chức thành **cây theo thời đại**, khớp kiến trúc theo thời đại của D04.01 và mốc nhà chính. Mỗi thời đại có các **nhánh theo nhóm**: kinh tế, rồng, chiến đấu, khám phá (danh sách nhóm là đề xuất). Người chơi thấy rõ "đang ở thời đại nào" và những gì sẽ mở ở thời đại sau.
@@ -75,7 +75,20 @@ Chỉ **nút hiếm** có điều kiện ngoài tài nguyên: sở hữu rồng 
 ## 13. Nghiên cứu và thợ xây — D12.15 B
 Nghiên cứu **độc lập hoàn toàn** với thợ xây và hàng chờ xây: Học viện có slot riêng (D12.03), bắt đầu nghiên cứu không chiếm thợ, nâng Học viện thì vẫn dùng thợ như mọi công trình (D12.09). Nghiên cứu có thể mở thêm sức chứa hàng chờ xây theo D04.34.
 
-## 14. Kiểm thử đề xuất
+## 14. Hàng chờ và slot thứ 2 — D12.16 B, D12.17 C
+- Mỗi slot nghiên cứu cho **đặt trước 1 nút**. Tài nguyên được giữ chỗ khi đặt, trừ khi nút bắt đầu; hủy trước khi bắt đầu giải phóng toàn bộ, sau khi bắt đầu hoàn 50%, giống D04.35. Nút đặt trước tự bắt đầu khi nút hiện tại xong, kể cả khi người chơi offline (máy chủ xử lý).
+- **Slot thứ 2** là một nút mở khóa trong nhánh Kinh tế ở thời đại 3 (cụ thể hóa D12.03). Không bán slot.
+
+## 15. Thưởng hoàn thành thời đại — D12.18 B
+Nghiên cứu hết mọi nút của một thời đại nhận **một món trang trí đảo hoặc danh hiệu** riêng của thời đại đó, không có tác dụng sức mạnh (D04.41: ngoại hình không sức mạnh). Không bắt buộc hoàn thành để lên thời đại sau.
+
+## 16. Bắt kịp thời đại cũ — D12.19 B
+Khi người chơi đã ở thời đại cao hơn, nút của thời đại thấp hơn **giảm thời gian nghiên cứu** (đề xuất 50%, chốt ở D24). Chi phí tài nguyên giữ nguyên. Giảm này áp trước ngưỡng miễn phí D12.05.
+
+## 17. Thông báo — D12.20 B
+Nghiên cứu xong có **thông báo đẩy, mặc định tắt**; người chơi tự bật trong cài đặt. Trong game luôn có chấm đỏ trên Học viện. Không tính vào giới hạn 1 thông báo/ngày của D11.49 vì do người chơi chủ động bật.
+
+## 18. Kiểm thử đề xuất
 - Nút ở thời đại chưa mở không bắt đầu được, kèm lý do.
 - Slot thứ 2 chỉ mở bằng tiến trình; không có API mua slot.
 - Đặt trước, hủy trước/sau bắt đầu trả đúng quy tắc D11.
@@ -86,11 +99,14 @@ Nghiên cứu **độc lập hoàn toàn** với thợ xây và hàng chờ xây
 - Nhánh chưa mở tính năng không hiện; khi tính năng mở, nhánh xuất hiện đúng thời đại.
 - Nút đường chính không có điều kiện đặc biệt; nút hiếm hiện điều kiện và tiến độ.
 - Bắt đầu nghiên cứu khi mọi thợ xây bận vẫn thành công.
+- Nút đặt trước tự bắt đầu khi offline; hủy trả đúng 100%/50%.
+- Giảm thời gian thời đại cũ áp trước ngưỡng miễn phí; không giảm chi phí.
+- Thông báo đẩy nghiên cứu mặc định tắt.
 
-## 15. Chưa chốt
-D12.16–50: hiệu ứng từng nút, hàng chờ nghiên cứu, mốc mở slot 2, phần thưởng hoàn thành thời đại, lịch sử/thông báo/kiến trúc.
+## 19. Chưa chốt
+D12.21–50: hiệu ứng từng nút, lịch sử/thông báo/kiến trúc.
 
-## 16. Truy vết
+## 20. Truy vết
 |ID|Chọn|Nội dung|
 |---|---|---|
 |D12.01|D|Cây nghiên cứu theo thời đại, mỗi thời đại có nhánh theo nhóm (kinh tế, rồng, chiến đấu, khám phá); mở thời đại theo nhà chính.|
@@ -108,3 +124,8 @@ D12.16–50: hiệu ứng từng nút, hàng chờ nghiên cứu, mốc mở slo
 |D12.13|D|Số nút tăng dần theo thời đại, khoảng 8 ở thời đại đầu đến 20–25 ở thời đại cuối; số chính xác ở D24.|
 |D12.14|D|Chỉ nút hiếm có điều kiện ngoài tài nguyên (rồng hệ/cấp tiến hóa, thành tích/nhiệm vụ); điều kiện luôn hiện rõ.|
 |D12.15|B|Nghiên cứu độc lập hoàn toàn với thợ xây; Học viện có slot riêng.|
+|D12.16|B|Đặt trước 1 nút nghiên cứu; giữ chỗ tài nguyên như hàng chờ xây D04.35.|
+|D12.17|C|Slot nghiên cứu thứ 2 mở bằng một nút mở khóa trong nhánh Kinh tế, thời đại 3.|
+|D12.18|B|Hoàn thành một thời đại thưởng trang trí đảo hoặc danh hiệu, không tăng sức mạnh.|
+|D12.19|B|Nút ở thời đại thấp hơn thời đại hiện tại giảm thời gian nghiên cứu (đề xuất 50%); chi phí giữ nguyên.|
+|D12.20|B|Thông báo đẩy khi nghiên cứu xong, mặc định tắt, người chơi tự bật; nhất quán D11.49.|
