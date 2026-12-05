@@ -31,7 +31,7 @@ Mỗi công trình tối đa một rồng; mỗi rồng một nhiệm vụ. Hi�
 ## 4. Khai thác thế giới (26–33)
 Nguồn hữu hạn, cấp/loại/trữ lượng/khu vực/điều kiện/tái tạo hoặc tái xuất hiện theo cấu hình. Không mỏ kim cương thông thường. Nguồn thường ưu tiên người đến trước; cá nhân trữ lượng độc lập; cộng đồng cùng khai thác; liên minh chia sẻ thành viên hợp lệ; nguồn đặc biệt/sự kiện theo cấu hình. Không mặc định PvP khi cạnh tranh. Máy chủ xác thực quyền và trữ lượng, không âm khi nhiều yêu cầu đồng thời.
 
-Tối đa 5 chuyến mỗi tài khoản, độc lập đội chiến đấu, không cần thủ lĩnh. Số rồng/chuyến thích ứng theo điều kiện nguồn, tiến trình, nghiên cứu, sức tải; trần tuyệt đối chưa chốt. Sức tải, tốc độ khai thác, di chuyển và hiệu suất năng lượng là năng lực riêng. Thuộc tính tổng hợp, giống loài, thể hình, cấp, gen, chuyên môn, kỹ năng, nghiên cứu và điều kiện nguồn ảnh hưởng theo cấu hình; không nguyên tố. Không mặc định rồng lớn/cấp cao là tốt nhất. Công thức cộng dồn và đơn vị sức tải chưa chốt.
+Tối đa 5 chuyến mỗi tài khoản, độc lập đội chiến đấu, không cần thủ lĩnh. Số rồng/chuyến thích ứng theo điều kiện nguồn, tiến trình, nghiên cứu, sức tải; baseline tối đa 3 rồng/chuyến theo D15.18, điều chỉnh qua thử nghiệm D24. Sức tải, tốc độ khai thác, di chuyển và hiệu suất năng lượng là năng lực riêng. Thuộc tính tổng hợp, giống loài, thể hình, cấp, gen, chuyên môn, kỹ năng, nghiên cứu và điều kiện nguồn ảnh hưởng theo cấu hình; không nguyên tố. Không mặc định rồng lớn/cấp cao là tốt nhất. Công thức cộng dồn và đơn vị sức tải chưa chốt.
 
 ~~~mermaid
 flowchart TD
@@ -63,9 +63,11 @@ Xây/nghiên cứu/sinh sản/tiến hóa trừ khi bắt đầu; hàng chờ x�
 Ví dụ tổng 200.000, đặt trước 120.000, ngưỡng 100.000: khả dụng 80.000, rủi ro 100.000. Bị cướp 90.000 còn 110.000; ít nhất 10.000 đặt trước thiếu. Giảm khoản đặt trước hợp lệ và đánh dấu thiếu; không để reserved > balance. Thứ tự phân bổ tổn thất giữa các nhiệm vụ chưa chốt. Hoàn trả theo từng hệ thống, ví dụ xây/tiến hóa đang chạy hoàn 50% theo quyết định trước.
 
 ## 8. Cân bằng và giao diện (45–47)
+
+D14.21–30 cụ thể hóa loot chỉ phần vượt ngưỡng, baseline cap 10% phần vượt và giới hạn tải; D17 giao thương là chuyển giao thực giữa người chơi, không đổi tài nguyên với hệ thống. D24 cung cấp baseline kinh tế để mô phỏng, chưa cân chỉnh bằng playtest.
 D11.45 A là nội dung tùy chỉnh người chơi, không chuyển đổi trực tiếp tài nguyên, không công trình đổi, không tự đổi khi thiếu. Giao thương D17 riêng. D11.46 D cân bằng theo phiên bản, không AI thời gian thực, không điều chỉnh bí mật theo tài khoản, không tự xóa số dư để cân bằng. Phân biệt nguồn tạo, chuyển giao, tiêu thụ; phân tích mỗi tài nguyên riêng, không đếm trùng lúc chuyển vào kho. Đề xuất tổng hợp chu kỳ theo phiên bản và giai đoạn; thặng dư không tự chứng minh lạm phát giá. Chính sách chuyển tiếp job đang chạy cần chốt.
 
-D11.47 A: HUD chỉ sáu số dư. Không bảng quản lý kinh tế tập trung, biểu đồ/dự báo riêng; giữ thao tác thu hoạch và giao diện chức năng đã chốt. Không tự thêm hiển thị phần vượt/đặt trước hoặc cảnh báo vào HUD. Bố cục, vị trí, rút gọn số chốt D21. Mẫu số dư minh họa: vàng 145.000, thức ăn 62.000, gỗ 74.000, đá 32.000, tinh thể 8.500, kim cương 1.250.
+D11.47 A: HUD chỉ sáu số dư. Không bảng quản lý kinh tế tập trung, biểu đồ/dự báo riêng; giữ thao tác thu hoạch và giao diện chức năng đã chốt. Không tự thêm hiển thị phần vượt/đặt trước hoặc cảnh báo vào HUD. Bố cục, vị trí và rút gọn số theo D21.02/03/42; giữ HUD chỉ sáu số dư. Mẫu số dư minh họa: vàng 145.000, thức ăn 62.000, gỗ 74.000, đá 32.000, tinh thể 8.500, kim cương 1.250.
 
 ## 8b. Lịch sử và thông báo (48–49)
 **D11.48 D:** người chơi chỉ thấy lịch sử các **sự kiện kinh tế lớn**: bị cướp (ai, khi nào, mất bao nhiêu mỗi loại, phần trong ngưỡng được bảo vệ), hoàn trả (hủy xây/tiến hóa, hệ thống bồi thường) và mua kim cương (biên nhận). Thu hoạch, chi tiêu, sản xuất thường ngày không ghi riêng vì gây rối và tốn lưu trữ. Đề xuất giữ 30 ngày gần nhất, xem trong hồ sơ người chơi; máy chủ vẫn giữ log giao dịch đầy đủ cho hỗ trợ và chống gian lận.

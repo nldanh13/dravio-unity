@@ -1,14 +1,15 @@
 # Changelog — GDD 2.0
 
-## 2026-12-05 — Đặc tả chi tiết và số liệu D01–D11
+## 2026-12-05 — Đặc tả chi tiết và số liệu D01–D12
 - Thêm [Appendix/NUMBERS_BASELINE.md](Appendix/NUMBERS_BASELINE.md), sinh từ [Simulations/Numbers/baseline.py](Simulations/Numbers/baseline.py): chi phí và thời gian nhà chính 1–25, sản lượng, đệm, ngưỡng bảo vệ, nâng công trình kinh tế, thợ, chi phí nghiên cứu.
-- Thêm tài liệu `*-Detail.md` cho D01–D11 (tài khoản, tân thủ, đảo, công trình, rồng, sinh học, di truyền, tiến hóa, nguyên tố, kỹ năng, kinh tế): bảng số cụ thể, công thức, luồng, dữ liệu, kiểm thử. Không thêm quyết định; mọi số là đề xuất, chốt ở D24.
-- D12 chi tiết: chi phí nghiên cứu gắn với bảng số liệu gốc thay cho ví dụ `5.000 × 1,8^…`.
-- Mỗi đặc tả nhóm có liên kết "Đặc tả chi tiết và số liệu" ở đầu; README thêm cột liên kết.
+- Thêm tài liệu `*-Detail.md` cho D01–D12: bảng số cụ thể, công thức, luồng, dữ liệu, kiểm thử. Không thêm quyết định; mọi số là đề xuất, chỉnh khi playtest (D24). Nơi trùng với D13–D24, quyết định trong đặc tả nhóm ưu tiên.
+- Mỗi đặc tả nhóm D01–D12 có liên kết "Đặc tả chi tiết và số liệu" ở đầu; README thêm liên kết.
 
-## 2026-12-05 — D12 đặc tả chi tiết
-- Thêm [01-Gameplay/D12-Research-Detail.md](01-Gameplay/D12-Research-Detail.md): mục tiêu trải nghiệm và bài học tham khảo (Rise of Kingdoms, Clash of Clans, mật độ mục tiêu); bảng thời đại; công thức thời gian gốc, giảm cộng dồn có trần 60%, chi phí theo nhánh; ước lượng ~65–87 ngày hoàn thành cây; 22 nút nháp thời đại I–II cho Kinh tế và Rồng; trần chỉ số; máy trạng thái slot; lệnh máy chủ và mã lỗi; giả mã tính lười; lược đồ dữ liệu; giao diện; liên kết hệ khác; 14 trường hợp biên; số liệu đo; rủi ro.
-- Không thêm quyết định; tổng vẫn 547 mục. Số liệu là đề xuất, chốt ở D24.
+## 2026-12-05 — Hoàn thành baseline thiết kế bottom-up theo ủy quyền
+- Người dùng giao trợ lý quyết định toàn bộ phần còn lại, không hỏi A–E từng chi tiết. Giữ 547 hàng có sẵn trên main (bao gồm D12.18–47 đã đồng bộ ở lần cập nhật khác); bổ sung 603 ID: D12.48–50 và D13–D24. Tổng 1.150 ID duy nhất, 24/24 nhóm có baseline thiết kế.
+- Hoàn thiện nghiên cứu, chiến đấu, phòng thủ, bản đồ, liên minh, giao thương, skin, vật phẩm, tiến trình, UI, âm thanh, kiến trúc máy chủ, cân bằng và roadmap P0–P4. Giữ nút Kinh tế III mở slot 2, mỗi slot đặt trước một nghiên cứu, giảm thời gian theo Học viện/thời đại/sự kiện và bước nghiên cứu đầu miễn phí/tức thời.
+- Giải quyết D03.25 qua D14.35: 3 slot bố cục còn lại mở miễn phí theo nhà chính 10/18/25; giữ lịch sử. PvP chỉ cướp phần vượt ngưỡng, không mất rồng/công trình thật; F2P, region flags và Supabase Seoul miễn phí.
+- Chỉ docs; không đổi code/schema/backend, không chạy build/deploy, không phát sinh phí. Chưa đo tải/cân bằng; con số baseline cần simulator/playtest.
 
 ## 2026-12-05 — D12.18–47
 - Ghép các quyết định người dùng chốt theo đề xuất trong thread (trước đánh số D12.11–45 ở PR #251) sau bản D12.11–17 trên main, đánh số lại thành D12.18–47. Bỏ các câu trùng hoặc mâu thuẫn với D12.11–17: số thời đại, 5 nhánh mở dần, số nút tăng dần, điều kiện chỉ cho nút hiếm, nhánh mở muộn. Điều chỉnh để khớp main: khai thác thuộc Kinh tế, Chiến đấu gồm tấn công và phòng thủ, cấp Học viện chỉ giảm thời gian (không thêm điều kiện mở thời đại).

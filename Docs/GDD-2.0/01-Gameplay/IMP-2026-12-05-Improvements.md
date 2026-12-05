@@ -49,6 +49,8 @@ Nguyên tắc chung cho cả 11 mục:
 
 ## 2. Slot bố cục tạm khóa (D03.25)
 
+**Cập nhật bottom-up:** [D14.35](D14-Defense.md) đã quyết định slot 3/4/5 mở miễn phí ở nhà chính 10/18/25. Quy tắc khóa dưới đây là lịch sử giai đoạn chưa mở D14; áp dụng feature flag khi module chưa phát hành. Không sửa các ID lịch sử.
+
 **Mục tiêu:** không bán thứ chưa có giá trị. Bố cục thứ 3 trở đi chủ yếu phục vụ phòng thủ PvP (D14), chưa thiết kế.
 
 **Luật**
@@ -206,6 +208,8 @@ Ngân sách hiệu năng tham khảo: 40 rồng với LOD 3 mức, chỉ khoản
 ---
 
 ## 8. Hành trình đầu tiên (D02.18)
+
+**Cập nhật D12.30/D20.11:** giữ 10 bước gốc và thợ 3 ở bước 10; thêm bước Học viện ở nhà chính 3 rồi nghiên cứu đầu tiên miễn phí/tức thời. Bước bổ sung là phần của Hành trình đầu tiên, không dời mốc thưởng thợ. Cấp đủ vật liệu xây Học viện bằng phần thưởng một lần nếu cần sau khi mô phỏng ngân sách.
 
 **Mục tiêu:** sau tân thủ, người chơi luôn biết việc tiếp theo trong giờ đầu, nhưng không bị ép.
 
