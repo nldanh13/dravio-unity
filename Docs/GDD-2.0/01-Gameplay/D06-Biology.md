@@ -16,7 +16,7 @@ Ngủ thích ứng ngày/đêm, năng lượng, tuổi, loài, nhiệm vụ và 
 ## 3. Tâm trạng, tính cách và liên kết (D06.14–23)
 Tâm trạng chỉ tác động hình ảnh/hành vi (animation/âm thanh), không trực tiếp ảnh hưởng chỉ số, sản lượng hay chiến đấu. Tính cách có nền bẩm sinh từ gen/loài và phát triển qua tuổi, nuôi dưỡng, môi trường, trải nghiệm; chỉ ảnh hưởng hành vi tự chủ, không trực tiếp chỉ số và không cấm vai trò. Các tác động của đói hoặc năng lượng là cơ chế sinh học riêng, không phải buff/debuff tâm trạng.
 
-Liên kết thủ lĩnh tăng qua chăm sóc, thời gian, tương tác, trải nghiệm chung và mốc. Có thể mở tương tác, phối hợp, kỹ năng liên kết hoặc điều kiện đặc biệt, lợi ích sức mạnh có giới hạn. Không giảm do vắng mặt; tương tác tiêu cực có thể giảm nhẹ, có bảo vệ mốc và phục hồi. Ngưỡng/cơ chế kỹ năng chờ D10.
+**Không còn hệ thống liên kết (bond) thủ lĩnh–rồng** theo D01.18–20: thủ lĩnh tự giao lưu với rồng theo ngữ cảnh, thuần hình ảnh, không EXP, tâm trạng, chỉ số, kỹ năng liên kết hay thưởng. Nội dung D06.18–20 cũ (bond tăng qua chăm sóc, mở kỹ năng liên kết, bảo vệ mốc) là lịch sử, không triển khai.
 
 Quan hệ xã hội giữa rồng có thể gồm gia đình, bạn bè, bạn đời, nhóm; chơi, giao tiếp, đi cùng, nghỉ. Chỉ ảnh hưởng hành vi tự chủ, không cộng sức mạnh, sản xuất hay kỹ năng chiến đấu dựa quan hệ. Lưu mối quan hệ có ý nghĩa và giới hạn, tách phả hệ; không ghi từng lần chơi. Chưa chốt số quan hệ, điều kiện hình thành. Không mặc định cần quan hệ thân thiết để lai tạo.
 
@@ -28,7 +28,7 @@ Bốn giai đoạn cố định: trứng → rồng non → thiếu niên → tr
 Hình ảnh sinh trưởng thay đổi tỷ lệ cơ thể và kích thước dần; dùng rig/material/LOD tương thích. Tiến hóa hình thái không đổi kích thước theo D08.13. Hồ sơ tăng trưởng hiện giai đoạn, tiến độ, ước tính và điều kiện ảnh hưởng. Thời lượng từng loài và ngưỡng chuyển tuổi chưa chốt.
 
 ## 5. Tương tác, hành vi và nhiệm vụ (D06.35–38)
-Người chơi có thể cho ăn, vuốt ve, chơi, gọi, theo, giao tiếp, điều khiển, khám phá; phản hồi theo cá thể. Rồng chơi tự chủ với môi trường hoặc rồng khác, không bắt buộc, không tăng sức mạnh trực tiếp. Hành vi thông minh cân nhắc nhu cầu, công việc, khẩn cấp, tính cách và môi trường. Hệ thống phối hợp nhiệm vụ giữ tiến trình khi tạm dừng, cho rồng tự chăm sóc rồi tiếp tục hoặc thay thế khi loại nhiệm vụ cho phép. Không mặc định chuyển nhiệm vụ cá nhân như tiến hóa/sinh sản sang rồng khác. Thứ tự ưu tiên chính xác chưa chốt.
+Người chơi có thể cho ăn, gọi, cho theo, chỉ vị trí, điều khiển và đưa rồng khám phá; phản hồi theo cá thể. Không có nút vuốt ve/giao lưu thủ lĩnh riêng: giao lưu thủ lĩnh–rồng diễn ra tự động, chỉ là hình ảnh (D01.18–20). Rồng chơi tự chủ với môi trường hoặc rồng khác, không bắt buộc, không tăng sức mạnh trực tiếp. Hành vi thông minh cân nhắc nhu cầu, công việc, khẩn cấp, tính cách và môi trường. Hệ thống phối hợp nhiệm vụ giữ tiến trình khi tạm dừng, cho rồng tự chăm sóc rồi tiếp tục hoặc thay thế khi loại nhiệm vụ cho phép. Không mặc định chuyển nhiệm vụ cá nhân như tiến hóa/sinh sản sang rồng khác. Thứ tự ưu tiên chính xác chưa chốt.
 
 ### Sơ đồ hành vi đề xuất
 ~~~mermaid

@@ -1,5 +1,13 @@
 # Changelog — GDD 2.0
 
+## 2026-12-05 — Đồng bộ văn bản đặc tả với quyết định mới
+- Viết lại các đoạn diễn giải cũ còn trái D01/D09/D10/D11 trong D04, D05, D06, D07. Không đổi lựa chọn nào; sổ truy vết giữ nguyên ID và nội dung lịch sử.
+- D05: bỏ tầng chỉ số "liên kết thủ lĩnh", điều kiện "liên kết tối thiểu" khi đổi đại diện và nhóm đồng hành theo cấp/thiên phú thủ lĩnh (D01.18–35); mục kỹ năng theo D10 (Lv5, vật phẩm chung, một loadout, không EXP/preset kỹ năng).
+- D06: bỏ đoạn bond thủ lĩnh–rồng và nút vuốt ve riêng (D01.18–20).
+- D07: bỏ "nguyên tố ẩn" trong mô tả di truyền (D09.08).
+- D04: ghi ngoại lệ một công trình mỗi loại cho 7 công trình kinh tế (D11).
+- Còn mở: điều kiện thay thế khi đổi rồng đại diện; D06.41 (dự báo cạn kho) so với D11.47 (không dự báo kinh tế riêng).
+
 ## 2026-12-05 — Hoàn tất đồng bộ đến D11.47
 - Thêm 179 quyết định: D01.06–50 + 1 lựa chọn thiết kế độc lập (46), D08.18–50 (33), D09 (50), D10 (50). Tổng 496 mục, 10 nhóm hoàn thành; D11 47/50.
 - Đặc tả thủ lĩnh thuần hình ảnh, không bond/buff; EXP chỉ nhiệm vụ/thành tựu. Tiến hóa một job active, đóng băng sinh học, không tăng tốc. Nguyên tố chỉ bổ trợ rồng; không nguyên tố ẩn hoặc ảnh hưởng phi chiến đấu. Kỹ năng Lv5, chỉ vật phẩm, không EXP/rarity, một loadout ô chung, kiến trúc đơn giản.
