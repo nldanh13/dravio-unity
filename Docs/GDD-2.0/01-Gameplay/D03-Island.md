@@ -29,6 +29,8 @@ Luồng đề xuất: chọn bố cục → chỉnh bản nháp → kiểm tra f
 
 **Cải tiến 2026-12-05 (D03.25):** bản đầu chỉ có **2 bố cục miễn phí**. Ba slot còn lại hiển thị khóa với chú thích "mở cùng hệ thống phòng thủ", không bán kim cương, vì giá trị chính của bố cục thứ ba trở đi là phòng thủ PvP (D14) chưa thiết kế. Cách mở chốt cùng D14.
 
+Chi tiết: [Cải tiến 2026-12-05 §2](IMP-2026-12-05-Improvements.md).
+
 ## 6. Trang trí và Island Skin (D03.27–30)
 Trang trí thuần thẩm mỹ, không cộng chỉ số, kiếm qua vàng/kim cương/nhà chính/nhiệm vụ/thành tựu/sự kiện/khám phá. Không đặt số lượng cap riêng, vẫn bị giới hạn bởi sở hữu, diện tích và hiệu suất. Island Skin có thể đổi cảnh quan, nhưng giữ vùng xây, bố cục và đường; thuộc tính gameplay của skin sẽ được thiết kế D18, khác trang trí và skin ngoại hình nhà chính.
 

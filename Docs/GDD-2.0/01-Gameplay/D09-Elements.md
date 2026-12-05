@@ -13,6 +13,8 @@ Ngân sách nguyên tố hữu hạn theo loài, gen, huyết thống, tiềm n�
 
 **Cải tiến 2026-12-05 (D09.17):** khi mất nguyên tố, rồng giữ **"ký ức nguyên tố" bằng 50% thành thạo** của nguyên tố đó (làm tròn xuống). Nhận lại đúng nguyên tố đó thì bắt đầu từ mức ký ức thay vì 0. Ký ức = giá trị lớn nhất giữa ký ức cũ và 50% mức lúc mất, nên mất/nhận lặp lại không cộng dồn hay farm được. Không chuyển sang nguyên tố khác. Hồ sơ hiện ký ức dưới dạng mờ để người chơi biết mình không mất trắng.
 
+Chi tiết: [Cải tiến 2026-12-05 §10](IMP-2026-12-05-Improvements.md).
+
 ## 3. Khắc chế và trạng thái (22–30)
 Ma trận khắc chế chung; tính theo thành phần nguyên tố thực tế và kháng/xuyên/thành thạo/ngữ cảnh, không nhân toàn bộ sát thương với cả sáu nguyên tố. Rồng có kháng với cả chín loại kể cả không sở hữu; có trần, không miễn nhiễm mặc định. Xuyên kháng áp đúng thành phần. Hiệp đồng cá thể/đội có giới hạn, không tạo nguyên tố mới. Phản ứng từ sự kiện và trạng thái hợp lệ; giới hạn thứ tự, cường độ, thời gian, tần suất/chuỗi. Dùng engine hiệu ứng chung, kiểu cộng dồn theo cấu hình (mạnh nhất, làm mới, thay thế, tăng cường độ/thời gian có giới hạn). Thanh tẩy giảm/xóa trạng thái hợp lệ, không mặc định hồi máu, không đảo ngược sát thương đã gây, không mặc định miễn nhiễm hay chỉ Quang dùng được. Chi tiết D13 và D10.32–40.
 

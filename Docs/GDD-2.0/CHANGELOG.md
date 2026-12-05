@@ -1,5 +1,10 @@
 # Changelog — GDD 2.0
 
+## 2026-12-05 — Đặc tả chi tiết 11 cải tiến
+- Thêm [IMP-2026-12-05-Improvements.md](01-Gameplay/IMP-2026-12-05-Improvements.md): luồng, bảng số đề xuất, giao diện, ngoại lệ, dữ liệu và kiểm thử cho từng cải tiến.
+- Các con số (giá thợ, Tinh hoa Tiến hóa, chi phí/xác suất sách kỹ năng, phần thưởng thả rồng, bảng trần rồng, chuỗi 10 nhiệm vụ, công thức ký ức nguyên tố, lịch nhắc liên kết) là đề xuất, chốt ở D24.
+- Không đổi lựa chọn hay số ID.
+
 ## 2026-12-05 — Cải tiến thiết kế (người dùng duyệt cả 11 đề xuất)
 - Sửa 14 ID thành "Tùy chỉnh": D01.02, D02.18, D03.25, D04.11, D04.14, D05.18, D05.20, D06.01, D06.02, D08.43, D08.44, D09.17, D10.23, D11.25. Không thêm ID, tổng vẫn 496.
 - F2P: thợ thứ ba qua chuỗi nhiệm vụ đầu; slot bố cục thêm tạm khóa tới D14; nguồn F2P bảo đảm cho lượt tiến hóa và sách kỹ năng, giới hạn mua trong shop.

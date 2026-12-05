@@ -9,6 +9,8 @@ Bắt đầu khách online, UID và tiến trình do máy chủ quản lý. Khô
 - Nhắc liên kết lần đầu sau khoảng 24 giờ chơi hoặc khi nhà chính đạt cấp 3, tùy mốc nào đến trước. Nhắc là thẻ nhỏ không chặn thao tác, tối đa một lần mỗi ngày, có nút "Để sau 7 ngày". Không nhắc giữa trận, lúc đang ấp/tiến hóa hoặc ngay khi vừa mở game.
 - Liên kết vào tài khoản đã có dữ liệu: không gộp. Hiện hai bản cạnh nhau (tên thủ lĩnh, cấp nhà chính, số rồng, lần chơi cuối) để người chơi chọn bản giữ, xác nhận hai bước. Bản không chọn được lưu ẩn 30 ngày để khôi phục nếu chọn nhầm, rồi mới xóa. Con số 24 giờ, cấp 3 và 30 ngày là đề xuất cân chỉnh.
 
+Chi tiết: [Cải tiến 2026-12-05 §11](IMP-2026-12-05-Improvements.md).
+
 ## 2. Hình tượng và hiện diện (06–20)
 Thủ lĩnh là người mang huyết thống rồng trong cốt truyện nhưng hình thể hoàn toàn người. Hai mẫu nam/nữ cố định, không lợi thế giới tính; mặt/tóc/da/mắt/trang phục mặc định không tùy chỉnh ngoài mỹ phẩm đã chốt. Có một hình ảnh đại diện, tự đi dạo và tương tác xã hội với rồng theo ngữ cảnh. Người chơi điều khiển toàn bộ vương quốc, không cần đưa thủ lĩnh đến công trình để thao tác. Thủ lĩnh không cần ăn, ngủ, năng lượng hoặc HP, không là mục tiêu, không chắn đường, không bị hiệu ứng thù địch; hình ảnh cưỡi không khiến rồng mất quyền bị nhắm mục tiêu.
 
