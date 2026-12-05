@@ -57,7 +57,7 @@ Giá từng cấp/nút điều chỉnh theo giá trị; giá cao cấp thêm tin
 |D24.10|Ủy quyền|Kho là ngưỡng bảo vệ không trần số dư; base protection theo nhà chính + kho + tech; ví kim cương độc lập.|
 |D24.11|Ủy quyền|Nâng công trình chi phí base theo loại × 1,32^(cấp đích−1) và thời gian base ×1,25^(cấp đích−1), chỉnh tay mốc, không áp máy móc tân thủ.|
 |D24.12|Ủy quyền|Nâng nhà chính dùng bảng checkpoint, target thời gian 5–15 phút đầu, giờ giữa, tối đa 48 giờ baseline cuối; không buộc nghiên cứu/rồng.|
-|D24.13|Ủy quyền|Chi phí nghiên cứu theo nhóm D12, thời đại khung giá ×1, cấp đích ×1,5, node value factor cấu hình; cân chỉnh để không ép grind.|
+|D24.13|Ủy quyền|Chi phí nghiên cứu theo nhóm D12, khung giá theo bảng thời đại, cấp đích nhân 1,5 cho mỗi cấp tăng, node value factor cấu hình; cân chỉnh để không ép grind.|
 |D24.14|Ủy quyền|Thời gian nghiên cứu theo D12.18, công nghệ chỉ số thường 3 cấp, +5% mỗi cấp trước cap; công nghệ mở khóa một cấp.|
 |D24.15|Ủy quyền|Tổng bonus nghiên cứu theo một stat baseline +30%, tổng production/work modifier từ mọi nguồn +100%; không đếm trùng.|
 |D24.16|Ủy quyền|Nguồn vàng/thức ăn/gỗ/đá/tinh thể cân theo 1 ngày chơi thường; sink lớn là xây/tech/lai; không mint qua market/PvP.|
