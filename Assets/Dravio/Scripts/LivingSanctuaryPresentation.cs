@@ -147,7 +147,7 @@ namespace Dravio
         bool feedPending;
         GameSession session;
         GameState lastState;
-        string selected,travelHabitat,travelZone,foodUid;
+        string selected,travelHabitat,travelZone,foodUid,mealCooldownUid;
         readonly List<string> portions=new List<string>();
         readonly Dictionary<string,Vector3> mealSpots=new Dictionary<string,Vector3>();
         string foodId=>portions.Count==0?null:portions[0];
@@ -595,6 +595,14 @@ namespace Dravio
         }
 
         bool IsFoodTarget(Resident r)=>r.decision?.TargetFoodId!=null && mealSpots.ContainsKey(r.decision.TargetFoodId);
+
+        public string MealBubbleStatus(string uid,bool vietnamese)
+        {
+            if(string.IsNullOrEmpty(uid) || foodId==null || !residents.TryGetValue(uid,out var r))return null;
+            int wait=uid==mealCooldownUid
+                ? SanctuaryFeedback.FeedWaitSeconds(State?.FindDragon(uid)?.LastFeedXpAtMs,NowMs) : 0;
+            return SanctuaryFeedback.MealBubbleText(r.decision?.Behavior==DragonBehavior.SeekFood && IsFoodTarget(r),wait,vietnamese);
+        }
 
         /// <summary>U6.4: set by IslandHud; a dragon that already has an island bubble skips the IMGUI
         /// "Selected"/"Food" label so the two do not overlap (the bubble shows selection by its gold name).</summary>
@@ -1244,10 +1252,21 @@ namespace Dravio
                 BehaviorEngine.CanEat(dragon,probe,NowMs)).OrderBy(x=>x.uid==targetUid?0:1)
                 .ThenBy(x=>(x.position-point).sqrMagnitude).ThenBy(x=>x.uid,StringComparer.Ordinal)
                 .Take(CareRules.FoodMaxBase).Select(x=>x.uid).ToList();
+            string firstDiner=diners.FirstOrDefault();
+            // Keep the selected dragon's cooldown as presentation context when another diner
+            // gets the first portion. The domain target and group allocation remain unchanged.
+            bool showCooldown=targetUid!=null && targetUid==selected && firstDiner!=null && firstDiner!=targetUid &&
+                d.Activity==DragonActivity.Idle && SanctuaryFeedback.FeedWaitSeconds(d.LastFeedXpAtMs,NowMs)>0;
             feedPending=true;
-            try{if(Send(id=>new FeedCommand(id,diet,d.Location.ZoneId,d.Location.HabitatId,
-                diners.FirstOrDefault()??targetUid,diners.Skip(1).ToArray())) && foodId!=null)
-                Message("Food placed: "+diet,"Đã thả thức ăn: "+diet);}
+            try
+            {
+                if(Send(id=>new FeedCommand(id,diet,d.Location.ZoneId,d.Location.HabitatId,
+                    firstDiner??targetUid,diners.Skip(1).ToArray())) && foodId!=null)
+                {
+                    mealCooldownUid=showCooldown?targetUid:null;
+                    Message("Food placed: "+diet,"Đã thả thức ăn: "+diet);
+                }
+            }
             finally{feedPending=false;}
         }
         void Consume(string foodUid,string foodId)
@@ -1286,7 +1305,7 @@ namespace Dravio
 #if UNITY_EDITOR
             foodGate.Clear();foodGateForMarker=false;
 #endif
-            placingMeal=false;portions.Clear();mealSpots.Clear();foodUid=null;if(fruit!=null)fruit.SetActive(false);decisionsDirty=true;RefreshButtons();
+            placingMeal=false;portions.Clear();mealSpots.Clear();foodUid=mealCooldownUid=null;if(fruit!=null)fruit.SetActive(false);decisionsDirty=true;RefreshButtons();
         }
         void RemovePortion(string id)
         {
