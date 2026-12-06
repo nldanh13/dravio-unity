@@ -49,6 +49,8 @@ namespace Dravio
             bool readable=Root(cam.gameObject.scene,Zones[0])?.Find(ReadabilityMarker)!=null;
             if(readable && anchor!=DioramaAnchor.Overview)
                 pitch=anchor==DioramaAnchor.AquaticAbyss?38f:36f;
+            bool tropical=Root(cam.gameObject.scene,Zones[0])?.Find("OriginTropicalReference_v21")!=null;
+            if(tropical && anchor==DioramaAnchor.Meadow)pitch=44f;
             var points=new List<Vector3>();
             void Add(Bounds b)
             {
@@ -111,6 +113,9 @@ namespace Dravio
                 {
                     foreach(Transform t in zone)if(t.name.StartsWith("PLOT_M",StringComparison.Ordinal))Renderers(t,false);
                     Renderers(zone.Find("HabitatPlots_PREVIEW_ONLY"),true);
+                    var coast=zone.Find("OriginTropicalReference_v21");
+                    if(coast!=null)foreach(Transform child in coast)
+                        if(child.name!="LagoonAndFoam")Renderers(child,true);
                 }
                 if(tight || (readable && anchor==DioramaAnchor.Meadow))
                 {
