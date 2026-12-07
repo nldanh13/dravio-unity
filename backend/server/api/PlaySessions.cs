@@ -9,7 +9,7 @@ namespace Dravio.Server.Api;
 
 public sealed record PlayLease(string Status,long Generation);
 public sealed class PlaySessionLost:Exception {}
-public sealed class PlaySessions
+public sealed partial class PlaySessions
 {
     readonly NpgsqlDataSource data;
     readonly IClock clock;
@@ -24,17 +24,17 @@ public sealed class PlaySessions
         var cmd=new NpgsqlCommand(sql,db,tx){CommandTimeout=15};
         cmd.Parameters.AddWithValue("uid",NpgsqlDbType.Uuid,uid);return cmd;
     }
-    static (long Generation,string Hash,bool Active) Lock(NpgsqlConnection db,NpgsqlTransaction tx,Guid uid)
+    static (long Generation,string Hash,bool Active,Guid? Device) Lock(NpgsqlConnection db,NpgsqlTransaction tx,Guid uid)
     {
         using(var add=Cmd(db,tx,"insert into dravio_private.play_session(user_id) values(@uid) on conflict(user_id) do nothing",uid))
             add.ExecuteNonQuery();
         // Lock first, then evaluate expiry with database wall time after any wait.
         using(var gate=Cmd(db,tx,"select generation from dravio_private.play_session where user_id=@uid for update",uid))
             gate.ExecuteScalar();
-        using var cmd=Cmd(db,tx,"select generation,key_hash,expires_at>clock_timestamp() from dravio_private.play_session where user_id=@uid",uid);
+        using var cmd=Cmd(db,tx,"select generation,key_hash,expires_at>clock_timestamp(),device_id from dravio_private.play_session where user_id=@uid",uid);
         using var row=cmd.ExecuteReader();
         if(!row.Read())throw new InvalidOperationException("Missing lease");
-        return(row.GetInt64(0),row.IsDBNull(1)?null:row.GetString(1),row.GetBoolean(2));
+        return(row.GetInt64(0),row.IsDBNull(1)?null:row.GetString(1),row.GetBoolean(2),row.IsDBNull(3)?null:row.GetGuid(3));
     }
     static void Update(NpgsqlConnection db,NpgsqlTransaction tx,Guid uid,long generation,string hash)
     {
@@ -43,43 +43,48 @@ public sealed class PlaySessions
         cmd.Parameters.AddWithValue("h",NpgsqlDbType.Text,(object)hash??DBNull.Value);
         cmd.ExecuteNonQuery();
     }
-    public PlayLease Acquire(Guid uid,string hash,long? takeoverGeneration)
+    public PlayLease Acquire(Guid uid,string hash,long? takeoverGeneration,Guid device,string platform)
     {
         using var db=data.OpenConnection();using var tx=db.BeginTransaction();
         var row=Lock(db,tx,uid);
         // A retry by the winning key renews the same lease, never increments generation.
-        if(row.Active&&row.Hash==hash){Update(db,tx,uid,row.Generation,hash);tx.Commit();return new("active",row.Generation);}
+        if(row.Active&&row.Hash==hash&&row.Device==device){Update(db,tx,uid,row.Generation,hash);TouchDevice(db,tx,uid,device);tx.Commit();return new("active",row.Generation);}
         if(takeoverGeneration.HasValue&&takeoverGeneration.Value!=row.Generation||
             row.Active&&!takeoverGeneration.HasValue)
         {tx.Commit();return new("occupied",row.Generation);}
+        if(!RememberDevice(db,tx,uid,device,platform)){tx.Commit();return new("deviceLimit",row.Generation);}
         long gen=checked(row.Generation+1);
-        Update(db,tx,uid,gen,hash);tx.Commit();return new("active",gen);
+        Update(db,tx,uid,gen,hash);SetDevice(db,tx,uid,device);
+        Audit(db,tx,uid,row.Active?"transferred":"acquired",device);
+        tx.Commit();return new("active",gen);
     }
     public PlayLease Release(Guid uid,string hash)
     {
         using var db=data.OpenConnection();using var tx=db.BeginTransaction();
         var row=Lock(db,tx,uid);
-        if(!row.Active||row.Hash!=hash)throw new PlaySessionLost();
-        Update(db,tx,uid,row.Generation,null);tx.Commit();return new("released",row.Generation);
+        if(!row.Active||row.Hash!=hash||!row.Device.HasValue)throw new PlaySessionLost();
+        Update(db,tx,uid,row.Generation,null);SetDevice(db,tx,uid,null);
+        if(row.Device.HasValue)Audit(db,tx,uid,"released",row.Device.Value);
+        tx.Commit();return new("released",row.Generation);
     }
     public T WithLease<T>(Guid uid,string hash,Func<ServerCommandCore,T> action)
     {
         using var db=data.OpenConnection();using var tx=db.BeginTransaction();
         var row=Lock(db,tx,uid);
-        if(!row.Active||row.Hash!=hash)throw new PlaySessionLost();
+        if(!row.Active||row.Hash!=hash||!row.Device.HasValue)throw new PlaySessionLost();
         // Every operation including read, enrollment and CAS shares the lease row lock.
         // No network authentication is performed inside the transaction.
         var core=new ServerCommandCore(new TransactionStore(db,tx,uid),clock);
         T result=action(core);
-        Update(db,tx,uid,row.Generation,hash);
+        Update(db,tx,uid,row.Generation,hash);TouchDevice(db,tx,uid,row.Device.Value);
         tx.Commit();return result;
     }
     public PlayLease Heartbeat(Guid uid,string hash)
     {
         using var db=data.OpenConnection();using var tx=db.BeginTransaction();
         var row=Lock(db,tx,uid);
-        if(!row.Active||row.Hash!=hash)throw new PlaySessionLost();
-        Update(db,tx,uid,row.Generation,hash);tx.Commit();return new("active",row.Generation);
+        if(!row.Active||row.Hash!=hash||!row.Device.HasValue)throw new PlaySessionLost();
+        Update(db,tx,uid,row.Generation,hash);TouchDevice(db,tx,uid,row.Device.Value);tx.Commit();return new("active",row.Generation);
     }
     sealed class TransactionStore:NpgsqlStoreBase,IServerStateStore
     {

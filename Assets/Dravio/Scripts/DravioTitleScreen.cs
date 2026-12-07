@@ -122,6 +122,22 @@ namespace Dravio
 
         static Color C(DravioPalette.Rgb c, float a = 1f) => new Color(c.R / 255f, c.G / 255f, c.B / 255f, a);
 
+        internal static void BuildBrandHeader(Transform content,Font font,bool vi)
+        {
+            var title = DravioSettingsPanel.Node("Logo", content);
+            DravioSettingsPanel.Pin(title, new Vector2(.5f, 1f), new Vector2(0, -94), new Vector2(900, 148));
+            var logo = title.gameObject.AddComponent<Text>();
+            logo.font = font; logo.fontSize = 112; logo.fontStyle = FontStyle.Bold; logo.alignment = TextAnchor.MiddleCenter;
+            logo.color = C(DravioUiTokens.SurfaceParchment); logo.text = "DRAVIO"; logo.raycastTarget = false;
+            var shadow = title.gameObject.AddComponent<Outline>(); shadow.effectColor = C(DravioUiTokens.BorderWoodDark); shadow.effectDistance = new Vector2(5, -5);
+            var sub = DravioSettingsPanel.Node("Tagline", content);
+            DravioSettingsPanel.Pin(sub, new Vector2(.5f, 1f), new Vector2(0, -246), new Vector2(900, 48));
+            var tagline = sub.gameObject.AddComponent<Text>();
+            tagline.font = font; tagline.fontSize = 28; tagline.alignment = TextAnchor.MiddleCenter; tagline.raycastTarget = false;
+            tagline.color = C(DravioUiTokens.SurfaceParchment, .95f);
+            tagline.text = vi ? "Khu bảo tồn rồng ấm áp" : "A cozy dragon sanctuary";
+
+        }
         void Build(TitleMode mode, bool vi, GameSession session)
         {
             shownMode = mode; shownVi = vi;
@@ -129,18 +145,7 @@ namespace Dravio
             var ctx = Ctx();
             content = DravioSettingsPanel.Node("Content", root); DravioSettingsPanel.Stretch(content);
 
-            var title = DravioSettingsPanel.Node("Logo", content);
-            DravioSettingsPanel.Pin(title, new Vector2(.5f, 1f), new Vector2(0, -94), new Vector2(900, 148));
-            var logo = title.gameObject.AddComponent<Text>();
-            logo.font = ctx.Font; logo.fontSize = 112; logo.fontStyle = FontStyle.Bold; logo.alignment = TextAnchor.MiddleCenter;
-            logo.color = C(DravioUiTokens.SurfaceParchment); logo.text = "DRAVIO"; logo.raycastTarget = false;
-            var shadow = title.gameObject.AddComponent<Outline>(); shadow.effectColor = C(DravioUiTokens.BorderWoodDark); shadow.effectDistance = new Vector2(5, -5);
-            var sub = DravioSettingsPanel.Node("Tagline", content);
-            DravioSettingsPanel.Pin(sub, new Vector2(.5f, 1f), new Vector2(0, -246), new Vector2(900, 48));
-            var tagline = sub.gameObject.AddComponent<Text>();
-            tagline.font = ctx.Font; tagline.fontSize = 28; tagline.alignment = TextAnchor.MiddleCenter; tagline.raycastTarget = false;
-            tagline.color = C(DravioUiTokens.SurfaceParchment, .95f);
-            tagline.text = vi ? "Khu bảo tồn rồng ấm áp" : "A cozy dragon sanctuary";
+            BuildBrandHeader(content,ctx.Font,vi);
 
             var menu = DravioSettingsPanel.Panel(ctx, "Menu", content, C(DravioUiTokens.SurfaceParchment, .96f));
             DravioSettingsPanel.Pin(menu, new Vector2(.5f, 0f), new Vector2(0, 70), new Vector2(570, 400));

@@ -19,7 +19,7 @@ namespace Dravio.EditorTools
     public static class DravioOnlinePilotBuilder
     {
         public const string Target="Assets/Dravio/Scenes/OriginOnlineGame.unity";
-        const string Recipe="uo7-open-game-v1";
+        const string Recipe="uo7-open-game-mobile-rendering-tropical-v21";
         const string Catalog="Assets/Dravio/Character/Data/DragonVisualCatalog.asset";
         const string Locations="Assets/Dravio/Environment/Data/OriginSanctuaryLocations.asset";
         [MenuItem("Dravio/Open Game",priority=0)]
@@ -83,6 +83,9 @@ namespace Dravio.EditorTools
                 return false;
             }
             if(MainCamera(scene)==null){Debug.LogError("[Dravio Online] Expected an enabled perspective MainCamera in "+scene.path);return false;}
+            if(Components<AudioListener>(scene).Count(l=>l.isActiveAndEnabled)!=1){Debug.LogError("[Dravio Online] Expected one active AudioListener.");return false;}
+            var quality=Components<DravioQualityController>(scene);
+            if(quality.Length!=1||!quality[0].isActiveAndEnabled||!quality[0].Configured||quality[0].GetComponent<OnlineShadowBudget>()==null){Debug.LogError("[Dravio Online] Missing Online quality profiles or shadow controller.");return false;}
             return true;
         }
         [MenuItem("Dravio/Online/Validate Online Alpha scene")]
@@ -131,6 +134,7 @@ namespace Dravio.EditorTools
         static bool Ensure()
         {
             // One authored source: the normal Open Game diorama, including its latest layout passes.
+            if(!DravioQualityTierTools.EnsureOnlineTiers()){Debug.LogError("[Dravio Online] Cannot prepare Online URP profiles.");return false;}
             if(!DioramaGameplayBuilder.EnsureBuilt())return false;
             string source=DioramaGameplayBuilder.Target;
             var original=SceneManager.GetActiveScene();
@@ -187,6 +191,8 @@ namespace Dravio.EditorTools
                 if(HasLegacy(scene))return false;
                 foreach(var c in Components<OnlineSanctuaryPilot>(scene))UnityEngine.Object.DestroyImmediate(c);
                 foreach(var c in Components<DragonVisualManager>(scene))UnityEngine.Object.DestroyImmediate(c);
+                foreach(var c in Components<DravioQualityController>(scene))UnityEngine.Object.DestroyImmediate(c);
+                foreach(var c in Components<OnlineShadowBudget>(scene))UnityEngine.Object.DestroyImmediate(c);
                 // Static hero models are decoration in previews, not server-owned residents.
                 foreach(var root in scene.GetRootGameObjects())
                     foreach(var t in root.GetComponentsInChildren<Transform>(true))
@@ -196,6 +202,11 @@ namespace Dravio.EditorTools
                 var island=camera.GetComponent<IslandCamera>();
                 if(island==null)island=camera.gameObject.AddComponent<IslandCamera>();
                 island.showAnchorButtons=false;
+                // Retain exactly one listener in the derived scene. No listener on a disabled/hidden root.
+                foreach(var l in Components<AudioListener>(scene))l.enabled=false;
+                var listener=camera.GetComponent<AudioListener>();
+                if(listener==null)listener=camera.gameObject.AddComponent<AudioListener>();
+                listener.enabled=true;
                 var go=new GameObject("Dravio Server Online");
                 if(go.scene!=scene)
                 {
@@ -204,6 +215,13 @@ namespace Dravio.EditorTools
                     return false;
                 }
                 go.SetActive(true);
+                var quality=go.AddComponent<DravioQualityController>();
+                quality.low=AssetDatabase.LoadAssetAtPath<UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset>(DravioQualityTierTools.OnlinePath(DravioQualityTier.Low));
+                quality.medium=AssetDatabase.LoadAssetAtPath<UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset>(DravioQualityTierTools.OnlinePath(DravioQualityTier.Medium));
+                quality.high=AssetDatabase.LoadAssetAtPath<UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset>(DravioQualityTierTools.OnlinePath(DravioQualityTier.High));
+                quality.restoreOnDestroy=true;
+                EditorUtility.SetDirty(quality);
+                go.AddComponent<OnlineShadowBudget>();
                 var manager=go.AddComponent<DragonVisualManager>();
                 var pilot=go.AddComponent<OnlineSanctuaryPilot>();
                 if(manager==null||pilot==null){Debug.LogError("[Dravio Online] Could not attach C# components. Check the FIRST red Console error (script import/compilation).");return false;}

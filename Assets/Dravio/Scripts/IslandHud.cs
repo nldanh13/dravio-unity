@@ -286,7 +286,8 @@ namespace Dravio
                     b.rect.gameObject.SetActive(true);
                     b.rect.anchoredPosition=local;
                     b.name.text=data.Name;
-                    b.stage.text=data.Attention!=BubbleAttention.None?data.AttentionText(vi):data.Stage(vi);
+                    string meal=living!=null?living.MealBubbleStatus(a.Key,vi):null;
+                    b.stage.text=meal??(data.Attention!=BubbleAttention.None?data.AttentionText(vi):data.Stage(vi));
                     b.stage.color=data.Attention!=BubbleAttention.None?new Color(1f,.80f,.62f):Ivory;
                     b.markBg.gameObject.SetActive(data.Attention!=BubbleAttention.None);
                     b.markBg.color=data.Attention==BubbleAttention.NextStep?Gold:Alert;
@@ -709,7 +710,7 @@ namespace Dravio
         }
 
         /// <summary>White anti-aliased circle (border 0) or rounded square (9-slice border = radius).</summary>
-        static Sprite MakeSprite(int size,float radius,int border)
+        internal static Sprite MakeSprite(int size,float radius,int border)
         {
             var tex=new Texture2D(size,size,TextureFormat.RGBA32,false){wrapMode=TextureWrapMode.Clamp,filterMode=FilterMode.Bilinear};
             var px=new Color32[size*size];

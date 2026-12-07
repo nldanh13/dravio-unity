@@ -24,7 +24,7 @@ namespace Dravio
 {
     // Presentation only. GameSession remains the sole writer of canonical state.
     // U5.3.6: cached bounded ground routes; no cross-habitat or unapproved medium transitions.
-    public sealed class LivingSanctuaryPresentation : MonoBehaviour
+    public sealed partial class LivingSanctuaryPresentation : MonoBehaviour
     {
         [SerializeField] DravioSessionHost host;
         [SerializeField] SanctuaryLocationData locations;
@@ -75,6 +75,8 @@ namespace Dravio
             public Vector3 position,target;
             public Quaternion rotation;
             public bool walking,canSleep,hasTarget,usedPoint;
+            /// <summary>Winged and its model has a Fly clip: may take ambient flights (LivingSanctuaryPresentation.Flight.cs).</summary>
+            public bool canFly;
             public float rest;
             public int occupant;
             public BehaviorDecision decision;
@@ -145,7 +147,7 @@ namespace Dravio
         bool feedPending;
         GameSession session;
         GameState lastState;
-        string selected,travelHabitat,travelZone,foodUid;
+        string selected,travelHabitat,travelZone,foodUid,mealCooldownUid;
         readonly List<string> portions=new List<string>();
         readonly Dictionary<string,Vector3> mealSpots=new Dictionary<string,Vector3>();
         string foodId=>portions.Count==0?null:portions[0];
@@ -411,6 +413,7 @@ namespace Dravio
                 resident.personality=DragonPersonalityPresentation.StyleFromName(d.Personality.ToString());
                 resident.walking=entry.rigged && entry.clips!=null && entry.clips.Contains("Walk");
                 resident.canSleep=entry.rigged && entry.clips!=null && entry.clips.Contains("Sleep");
+                resident.canFly=entry.rigged && entry.clips!=null && entry.clips.Contains("Fly") && biology.Locomotion.Contains(Locomotion.Fly);
                 if(!resident.canSleep)resident.manualRestUntil=0;
                 resident.genotype=d.Genotype?.Select(g=>new GenotypeEntry(g.Key,g.Value.ToString())).ToArray()??Array.Empty<GenotypeEntry>();
             }
@@ -549,6 +552,7 @@ namespace Dravio
         {
             if(Social!=null && Social.Contains(uid))StopSocial("resident-removed");
             if(residents.TryGetValue(uid,out var r))ReleasePoint(r);
+            flights.Remove(uid);
             residents.Remove(uid);
         }
         void ReleasePoint(Resident r)
@@ -591,6 +595,14 @@ namespace Dravio
         }
 
         bool IsFoodTarget(Resident r)=>r.decision?.TargetFoodId!=null && mealSpots.ContainsKey(r.decision.TargetFoodId);
+
+        public string MealBubbleStatus(string uid,bool vietnamese)
+        {
+            if(string.IsNullOrEmpty(uid) || foodId==null || !residents.TryGetValue(uid,out var r))return null;
+            int wait=uid==mealCooldownUid
+                ? SanctuaryFeedback.FeedWaitSeconds(State?.FindDragon(uid)?.LastFeedXpAtMs,NowMs) : 0;
+            return SanctuaryFeedback.MealBubbleText(r.decision?.Behavior==DragonBehavior.SeekFood && IsFoodTarget(r),wait,vietnamese);
+        }
 
         /// <summary>U6.4: set by IslandHud; a dragon that already has an island bubble skips the IMGUI
         /// "Selected"/"Food" label so the two do not overlap (the bubble shows selection by its gold name).</summary>
@@ -1012,13 +1024,16 @@ namespace Dravio
             int traceAdaptiveBefore=adaptiveAttempts,traceRescueBefore=adaptiveRescues;
             traceAttempts=traceArrivals=traceBlocked=0;
 #endif
+            ScheduleFlight();
             frames.Clear();
             routeBudget=1; // bounded work per rendered frame, even with many residents
             foreach(var r in residents.Values)
             {
                 float speed,turnRate,vertical=0;bool look=false;Vector3 lookTarget=Vector3.zero;
                 DragonBehaviorIntent intent;
+                Vector3 shownPosition=r.position;Quaternion shownRotation=r.rotation;
                 if(r.Spatial){SpatialStep(r,dt,out speed,out turnRate,out vertical);intent=DragonBehaviorIntent.None;}
+                else if(FlightStep(r,dt,out shownPosition,out shownRotation,out speed,out turnRate,out vertical,out intent)){}
                 else if(Social!=null && Social.Contains(r.uid))intent=SocialIntent(r,dt,out speed,out turnRate,out look,out lookTarget);
                 else intent=GroundIntent(r,dt,out speed,out turnRate,out look,out lookTarget);
                 r.shownIntent=intent;
@@ -1026,7 +1041,7 @@ namespace Dravio
                 if(tracing && speed>0f)traceMoving++;
 #endif
                 frames.Add(new SanctuaryDragonFrame{uid=r.uid,speciesId=r.species,variantId=r.variant,stage=r.stage,
-                    genotype=r.genotype,visible=true,position=r.position,rotation=r.rotation,intent=intent,
+                    genotype=r.genotype,visible=true,position=shownPosition,rotation=shownRotation,intent=intent,
                     locomotion=r.Spatial?SpatialClip(r):DragonLocomotion.Idle,
                     personality=r.personality,speed=speed,turnRateDegPerSec=turnRate,verticalSpeed=vertical,hasLookTarget=look,lookTarget=lookTarget});
             }
@@ -1044,6 +1059,9 @@ namespace Dravio
                 {spatialFaults.Add(r.uid);unavailable[r.uid]="spatial-clip-fault";manager.Despawn(r.uid);removals.Add(r.uid);continue;}
                 manager.SetMotionShape(r.uid,SpatialMode(r),frame.turnRateDegPerSec,frame.verticalSpeed,frame.speed);
             }
+            // Ambient flights pitch and bank like the air medium.
+            foreach(var frame in frames)
+                if(flights.ContainsKey(frame.uid))manager.SetMotionShape(frame.uid,DragonMotionMode.Air,frame.turnRateDegPerSec,frame.verticalSpeed,frame.speed);
             foreach(var id in removals)RemoveResident(id);
             if(removals.Count>0)RefreshProfile();
 #if UNITY_EDITOR
@@ -1234,10 +1252,21 @@ namespace Dravio
                 BehaviorEngine.CanEat(dragon,probe,NowMs)).OrderBy(x=>x.uid==targetUid?0:1)
                 .ThenBy(x=>(x.position-point).sqrMagnitude).ThenBy(x=>x.uid,StringComparer.Ordinal)
                 .Take(CareRules.FoodMaxBase).Select(x=>x.uid).ToList();
+            string firstDiner=diners.FirstOrDefault();
+            // Keep the selected dragon's cooldown as presentation context when another diner
+            // gets the first portion. The domain target and group allocation remain unchanged.
+            bool showCooldown=targetUid!=null && targetUid==selected && firstDiner!=null && firstDiner!=targetUid &&
+                d.Activity==DragonActivity.Idle && SanctuaryFeedback.FeedWaitSeconds(d.LastFeedXpAtMs,NowMs)>0;
             feedPending=true;
-            try{if(Send(id=>new FeedCommand(id,diet,d.Location.ZoneId,d.Location.HabitatId,
-                diners.FirstOrDefault()??targetUid,diners.Skip(1).ToArray())) && foodId!=null)
-                Message("Food placed: "+diet,"Đã thả thức ăn: "+diet);}
+            try
+            {
+                if(Send(id=>new FeedCommand(id,diet,d.Location.ZoneId,d.Location.HabitatId,
+                    firstDiner??targetUid,diners.Skip(1).ToArray())) && foodId!=null)
+                {
+                    mealCooldownUid=showCooldown?targetUid:null;
+                    Message("Food placed: "+diet,"Đã thả thức ăn: "+diet);
+                }
+            }
             finally{feedPending=false;}
         }
         void Consume(string foodUid,string foodId)
@@ -1276,7 +1305,7 @@ namespace Dravio
 #if UNITY_EDITOR
             foodGate.Clear();foodGateForMarker=false;
 #endif
-            placingMeal=false;portions.Clear();mealSpots.Clear();foodUid=null;if(fruit!=null)fruit.SetActive(false);decisionsDirty=true;RefreshButtons();
+            placingMeal=false;portions.Clear();mealSpots.Clear();foodUid=mealCooldownUid=null;if(fruit!=null)fruit.SetActive(false);decisionsDirty=true;RefreshButtons();
         }
         void RemovePortion(string id)
         {

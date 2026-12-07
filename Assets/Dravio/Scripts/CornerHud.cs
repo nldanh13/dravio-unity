@@ -90,6 +90,7 @@ namespace Dravio
             root.gameObject.SetActive(true);
             escHandled=false;
             UpdateModals();
+            TickPilotHeartbeat();
             if(!escHandled && !DravioTitleScreen.Open && !MobileBack.ConsumedThisFrame && Keyboard.current!=null && Keyboard.current.escapeKey.wasPressedThisFrame)
             {
                 if(DravioSettingsPanel.CloseTopmost())MobileBack.Consume();
@@ -363,7 +364,7 @@ namespace Dravio
         void BuildSettings()
         {
             settings=Panel("Settings",root,Parchment);
-            Pin(settings,new Vector2(1,1),new Vector2(-Margin,-Margin-64),new Vector2(260,176));
+            Pin(settings,new Vector2(1,1),new Vector2(-Margin,-Margin-64),new Vector2(260,232));
             var col=settings.gameObject.AddComponent<VerticalLayoutGroup>();
             col.padding=new RectOffset(14,14,12,12);col.spacing=8;col.childControlWidth=col.childControlHeight=true;col.childForceExpandWidth=true;col.childForceExpandHeight=false;
             var lang=RoundButton(settings,"Language","English","Tiếng Việt",C(DravioUiTokens.ActionTealPrimary),()=>ui.ToggleLanguage(),out langText);
@@ -373,12 +374,16 @@ namespace Dravio
             var more=RoundButton(settings,"More settings","Cài đặt khác…","More settings…",C(DravioUiTokens.BorderWoodDark),OpenFullSettings,out moreSettingsText);
             more.GetComponent<Image>().sprite=rounded;more.GetComponent<Image>().type=Image.Type.Sliced;
             more.gameObject.AddComponent<LayoutElement>().preferredHeight=44;Skin(more,Look.Secondary);
+            // FPS box for testing on real phones (F3 on desktop); DravioFpsOverlay remembers the choice per device.
+            var fps=RoundButton(settings,"FPS","Hiện FPS","Show FPS",C(DravioUiTokens.BorderWoodLight),DravioFpsOverlay.Toggle,out fpsText);
+            fps.GetComponent<Image>().sprite=rounded;fps.GetComponent<Image>().type=Image.Type.Sliced;
+            fps.gameObject.AddComponent<LayoutElement>().preferredHeight=44;Skin(fps,Look.Secondary);
             var closeSettings=RoundButton(settings,"Close settings","Đóng","Close",C(DravioUiTokens.BorderWoodLight),()=>settings.gameObject.SetActive(false),out closeSettingsText);
             closeSettings.GetComponent<Image>().sprite=rounded;closeSettings.GetComponent<Image>().type=Image.Type.Sliced;
             closeSettings.gameObject.AddComponent<LayoutElement>().preferredHeight=44;Skin(closeSettings,Look.Secondary);
             settings.gameObject.SetActive(false);
         }
-        Text langText,closeSettingsText,moreSettingsText;
+        Text langText,closeSettingsText,moreSettingsText,fpsText;
 
         void OpenFullSettings()
         {
@@ -433,6 +438,7 @@ namespace Dravio
             langText.text=vi?"English":"Tiếng Việt";
             moreSettingsText.text=vi?"Cài đặt khác…":"More settings…";
             closeSettingsText.text=vi?"Đóng":"Close";
+            fpsText.text=DravioFpsOverlay.Shown?(vi?"Ẩn FPS":"Hide FPS"):(vi?"Hiện FPS":"Show FPS");
             moreText.text="+";
 
             // Quick care bar: a selected dragon, nothing else open.
@@ -536,10 +542,8 @@ namespace Dravio
         RectTransform Panel(string name,Transform parent,Color fill)
         {
             var r=Node(name,parent);
-            var img=r.gameObject.AddComponent<Image>();img.sprite=rounded;img.type=Image.Type.Sliced;img.color=fill;
-            // Main panels retain readable parchment fallback; use authored header/card skins where appropriate.
-            if(name=="Resources" || name=="Quick care bar")GameplayAssetArt.Surface(img,"ui_card",88,16);
-            var o=r.gameObject.AddComponent<Outline>();o.effectColor=C(DravioUiTokens.BorderWoodDark);o.effectDistance=new Vector2(3,-3);
+            var img=r.gameObject.AddComponent<Image>();
+            SanctuaryHudSkin.Card(img,rounded,fill,name=="Resources"||name=="Quick care bar");
             return r;
         }
 
@@ -556,8 +560,7 @@ namespace Dravio
         Button RoundButton(Transform parent,string name,string vi,string en,Color fill,UnityEngine.Events.UnityAction run,out Text label)
         {
             var r=Node(name,parent);
-            var img=r.gameObject.AddComponent<Image>();img.sprite=circle;img.color=fill;
-            var o=r.gameObject.AddComponent<Outline>();o.effectColor=C(DravioUiTokens.AccentAntiqueGold,.9f);o.effectDistance=new Vector2(2,-2);
+            var img=r.gameObject.AddComponent<Image>();SanctuaryHudSkin.Disc(img,circle,fill);
             var b=r.gameObject.AddComponent<Button>();b.targetGraphic=img;b.onClick.AddListener(run);
             var colors=b.colors;colors.highlightedColor=new Color(1,1,1,.92f);colors.pressedColor=new Color(.85f,.85f,.85f);b.colors=colors;
             r.gameObject.AddComponent<Dravio.UI.DravioPressFeedback>();

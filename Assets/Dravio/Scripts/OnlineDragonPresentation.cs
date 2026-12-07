@@ -64,14 +64,14 @@ namespace Dravio
                 if(residents.TryGetValue(d.Id,out var r))
                 {
                     var point=locations.SpawnPointsIn(d.Habitat).FirstOrDefault(p=>Ground(p)&&p.id==r.spawnId);
-                    if(!OnlineWorldInteractionPolicy.RetainSpawn(r.habitat,d.Habitat,point!=null&&Safe(r.home,d.Habitat))||!used.Add(r.spawnId))
+                    if(!OnlineWorldInteractionPolicy.RetainSpawn(r.habitat,d.Habitat,point!=null&&locations.IsWalkable(r.home,d.Habitat))||!used.Add(r.spawnId))
                         residents.Remove(d.Id);
                 }
             bool missing=false;
             foreach(var d in ordered)
             {
                 if(residents.ContainsKey(d.Id))continue;
-                var p=locations.SpawnPointsIn(d.Habitat).FirstOrDefault(x=>Ground(x)&&!used.Contains(x.id)&&Safe(x.Position,d.Habitat));
+                var p=locations.SpawnPointsIn(d.Habitat).FirstOrDefault(x=>Ground(x)&&!used.Contains(x.id)&&locations.IsWalkable(x.Position,d.Habitat));
                 if(p==null){missing=true;continue;}
                 used.Add(p.id);
                 residents[d.Id]=new Resident{habitat=d.Habitat,spawnId=p.id,home=p.Position,position=p.Position,target=p.Position,rotation=p.Rotation,nextMove=Time.unscaledTime+UnityEngine.Random.Range(4f,9f)};

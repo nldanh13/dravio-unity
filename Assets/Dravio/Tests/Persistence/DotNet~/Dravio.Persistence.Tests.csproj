@@ -23,6 +23,8 @@
     <Compile Include="../../../Online/OnlineHudPolicy.cs" />
     <Compile Include="../../../Online/OnlineWorldInteractionPolicy.cs" />
     <Compile Include="OnlineWorldInteractionPolicyTests.cs" />
+    <Compile Include="../../../Online/OnlinePerformancePolicy.cs" />
+    <Compile Include="OnlinePerformancePolicyTests.cs" />
     <Compile Include="OnlineHudPolicyTests.cs" />
     <Compile Include="OnlineEntryPolicyTests.cs" />
     <Compile Include="SeoulWireTests.cs" />

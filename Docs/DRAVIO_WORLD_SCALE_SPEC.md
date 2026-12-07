@@ -1,0 +1,20 @@
+# DRAVIO — World Scale Bible v0.1 (review baseline)
+
+## Invariants
+1 Unity unit = 1 metre. Preserve current Open Game art, anchors, source scene and saves. Compare same camera, aspect and progression. Do not globally resize or enlarge dragons merely to compensate for camera. One authored world; Online uses same reviewed asset scale.
+
+## Existing canonical references
+DioramaAssetManifest.cs and ASSET_MANIFEST.txt already define 20 static/preview import targets (not measured final scene sizes). X×Y×Z = width×height×depth; legacy preview dragon X is longest horizontal extent. Cottage 9.5×6.5×7.5; greenhouse 7×10.5×7; Sun arch 7.5×8×2.5; nest 4.5×1.4×4.5; market 4×3.5×4; cherry 10.5×9.5×10; meadow tree 6×8×6; meadow plot 6.5×0.6×6.5; Astral portal 13×11×13. Preview Emberling 5.5m length is NOT a production adult dragon target.
+
+Living dragons use species × Baby/Juvenile/Adult catalog entries and rig motion bodyLength/bodyWidth/bodyHeight, ground, swim and flight envelopes. Missing stage/fallback is not proof of adult size. Measure exact prefab and live model; compare age pose and motion clearance. Proposed design review ranges only: small baby 0.5–0.8m height, juvenile 0.8–1.2m, adult 1.2–1.8m; common adult length 2–3m, larger species individually reviewed. Rarity does not determine size. Do not rescale rigs until measured/approved. Review terrain width, walk lanes 1.5–2m small / 2.5–3.5m main, clearance from plot edge and obstacles using real body envelope. Decoration should not occlude dragon. Camera framing and picking separate from physical scale.
+
+## Audit tool
+Dravio > Công cụ > World Scale Review. Scan scene and catalog, copy report. Select any scene objects to measure nonmanifest assets (including live dragon in Play Mode). Reports root-oriented conservative mesh bounds incl. enabled renderers on inactive children, pivot height, collider count, canonical height/length deviation and catalog motion data. >15% deviation is REVIEW not failure. Bounds can include LOD/hidden meshes and skinned envelopes, not exact animated geometry or occupied navigation area. No changes to assets. Next step: reviewed comparison report and physical scale lab, then approve per-species/prop adjustments and verify camera/colliders/animations. No invented measurement or automatic scale.
+
+## Performance + HUD first pass
+Wood frame with opaque parchment inset for Online text; darker teal buttons, larger type and spacing. Original CornerHud unchanged. Native desktop Online defaults 30 FPS (60 optional), mobile 30, background requests 15. Desktop vSync disabled during Online to apply target, restore previous target/vSync when destroyed. This caps requested rendering, actual FPS depends on device/Editor. Main camera culling mask zero behind existing scenic title art; restore on admitted world or destruction. Doesn't stop all VFX, scripts, secondary cameras or postprocess. HUD countdown refresh at most 5 Hz instead of every rendered frame, refresh immediately on state transitions, skip building hidden drawer. All RPC guards/poll intervals unchanged. No new network or data mutations. Existing F3 overlay uses actual requested cap for verdict; existing performance report retained.
+
+## Verify on PC
+1. Update branch, compile Unity, open Open Game and Play. Check parchment/text and title, world visibility after login, all controls.
+2. F3 in Game view: compare 30 FPS and 60 FPS in Settings. Compare equivalent scene/camera/resolution/stage in old local reference and Online using same cap. Profiler CPU Timeline, GPU (if supported), Rendering; record CPU/GPU frame ms, triangles, batches, GC and memory. Run both after warmup for 30–60 seconds and compare; don't compare uncapped FPS utilization with capped FPS utilization.
+3. Dravio > Công cụ > Hiệu năng > Báo cáo hiệu năng scene in Play Mode. World Scale Review scan, select live dragon / tree / plot and copy report. Avoid sharing account credentials. Real Unity compilation, rendering, frame-time and scale measurements pending. No claims of measured savings, no scene/material/rig resizing yet.
