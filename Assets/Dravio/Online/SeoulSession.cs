@@ -267,7 +267,7 @@ namespace Dravio.Online
                 string s=SeoulWire.Text(SeoulWire.Object(v),"status");
                 if(s=="session_conflict"){uncertain=false;End(generation);return;}
                 // Never automatically replay an uncertain mutation. Read authoritative state first.
-                uncertain=false;LastAction=rpc+": "+s;Load(()=>afterConfirmed?.Invoke(s));
+                uncertain=false;Load(()=>{LastAction=rpc+": "+s;afterConfirmed?.Invoke(s);});
             }));
         }
         public void Collect(){if(CanAct&&World.AvailableMicro>0)Act("online_collect",Command(World.Revision));}

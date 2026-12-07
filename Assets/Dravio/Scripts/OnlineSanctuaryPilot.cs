@@ -46,7 +46,9 @@ namespace Dravio
         bool forceHud=true;
         DravioQualityController graphicsQuality;
         SeoulSession session;
-        SanctuaryDragonSync sync;
+        OnlineDragonPresentation worldPresentation;
+        RectTransform selectedMarker;
+        Text selectedMarkerText;
         Canvas canvas;
         RectTransform safe,content,panel,frontVeil;
         Text title;
@@ -86,7 +88,7 @@ namespace Dravio
                 Debug.LogError("[Dravio Online] Missing visual catalog or location data.");
                 enabled=false;return;
             }
-            sync=new SanctuaryDragonSync(visuals);
+            worldPresentation=new OnlineDragonPresentation(visuals,locations);
             graphicsQuality=GetComponent<DravioQualityController>();
             island=Camera.main!=null?Camera.main.GetComponent<IslandCamera>():null;
             if(island!=null){island.showAnchorButtons=false;island.FrameWholeOrigin=true;island.enabled=false;}
@@ -241,6 +243,14 @@ namespace Dravio
             toast.sizeDelta=new Vector2(460,46);SanctuaryHudSkin.ReadableCard(toast.gameObject.AddComponent<Image>(),rounded,Dark,true);
             toastText=Label(toast,"",18,44,Gold);Stretch(toastText.rectTransform);toastText.alignment=TextAnchor.MiddleCenter;
             toast.gameObject.SetActive(false);
+            selectedMarker=Node("Selected dragon",corner);
+            selectedMarker.anchorMin=selectedMarker.anchorMax=new Vector2(.5f,.5f);
+            selectedMarker.sizeDelta=new Vector2(164,32);
+            var markerImage=selectedMarker.gameObject.AddComponent<Image>();
+            SanctuaryHudSkin.ReadableCard(markerImage,rounded,Dark,false);markerImage.raycastTarget=false;
+            selectedMarkerText=Label(selectedMarker,"",15,32,Gold);Stretch(selectedMarkerText.rectTransform);
+            selectedMarkerText.alignment=TextAnchor.MiddleCenter;selectedMarkerText.raycastTarget=false;
+            selectedMarker.gameObject.SetActive(false);
         }
         void OpenPage(DrawerPage choice){page=choice;drawerOpen=true;confirmation=null;dirty=true;}
         Button DiscButton(Transform parent,string text,string icon,Action click,out Text label)
@@ -360,6 +370,7 @@ namespace Dravio
                 if(shownStatus!=currentStatus){shownStatus=currentStatus;status.text=currentStatus;}
                 UpdateLiveHud();
             }
+            UpdateWorld();
         }
         void UpdateLiveHud()
         {
@@ -381,8 +392,7 @@ namespace Dravio
             }
             foreach(var refresh in timerRefresh)refresh();
             var receipt=session.TakeCareReceipt();
-            if(receipt!=null&&visuals.IsLive(receipt.DragonId))
-                visuals.Trigger(receipt.DragonId,receipt.Pet?DragonInteraction.Happy:DragonInteraction.Eat);
+            worldPresentation?.React(receipt);
             string message=OnlineHudPolicy.Feedback(session.LastAction);
             if(!session.Busy&&session.LastAction!=lastFeedback)
             {
@@ -392,9 +402,9 @@ namespace Dravio
             }
             toastText.transform.parent.gameObject.SetActive(Time.unscaledTime<toastUntil);
         }
-        void OnApplicationPause(bool value){paused=value;ApplyFrameLimit();if(!value)session?.Resume();}
-        void OnApplicationFocus(bool value){ApplyFrameLimit();if(value)session?.Resume();}
-        void OnDestroy(){SetEntryRendering(false);if(ownsFrameLimit){Application.targetFrameRate=oldFps;QualitySettings.vSyncCount=oldVSync;ownsFrameLimit=false;}sync?.Clear();session?.Dispose();session=null;if(rounded!=null){var tex=rounded.texture;Destroy(rounded);Destroy(tex);}if(circle!=null){var tex=circle.texture;Destroy(circle);Destroy(tex);}if(visualStageOwned){SanctuaryVisualStage.Current=SanctuaryStageEvaluator.Last;SanctuaryVisualStage.DebugOverride=null;}}
+        void OnApplicationPause(bool value){paused=value;worldPresentation?.CancelTap();ApplyFrameLimit();if(!value)session?.Resume();}
+        void OnApplicationFocus(bool value){worldPresentation?.CancelTap();ApplyFrameLimit();if(value)session?.Resume();}
+        void OnDestroy(){SetEntryRendering(false);if(ownsFrameLimit){Application.targetFrameRate=oldFps;QualitySettings.vSyncCount=oldVSync;ownsFrameLimit=false;}worldPresentation?.Clear();session?.Dispose();session=null;if(rounded!=null){var tex=rounded.texture;Destroy(rounded);Destroy(tex);}if(circle!=null){var tex=circle.texture;Destroy(circle);Destroy(tex);}if(visualStageOwned){SanctuaryVisualStage.Current=SanctuaryStageEvaluator.Last;SanctuaryVisualStage.DebugOverride=null;}}
         void Rebuild()
         {
             dirty=false;forceHud=true;shownStatus="";
@@ -602,25 +612,36 @@ namespace Dravio
                 default:return "S01 · Khởi Nguyên";
             }
         }
+        void UpdateWorld()
+        {
+            if(worldPresentation==null||selectedMarker==null)return;
+            bool visible=admitted&&session!=null&&session.World!=null&&!paused&&Application.isFocused;
+            bool interacting=visible&&!drawerOpen;
+            worldPresentation.Tick(interacting&&session.CanAct,Time.unscaledDeltaTime);
+            if(!interacting||island==null||island.Dragging||island.Travelling)
+            {
+                worldPresentation.CancelTap();selectedMarker.gameObject.SetActive(false);return;
+            }
+            var camera=Camera.main;
+            string tapped=worldPresentation.ReadTap(camera);
+            if(tapped!=null&&session.World.Dragons.Any(d=>d.Id==tapped&&d.Habitat!=null)&&selected!=tapped)
+            {selected=tapped;dirty=true;forceHud=true;}
+            var d=session.World.Dragons.FirstOrDefault(x=>x.Id==selected);
+            Vector3 point=default;
+            bool show=camera!=null&&d!=null&&worldPresentation.TryAnchor(selected,out point);
+            if(show)
+            {
+                var screen=camera.WorldToScreenPoint(point);
+                show=screen.z>0&&Screen.safeArea.Contains(new Vector2(screen.x,screen.y));
+                if(show&&RectTransformUtility.ScreenPointToLocalPointInRectangle(corner,screen,null,out var local))
+                {selectedMarker.anchoredPosition=local;selectedMarkerText.text=DragonName(d);}
+                else show=false;
+            }
+            selectedMarker.gameObject.SetActive(show);
+        }
         void Render(ServerWorld w)
         {
-            if(sync==null)return;
-            var frames=new List<SanctuaryDragonFrame>();var used=new HashSet<string>();visualWarning="";
-            if(w!=null)
-            {
-                foreach(var d in w.Dragons.OrderBy(d=>d.Id,StringComparer.Ordinal))
-                {
-                    if(d.Habitat==null)continue;
-                    var sp=locations.SpawnPointsIn(d.Habitat).FirstOrDefault(p=>(string.IsNullOrEmpty(p.medium)||p.medium=="ground")&&!used.Contains(p.id)&&locations.IsWalkable(p.Position,d.Habitat));
-                    if(sp==null){visualWarning="Một số rồng chưa có điểm đặt 3D phù hợp; vẫn hiển thị trong danh sách.";continue;}
-                    used.Add(sp.id);
-                    var stage=d.Xp>=d.Growth?DragonVisualStage.Adult:d.Xp*100>=d.Growth*35?DragonVisualStage.Juvenile:DragonVisualStage.Baby;
-                    frames.Add(new SanctuaryDragonFrame{uid=d.Id,speciesId=d.Species,variantId=d.Mutation,stage=stage,
-                        genotype=d.Genes.Select(g=>new GenotypeEntry(g.Key,g.Value)).ToArray(),visible=true,position=sp.Position,rotation=sp.Rotation,locomotion=DragonLocomotion.Idle});
-                }
-            }
-            var report=sync.Sync(frames);
-            if(report.failed>0)visualWarning="Thiếu model hoặc điểm đặt cho một số rồng. Dữ liệu máy chủ vẫn nguyên vẹn.";
+            visualWarning=worldPresentation?.Apply(w)??"";
         }
     }
 }
