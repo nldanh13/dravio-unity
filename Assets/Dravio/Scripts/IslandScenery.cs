@@ -69,12 +69,29 @@ namespace Dravio
                 var b=IslandLayout.Item(home.id);
                 if(b==null)continue;
                 var p=new Vector3(home.x,home.y,home.z);
-                foreach(var t in all)if(t!=null && t.name==home.landmark){p=t.position;break;}
+                var top=p+Vector3.up*(home.height+.25f);
+                // The scene may move and rescale its landmarks (island plan v18): put the name chip over the visible
+                // model's bounds, not at a fixed height above the first object that happens to share the name.
+                float best=-1f;bool found=false;
+                foreach(var t in all)
+                {
+                    if(t==null || (t.name!=home.landmark && !t.name.StartsWith(home.landmark+" (",System.StringComparison.Ordinal)))continue;
+                    if(!found && best<0 && t.name==home.landmark){p=t.position;top=p+Vector3.up*(home.height+.25f);found=true;}
+                    bool any=false;Bounds bb=default;
+                    foreach(var r in t.GetComponentsInChildren<Renderer>(false))
+                    {
+                        if(!r.enabled || r is ParticleSystemRenderer || r is LineRenderer)continue;
+                        if(any)bb.Encapsulate(r.bounds);else{bb=r.bounds;any=true;}
+                    }
+                    if(!any || bb.size.sqrMagnitude<=best)continue;
+                    best=bb.size.sqrMagnitude;
+                    p=new Vector3(bb.center.x,bb.min.y,bb.center.z);top=new Vector3(bb.center.x,bb.max.y+.3f,bb.center.z);
+                }
                 var go=new GameObject("Building "+b.Id);
                 go.transform.SetParent(root.transform,false);
                 go.transform.position=p;
                 buildings[b.Id]=go;
-                Placed.Add((b,p+Vector3.up*(home.height+.25f)));
+                Placed.Add((b,top));
             }
         }
 
@@ -114,7 +131,7 @@ namespace Dravio
         /// <summary>Keeps the new spot, moves the building there, saves the layout on this device.</summary>
         public void Commit(IslandBuilding b,(int x,int z) cell)
         {
-            if(Layout==null)return;
+            if(Layout==null || !Layout.CanPlace(b,cell,Blocked)){if(Layout!=null)Preview(b,Layout.Of(b),0f);return;}
             Layout.Set(b,cell);
             Preview(b,cell,0f);
             try{PlayerPrefs.SetString(LayoutKey,Layout.Serialize());PlayerPrefs.Save();}catch{}
@@ -243,7 +260,7 @@ namespace Dravio
             Placed.Clear();
             foreach(var b in IslandBuildings.Items)
             {
-                if(!buildings.TryGetValue(b.Id,out var go) || go==null)continue;
+                if(!buildings.TryGetValue(b.Id,out var go) || go==null || !go.activeSelf)continue;
                 var p=go.transform.position;float top=p.y+2f;
                 foreach(var r in go.GetComponentsInChildren<Renderer>())top=Mathf.Max(top,r.bounds.max.y);
                 Placed.Add((b,new Vector3(p.x,top+.25f,p.z)));

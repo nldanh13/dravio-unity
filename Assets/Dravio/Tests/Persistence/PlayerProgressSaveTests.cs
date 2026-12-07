@@ -93,6 +93,23 @@ namespace Dravio.Persistence.Tests
         }
 
         [Test]
+        public void Pending_reward_choices_round_trip_and_are_absent_by_default()
+        {
+            GameState s = Played();
+            Assert.That(((JsonObject)GameStateJson.ToJson(s).Get("playerProgress")).Get("rewardChoices"), Is.Null, "not written when empty");
+            s.PlayerProgress.RewardChoices.Add(RewardChoiceRules.DailyKey("2026-12-01"));
+            s.PlayerProgress.RewardChoices.Add(RewardChoiceRules.StoryKey("STORY_02_WARM_MEAL"));
+            string text = JsonWriter.Stringify(GameStateJson.ToJson(s));
+            Assert.That(text, Does.Contain("\"rewardChoices\":[\"daily:2026-12-01\",\"story:STORY_02_WARM_MEAL\"]"));
+            var errors = new List<string>();
+            GameState back = GameStateJson.FromJson((JsonObject)JsonParser.Parse(text), errors);
+            Assert.That(errors, Is.Empty);
+            Assert.That(back.PlayerProgress.RewardChoices, Is.EqualTo(s.PlayerProgress.RewardChoices));
+            Assert.That(Read("\"xp\":1234", "\"xp\":1234,\"rewardChoices\":[\"gift:x\"]").errors, Has.Some.StartsWith("playerProgress.rewardChoices"));
+            Assert.That(Read("\"xp\":1234", "\"xp\":1234,\"rewardChoices\":[\"daily:a\",\"daily:a\"]").errors, Has.Some.StartsWith("playerProgress.rewardChoices"));
+        }
+
+        [Test]
         public void Food_and_bond_rules_round_trip_and_default_when_absent()
         {
             GameState s = Played();
@@ -145,12 +162,14 @@ namespace Dravio.Persistence.Tests
             p.Focus.Day = "2026-11-01";
             p.Focus.RewardedToday = 2;
             p.Focus.Completed = 7;
+            p.ClearedVeils.Add("gate_Act2A_CoastalMangrove");
             ParseResult r = SaveFile.Parse(SaveSchema.Serialize(s, PFix.T0));
             Assert.That(r.Ok, Is.True, r.ToString());
             GameState back = r.Save.State;
             Assert.That(back.SchemaVersion, Is.EqualTo(10), "không nâng Schema");
             PlayerProgress q = back.PlayerProgress;
             Assert.That(q.IsRadiant(uid), Is.True);
+            Assert.That(q.ClearedVeils, Is.EqualTo(new[] { "gate_Act2A_CoastalMangrove" }), "cleared cloud veils survive a restart");
             Assert.That(q.IslandProps, Is.EqualTo(p.IslandProps));
             Assert.That((q.Focus.StartedAtMs, q.Focus.Day, q.Focus.RewardedToday, q.Focus.Completed), Is.EqualTo((PFix.T0 - 60000, "2026-11-01", 2, 7L)));
             Assert.That(DragonStatRules.Compute(back, back.Dragons[0]).HarvestPerCycle, Is.EqualTo(DragonStatRules.Compute(s, s.Dragons[0]).HarvestPerCycle));
@@ -162,7 +181,7 @@ namespace Dravio.Persistence.Tests
             Assert.That(errors, Is.Empty);
             Assert.That(again.PlayerProgress.IslandProps.Count, Is.EqualTo(1));
             Assert.That(again.PlayerProgress.Radiant, Is.EqualTo(new[] { uid }));
-            Assert.That(JsonWriter.Stringify(GameStateJson.ToJson(Played()).Get("playerProgress")), Does.Not.Contain("islandProps").And.Not.Contain("radiant").And.Not.Contain("focus"));
+            Assert.That(JsonWriter.Stringify(GameStateJson.ToJson(Played()).Get("playerProgress")), Does.Not.Contain("islandProps").And.Not.Contain("radiant").And.Not.Contain("focus").And.Not.Contain("clearedVeils"));
         }
     }
 }

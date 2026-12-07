@@ -1,0 +1,7 @@
+# Scenic refinement v10
+
+Based on user screenshots following v9.1. Both v9.1 CI workflows succeeded. The supplied original JPG has the starfield at upper right, while screenshots show a cropped landscape. The background shader now explicitly maps the full viewport using quad UV clip positions, independent of camera projection and parent scaling. Cover crop uses 96% overscan with bounded 6.5% parallax and upper-right bias. Existing downloaded texture is reused. No new JPG or manual scene editing.
+
+The added Abyss/Ruins scenic rock modules are inset below the existing rim, shortened vertically, and widened slightly so they are less likely to look like detached pillars. The lotus lip and V5 waterfall are replaced with a single narrower curved sheet with continuous UVs and reduced alpha. The migration preserves original terrain, gameplay anchors, camera presets, HUD, GLB tree, Volume, and save data. Markers prevent repeated scaling. The transient cyan tree in the first screenshot is not diagnosed; later screenshots show the normal pink model.
+
+Validation pending: Unity shader compilation, correct UV orientation in Game View and Photo Mode, stars visible at 16:9, no exposed screen edge at pan/zoom, rock contact, continuous waterfall, no duplicates after two Open Game calls. The screenshot does not establish whether the previous cyan tree effect is permanent.

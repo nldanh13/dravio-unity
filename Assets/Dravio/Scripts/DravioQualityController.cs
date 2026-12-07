@@ -16,11 +16,20 @@ namespace Dravio
         [Tooltip("Global Volume whose Bloom follows the tier (found automatically when empty).")]
         public Volume volume;
         float bloomScatter=-1f;
+        public bool restoreOnDestroy;
+        RenderPipelineAsset previousPipeline;
+        DravioQualityTier previousTier;
+        bool ownsPipeline;
+        const string OnlinePreference="Dravio.Online.QualityTier";
+        string Preference=>restoreOnDestroy?OnlinePreference:DravioQualityTiers.PrefKey;
+        public bool Configured=>low!=null&&medium!=null&&high!=null;
 
         void Start()
         {
-            int saved=PlayerPrefs.GetInt(DravioQualityTiers.PrefKey,(int)DravioQualityTier.Medium);
-            if(saved<0 || saved>2)saved=(int)DravioQualityTier.Medium;
+            int fallback=(int)DravioQualityTiers.DefaultFor(Application.isMobilePlatform,SystemInfo.systemMemorySize);
+            if(restoreOnDestroy){previousPipeline=QualitySettings.renderPipeline;previousTier=DravioQualityRuntime.Current;ownsPipeline=true;}
+            int saved=PlayerPrefs.GetInt(Preference,fallback);
+            if(saved<0 || saved>2)saved=fallback;
             SetTier((DravioQualityTier)saved,false);
         }
 
@@ -30,12 +39,19 @@ namespace Dravio
         {
             var asset=tier==DravioQualityTier.Low?low:tier==DravioQualityTier.High?high:medium;
             if(asset!=null)QualitySettings.renderPipeline=asset;
-            else Debug.LogWarning($"Dravio quality: no URP asset for {tier}; run Dravio > Công cụ > Quality > Create URP Quality Tiers.");
+            else {Debug.LogWarning($"Dravio quality: no URP asset for {tier}; run Dravio > Công cụ > Quality > Create URP Quality Tiers.");return;}
             ApplyBloom(DravioQualityTiers.Of(tier));
             DravioQualityRuntime.Current=tier;
-            if(remember){PlayerPrefs.SetInt(DravioQualityTiers.PrefKey,(int)tier);PlayerPrefs.Save();}
+            if(remember){PlayerPrefs.SetInt(Preference,(int)tier);PlayerPrefs.Save();}
         }
 
+        void OnDestroy()
+        {
+            if(!ownsPipeline)return;
+            QualitySettings.renderPipeline=previousPipeline;
+            DravioQualityRuntime.Current=previousTier;
+            ownsPipeline=false;
+        }
         void ApplyBloom(DravioQualityProfile p)
         {
             if(volume==null)

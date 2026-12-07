@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using Dravio.Domain.Catalog;
 using Dravio.Domain.Core;
+using Dravio.Domain.World;
 using Dravio.Domain.Economy;
 using Dravio.Domain.Progression;
 using Dravio.Domain.Tests.Support;
@@ -14,6 +15,44 @@ namespace Dravio.Domain.Tests
     public sealed class CommandTests
     {
         private static T Single<T>(DispatchResult r) where T : DomainEvent => r.Events.OfType<T>().Single();
+
+        [Test]
+        public void FirstEggOnboardingUsesARealPendingEggAndHatchesOnlyOnce()
+        {
+            var clock=new FixedClock(T0);
+            var s=InitialStateFactory.CreateFirstEgg("first-egg-save",T0,Rng.Create(101));
+            Assert.That(GameStateValidator.Validate(s).IsValid,Is.True);
+            Assert.That(s.Dragons,Is.Empty);
+            Assert.That(s.ProductionDragonIds,Is.Empty);
+            Assert.That(s.Player.Gold.Micro,Is.EqualTo(150_000_000L));
+            Assert.That(InitialStateFactory.HasFirstEgg(s),Is.True);
+            var t=Ok(s,new ClaimPackCommand(Rid(),MoveTarget.Zone("origin","origin_meadow")),clock).State;
+            Assert.That(t.Dragons.Count,Is.EqualTo(1));
+            Assert.That(t.Dragons[0].SpeciesId,Is.EqualTo("emberling"));
+            Assert.That(t.ProductionDragonIds,Does.Contain(t.Dragons[0].Uid));
+            Assert.That(t.PendingPack,Is.Null);
+            Assert.That(t.Tutorial.StarterPackUsed,Is.False);
+            Assert.That(t.Player.Stats.TotalHatched,Is.EqualTo(1));
+            Fail(t,new ClaimPackCommand(Rid(),MoveTarget.Zone("origin","origin_meadow")),clock,DomainErrorCode.NoPendingPack);
+        }
+
+        [Test]
+        public void InventoryRoundTripPreservesFounderIdentityAndRejectsLockedHabitat()
+        {
+            var clock=new FixedClock(T0);
+            var s=InitialStateFactory.CreateFirstEgg("inventory-roundtrip",T0,Rng.Create(101));
+            s=Ok(s,new ClaimPackCommand(Rid(),MoveTarget.Zone("origin","origin_meadow")),clock).State;
+            var uid=s.Dragons.Single().Uid;
+            var before=s.FindDragon(uid);
+            s=Ok(s,new MoveDragonCommand(Rid(),uid,MoveTarget.Storage),clock).State;
+            Assert.That(s.FindDragon(uid).Location.Kind,Is.EqualTo(LocationKind.Storage));
+            Assert.That(s.ProductionDragonIds,Does.Not.Contain(uid));
+            Assert.That(Dravio.Domain.World.Zones.CheckMove(s,s.FindDragon(uid),MoveTarget.Zone("ocean","ocean_estuary")),Is.Not.Null);
+            s=Ok(s,new MoveDragonCommand(Rid(),uid,MoveTarget.Zone("origin","origin_meadow")),clock).State;
+            Assert.That(s.FindDragon(uid).Location.Kind,Is.EqualTo(LocationKind.Zone));
+            Assert.That(s.FindDragon(uid).SpeciesId,Is.EqualTo(before.SpeciesId));
+            Assert.That(s.FindDragon(uid).XpSec,Is.EqualTo(before.XpSec));
+        }
 
         // ---- command bus ----
 

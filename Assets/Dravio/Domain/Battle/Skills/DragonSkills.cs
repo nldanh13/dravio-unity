@@ -11,7 +11,7 @@ namespace Dravio.Domain.Battle
     public enum SkillTargetMode { SingleEnemy, AllEnemies, SingleAlly, AllAllies, Self }
 
     /// <summary>Sáu hiệu ứng trạng thái chuẩn (spec §2.2).</summary>
-    public enum StatusEffectType { WarmBurn, CrystalShield, Tailwind, Undertow, EmberFocus, Cleanse }
+    public enum StatusEffectType { WarmBurn, CrystalShield, Tailwind, Undertow, EmberFocus, Cleanse, SteamWeakness }
 
     /// <summary>
     /// Một kỹ năng (bất biến). Kỹ năng chủ động mô tả bằng các trường tác dụng ghép lại; ô nội tại chỉ dùng

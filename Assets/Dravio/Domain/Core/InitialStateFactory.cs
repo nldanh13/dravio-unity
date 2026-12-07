@@ -34,7 +34,15 @@ namespace Dravio.Domain.Core
         /// genotype founder từ UID + contentVersion. Origin mở (5 chỗ, chỉ đồng cỏ), Ocean/Sky khóa.
         /// Hướng dẫn ở trạng thái active (TUT_01). Tiêu đúng 5 số của RNG (4 cho UID, 1 cho tính cách) như bản TS.
         /// </summary>
-        public static GameState Create(string saveId, long nowMs, IRng rng)
+        public static GameState Create(string saveId, long nowMs, IRng rng) => CreateCore(saveId, nowMs, rng, false);
+
+        // The 3D onboarding starts with a real, persisted pending egg. Keep the legacy
+        // factory for the 2D game and deterministic historical fixtures.
+        public const string FirstEggPackId = "ORIGIN_FIRST_EGG";
+        public static bool HasFirstEgg(GameState state) => state?.PendingPack?.PackId == FirstEggPackId;
+        public static GameState CreateFirstEgg(string saveId, long nowMs, IRng rng) => CreateCore(saveId, nowMs, rng, true);
+
+        private static GameState CreateCore(string saveId, long nowMs, IRng rng, bool firstEgg)
         {
             string uid = NewUid(rng);
             DragonSpecies species = SpeciesCatalog.Get("emberling");
@@ -87,21 +95,22 @@ namespace Dravio.Domain.Core
                         Difficulty = Difficulty.Ecosystem,
                     },
                 },
-                Dragons = new List<DragonState> { ember },
+                Dragons = firstEgg ? new List<DragonState>() : new List<DragonState> { ember },
                 Zones = new List<ZoneState>
                 {
                     new ZoneState { Id = "origin", Realm = Realm.Land, Unlocked = true, Capacity = WorldCatalog.P0ZoneCapacity, UnlockedHabitatIds = new List<string> { "origin_meadow" } },
                     new ZoneState { Id = "ocean", Realm = Realm.Ocean, Unlocked = false, Capacity = WorldCatalog.P0ZoneCapacity },
                     new ZoneState { Id = "sky", Realm = Realm.Sky, Unlocked = false, Capacity = WorldCatalog.P0ZoneCapacity },
                 },
-                ProductionDragonIds = new List<string> { uid },
+                ProductionDragonIds = firstEgg ? new List<string>() : new List<string> { uid },
                 Food = new FoodState { LastSpawnAtMs = null, Drops = new List<FoodDrop>() },
                 ProcessedRequestIds = new List<string>(),
                 Clock = new ClockState(nowMs, nowMs),
                 OfflineReceipt = null,
                 Discoveries = new List<string>(),
                 Tutorial = new TutorialState { Status = TutorialStatus.Active, StartedAtMs = nowMs, StarterPackUsed = false },
-                PendingPack = null,
+                PendingPack = firstEgg ? new PendingPack { Id = uid, PackId = FirstEggPackId, SpeciesId = ember.SpeciesId,
+                    Genotype = ember.Genotype.Clone(), Mutation = MutationType.Normal, CreatedAtMs = nowMs, Tutorial = false } : null,
                 UnlockedAchievements = new List<string>(),
                 ClaimedAchievements = new List<string>(),
             };

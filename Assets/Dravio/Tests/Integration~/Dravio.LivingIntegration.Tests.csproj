@@ -95,6 +95,32 @@
     <Compile Include="Wave3PolicyTests.cs" />
     <Compile Include="../../Scripts/CozyExtrasPolicy.cs" />
     <Compile Include="CozyExtrasPolicyTests.cs" />
+    <Compile Include="../../Scripts/Themes/ThemeSelection.cs" />
+    <Compile Include="../../Scripts/Themes/ThemeKeys.cs" />
+    <Compile Include="ThemePackPolicyTests.cs" />
+    <Compile Include="../../Scripts/BattleUiPolicy.cs" />
+    <Compile Include="BattleUiPolicyTests.cs" />
+    <Compile Include="../../Scripts/ActiveTaskPolicy.cs" />
+    <Compile Include="ActiveTaskPolicyTests.cs" />
+    <Compile Include="../../Scripts/ExpeditionPlannerPolicy.cs" />
+    <Compile Include="ExpeditionPlannerPolicyTests.cs" />
+    <Compile Include="../../Scripts/BagPolicy.cs" />
+    <Compile Include="../../Scripts/InboxPolicy.cs" />
+    <Compile Include="BagAndInboxPolicyTests.cs" />
+    <Compile Include="../../Scripts/DragonCodexPolicy.cs" />
+    <Compile Include="DragonCodexPolicyTests.cs" />
+    <Compile Include="../../Scripts/DragonFxPolicy.cs" />
+    <Compile Include="DragonFxPolicyTests.cs" />
+    <Compile Include="../../Scripts/AmbientFlightPolicy.cs" />
+    <Compile Include="AmbientFlightPolicyTests.cs" />
+    <Compile Include="../../Scripts/PerfStats.cs" />
+    <Compile Include="PerfStatsTests.cs" />
+    <Compile Include="../../Editor/Optimization/MeshClusterSimplifier.cs" />
+    <Compile Include="MeshClusterSimplifierTests.cs" />
+    <Compile Include="../../Editor/Optimization/MobileAssetBudget.cs" />
+    <Compile Include="MobileAssetBudgetTests.cs" />
+    <Compile Include="../../Scripts/PlazaDecorPolicy.cs" />
+    <Compile Include="PlazaDecorPolicyTests.cs" />
     <None Include="../../Environment/Data/OriginSanctuaryLocations.json" Link="LabMaps/OriginSanctuaryLocations.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Environment/Zones/Ocean/Data/OceanLocations.json" Link="LabMaps/OceanLocations.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Environment/Zones/Sky/Data/SkyLocations.json" Link="LabMaps/SkyLocations.json" CopyToOutputDirectory="PreserveNewest" />

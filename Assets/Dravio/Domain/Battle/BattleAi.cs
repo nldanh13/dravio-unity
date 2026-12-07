@@ -30,6 +30,15 @@ namespace Dravio.Domain.Battle
                 var attacks = new List<BattleChoice>();
                 foreach (BattleChoice c in legal)
                     if (u.Spec.TryGetSkill(c.SkillId, out DragonSkillInstance k) && k.Definition.PowerPercent > 0) attacks.Add(c);
+                if(s.Tactical&&u.Side==BattleSide.Enemy)
+                {
+                    var weighted=new List<BattleChoice>(attacks.Count>0?attacks:legal);
+                    foreach(var choice in weighted.ToArray())
+                        if(u.Spec.TryGetSkill(choice.SkillId,out var skill)&&skill.Definition.Slot==DragonSkillSlot.Basic&&
+                           skill.Definition.TargetMode==SkillTargetMode.SingleEnemy&&choice.TargetSlot>=0&&s.Opponents(u)[choice.TargetSlot].Row==BattleRow.Frontline)
+                            weighted.Add(choice);
+                    return rng.PickUniform(weighted);
+                }
                 return rng.PickUniform(attacks.Count > 0 ? attacks : legal);
             }
 
@@ -40,6 +49,13 @@ namespace Dravio.Domain.Battle
                 long score = Score(s, u, c, level == BattleAiLevel.Master);
                 // Hòa điểm: giữ lựa chọn đầu tiên (thứ tự ô kỹ năng rồi ô mục tiêu) để tất định.
                 if (score > bestScore) { bestScore = score; best = c; }
+            }
+            if(s.Tactical&&u.Side==BattleSide.Enemy&&u.Spec.TryGetSkill(best.SkillId,out var selected)&&selected.Definition.Slot==DragonSkillSlot.Basic&&selected.Definition.TargetMode==SkillTargetMode.SingleEnemy)
+            {
+                var target=s.Opponents(u)[best.TargetSlot];
+                bool ko=level==BattleAiLevel.Master&&BattleSession.ExpectedDamage(u,selected,target)-target.ShieldAmount>=target.Stamina;
+                if(!ko)foreach(var choice in legal)
+                    if(choice.SkillId==best.SkillId&&choice.TargetSlot>=0&&s.Opponents(u)[choice.TargetSlot].Row==BattleRow.Frontline)return choice;
             }
             return best;
         }

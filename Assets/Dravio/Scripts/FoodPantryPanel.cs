@@ -4,6 +4,7 @@ using Dravio.Domain.Core;
 using Dravio.Platform;
 using Dravio.Platform.Unity;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 namespace Dravio
@@ -34,6 +35,17 @@ namespace Dravio
         float toastUntil,nextRefresh;
         bool toastIsAlert;
         string toastEn,toastVi;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        static void RegisterSceneInstall()
+        {
+            SceneManager.sceneLoaded -= OnSingleSceneLoaded;
+            SceneManager.sceneLoaded += OnSingleSceneLoaded;
+        }
+        static void OnSingleSceneLoaded(Scene scene, LoadSceneMode mode)
+        {
+            if (mode == LoadSceneMode.Single) Install();
+        }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Install()

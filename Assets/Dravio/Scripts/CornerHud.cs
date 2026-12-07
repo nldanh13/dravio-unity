@@ -1,8 +1,10 @@
 using System.Collections.Generic;
 using Dravio.Domain;
+using Dravio.Domain.Core;
 using Dravio.Platform;
 using Dravio.Platform.Unity;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
@@ -55,6 +57,17 @@ namespace Dravio
         static Color Ink=>C(DravioUiTokens.TextInkPrimary);
         static Color Ink2=>C(DravioUiTokens.TextInkSecondary);
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        static void RegisterSceneInstall()
+        {
+            SceneManager.sceneLoaded -= OnSingleSceneLoaded;
+            SceneManager.sceneLoaded += OnSingleSceneLoaded;
+        }
+        static void OnSingleSceneLoaded(Scene scene, LoadSceneMode mode)
+        {
+            if (mode == LoadSceneMode.Single) Install();
+        }
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Install()
         {
@@ -72,17 +85,29 @@ namespace Dravio
             if(hud==null){hud=GetComponent<IslandHud>();if(hud==null)return;}
             bool on=Enabled && hud.InDioramaMode && hud.HudFont!=null;
             hud.CornerMode=on;
-            if(!on){if(root!=null)root.gameObject.SetActive(false);if(backdrop!=null)backdrop.gameObject.SetActive(false);return;}
+            if(!on){hud.OverlayHidden=false;Dravio.LivingWorld.DragonLifeCues.HiddenByModal=false;if(root!=null)root.gameObject.SetActive(false);if(backdrop!=null)backdrop.gameObject.SetActive(false);return;}
             if(!built)Build();
             root.gameObject.SetActive(true);
             escHandled=false;
             UpdateModals();
-            if(!escHandled && Keyboard.current!=null && Keyboard.current.escapeKey.wasPressedThisFrame)
+            TickPilotHeartbeat();
+            if(!escHandled && !DravioTitleScreen.Open && !MobileBack.ConsumedThisFrame && Keyboard.current!=null && Keyboard.current.escapeKey.wasPressedThisFrame)
             {
-                if(settings.gameObject.activeSelf)settings.gameObject.SetActive(false);
-                else if(!ui.Collapsed)ui.SetCollapsed(true);
+                if(DravioSettingsPanel.CloseTopmost())MobileBack.Consume();
+                else if(settings.gameObject.activeSelf){settings.gameObject.SetActive(false);MobileBack.Consume();}
+                else if(!ui.Collapsed){ui.SetCollapsed(true);MobileBack.Consume();}
+                else if(hud.BuildModeOn){hud.ToggleBuild();MobileBack.Consume();}
             }
             Refresh();
+            // A modal or the drawer covers the island: hide its labels and the OnGUI emotes that would draw on top.
+            bool covered=ModalOpen || !ui.Collapsed;
+            hud.OverlayHidden=covered;
+            Dravio.LivingWorld.DragonLifeCues.HiddenByModal=covered;
+            RefreshActiveTasks();
+            RefreshLiveNest();
+            RefreshLiveExpedition();
+            RefreshInboxBadge();
+            TickArena();
             UpdateBuildTray();
         }
 
@@ -100,8 +125,11 @@ namespace Dravio
             {
                 banner.ApplyParchmentSkin(rounded,Parchment,C(DravioUiTokens.BorderWoodDark),Ink,Ink2,C(DravioUiTokens.BorderWoodLight));
                 // Both expanded and compact cards share the same top edge below resources.
-                float top=Margin+topRight.rect.height+12f;
-                if(banner.Card.anchorMin.x!=.5f || Mathf.Abs(banner.Card.anchoredPosition.y+top)>.5f)banner.PinTopCentre(top);
+                float top=Margin+topRight.rect.height+8f;
+                if(banner.Card.anchorMin.x!=1f || Mathf.Abs(banner.Card.anchoredPosition.y+top)>.5f)banner.PinUnderResources(top,Margin);
+                // Hide the journey ribbon when the old drawer is open: do not cover its title.
+                bool showRibbon=ui.Collapsed && !ModalOpen && !settings.gameObject.activeSelf && banner.Current!=null;
+                if(banner.Card.gameObject.activeSelf!=showRibbon)banner.Card.gameObject.SetActive(showRibbon);
             }
             // Single modal: the drawer page sits on a soft backdrop just under it.
             bool drawer=!ui.Collapsed;
@@ -134,12 +162,16 @@ namespace Dravio
             BuildActions();
             BuildCareBar();
             BuildSettings();
+            BuildActiveTasks();
             hud.PageOverride=PageOverride;
 
             hintPlate=Panel("Hint",root,Parchment);
-            Pin(hintPlate,new Vector2(1,1),new Vector2(-Margin,-Margin-64),new Vector2(420,44));
+            // Bottom centre above the care bar: at the top right it covered the journey ribbon and modal Close buttons.
+            Pin(hintPlate,new Vector2(.5f,0),new Vector2(0,CareBottom+112+10),new Vector2(420,44));
             hintText=Label(hintPlate,15,Ink,TextAnchor.MiddleCenter,FontStyle.Bold);
             hintPlate.gameObject.SetActive(false);
+            // Island name plates and dragon bubbles keep off the corner panels (inactive ones are skipped).
+            hud.ReservedControls.AddRange(new[]{topLeft,topRight,(RectTransform)passport.transform,taskPanel,careBar,actions,settings,hintPlate});
         }
 
         void BuildTopLeft()
@@ -156,31 +188,41 @@ namespace Dravio
             levelText=Label(inner,18,C(DravioUiTokens.SurfaceParchment),TextAnchor.MiddleCenter,FontStyle.Bold);
             nameText=Label(topLeft,17,Ink,TextAnchor.MiddleLeft,FontStyle.Bold);
             var n=nameText.rectTransform;n.anchorMin=new Vector2(0,0);n.anchorMax=new Vector2(1,1);
-            n.offsetMin=new Vector2(82,6);n.offsetMax=new Vector2(-8,-6);
-            passport=RoundButton(root,"Passport","Hộ chiếu","Passport",C(DravioUiTokens.BorderWoodDark),
-                ()=>OpenPassport(living!=null?living.SelectedUid:null),out _).gameObject;
-            Pin((RectTransform)passport.transform,new Vector2(0,1),new Vector2(Margin+300+DravioUiTokens.Gap,-Margin-6),new Vector2(64,64));
+            n.offsetMin=new Vector2(82,6);n.offsetMax=new Vector2(-70,-6);
+            // Inside the badge (right end) so the top row fits a 960-wide phone canvas next to the resources.
+            passport=RoundButton(topLeft,"Passport","Hộ chiếu","Passport",C(DravioUiTokens.BorderWoodDark),
+                ()=>OpenPassport(living!=null?living.SelectedUid:null),out var passportLabel).gameObject;
+            Pin((RectTransform)passport.transform,new Vector2(1,.5f),new Vector2(-8,0),new Vector2(58,58));passportLabel.fontSize=12;
+            IconOnly(passport.GetComponent<Button>(),passportLabel,"research");
         }
 
         void BuildTopRight()
         {
             topRight=Panel("Resources",root,Parchment);
-            Pin(topRight,new Vector2(1,1),new Vector2(-Margin,-Margin),new Vector2(560,56));
+            Pin(topRight,new Vector2(1,1),new Vector2(-Margin,-Margin),new Vector2(630,56));
             var row=topRight.gameObject.AddComponent<HorizontalLayoutGroup>();
             row.padding=new RectOffset(10,8,6,6);row.spacing=8;row.childControlWidth=row.childControlHeight=true;
             row.childForceExpandWidth=false;row.childForceExpandHeight=true;
             Resource("Food","Thức ăn","Food",CornerHudPolicy.Food,"Mua ở Sạp chợ (Chăm sóc) · rồng cần để lên nấc","Buy at the Market (Care) · dragons need it to level up");
             Resource("Gold","Vàng","Gold",CornerHudPolicy.Gold,"Rồng trong habitat sinh vàng theo thời gian","Dragons in habitats earn gold over time");
-            Resource("Dragons","Rồng","Dragons",s=>{var (u,c)=CornerHudPolicy.Dragons(s);return u+"/"+c;},
+            Resource("Dragons","Trên đảo","On island",s=>{var (u,c)=CornerHudPolicy.Dragons(s);return u+"/"+c;},
                 "Rồng trong habitat / chỗ trống · nâng bậc habitat để thêm chỗ","Dragons in habitats / room · upgrade habitats for more");
-            // Cozy extras: photo mode (C) and zen mode (Z) sit next to the settings gear.
-            var photo=RoundButton(topRight,"Photo","Ảnh","Photo",C(DravioUiTokens.ActionTealPrimary),()=>cozy.Photo.Toggle(),out _);
-            var ple=photo.gameObject.AddComponent<LayoutElement>();ple.minWidth=ple.preferredWidth=66;ple.flexibleWidth=0;
-            var zen=RoundButton(topRight,"Zen","Zen","Zen",C(DravioUiTokens.ActionTealPrimary),()=>cozy.Zen.Toggle(),out _);
-            var zle=zen.gameObject.AddComponent<LayoutElement>();zle.minWidth=zle.preferredWidth=66;zle.flexibleWidth=0;
-            var gear=RoundButton(topRight,"Settings","Cài đặt","Settings",C(DravioUiTokens.BorderWoodDark),
-                ()=>settings.gameObject.SetActive(!settings.gameObject.activeSelf),out _);
-            var le=gear.gameObject.AddComponent<LayoutElement>();le.minWidth=le.preferredWidth=74;le.flexibleWidth=0;
+            // Mailbox: everything waiting to be claimed (CornerHud.Bag), with the claimable count on the label.
+            // Round icon buttons on wood discs (V18 icons): mailbox with a count bubble, photo (C), zen (Z), settings.
+            var mail=TopIcon("Mail","Thư","Mail","reward",OpenInbox,out inboxLabel);
+            inboxCount=CountBadge(mail);
+            TopIcon("Photo","Ảnh","Photo","inspect",()=>cozy.Photo.Toggle(),out _);
+            TopIcon("Zen","Zen","Zen","rest",()=>cozy.Zen.Toggle(),out _);
+            TopIcon("Settings","Cài đặt","Settings","settings",()=>settings.gameObject.SetActive(!settings.gameObject.activeSelf),out _);
+        }
+        Text inboxCount;
+
+        Button TopIcon(string name,string vi,string en,string icon,UnityEngine.Events.UnityAction run,out Text label)
+        {
+            var b=RoundButton(topRight,name,vi,en,C(DravioUiTokens.BorderWoodDark),run,out label);
+            var le=b.gameObject.AddComponent<LayoutElement>();le.minWidth=le.preferredWidth=44;le.flexibleWidth=0;
+            IconOnly(b,label,icon);
+            return b;
         }
 
         void Resource(string name,string vi,string en,System.Func<GameState,string> value,string tipVi,string tipEn)
@@ -188,7 +230,8 @@ namespace Dravio
             var chip=Node(name,topRight);
             chip.gameObject.AddComponent<LayoutElement>().flexibleWidth=1;
             var bg=chip.gameObject.AddComponent<Image>();bg.sprite=rounded;bg.type=Image.Type.Sliced;bg.color=C(DravioUiTokens.SurfaceParchmentAlt);
-            chip.gameObject.AddComponent<Button>().onClick.AddListener(()=>Hint(tipVi,tipEn));
+            var click=chip.gameObject.AddComponent<Button>();
+            click.onClick.AddListener(()=>{if(name=="Dragons")OpenInventory(0,0);else if(name=="Food")OpenMarket();else Hint(tipVi,tipEn);});
             var t=Label(chip,16,Ink,TextAnchor.MiddleCenter,FontStyle.Bold);
             resources.Add((t,value,vi,en));
         }
@@ -220,30 +263,47 @@ namespace Dravio
 
         void BuildActions()
         {
+            // Spec 3.1: round wood-rimmed action buttons in the bottom-right corner; the centre stays free for the island.
             actions=Node("Actions",root);
-            Pin(actions,new Vector2(1,0),new Vector2(-Margin,Margin),new Vector2(0,72));
+            Pin(actions,new Vector2(1,0),new Vector2(-Margin,Margin),new Vector2(0,DockCell+DockCaption));
             var row=actions.gameObject.AddComponent<HorizontalLayoutGroup>();
             row.spacing=DravioUiTokens.Gap;row.childControlWidth=row.childControlHeight=true;row.childForceExpandWidth=row.childForceExpandHeight=false;
             row.childAlignment=TextAnchor.LowerRight;
             var fit=actions.gameObject.AddComponent<ContentSizeFitter>();fit.horizontalFit=ContentSizeFitter.FitMode.PreferredSize;
-            Action("Build","Xây","Build",()=>hud.ToggleBuild(),s=>hud.CanBuild);
-            Action("Greenhouse","Nhà kính","Greenhouse",()=>OpenGreenhouse(0),CornerHudPolicy.ShowGreenhouse);
-            Action("Chronicle","Ký sự","Chronicle",()=>Open(HudPage.Guide),s=>true);
-            Action("Decorate","Trang trí","Decorate",()=>cozy.Decorate.Toggle(),s=>s>=SanctuaryStage.Act0B_FirstHome);
-            Action("Expedition","Thám hiểm","Expedition",()=>Open(HudPage.Manage),CornerHudPolicy.ShowExpedition);
+            Action("Inventory","Kho rồng","Dragons",()=>OpenInventory(0,0),s=>true);
+            Action("Nest","Ấp trứng","Hatch",()=>OpenNest(0),s=>true);
+            Action("Breeding","Lai tạo","Breed",()=>OpenGreenhouse(1),s=>true);
+            Action("Build","Xây dựng","Build",OpenBuildingHub,s=>true);
+            Action("Market","Cửa hàng","Market",OpenMarket,s=>true);
+            Action("Chronicle","Ký sự","Journal",()=>Open(HudPage.Guide),s=>true);
+            Action("More","Khác","More",OpenMore,s=>true);
         }
 
+        const float DockCell=62f,DockCaption=24f,DockWidth=74f;
+        /// <summary>Care bar bottom edge: above the dock row (Margin + cell + caption) with a small gap.</summary>
+        const float CareBottom=Margin+DockCell+DockCaption+8f;
+
+        /// <summary>One dock button: a wood disc with the V18 icon and a small caption plate under it.</summary>
         void Action(string name,string vi,string en,UnityEngine.Events.UnityAction run,System.Func<SanctuaryStage,bool> shown)
         {
-            var b=RoundButton(actions,name,vi,en,C(DravioUiTokens.ActionTealPrimary),run,out var label);
-            var le=b.gameObject.AddComponent<LayoutElement>();le.minWidth=le.preferredWidth=le.minHeight=le.preferredHeight=72;
-            buttons.Add((b.gameObject,label,vi,en,shown));
+            var cell=Node(name,actions);
+            var le=cell.gameObject.AddComponent<LayoutElement>();le.minWidth=le.preferredWidth=DockWidth;le.minHeight=le.preferredHeight=DockCell+DockCaption;
+            var b=RoundButton(cell,name,vi,en,C(DravioUiTokens.BorderWoodDark),run,out var label);
+            Pin((RectTransform)b.transform,new Vector2(.5f,1),Vector2.zero,new Vector2(DockCell,DockCell));
+            var o=b.GetComponent<Outline>();if(o!=null){o.effectColor=C(DravioUiTokens.AccentAntiqueGold);o.effectDistance=new Vector2(3,-3);}
+            string icon=name switch{"Inventory"=>"inventory","Nest"=>"eggs","Breeding"=>"bond","Build"=>"build","Market"=>"gold","Chronicle"=>"quests",_=>"world"};
+            IconOnly(b,label,icon,name=="Market");
+            var plate=Node("Caption",cell);Pin(plate,new Vector2(.5f,0),Vector2.zero,new Vector2(DockWidth,DockCaption-2));
+            var pi=plate.gameObject.AddComponent<Image>();pi.sprite=rounded;pi.type=Image.Type.Sliced;pi.color=new Color(.30f,.20f,.10f,.9f);pi.raycastTarget=false;
+            var caption=Label(plate,13,C(DravioUiTokens.SurfaceParchment),TextAnchor.MiddleCenter,FontStyle.Bold);
+            caption.text=ui.Vietnamese?vi:en;
+            buttons.Add((cell.gameObject,caption,vi,en,shown));
         }
 
         void BuildCareBar()
         {
             careBar=Panel("Quick care bar",root,Parchment);
-            Pin(careBar,new Vector2(.5f,0),new Vector2(0,Margin),new Vector2(640,112));
+            Pin(careBar,new Vector2(.5f,0),new Vector2(0,CareBottom),new Vector2(640,112));
             careTitle=Label(careBar,19,Ink,TextAnchor.MiddleLeft,FontStyle.Bold);
             var title=careTitle.rectTransform;
             title.anchorMin=new Vector2(0,1);title.anchorMax=new Vector2(.5f,1);title.pivot=new Vector2(0,1);
@@ -254,10 +314,14 @@ namespace Dravio
                 var label=Label(careBar,13,Ink2,TextAnchor.MiddleLeft,FontStyle.Normal);
                 var lr=label.rectTransform;
                 lr.anchorMin=lr.anchorMax=lr.pivot=new Vector2(0,1);lr.anchoredPosition=new Vector2(16,y);lr.sizeDelta=new Vector2(86,18);
+                // Best fit + truncate drew nothing when the Vietnamese line ("Năng lượng") was taller than the 18 px box,
+                // leaving three unnamed bars. One fixed-size line that may overflow its box is always visible.
+                label.resizeTextForBestFit=false;label.verticalOverflow=VerticalWrapMode.Overflow;label.horizontalOverflow=HorizontalWrapMode.Overflow;
                 var track=Node("Bar",careBar);track.anchorMin=track.anchorMax=track.pivot=new Vector2(0,1);
-                track.anchoredPosition=new Vector2(104,y-4);track.sizeDelta=new Vector2(180,10);
+                track.anchoredPosition=new Vector2(104,y-2);track.sizeDelta=new Vector2(180,14);
                 var tb=track.gameObject.AddComponent<Image>();tb.sprite=rounded;tb.type=Image.Type.Sliced;tb.color=C(DravioUiTokens.SurfaceLocked);
-                var fill=Node("Fill",track);Stretch(fill);
+                GameplayAssetArt.Surface(tb,"ui_progress_frame",48,5); // V18 bar frame; the coloured fill sits inside it
+                var fill=Node("Fill",track);Stretch(fill);fill.offsetMin=new Vector2(3,3);fill.offsetMax=new Vector2(-3,-3);
                 var fi=fill.gameObject.AddComponent<Image>();fi.sprite=rounded;fi.type=Image.Type.Sliced;fi.color=C(DravioUiTokens.StatusSuccess);
                 fill.anchorMax=new Vector2(1,1);
                 bars.Add((label,fi));
@@ -269,17 +333,19 @@ namespace Dravio
             row.spacing=8;row.childControlWidth=row.childControlHeight=true;row.childForceExpandWidth=row.childForceExpandHeight=true;
             var careContent=CareContent();
             feedButton=FindButton(careContent,"Feed");petButton=FindButton(careContent,"Pet");
-            CareAction(buttonsRow,"Feed",()=>{if(feedButton!=null)feedButton.onClick.Invoke();},out feedText);
-            CareAction(buttonsRow,"Pet",()=>{if(petButton!=null)petButton.onClick.Invoke();},out var petText);
+            CareAction(buttonsRow,"Feed",()=>{if(feedButton!=null&&feedButton.interactable)feedButton.onClick.Invoke();else Hint("Chưa thể cho ăn lúc này","Feeding is unavailable right now");},out feedText);
+            CareAction(buttonsRow,"Pet",()=>{if(petButton!=null&&petButton.interactable)petButton.onClick.Invoke();else Hint("Rồng chưa thể được vuốt ve","Petting is unavailable right now");},out var petText);
             petText.text="Vuốt ve";
             CareAction(buttonsRow,"Passport",()=>OpenPassport(living!=null?living.SelectedUid:null),out var passText);
             passText.text="Hộ chiếu";
             careTexts=new[]{feedText,petText,passText};
             // Small corner buttons: more care (the Care page) and close.
             var more=RoundButton(careBar,"More care","Thêm","More",C(DravioUiTokens.BorderWoodLight),()=>Open(HudPage.Care),out moreText);
-            Pin((RectTransform)more.transform,new Vector2(1,1),new Vector2(-6,-6),new Vector2(34,34));moreText.fontSize=11;
+            Pin((RectTransform)more.transform,new Vector2(1,1),new Vector2(-6,-6),new Vector2(34,34));moreText.fontSize=20;
             var close=RoundButton(careBar,"Close care","x","x",C(DravioUiTokens.ActionWarmDanger),()=>dismissed=living!=null?living.SelectedUid:null,out var closeText);
             Pin((RectTransform)close.transform,new Vector2(1,0),new Vector2(-6,6),new Vector2(34,34));closeText.fontSize=14;
+            if(GameplayAssetArt.Surface((Image)close.targetGraphic,"ui_btn_close",0)){((Image)close.targetGraphic).preserveAspect=true;closeText.enabled=false;}
+            IconOnly(more,moreText,"care");
             careBar.gameObject.SetActive(false);
         }
         Text[] careTexts;
@@ -291,23 +357,44 @@ namespace Dravio
             var b=RoundButton(parent,name,name,name,C(DravioUiTokens.ActionTealPrimary),run,out label);
             b.GetComponent<Image>().sprite=rounded;b.GetComponent<Image>().type=Image.Type.Sliced;
             label.fontSize=15;
+            GameplayAssetArt.Surface((Image)b.targetGraphic,"ui_btn_primary",88,12);
+            GameplayAssetArt.ButtonIcon(b,label,name=="Feed"?"feed":name=="Pet"?"pet":"biology",false,true);
         }
 
         void BuildSettings()
         {
             settings=Panel("Settings",root,Parchment);
-            Pin(settings,new Vector2(1,1),new Vector2(-Margin,-Margin-64),new Vector2(260,120));
+            Pin(settings,new Vector2(1,1),new Vector2(-Margin,-Margin-64),new Vector2(260,232));
             var col=settings.gameObject.AddComponent<VerticalLayoutGroup>();
             col.padding=new RectOffset(14,14,12,12);col.spacing=8;col.childControlWidth=col.childControlHeight=true;col.childForceExpandWidth=true;col.childForceExpandHeight=false;
             var lang=RoundButton(settings,"Language","English","Tiếng Việt",C(DravioUiTokens.ActionTealPrimary),()=>ui.ToggleLanguage(),out langText);
             lang.GetComponent<Image>().sprite=rounded;lang.GetComponent<Image>().type=Image.Type.Sliced;
-            lang.gameObject.AddComponent<LayoutElement>().preferredHeight=Touch;
+            lang.gameObject.AddComponent<LayoutElement>().preferredHeight=Touch;Skin(lang,Look.Primary);
+            // Full settings card: volume, graphics, language, new game (DravioSettingsPanel), on the cozy overlay canvas.
+            var more=RoundButton(settings,"More settings","Cài đặt khác…","More settings…",C(DravioUiTokens.BorderWoodDark),OpenFullSettings,out moreSettingsText);
+            more.GetComponent<Image>().sprite=rounded;more.GetComponent<Image>().type=Image.Type.Sliced;
+            more.gameObject.AddComponent<LayoutElement>().preferredHeight=44;Skin(more,Look.Secondary);
+            // FPS box for testing on real phones (F3 on desktop); DravioFpsOverlay remembers the choice per device.
+            var fps=RoundButton(settings,"FPS","Hiện FPS","Show FPS",C(DravioUiTokens.BorderWoodLight),DravioFpsOverlay.Toggle,out fpsText);
+            fps.GetComponent<Image>().sprite=rounded;fps.GetComponent<Image>().type=Image.Type.Sliced;
+            fps.gameObject.AddComponent<LayoutElement>().preferredHeight=44;Skin(fps,Look.Secondary);
             var closeSettings=RoundButton(settings,"Close settings","Đóng","Close",C(DravioUiTokens.BorderWoodLight),()=>settings.gameObject.SetActive(false),out closeSettingsText);
             closeSettings.GetComponent<Image>().sprite=rounded;closeSettings.GetComponent<Image>().type=Image.Type.Sliced;
-            closeSettings.gameObject.AddComponent<LayoutElement>().preferredHeight=44;
+            closeSettings.gameObject.AddComponent<LayoutElement>().preferredHeight=44;Skin(closeSettings,Look.Secondary);
             settings.gameObject.SetActive(false);
         }
-        Text langText,closeSettingsText;
+        Text langText,closeSettingsText,moreSettingsText,fpsText;
+
+        void OpenFullSettings()
+        {
+            settings.gameObject.SetActive(false);
+            DravioSettingsPanel.Open(new DravioSettingsPanel.Context
+            {
+                Parent=cozy.Root,Font=font,Rounded=rounded,Circle=circle,Host=host,Ui=ui,
+                OnNewGame=()=>{DravioTitleScreen.SkipOnce=true;var sc=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+                    if(sc.buildIndex>=0)UnityEngine.SceneManagement.SceneManager.LoadScene(sc.buildIndex);else UnityEngine.SceneManagement.SceneManager.LoadScene(sc.name);},
+            });
+        }
 
         // ---------------- refresh ----------------
 
@@ -319,38 +406,46 @@ namespace Dravio
             bool modal=!ui.Collapsed || ModalOpen,build=hud.BuildModeOn;
             // Spec 3.6: build mode keeps only the top-right resources; a modal keeps the top bar only.
             topLeft.gameObject.SetActive(!build);
-            passport.SetActive(!build && CornerHudPolicy.ShowPassport(stage));
-            realmBar.gameObject.SetActive(!build && !modal && !cozy.Decorate.On && CornerHudPolicy.ShowRealmBar(stage));
+            passport.SetActive(!build && !modal && s!=null && PassportPolicy.Browsable(s).Count>0);
+            realmBar.gameObject.SetActive(false); // realm access moves into the More menu; no overlap with the main dock
             actions.gameObject.SetActive(!modal && !build && !cozy.Busy); // build mode / decoration tray carry their own Done button
             if(s==null){levelText.text="–";nameText.text=vi?"Đang mở khu bảo tồn…":"Opening the sanctuary…";careBar.gameObject.SetActive(false);return;}
 
             int lv=CornerHudPolicy.Level(s);
             levelText.text=lv.ToString();
             ring.fillAmount=CornerHudPolicy.LevelProgress(s);
-            nameText.text=(vi?"Khu bảo tồn Dravio\n":"Dravio Sanctuary\n")+(vi?"Cấp ":"Level ")+lv+" · "+Mathf.RoundToInt(ring.fillAmount*100)+"%";
-            passport.GetComponentInChildren<Text>().text=vi?"Hộ chiếu":"Passport";
+            // Two short lines: the passport button now shares the badge, so the long name wrapped to three.
+            nameText.text="Dravio\n"+(vi?"Cấp ":"Level ")+lv+" · "+Mathf.RoundToInt(ring.fillAmount*100)+"%";
+            passport.GetComponentInChildren<Text>(true).text=vi?"Hộ chiếu":"Passport";
             foreach(var r in resources)r.text.text=(vi?r.vi:r.en)+"\n"+r.value(s);
+            // Resources share the top row with the badge: shrink on narrow canvases (960 on phones) instead of overlapping it.
+            float row=Mathf.Clamp(root.rect.width-Margin-300-DravioUiTokens.Gap-Margin,480f,630f);
+            if(Mathf.Abs(topRight.sizeDelta.x-row)>.5f)topRight.sizeDelta=new Vector2(row,56);
             foreach(var r in realms)
             {
                 bool open=CornerHudPolicy.RealmOpen(r.anchor,stage);
-                r.bg.color=open?C(DravioUiTokens.BorderWoodDark):C(DravioUiTokens.SurfaceLocked);
-                r.label.color=open?C(DravioUiTokens.SurfaceParchment):Ink2;
+                bool current=open && hud.Camera3D!=null && hud.Camera3D.InDiorama && hud.Camera3D.Anchor==r.anchor;
+                r.bg.color=current?C(DravioUiTokens.ActionUnlockGold):open?C(DravioUiTokens.BorderWoodDark):C(DravioUiTokens.SurfaceLocked);
+                r.label.color=current?Ink2:open?C(DravioUiTokens.SurfaceParchment):Ink2;
                 r.label.text=(vi?r.vi:r.en)+(open?"":(vi?" · mây":" · cloud"));
             }
             foreach(var b in buttons)
             {
                 b.go.SetActive(b.shown(stage));
-                b.label.text=b.go.name=="Build" && build?(vi?"Xong":"Done"):(vi?b.vi:b.en);
+                b.label.text=(vi?b.vi:b.en);
+                if(b.go.name=="Build" && !hud.CanBuild)b.label.text+=(vi?" · khóa":" · locked");
             }
             langText.text=vi?"English":"Tiếng Việt";
+            moreSettingsText.text=vi?"Cài đặt khác…":"More settings…";
             closeSettingsText.text=vi?"Đóng":"Close";
-            moreText.text=vi?"Thêm":"More";
+            fpsText.text=DravioFpsOverlay.Shown?(vi?"Ẩn FPS":"Hide FPS"):(vi?"Hiện FPS":"Show FPS");
+            moreText.text="+";
 
             // Quick care bar: a selected dragon, nothing else open.
             string uid=living!=null?living.SelectedUid:null;
             if(uid!=dismissed && dismissed!=null && uid==null)dismissed=null;
             var d=uid!=null?s.FindDragon(uid):null;
-            bool care=d!=null && uid!=dismissed && !modal && !build;
+            bool care=d!=null && d.Location.Kind==LocationKind.Zone && uid!=dismissed && !modal && !build;
             careBar.gameObject.SetActive(care);
             if(care)
             {
@@ -371,6 +466,8 @@ namespace Dravio
 
         // ---------------- actions ----------------
 
+        void OnDestroy(){ResetCloudBackup();Dravio.LivingWorld.DragonLifeCues.HiddenByModal=false;}
+
         void Open(HudPage page)
         {
             CloseModal(true);
@@ -384,7 +481,19 @@ namespace Dravio
             var cam=hud.Camera3D;
             bool vi=ui.Vietnamese;
             if(cam==null || !cam.TryFocus(a))
+            {
                 Hint("Mây còn che vùng này: hoàn thành điều kiện để vén mây","Clouds still cover this realm: meet its requirements first");
+                return;
+            }
+            // Short orientation hints describe existing activities, not promised new mechanics.
+            switch(a)
+            {
+                case DioramaAnchor.Meadow:Hint("Sân Rồng · chăm sóc, ấp trứng, Nhà kính","Dragon courtyard · care, hatch, greenhouse");break;
+                case DioramaAnchor.AquaticAbyss:Hint("Thủy Vực · Bãi Cát → San Hô → Vực Pha Lê","Aquatic · coast → reef → crystal abyss");break;
+                case DioramaAnchor.SkyAstral:Hint("Tầng Gió · Cối Xay → Đảo Đôi → Tinh Tú","Sky · windmill → twins → astral portal");break;
+                case DioramaAnchor.RuinedPlateau:Hint("Phế Tích · dấu tích cổ xưa","Ruins · ancient remains");break;
+                default:Hint("Sân Rồng ở giữa · Thủy Vực trái · Tinh Tú sau phải","Courtyard centre · aquatic left · astral upper right");break;
+            }
         }
 
         void Hint(string vi,string en)
@@ -433,8 +542,8 @@ namespace Dravio
         RectTransform Panel(string name,Transform parent,Color fill)
         {
             var r=Node(name,parent);
-            var img=r.gameObject.AddComponent<Image>();img.sprite=rounded;img.type=Image.Type.Sliced;img.color=fill;
-            var o=r.gameObject.AddComponent<Outline>();o.effectColor=C(DravioUiTokens.BorderWoodDark);o.effectDistance=new Vector2(3,-3);
+            var img=r.gameObject.AddComponent<Image>();
+            SanctuaryHudSkin.Card(img,rounded,fill,name=="Resources"||name=="Quick care bar");
             return r;
         }
 
@@ -451,8 +560,7 @@ namespace Dravio
         Button RoundButton(Transform parent,string name,string vi,string en,Color fill,UnityEngine.Events.UnityAction run,out Text label)
         {
             var r=Node(name,parent);
-            var img=r.gameObject.AddComponent<Image>();img.sprite=circle;img.color=fill;
-            var o=r.gameObject.AddComponent<Outline>();o.effectColor=C(DravioUiTokens.AccentAntiqueGold,.9f);o.effectDistance=new Vector2(2,-2);
+            var img=r.gameObject.AddComponent<Image>();SanctuaryHudSkin.Disc(img,circle,fill);
             var b=r.gameObject.AddComponent<Button>();b.targetGraphic=img;b.onClick.AddListener(run);
             var colors=b.colors;colors.highlightedColor=new Color(1,1,1,.92f);colors.pressedColor=new Color(.85f,.85f,.85f);b.colors=colors;
             r.gameObject.AddComponent<Dravio.UI.DravioPressFeedback>();

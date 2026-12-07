@@ -162,11 +162,11 @@ namespace Dravio.Domain.Tests
             Assert.That(new DomainError(DomainErrorCode.PetCooldown).MessageKey, Is.EqualTo("commandError.pet-cooldown"));
             var all = System.Enum.GetValues(typeof(DomainErrorCode)).Cast<DomainErrorCode>().Select(c => c.ToWire()).ToArray();
             // 30 mã đầu giữ nguyên thứ tự và chuỗi của CommandErrorCode (TS b33ec7a); 18 mã sau của U2.5, 10 mã của U2.7 và 9 mã của U2.8 là implementation mới.
-            Assert.That(all.Length, Is.EqualTo(120));
+            Assert.That(all.Length, Is.EqualTo(121));
             // U8.1: 12 mã mới ở cuối (cấp người chơi, nhiệm vụ, bậc habitat); U8.3: 3 mã nghiên cứu Nhà kính.
             // Cozy extras: 9 mã đồ trang trí tự do và phiên tập trung.
             Assert.That(all.Skip(111), Is.EqualTo(new[] { "unknown-island-prop", "island-prop-locked", "island-prop-bad-position", "island-prop-cell-taken", "island-prop-limit",
-                "island-prop-missing", "focus-running", "focus-not-running", "focus-not-finished" }));
+                "island-prop-missing", "focus-running", "focus-not-running", "focus-not-finished", "veil-gate-cleared" }));
             Assert.That(all.Skip(96).Take(15), Is.EqualTo(new[] { "unknown-achievement", "achievement-maxed", "achievement-not-ready", "unknown-milestone", "milestone-claimed", "milestone-locked",
                 "milestone-not-ready", "unknown-daily-task", "daily-task-claimed", "daily-task-not-ready", "habitat-tier-maxed", "player-level-too-low",
                 "unknown-research", "research-done", "research-locked" }));

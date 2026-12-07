@@ -1,0 +1,62 @@
+name: Tactical balance evidence
+on:
+  pull_request:
+    paths:
+      - 'Assets/Dravio/Domain/Battle/**'
+      - 'Assets/Dravio/Tests/Domain/TacticalBalanceTests.cs'
+      - '.github/workflows/tactical-balance.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  balance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Run production-resolver balance matrix
+        shell: bash
+        run: |
+          set -o pipefail
+          dotnet test "Assets/Dravio/Tests/Domain/DotNet~/Dravio.Domain.Tests.csproj" --filter FullyQualifiedName~TacticalBalanceTests --logger "console;verbosity=detailed" | tee balance.log
+      - name: Extract and verify evidence
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import pathlib, collections
+          lines = pathlib.Path("balance.log").read_text().splitlines()
+          rows = [line.strip() for line in lines if line.strip().startswith("DRAVIO_BALANCE,")]
+          unique = list(dict.fromkeys(rows))
+          suites = collections.Counter(row.split(",")[1] for row in unique)
+          expected = {"team-focus":60,"relic":18,"order-lv1":18,"inheritance":6,"bond":6}
+          if dict(suites) != expected:
+              raise SystemExit(f"Missing/duplicate balance rows: {dict(suites)}; expected {expected}")
+          pathlib.Path("balance.csv").write_text("marker,suite,team,map,focus,variant,outcome,rounds,commands,candidates,peak,hp,survivors,damage,reactions,relic_uses,bonds\n" + "\n".join(unique) + "\n")
+          import csv, os, statistics
+          data = list(csv.DictReader(open("balance.csv")))
+          groups = collections.defaultdict(list)
+          for row in data:
+              groups[(row["suite"], row["team"], row["map"])].append(row)
+          report = ["## Tactical balance evidence", "", "Fixed cases, not estimated human win rates.", "", "| Suite | Team | Map | Cases | W/L/D | Mean rounds | Peak candidates |", "|---|---|---|---:|---|---:|---:|"]
+          for (suite,team,board), group in sorted(groups.items()):
+              outcomes = collections.Counter(r["outcome"] for r in group)
+              rounds = statistics.mean(int(r["rounds"]) for r in group)
+              peak = max(int(r["peak"]) for r in group)
+              report.append(f"| {suite} | {team} | {board} | {len(group)} | {outcomes['Won']}/{outcomes['Lost']}/{outcomes['Draw']} | {rounds:.2f} | {peak} |")
+          summary = "\n".join(report) + "\n"
+          print(summary)
+          pathlib.Path("balance-summary.md").write_text(summary)
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
+              f.write(summary)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tactical-balance-evidence
+          path: |
+            balance.csv
+            balance-summary.md
+            balance.log
+          retention-days: 14

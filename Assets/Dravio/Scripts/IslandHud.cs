@@ -7,6 +7,7 @@ using Dravio.Domain.Sanctuary;
 using Dravio.Platform;
 using Dravio.Platform.Unity;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 namespace Dravio
@@ -69,11 +70,22 @@ namespace Dravio
         IslandScenery scenery;
         RectTransform zoomPad;
         readonly List<BuildingChip> buildingChips=new List<BuildingChip>();
-        sealed class BuildingChip{public RectTransform rect;public Text text;public IslandBuilding item;}
+        sealed class BuildingChip{public RectTransform rect;public Text text;public IslandBuilding item;public GameObject ring;public Image ringFill;}
 
         sealed class Bubble{public RectTransform rect;public Text name,stage,mark;public Image markBg;public string uid;}
         sealed class Popup{public RectTransform rect;public Text text;public string uid;public float born=-1;}
         sealed class DockButton{public IslandDock.Item item;public Image bg;public Text label;public GameObject dot;}
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        static void RegisterSceneInstall()
+        {
+            SceneManager.sceneLoaded -= OnSingleSceneLoaded;
+            SceneManager.sceneLoaded += OnSingleSceneLoaded;
+        }
+        static void OnSingleSceneLoaded(Scene scene, LoadSceneMode mode)
+        {
+            if (mode == LoadSceneMode.Single) Install();
+        }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Install()
@@ -172,7 +184,7 @@ namespace Dravio
             // Not gated on Hidden: in the Editor, focusing another window hides the session and would blank the
             // bubbles and chips while the island is still on screen. The sim is paused then; the overlay just stays.
             bool ready=s!=null && subscribed.Status==SessionStatus.Ready;
-            layer.gameObject.SetActive(ready && !BuildModeOn);
+            layer.gameObject.SetActive(ready && !BuildModeOn && !OverlayHidden);
             if(!ready)return;
             if(living!=null)living.ResidentAnchors(anchors);else anchors.Clear();
             if(anchors.Count==0)LegacyAnchor(s);
@@ -201,6 +213,10 @@ namespace Dravio
         static readonly int[] LabelRows={0,1,-1,2,-2,3,-3};
 
         readonly List<RectTransform> fixedControls=new List<RectTransform>();
+        /// <summary>Panels another HUD (CornerHud) draws over the island: map labels move off them or hide.</summary>
+        public readonly List<RectTransform> ReservedControls=new List<RectTransform>();
+        /// <summary>True while a modal covers the island: bubbles, chips and plates are not drawn.</summary>
+        public bool OverlayHidden;
         readonly Vector3[] corners=new Vector3[4];
 
         void ReserveControl(RectTransform control)
@@ -217,6 +233,7 @@ namespace Dravio
             occupiedLabels.Clear();
             if(banner!=null)ReserveControl(banner.Card);
             foreach(var control in fixedControls)ReserveControl(control);
+            foreach(var control in ReservedControls)ReserveControl(control);
             ReserveControl(zoomPad);
             // Keep routes and construction actions reachable before placing cosmetic labels.
             foreach(var chip in chips)
@@ -228,7 +245,7 @@ namespace Dravio
                         bubble.name.preferredHeight+bubble.stage.preferredHeight+18);
             foreach(var building in buildingChips)
                 if(building.rect.gameObject.activeSelf)
-                    FitLabel(building.rect,building.text.preferredWidth+28,building.text.preferredHeight+14);
+                    FitLabel(building.rect,building.text.preferredWidth+28+(building.ring!=null&&building.ring.activeSelf?30:0),building.text.preferredHeight+14);
         }
 
         void FitLabel(RectTransform node,float width,float height)
@@ -269,7 +286,8 @@ namespace Dravio
                     b.rect.gameObject.SetActive(true);
                     b.rect.anchoredPosition=local;
                     b.name.text=data.Name;
-                    b.stage.text=data.Attention!=BubbleAttention.None?data.AttentionText(vi):data.Stage(vi);
+                    string meal=living!=null?living.MealBubbleStatus(a.Key,vi):null;
+                    b.stage.text=meal??(data.Attention!=BubbleAttention.None?data.AttentionText(vi):data.Stage(vi));
                     b.stage.color=data.Attention!=BubbleAttention.None?new Color(1f,.80f,.62f):Ivory;
                     b.markBg.gameObject.SetActive(data.Attention!=BubbleAttention.None);
                     b.markBg.color=data.Attention==BubbleAttention.NextStep?Gold:Alert;
@@ -333,6 +351,7 @@ namespace Dravio
             if(b.uid==null)return;
             if(islandCamera!=null && islandCamera.Dragging)return;
             if(living!=null)living.SelectResident(b.uid); // false in the legacy preview: Care already shows its one dragon
+            if(CornerMode && PageOverride!=null && PageOverride(HudPage.Care))return;
             ui.SelectPage((int)HudPage.Care);
         }
 
@@ -349,6 +368,7 @@ namespace Dravio
                     c.rect.gameObject.SetActive(true);
                     c.rect.anchoredPosition=local;
                     c.text.text=p.Unlocked?p.Name(vi)+"  ·  "+HabitatLook.ElementName(p.Element,vi):(vi?"Chưa mở · ":"Locked · ")+p.Name(vi);
+                    if(p.Unlocked)c.text.text+=" · "+(vi?"Bậc ":"Tier ")+(host.Session?.State?.PlayerProgress?.HabitatTierOf(p.Id)??1);
                     ConfigureMapChip(c,p,vi);
                     // Plot tint already identifies ordinary habitat ground.
                     c.rect.gameObject.SetActive(c.background.raycastTarget);
@@ -444,6 +464,7 @@ namespace Dravio
             if(cam!=null && scenery!=null)
                 foreach(var (item,top) in scenery.Placed)
                 {
+                    if(InDiorama() && item.Page==HudPage.Research && !CornerHudPolicy.ShowGreenhouse(SanctuaryVisualStage.Effective))continue;
                     if(!ToLayer(cam,top,out var local))continue;
                     if(used>=buildingChips.Count)buildingChips.Add(MakeBuildingChip());
                     var c=buildingChips[used++];
@@ -451,6 +472,15 @@ namespace Dravio
                     c.rect.gameObject.SetActive(true);
                     c.rect.anchoredPosition=local;
                     c.text.text=item.Label(vi);
+                    // Nest progress ring on the hatchery plate (ActiveTaskPolicy.Nest): fills while the egg incubates, gold when it can hatch.
+                    var badge=item.Id=="hatchery"?ActiveTaskPolicy.Nest(host.Session?.State,System.DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),vi):null;
+                    c.ring.SetActive(badge!=null);
+                    if(badge!=null)
+                    {
+                        c.ringFill.fillAmount=Mathf.Clamp01(badge.Progress);
+                        c.ringFill.color=badge.Ready?new Color(.95f,.74f,.25f):new Color(.36f,.74f,.45f);
+                        c.text.text+=" · "+badge.Text;
+                    }
                 }
             for(int i=used;i<buildingChips.Count;i++)buildingChips[i].rect.gameObject.SetActive(false);
         }
@@ -468,6 +498,17 @@ namespace Dravio
             row.childControlWidth=row.childControlHeight=true;row.childForceExpandWidth=row.childForceExpandHeight=false;
             var fit=c.rect.gameObject.AddComponent<ContentSizeFitter>();
             fit.horizontalFit=fit.verticalFit=ContentSizeFitter.FitMode.PreferredSize;
+            row.spacing=6;
+            // Progress ring (hidden unless the building has a timer).
+            var ring=Node("Progress ring",c.rect);
+            var rle=ring.gameObject.AddComponent<LayoutElement>();rle.minWidth=rle.preferredWidth=rle.minHeight=rle.preferredHeight=24;
+            var track=ring.gameObject.AddComponent<Image>();track.sprite=circle;track.color=new Color(0f,0f,0f,.35f);track.raycastTarget=false;
+            var fillNode=Node("Fill",ring);fillNode.anchorMin=Vector2.zero;fillNode.anchorMax=Vector2.one;fillNode.offsetMin=fillNode.offsetMax=Vector2.zero;
+            c.ringFill=fillNode.gameObject.AddComponent<Image>();c.ringFill.sprite=circle;c.ringFill.raycastTarget=false;
+            c.ringFill.type=Image.Type.Filled;c.ringFill.fillMethod=Image.FillMethod.Radial360;c.ringFill.fillOrigin=(int)Image.Origin360.Top;c.ringFill.fillClockwise=true;
+            var hole=Node("Hole",ring);hole.anchorMin=hole.anchorMax=new Vector2(.5f,.5f);hole.sizeDelta=new Vector2(14,14);
+            var holeImg=hole.gameObject.AddComponent<Image>();holeImg.sprite=circle;holeImg.color=new Color(.30f,.20f,.10f,1f);holeImg.raycastTarget=false;
+            c.ring=ring.gameObject;c.ring.SetActive(false);
             c.text=Label(c.rect,16,Ivory,FontStyle.Bold);c.text.horizontalOverflow=HorizontalWrapMode.Overflow;
             var button=c.rect.gameObject.AddComponent<Button>();button.targetGraphic=bg;
             button.onClick.AddListener(()=>TapBuilding(c));
@@ -669,7 +710,7 @@ namespace Dravio
         }
 
         /// <summary>White anti-aliased circle (border 0) or rounded square (9-slice border = radius).</summary>
-        static Sprite MakeSprite(int size,float radius,int border)
+        internal static Sprite MakeSprite(int size,float radius,int border)
         {
             var tex=new Texture2D(size,size,TextureFormat.RGBA32,false){wrapMode=TextureWrapMode.Clamp,filterMode=FilterMode.Bilinear};
             var px=new Color32[size*size];

@@ -106,6 +106,11 @@ namespace Dravio
 
         void DropGhost(){if(ghost!=null)Destroy(ghost.gameObject);ghost=null;ring=null;}
 
+        void OnEnable(){Dravio.Themes.SanctuaryThemeController.ThemeApplied+=OnTheme;}
+        void OnDisable(){Dravio.Themes.SanctuaryThemeController.ThemeApplied-=OnTheme;}
+        /// <summary>A theme change rebuilds the placed props with the new theme's models.</summary>
+        void OnTheme(Dravio.Themes.SanctuaryThemePack pack){shown.Clear();}
+
         void Update()
         {
             var s=kit!=null?kit.State:null;
@@ -266,6 +271,16 @@ namespace Dravio
 
         public static GameObject Build(string propId,Transform parent)
         {
+            // Theme packs may ship a real model for the prop (asset key = prop id); otherwise the primitive model below.
+            if(Dravio.Themes.SanctuaryThemeController.TryPrefab(propId,out var themed))
+            {
+                var model=Object.Instantiate(themed);
+                model.name=propId;
+                if(parent!=null)model.transform.SetParent(parent,false);
+                if(model.GetComponentInChildren<Collider>()==null)
+                {var hit=model.AddComponent<BoxCollider>();hit.center=new Vector3(0,.9f,0);hit.size=new Vector3(1.2f,1.8f,1.2f);hit.isTrigger=true;}
+                return model;
+            }
             var root=new GameObject(propId);
             if(parent!=null)root.transform.SetParent(parent,false);
             var t=root.transform;

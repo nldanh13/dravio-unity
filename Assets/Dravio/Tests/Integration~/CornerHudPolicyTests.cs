@@ -10,6 +10,16 @@ namespace Dravio.Tests
     /// <summary>Four-corner HUD rules (Docs/DRAVIO_UI_UX_DESIGN_SPEC.md 1.1, 3.1, 3.4).</summary>
     public sealed class CornerHudPolicyTests
     {
+        [TestCase(true, 0, true, "Đến ăn")]
+        [TestCase(true, 3, false, "Heading to food")]
+        [TestCase(false, 3, true, "Vừa ăn · 3s")]
+        [TestCase(false, 3, false, "Just ate · 3s")]
+        [TestCase(false, 0, true, null)]
+        public void MealBubbleShowsApproachOrOnlyAnActiveCooldown(bool approaching, int waitSeconds, bool vi, string expected)
+        {
+            Assert.That(SanctuaryFeedback.MealBubbleText(approaching, waitSeconds, vi), Is.EqualTo(expected));
+        }
+
         const long T0=1_793_520_000_000;
         static GameState Fresh()=>InitialStateFactory.Create("corner",T0,Rng.Create(5));
 

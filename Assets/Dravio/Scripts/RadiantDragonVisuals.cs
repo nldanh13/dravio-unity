@@ -16,20 +16,29 @@ namespace Dravio
     /// </summary>
     public sealed class RadiantDragonVisuals : MonoBehaviour
     {
-        static readonly int RimColor=Shader.PropertyToID("_RimColor"),RimStrength=Shader.PropertyToID("_RimStrength");
+        int rimColor,rimStrength;
         static readonly Color Gold=new Color(1f,.957f,.722f),Astral=new Color(.486f,.933f,1f);
         const int Sparkles=7;
 
         CozyModeKit kit;
         readonly Dictionary<string,(Transform dragon,Transform ring)> shown=new Dictionary<string,(Transform,Transform)>(System.StringComparer.Ordinal);
-        readonly MaterialPropertyBlock block=new MaterialPropertyBlock();
+        MaterialPropertyBlock block;
         float next;
         Material sparkleGold,sparkleAstral;
+
+        // Unity native objects must be allocated on the main thread after construction.
+        void Awake()
+        {
+            rimColor=Shader.PropertyToID("_RimColor");
+            rimStrength=Shader.PropertyToID("_RimStrength");
+            block=new MaterialPropertyBlock();
+        }
 
         public void Init(CozyModeKit k){kit=k;}
 
         void Update()
         {
+            if(kit==null || block==null)return;
             foreach(var kv in shown)
                 if(kv.Value.ring!=null)kv.Value.ring.Rotate(0f,40f*Time.deltaTime,0f,Space.Self);
             if(Time.unscaledTime<next)return;
@@ -70,10 +79,11 @@ namespace Dravio
         {
             foreach(var r in dragon.GetComponentsInChildren<Renderer>(true))
             {
-                if(r==null || r is ParticleSystemRenderer || r.sharedMaterial==null || !r.sharedMaterial.HasProperty(RimColor))continue;
+                if(r==null || r is ParticleSystemRenderer || r.sharedMaterial==null || !r.sharedMaterial.HasProperty(rimColor))continue;
+                block.Clear();
                 r.GetPropertyBlock(block);
-                block.SetColor(RimColor,colour);
-                block.SetFloat(RimStrength,.8f);
+                block.SetColor(rimColor,colour);
+                block.SetFloat(rimStrength,.8f);
                 r.SetPropertyBlock(block);
             }
         }
@@ -119,6 +129,9 @@ namespace Dravio
         {
             foreach(var kv in shown)if(kv.Value.ring!=null)Destroy(kv.Value.ring.gameObject);
             shown.Clear();
+            if(sparkleGold!=null)Destroy(sparkleGold);
+            if(sparkleAstral!=null)Destroy(sparkleAstral);
+            block=null;
         }
     }
 }

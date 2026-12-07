@@ -28,6 +28,8 @@ namespace Dravio.EditorTools
             if (!path.StartsWith(Root, StringComparison.Ordinal)) return;
             bool shortSfx = path.StartsWith(Root + "SFX/", StringComparison.Ordinal);
             var ai = (AudioImporter)assetImporter;
+            // Do not overwrite the sound designer's serialized settings on each refresh.
+            if (!ai.importSettingsMissing) return;
             ai.forceToMono = shortSfx;
             ai.loadInBackground = !shortSfx;
             var s = ai.defaultSampleSettings;
@@ -57,11 +59,13 @@ namespace Dravio.EditorTools
             bank.mixer = AssetDatabase.LoadAssetAtPath<AudioMixer>(MixerPath);
             if (bank.mixer == null) missing.Add(MixerPath + " (run Dravio > Công cụ > Audio > Create DravioMasterMixer)");
 
+            bank.mainTheme = Clip("Music/" + AdaptiveMusicMix.MainThemeClip);
             bank.stems = new AudioClip[4];
             foreach (var s in AdaptiveMusicMix.All)
             {
                 bank.stems[(int)s] = Clip("Music/" + AdaptiveMusicMix.ClipName(s));
-                if (bank.stems[(int)s] == null) missing.Add(AdaptiveMusicMix.ClipName(s));
+                // With one main track the stems are optional.
+                if (bank.stems[(int)s] == null && bank.mainTheme == null) missing.Add(AdaptiveMusicMix.ClipName(s));
             }
             bank.ambience = SpatialAmbienceLayout.All.Select(a =>
             {

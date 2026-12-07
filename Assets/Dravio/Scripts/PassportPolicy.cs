@@ -16,7 +16,7 @@ namespace Dravio
     {
         public sealed class Pages
         {
-            public string Uid,Name,Species,Elements,Stamp,Profile,Genes,Lineage,RadiantSeal;
+            public string Uid,Name,Species,Elements,CombatElements,Stamp,Profile,Genes,Lineage,RadiantSeal;
             /// <summary>Cozy extras: radiant dragon, gold star seal on the left page.</summary>
             public bool Radiant;
             public ElementType MainElement;
@@ -77,7 +77,7 @@ namespace Dravio
                 if(loadout[i] is DragonSkillInstance k)
                 {
                     c.Open=true;c.Inherited=k.IsInherited;c.Name=SkillName(k.SkillId,vi);
-                    c.Detail=(vi?"Bậc ":"Rank ")+k.Rank+(k.IsInherited?(vi?" · thừa kế":" · inherited"):"");
+                    c.Detail=Element(k.Definition.Element,vi)+" · "+(vi?"Bậc ":"Rank ")+k.Rank+(k.IsInherited?(vi?" · thừa kế":" · inherited"):"");
                 }
                 else
                 {
@@ -114,6 +114,11 @@ namespace Dravio
             ElementType.Fire=>vi?"Lửa":"Fire",ElementType.Water=>vi?"Nước":"Water",ElementType.Nature=>vi?"Thiên nhiên":"Nature",
             ElementType.Sky=>vi?"Trời":"Sky",_=>vi?"Tinh Tú":"Astral",
         };
+
+        public static string ElementList(IReadOnlyList<ElementType> elements,bool vi)
+        {
+            var names=new List<string>();foreach(var e in elements)names.Add(Element(e,vi));return string.Join(" / ",names);
+        }
 
         public static string Zone(string id,bool vi)=>id switch
         {
@@ -166,6 +171,7 @@ namespace Dravio
             var elements=new List<string>();
             if(sp!=null)foreach(var e in sp.Elements)elements.Add(Element(e,vi));
             p.Elements=string.Join(" / ",elements);
+            p.CombatElements=sp==null?"":ElementList(BattleElements.Affinities(s,d),vi);
             p.MainElement=sp!=null && sp.Elements.Count>0?sp.Elements[0]:ElementType.Nature;
             p.Stamp=StampOf(d,vi);
             p.Radiant=Dravio.Domain.Progression.RadiantRules.IsRadiant(s,d.Uid);
@@ -175,7 +181,8 @@ namespace Dravio
             p.Profile=string.Join("\n",new[]
             {
                 (vi?"Cấp ":"Level ")+lv+" · "+CornerHudPolicy.GrowthLabel(s,d,vi),
-                (vi?"Nguyên tố: ":"Element: ")+p.Elements,
+                (vi?"Hệ gốc: ":"Native: ")+p.Elements,
+                (vi?"Hệ chiến đấu: ":"Combat affinity: ")+p.CombatElements,
                 (vi?"Tính cách: ":"Personality: ")+PersonalityName(d.Personality,vi),
                 (vi?"Đột biến: ":"Mutation: ")+MutationName(d.Mutation,vi),
                 (vi?"Gắn bó: ":"Bond: ")+d.Bond+"/100",

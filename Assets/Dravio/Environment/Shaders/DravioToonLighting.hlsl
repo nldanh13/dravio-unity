@@ -7,15 +7,47 @@ half DravioSoftRamp(half ndl, half threshold, half softness)
     half width = max(softness, 0.01h);
     return smoothstep(threshold-width, threshold+width, ndl);
 }
-half3 DravioCozyLight(half3 n, Light light, half3 floorColor, half3 shadowTint,
-                      half threshold, half softness, half ambientStrength, half wrap)
+// Matte painterly response (no specular term anywhere in this file).
+// Shaded side never drops below DRAVIO_MIN_AMBIENT and leans to a soft warm violet
+// instead of a muddy grey; SSAO (URP renderer feature) darkens crevices and contact.
+#define DRAVIO_MIN_AMBIENT 0.52h
+static const half3 DravioWarmViolet = half3(0.80h, 0.76h, 0.96h);
+half3 DravioPainterlyShadowTint(half3 shadowTint)
+{
+    return lerp(shadowTint, DravioWarmViolet, 0.45h);
+}
+// x = direct-light occlusion, y = ambient occlusion. 1 when SSAO is off or unavailable.
+half2 DravioSSAO(float4 positionCS)
+{
+#if defined(_SCREEN_SPACE_OCCLUSION)
+    AmbientOcclusionFactor ao = GetScreenSpaceAmbientOcclusion(GetNormalizedScreenSpaceUV(positionCS));
+    return half2(ao.directAmbientOcclusion, ao.indirectAmbientOcclusion);
+#else
+    return half2(1.0h, 1.0h);
+#endif
+}
+half3 DravioMatteShade(half3 lighting, half3 shadowTint, half lit, half ambientOcclusion)
+{
+    // Painted floor: lifts the dark side, keeps its violet hue, still lets SSAO deepen contact.
+    half3 floorTint = lerp(DravioPainterlyShadowTint(shadowTint), half3(1,1,1), lit);
+    return max(lighting, DRAVIO_MIN_AMBIENT * floorTint * ambientOcclusion);
+}
+half3 DravioCozyLightAO(half3 n, Light light, half3 floorColor, half3 shadowTint,
+                        half threshold, half softness, half ambientStrength, half wrap, half2 ao)
 {
     half ndl = dot(n, light.direction);
     half ramp = DravioSoftRamp(ndl, threshold, softness);
     half attenuation = light.shadowAttenuation * light.distanceAttenuation;
-    half3 ambient = max(SampleSH(n), floorColor) * ambientStrength;
-    half3 direct = light.color * attenuation * (ramp * 0.68h + saturate((ndl+0.35h)/1.35h)*wrap);
-    return direct + ambient * lerp(shadowTint, half3(1,1,1), ramp * attenuation);
+    half3 tint = DravioPainterlyShadowTint(shadowTint);
+    half3 ambient = max(SampleSH(n), floorColor) * ambientStrength * ao.y;
+    half3 direct = light.color * attenuation * ao.x * (ramp * 0.68h + saturate((ndl+0.35h)/1.35h)*wrap);
+    half3 lighting = direct + ambient * lerp(tint, half3(1,1,1), ramp * attenuation);
+    return DravioMatteShade(lighting, shadowTint, ramp * attenuation, ao.y);
+}
+half3 DravioCozyLight(half3 n, Light light, half3 floorColor, half3 shadowTint,
+                      half threshold, half softness, half ambientStrength, half wrap)
+{
+    return DravioCozyLightAO(n, light, floorColor, shadowTint, threshold, softness, ambientStrength, wrap, half2(1.0h, 1.0h));
 }
 half DravioBrush(float3 p, half strength)
 {
@@ -38,6 +70,21 @@ float DravioValueNoise(float2 p)
     float a = DravioHash21(i), b = DravioHash21(i + float2(1,0));
     float c = DravioHash21(i + float2(0,1)), d = DravioHash21(i + float2(1,1));
     return lerp(lerp(a, b, u.x), lerp(c, d, u.x), u.y);
+}
+// Painterly micro-grain / brush variation: a very light (~6.5%) world-space value noise,
+// projected on the three axes by the normal so every face gets it, two brush scales.
+// Fades out where a pixel covers more than a few centimetres (no shimmer at a distance).
+#define DRAVIO_PAINT_GRAIN 0.065h
+half DravioPaintGrain(float3 p, half3 n)
+{
+    half3 w = abs(n); w = w / max(w.x + w.y + w.z, 1e-3h);
+    float2 a = p.zy, b = p.xz, c = p.xy;
+    float coarse = DravioValueNoise(a * 3.1) * w.x + DravioValueNoise(b * 3.1 + 7.7) * w.y + DravioValueNoise(c * 3.1 + 3.3) * w.z;
+    float fine   = DravioValueNoise(a * 9.7 + 1.9) * w.x + DravioValueNoise(b * 9.7 + 5.1) * w.y + DravioValueNoise(c * 9.7 + 8.4) * w.z;
+    float v = coarse * 0.65 + fine * 0.35;          // 0..1
+    float footprint = max(length(ddx(p)), length(ddy(p)));
+    half fade = 1.0h - smoothstep(0.03, 0.22, footprint);
+    return 1.0h + DRAVIO_PAINT_GRAIN * (half)(v * 2.0 - 1.0) * fade;
 }
 // Low-frequency world-space colour patches for grass caps: two octaves, upward faces only,
 // so cliffs and sides keep their colour. strength 0 returns the albedo unchanged.

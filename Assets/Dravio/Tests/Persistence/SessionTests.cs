@@ -352,6 +352,30 @@ namespace Dravio.Persistence.Tests
         }
 
         [Test]
+        public void ResetToNewGame_starts_over_and_keeps_the_old_progress_as_backup1()
+        {
+            var store = new MemorySaveStore();
+            var rig = new SessionRig(store, PFix.T0);
+            using GameSession s = rig.NewSession();
+            Assert.That(s.Status, Is.EqualTo(SessionStatus.Ready));
+            string oldSaveId = s.State.SaveId;
+            string oldMain = store.Get(SaveSlot.Main);
+            Assert.That(oldMain, Is.Not.Null);
+
+            Assert.That(s.ResetToNewGame(), Is.True);
+            Assert.That(s.State.SaveId, Is.Not.EqualTo(oldSaveId), "a new save");
+            Assert.That(s.LoadedFrom, Is.EqualTo("new"));
+            Assert.That(store.Get(SaveSlot.Backup1), Is.EqualTo(oldMain), "the old progress is still recoverable");
+            Assert.That(store.Get(SaveSlot.Main), Does.Contain(s.State.SaveId));
+
+            var broken = new MemorySaveStore();
+            broken.Slots[SaveSlot.Main] = "garbage";
+            using GameSession stopped = new SessionRig(broken, PFix.T0).NewSession();
+            Assert.That(stopped.ResetToNewGame(), Is.False, "an unrecoverable session uses StartFresh");
+            Assert.That(broken.Get(SaveSlot.Main), Is.EqualTo("garbage"));
+        }
+
+        [Test]
         public void Session_without_writer_lock_cannot_import_over_a_broken_save()
         {
             var store = new MemorySaveStore();

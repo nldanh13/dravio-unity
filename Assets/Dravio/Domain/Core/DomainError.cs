@@ -142,6 +142,8 @@ namespace Dravio.Domain.Core
         [WireName("focus-running")] FocusRunning,
         [WireName("focus-not-running")] FocusNotRunning,
         [WireName("focus-not-finished")] FocusNotFinished,
+        // Cloud-veil gates
+        [WireName("veil-gate-cleared")] VeilGateCleared,
     }
 
     /// <summary>Lỗi nghiệp vụ trả về từ dispatch. Không phải exception: lệnh bị từ chối là luồng bình thường.</summary>

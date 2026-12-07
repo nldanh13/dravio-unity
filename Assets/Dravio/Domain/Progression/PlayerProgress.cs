@@ -69,18 +69,23 @@ namespace Dravio.Domain.Progression
         public long Food { get; set; } = FoodRules.StarterFood;
         /// <summary>(researchDone) U8.3: nghiên cứu có tên đã hoàn thành ở Nhà kính, theo thứ tự catalog.</summary>
         public List<string> ResearchDone { get; set; } = new List<string>();
+        /// <summary>(clearedVeils) Cloud-veil gates the player has cleared ("gate_Act2A_…"), sorted Ordinal. Presentation decides when a
+        /// gate's checklist is met; the save only remembers that it was cleared.</summary>
+        public List<string> ClearedVeils { get; set; } = new List<string>();
         /// <summary>(bondRules) U8.2: luật gắn bó. Chỉ ghi vào save khi khác mặc định.</summary>
         public BondRuleSet BondRules { get; set; } = BondRuleSet.Cozy;
         /// <summary>(radiant) Cozy extras: uid của rồng Ánh Sắc (<see cref="RadiantRules"/>), sắp xếp Ordinal. Chỉ giữ rồng còn trong save.</summary>
         public List<string> Radiant { get; set; } = new List<string>();
         /// <summary>(islandProps) Cozy extras: đồ trang trí đặt tự do trên đảo, theo thứ tự đặt (<see cref="IslandPropRules"/>).</summary>
         public List<IslandPropPlacement> IslandProps { get; set; } = new List<IslandPropPlacement>();
+        /// <summary>(rewardChoices) Gifts waiting for the player's pick, oldest first (<see cref="RewardChoiceRules"/>).</summary>
+        public List<string> RewardChoices { get; set; } = new List<string>();
         /// <summary>(focus) Cozy extras: phiên tập trung Pomodoro (<see cref="FocusRules"/>).</summary>
         public FocusState Focus { get; set; } = new FocusState();
 
         public bool IsEmpty => TotalXp == 0 && Counters.Count == 0 && AchievementStars.Count == 0 && StoryClaimed.Count == 0
             && Daily.Day == null && Dragons.Count == 0 && HabitatTiers.Count == 0 && Food == FoodRules.StarterFood && BondRules == BondRuleSet.Cozy && ResearchDone.Count == 0
-            && Radiant.Count == 0 && IslandProps.Count == 0 && (Focus == null || Focus.IsEmpty);
+            && Radiant.Count == 0 && IslandProps.Count == 0 && ClearedVeils.Count == 0 && RewardChoices.Count == 0 && (Focus == null || Focus.IsEmpty);
 
         public long Counter(string id) => Counters.TryGetValue(id, out long n) ? n : 0;
 
@@ -101,8 +106,10 @@ namespace Dravio.Domain.Progression
             foreach (var kv in Dragons) c.Dragons[kv.Key] = kv.Value.Clone();
             c.HabitatTiers = new SortedDictionary<string, int>(HabitatTiers, StringComparer.Ordinal);
             c.ResearchDone = new List<string>(ResearchDone);
+            c.ClearedVeils = new List<string>(ClearedVeils);
             c.Radiant = new List<string>(Radiant);
             c.IslandProps = new List<IslandPropPlacement>(IslandProps);
+            c.RewardChoices = new List<string>(RewardChoices);
             c.Focus = Focus?.Clone() ?? new FocusState();
             return c;
         }

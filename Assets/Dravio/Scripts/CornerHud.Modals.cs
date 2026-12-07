@@ -59,6 +59,14 @@ namespace Dravio
             ((Image)close.targetGraphic).sprite=rounded;((Image)close.targetGraphic).type=Image.Type.Sliced;
             Pin((RectTransform)close.transform,new Vector2(1,1),new Vector2(-12,-12),new Vector2(86,40));
             cl.text=ui.Vietnamese?"Đóng":"Close";
+            if(GameplayAssetArt.Surface((Image)close.targetGraphic,"ui_btn_close",0))
+            {
+                ((Image)close.targetGraphic).preserveAspect=true;cl.enabled=false;
+                var o=close.GetComponent<Outline>();if(o!=null)o.enabled=false;
+                var st=close.spriteState;st.pressedSprite=GameplayAssetArt.Load("ui_btn_close_pressed");close.spriteState=st;
+                if(st.pressedSprite!=null)close.transition=Selectable.Transition.SpriteSwap;
+                Pin((RectTransform)close.transform,new Vector2(1,1),new Vector2(-10,-10),new Vector2(56,56));
+            }
             m.startedAt=Time.unscaledTime;
             modal=m;
             Animate(m);
@@ -75,6 +83,7 @@ namespace Dravio
         void CloseModal(bool instant)
         {
             if(modal==null)return;
+            if(cloudPanel!=null&&modal.panel==cloudPanel&&!cloudRedraw)ResetCloudBackup();
             if(closingModal!=null && closingModal.root!=null)Destroy(closingModal.root.gameObject);
             closingModal=null;
             if(instant){Destroy(modal.root.gameObject);modal=null;return;}
@@ -109,7 +118,7 @@ namespace Dravio
         void UpdateModals()
         {
             Animate(modal);Animate(closingModal);
-            if(Keyboard.current!=null && Keyboard.current.escapeKey.wasPressedThisFrame && modal!=null){CloseModal(false);escHandled=true;}
+            if(Keyboard.current!=null && Keyboard.current.escapeKey.wasPressedThisFrame && modal!=null){CloseModal(false);escHandled=true;MobileBack.Consume();}
             var p=Pointer.current;
             if(p==null || modal!=null || !ui.Collapsed || hud.BuildModeOn)return;
             if(p.press.wasPressedThisFrame){pressAt=p.position.ReadValue();pressed=!OverUi();}
@@ -149,6 +158,7 @@ namespace Dravio
             var b=RoundButton(parent,text,text,text,fill,run,out var label);
             ((Image)b.targetGraphic).sprite=rounded;((Image)b.targetGraphic).type=Image.Type.Sliced;
             label.text=text;label.color=ink;label.fontSize=16;
+            Skin(b,LookOf(fill));
             return b;
         }
 
@@ -302,6 +312,7 @@ namespace Dravio
             for(int i=0;i<p.Stats.Count;i++)
             {
                 var (label,value)=p.Stats[i];
+                if(vi)label=label switch{"HP"=>"Máu","ATK"=>"Công","DEF"=>"Thủ","SPD"=>"Tốc độ","HARVEST"=>"Thu hoạch","BOND"=>"Gắn kết",_=>label};
                 int col=i%3,row=i/3;
                 var chip=Node("Stat "+label,right);
                 chip.anchorMin=new Vector2(col/3f,0);chip.anchorMax=new Vector2((col+1)/3f,0);chip.pivot=new Vector2(.5f,0);
@@ -329,9 +340,9 @@ namespace Dravio
             Pin((RectTransform)prev.transform,new Vector2(0,0),new Vector2(24,16),new Vector2(56,Touch));
             var next=Pill(panel,"›",C(DravioUiTokens.BorderWoodDark),C(DravioUiTokens.SurfaceParchment),()=>OpenPassport(PassportPolicy.Step(uids,passportUid,1)));
             Pin((RectTransform)next.transform,new Vector2(1,0),new Vector2(-24,16),new Vector2(56,Touch));
-            var go=Pill(panel,vi?"Đến vị trí rồng":"Go to dragon",C(DravioUiTokens.ActionTealPrimary),C(DravioUiTokens.SurfaceParchment),()=>GoToDragon(passportUid));
+            var go=Pill(panel,d.Location.Kind==LocationKind.Storage?(vi?"Đưa ra đảo":"Place on island"):(vi?"Đến vị trí rồng":"Go to dragon"),C(DravioUiTokens.ActionTealPrimary),C(DravioUiTokens.SurfaceParchment),()=>{if(d.Location.Kind==LocationKind.Storage)OpenHabitatPicker(passportUid);else GoToDragon(passportUid);});
             Pin((RectTransform)go.transform,new Vector2(.5f,0),new Vector2(-130,16),new Vector2(240,Touch));
-            var more=Pill(panel,vi?"Hồ sơ đầy đủ":"Full record",C(DravioUiTokens.BorderWoodLight),C(DravioUiTokens.SurfaceParchment),()=>{CloseModal(true);Open(HudPage.Dragons);});
+            var more=Pill(panel,vi?"Hồ sơ đầy đủ":"Full record",C(DravioUiTokens.BorderWoodLight),C(DravioUiTokens.SurfaceParchment),()=>OpenInventory(0,0));
             Pin((RectTransform)more.transform,new Vector2(.5f,0),new Vector2(130,16),new Vector2(220,Touch));
             if(uids.Count<2){prev.gameObject.SetActive(false);next.gameObject.SetActive(false);}
         }
@@ -341,7 +352,14 @@ namespace Dravio
             CloseModal(false);
             var d=host.Session?.State?.FindDragon(uid);
             if(d==null)return;
-            if(d.Location.Kind==LocationKind.Zone)hud.Camera3D?.TryFocus(DioramaPresentationConfig.AnchorForZone(d.Location.ZoneId));
+            if(d.Location.Kind==LocationKind.Zone)
+            {
+                var anchor=DioramaPresentationConfig.AnchorForZone(d.Location.ZoneId);
+                var points=new List<KeyValuePair<string,Vector3>>();living?.ResidentAnchors(points);
+                bool framed=false;
+                foreach(var p in points)if(p.Key==uid){framed=hud.Camera3D?.TryFocusPoint(anchor,p.Value)==true;break;}
+                if(!framed)hud.Camera3D?.TryFocus(anchor);
+            }
             if(living==null || !living.SelectResident(uid))
                 Hint("Rồng này đang ở "+PassportPolicy.StampOf(d,true),"This dragon is in: "+PassportPolicy.StampOf(d,false));
         }

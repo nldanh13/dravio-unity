@@ -18,7 +18,22 @@
     <Compile Include="../../../Domain/**/*.cs" />
     <Compile Include="../../../Persistence/**/*.cs" />
     <Compile Include="../../../Platform/*.cs" />
+    <Compile Include="../../../Online/SeoulWire.cs" />
+    <Compile Include="../../../Online/OnlineEntryPolicy.cs" />
+    <Compile Include="../../../Online/OnlineHudPolicy.cs" />
+    <Compile Include="../../../Online/OnlinePerformancePolicy.cs" />
+    <Compile Include="OnlinePerformancePolicyTests.cs" />
+    <Compile Include="OnlineHudPolicyTests.cs" />
+    <Compile Include="OnlineEntryPolicyTests.cs" />
+    <Compile Include="SeoulWireTests.cs" />
     <Compile Include="../*.cs;../Support/*.cs" />
+    <!-- Theme packs: the theme choice is a player setting, never in the save (Unity: tests live in this ~ folder because
+         Scripts/Themes belongs to Assembly-CSharp, which the Persistence test assembly does not reference). -->
+    <Compile Include="../../../Scripts/Themes/ThemeSelection.cs" />
+    <Compile Include="ThemeIsolationTests.cs" />
+    <Compile Include="../../../Scripts/TitleScreenPolicy.cs" />
+    <Compile Include="TitleScreenPolicyTests.cs" />
+    <Compile Include="SaveFolderMigrationTests.cs" />
     <!-- U2.12: trạng thái cuối hành trình ba thế giới lấy từ bộ mô phỏng của Domain.Tests (Unity: tham chiếu assembly Dravio.Domain.Tests). -->
     <Compile Include="../../Domain/Simulation/EconomySimulator.cs" />
     <Compile Include="../../Domain/Simulation/AlphaJourney.cs" />

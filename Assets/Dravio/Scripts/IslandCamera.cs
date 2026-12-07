@@ -36,6 +36,16 @@ namespace Dravio
 
         /// <summary>True while a drag is panning the island (taps on dragons are not drags).</summary>
         public bool Dragging=>dragging;
+        // Online pilot owns only Origin. Wider Meadow framing is presentation, not a realm unlock.
+        public bool FrameWholeOrigin { get; set; }
+        SanctuaryStage FramingStage=>FrameWholeOrigin&&SanctuaryVisualStage.Effective<SanctuaryStage.Act1A_MeadowCompanion?SanctuaryStage.Act1A_MeadowCompanion:SanctuaryVisualStage.Effective;
+        DioramaStageLimits FramingLimits()
+        {
+            var limits=SanctuaryStageEvaluator.Limits(FramingStage);
+            // Increase only the Origin camera distance; preserve the existing pan and unlock gates.
+            if(!FrameWholeOrigin||FramingStage>SanctuaryStage.Act1B_Greenhouse)return limits;
+            return new DioramaStageLimits(limits.MinX,limits.MaxX,limits.MinZ,limits.MaxZ,72f,limits.DefaultDistance,limits.MaxDistance,limits.MaxDistance);
+        }
 
         /// <summary>Current presentation mode for the main camera (orthographic gameplay stays Legacy2D).</summary>
         public static WorldPresentationMode ModeFor(Camera cam)=>DioramaPresentationConfig.Resolve(cam!=null && !cam.orthographic);
@@ -55,7 +65,7 @@ namespace Dravio
         public void FocusAnchor(DioramaAnchor anchor)
         {
             if(rig==null)rig=new DioramaCameraRig(DioramaAnchor.Overview);
-            rig.Focus(anchor);
+            FocusResolved(anchor);
         }
 
         /// <summary>Focus the anchor that frames a sanctuary zone ("origin", "ocean", "sky", "ruins").</summary>
@@ -181,6 +191,11 @@ namespace Dravio
             {
                 rigCamera=cam;view=cam;fit=null;pressed=dragging=false;pinchDistance=0f;
                 if(rig==null)rig=new DioramaCameraRig(DioramaAnchor.Overview);
+                if(SectCompoundScene.IsApplied(cam.gameObject.scene) && SanctuaryStageEvaluator.AnchorUnlocked(rig.Anchor,SanctuaryVisualStage.Effective))
+                {
+                    rig.Limits=FramingLimits();
+                    FocusResolved(rig.Anchor,0f);
+                }
                 cam.nearClipPlane=DioramaCameraMath.NearClip;cam.farClipPlane=DioramaCameraMath.FarClip;
             }
             ApplyStage();
@@ -199,15 +214,88 @@ namespace Dravio
             if(rigStage==stage)return;
             bool first=rigStage==null;
             rigStage=stage;
-            rig.Limits=SanctuaryStageEvaluator.Limits(stage);
-            if(!SanctuaryStageEvaluator.AnchorUnlocked(rig.Anchor,stage))rig.Focus(DioramaAnchor.Meadow,first?0f:DioramaCameraMath.TransitionSeconds);
+            rig.Limits=FramingLimits();
+            if(!SanctuaryStageEvaluator.AnchorUnlocked(rig.Anchor,stage))FocusResolved(DioramaAnchor.Meadow,first?0f:DioramaCameraMath.TransitionSeconds);
         }
 
         /// <summary>Focus an anchor if the current stage has opened it; returns false (no move) for a locked anchor.</summary>
         public bool TryFocus(DioramaAnchor anchor)
         {
             if(rig==null || !SanctuaryStageEvaluator.AnchorUnlocked(anchor,SanctuaryVisualStage.Effective))return false;
-            rig.Focus(anchor);
+            FocusResolved(anchor);
+            return true;
+        }
+
+        void FocusResolved(DioramaAnchor anchor,float seconds=DioramaCameraMath.TransitionSeconds)
+        {
+            pressed=dragging=false;pinchDistance=0f;
+            var cam=rigCamera!=null?rigCamera:Camera.main;
+            if(anchor==DioramaAnchor.Meadow && FramingStage==SanctuaryStage.Act0_FirstEgg && cam!=null)
+            {
+                var meadow=SectCompoundScene.Root(cam.gameObject.scene,SectCompoundScene.Zones[0]);
+                var nest=meadow!=null?meadow.GetComponentsInChildren<Transform>(true).FirstOrDefault(t=>t.name=="LM_DragonNest"):null;
+                if(nest!=null)
+                {
+                    var p=nest.position;
+                    rig.FocusAt(anchor,new DioramaPoint(p.x,p.y,p.z),DioramaCameraMath.MinDistance,seconds,20f,35f);
+                    return;
+                }
+            }
+            if(SectCompoundScene.TryFrame(cam,anchor,rig.Limits,FramingStage,out var target,out float distance,out float fov,out float pitch))
+            {
+                bool fixedScenePitch=anchor==DioramaAnchor.Overview ||
+                    SectCompoundScene.Root(cam.gameObject.scene,SectCompoundScene.Zones[0])?.Find(SectCompoundScene.ReadabilityMarker)!=null;
+                rig.FocusAt(anchor,target,distance,seconds,fov,fixedScenePitch?(float?)pitch:null);
+            }
+            else if(anchor==DioramaAnchor.RuinedPlateau && TryRuinsFrame(out target,out distance,out fov))
+                rig.FocusAt(anchor,target,distance,seconds,requestedFov:fov);
+            else rig.Focus(anchor,seconds);
+        }
+
+        public bool TryFocusPoint(DioramaAnchor anchor,Vector3 point)
+        {
+            if(rig==null || !SanctuaryStageEvaluator.AnchorUnlocked(anchor,SanctuaryVisualStage.Effective))return false;
+            pressed=dragging=false;pinchDistance=0f;
+            rig.FocusAt(anchor,new DioramaPoint(point.x,point.y,point.z),DioramaCameraMath.MinDistance,.65f,20f,32f);
+            return true;
+        }
+
+        bool TryRuinsFrame(out DioramaPoint target,out float distance,out float fov)
+        {
+            target=default;distance=0;fov=DioramaCameraMath.Fov;
+            var cam=rigCamera!=null?rigCamera:Camera.main;
+            if(cam==null || cam.orthographic || !cam.gameObject.scene.IsValid())return false;
+            var root=cam.gameObject.scene.GetRootGameObjects().FirstOrDefault(g=>g.name=="06_Zone4_RuinedPlateau");
+            if(root==null)return false;
+            // The preview builder translates Zone 4 after the authored layout is loaded.
+            // Resolve world-space geometry in the playable scene, not the obsolete layout coordinates.
+            var cap=root.transform.Find("Ruined_Plateau");
+            if(cap==null)return false;
+            var core=root.transform.Find("TerrainBeautySeams_v5/V5_Closed_Ruined_Plateau");
+            var gate=root.transform.Find("LM_RuinedGates");
+            if(gate==null)gate=root.transform.Find("Landmarks/LM_RuinedGates");
+            Bounds bounds=default;bool found=false;
+            void Include(Transform t,bool visibleOnly)
+            {
+                if(t==null)return;
+                foreach(var r in t.GetComponentsInChildren<Renderer>(true))
+                {
+                    if(visibleOnly && (!r.enabled || !r.gameObject.activeInHierarchy))continue;
+                    var b=r.bounds;
+                    if(b.size.sqrMagnitude<.001f)continue;
+                    if(!found){bounds=b;found=true;}else bounds.Encapsulate(b);
+                }
+            }
+            Include(core,true);
+            if(!found)Include(cap,false); // original cap is retained even when its renderer is disabled
+            Include(gate,true);
+            if(!found)return false;
+            var center=bounds.center;
+            target=rig.Limits.Clamp(new DioramaPoint(center.x,center.y,center.z));
+            var lo=bounds.min;var hi=bounds.max;
+            var min=new DioramaPoint(lo.x,lo.y,lo.z);var max=new DioramaPoint(hi.x,hi.y,hi.z);
+            fov=DioramaCameraMath.RuinsFitFov(min,max,target,cam.aspect);
+            distance=DioramaCameraMath.RuinsFitDistance(min,max,target,cam.aspect,fov);
             return true;
         }
 

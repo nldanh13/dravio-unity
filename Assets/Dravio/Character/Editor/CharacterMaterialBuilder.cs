@@ -39,11 +39,27 @@ namespace Dravio.Character.Editor
             string name = stem.Substring(0, stem.Length - "_BaseColor".Length);
             string ext = Path.GetExtension(baseColorPath);
             string matPath = MaterialFolder + "/" + name + ".mat";
-            if (File.Exists(matPath)) { message = "Material exists, not overwritten: " + matPath; return null; }
+            if (File.Exists(matPath))
+            {
+                var existing=AssetDatabase.LoadAssetAtPath<Material>(matPath);
+                var source=AssetDatabase.LoadAssetAtPath<Texture2D>(baseColorPath);
+                // Preserve deliberate artist bindings. Repair only a generated material's missing base map.
+                if(existing!=null&&source!=null&&existing.HasProperty("_BaseMap")&&
+                    (existing.GetTexture("_BaseMap")==null||string.IsNullOrEmpty(AssetDatabase.GetAssetPath(existing.GetTexture("_BaseMap")))))
+                {
+                    existing.SetTexture("_BaseMap",source);
+                    EditorUtility.SetDirty(existing);
+                    message="Restored missing BaseColor binding: "+matPath;
+                    return existing;
+                }
+                message="Material exists, not overwritten: "+matPath;return null;
+            }
             var shader = Shader.Find("Universal Render Pipeline/Lit");
             if (shader == null) { message = "URP Lit shader not found; is URP the active pipeline?"; return null; }
+            var baseTexture=AssetDatabase.LoadAssetAtPath<Texture2D>(baseColorPath);
+            if(baseTexture==null){message="Missing BaseColor texture: "+baseColorPath;return null;}
             var mat = new Material(shader) { name = name };
-            mat.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(baseColorPath));
+            mat.SetTexture("_BaseMap", baseTexture);
             mat.SetColor("_BaseColor", Color.white);
             var normal = AssetDatabase.LoadAssetAtPath<Texture2D>(dir + "/" + name + "_Normal" + ext);
             if (normal != null)

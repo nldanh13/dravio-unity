@@ -18,7 +18,7 @@ namespace Dravio
     public sealed class SanctuaryPhotoMode : MonoBehaviour
     {
         CozyModeKit kit;
-        RectTransform bar,frame;
+        RectTransform bar,frame,namePlate;
         CanvasGroup barGroup;
         Text moodText,frameText,fovText,blurText,titleText;
         PhotoModePolicy.View view;
@@ -51,13 +51,14 @@ namespace Dravio
             Strip(inner,new Vector2(0,1),new Vector2(1,1),new Vector2(0,-3),new Vector2(0,0),gold);
             Strip(inner,new Vector2(0,0),new Vector2(0,1),new Vector2(0,0),new Vector2(3,0),gold);
             Strip(inner,new Vector2(1,0),new Vector2(1,1),new Vector2(-3,0),new Vector2(0,0),gold);
-            var name=CozyModeKit.Node("Name",frame);CozyModeKit.Pin(name,new Vector2(0,0),new Vector2(60,52),new Vector2(640,60));
+            var name=CozyModeKit.Node("Name",frame);CozyModeKit.Pin(name,new Vector2(0,0),new Vector2(60,52),new Vector2(640,60));namePlate=name;
             var plate=name.gameObject.AddComponent<Image>();plate.sprite=kit.Rounded;plate.type=Image.Type.Sliced;plate.color=paper;plate.raycastTarget=false;
-            titleText=kit.Label(name,26,ink,TextAnchor.MiddleLeft,FontStyle.Bold);
-            var stamp=CozyModeKit.Node("Stamp",frame);CozyModeKit.Pin(stamp,new Vector2(1,0),new Vector2(-64,56),new Vector2(150,150));
+            titleText=kit.Label(name,26,ink,TextAnchor.MiddleCenter,FontStyle.Bold);
+            // The stamp sits on the paper border's corner, so it does not cover the picture.
+            var stamp=CozyModeKit.Node("Stamp",frame);CozyModeKit.Pin(stamp,new Vector2(1,0),new Vector2(-8,6),new Vector2(96,96));
             stamp.localRotation=Quaternion.Euler(0,0,-12);
             var si=stamp.gameObject.AddComponent<Image>();si.sprite=kit.Circle;si.color=CozyModeKit.C(DravioUiTokens.ActionWarmDanger,.16f);si.raycastTarget=false;
-            var st=kit.Label(stamp,22,CozyModeKit.C(DravioUiTokens.ActionWarmDanger,.85f),TextAnchor.MiddleCenter,FontStyle.Bold);
+            var st=kit.Label(stamp,14,CozyModeKit.C(DravioUiTokens.ActionWarmDanger,.85f),TextAnchor.MiddleCenter,FontStyle.Bold);
             st.text="DRAVIO\nSANCTUARY\n*";
             frame.gameObject.SetActive(false);
 
@@ -118,6 +119,8 @@ namespace Dravio
             var s=kit.State;
             int lv=s!=null?CornerHudPolicy.Level(s):1;
             titleText.text=PhotoModePolicy.PostcardTitle(kit.Vietnamese?"Khu bảo tồn Dravio":"Dravio Sanctuary",kit.Vietnamese)+" · "+(kit.Vietnamese?"Cấp ":"Level ")+lv;
+            // The plate hugs its line instead of a fixed 640 px bar that was mostly empty.
+            namePlate.sizeDelta=new Vector2(Mathf.Clamp(titleText.preferredWidth+40f,220f,640f),namePlate.sizeDelta.y);
             foreach(var sl in bar.GetComponentsInChildren<Slider>(true))
                 if(sl.name=="FOV")sl.SetValueWithoutNotify(view.Fov);else if(sl.name=="Blur")sl.SetValueWithoutNotify(view.Blur);
             Refresh();
@@ -233,6 +236,7 @@ namespace Dravio
         {
             capturing=true;
             barGroup.alpha=0f;
+            kit.HideToast(); // the "drag to turn" hint must not end up in the postcard
             yield return new WaitForEndOfFrame();
             var tex=ScreenCapture.CaptureScreenshotAsTexture();
             byte[] png=tex!=null?tex.EncodeToPNG():null;

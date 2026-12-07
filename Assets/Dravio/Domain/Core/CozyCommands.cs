@@ -104,4 +104,20 @@ namespace Dravio.Domain.Core
         public string DragonUid { get; }
         public int ChancePermille { get; }
     }
+
+    /// <summary>The player cleared a cloud-veil gate ("Vén mây"); remembered in playerProgress.clearedVeils.</summary>
+    public sealed class ClearVeilGateCommand : GameCommand
+    {
+        public ClearVeilGateCommand(string requestId, string gateId) : base(requestId) { GateId = gateId; }
+        public string GateId { get; }
+        public override string Type => "clearVeilGate";
+        internal override bool IsWellFormed() => IsId(GateId);
+    }
+
+    public sealed class VeilGateCleared : DomainEvent
+    {
+        public VeilGateCleared(string gateId) { GateId = gateId; }
+        public override string Type => "veilGateCleared";
+        public string GateId { get; }
+    }
 }

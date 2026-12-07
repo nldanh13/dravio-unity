@@ -1,0 +1,37 @@
+name: Authoritative idle economy contract
+on:
+  pull_request:
+    paths:
+      - 'backend/economy/**'
+      - 'backend/cloud/o01_schema.sql'
+      - 'backend/cloud/test_bootstrap.sql'
+      - '.github/workflows/idle-economy.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  postgres-idle:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: ci-only
+          POSTGRES_DB: dravio_ci
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGPASSWORD: ci-only
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test isolated server wallet and idle harvest
+        run: |
+          psql -h localhost -U postgres -d dravio_ci -v ON_ERROR_STOP=1 -f backend/cloud/test_bootstrap.sql
+          psql -h localhost -U postgres -d dravio_ci -v ON_ERROR_STOP=1 -f backend/cloud/o01_schema.sql
+          psql -h localhost -U postgres -d dravio_ci -v ON_ERROR_STOP=1 -f backend/economy/o02_idle_schema.sql
+          psql -h localhost -U postgres -d dravio_ci -v ON_ERROR_STOP=1 -f backend/economy/o02_idle_test.sql
+          python3 backend/economy/test_concurrent.py
