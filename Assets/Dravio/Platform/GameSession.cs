@@ -22,6 +22,7 @@ namespace Dravio.Platform
         public Func<string> NewId { get; set; } = () => Guid.NewGuid().ToString();
         /// <summary>Trạng thái hiển thị lúc khởi động (Unity: Application.isFocused / không paused).</summary>
         public bool StartVisible { get; set; } = true;
+        public bool StartWithFirstEgg { get; set; }
         /// <summary>
         /// U2.6: luật thiên tai. Mặc định <see cref="Dravio.Domain.Catalog.DisasterRules.Production"/> (thiên tai tự nhiên TẮT tới khi ADR 0202 được duyệt).
         /// Chỉ build cân bằng / QA mới truyền bộ luật khác.
@@ -115,7 +116,9 @@ namespace Dravio.Platform
         private GameState NewGame()
         {
             string saveId = _env.NewId();
-            return InitialStateFactory.Create(saveId, _env.Clock.NowMs(), Rng.Create(Rng.HashSeed("new-save", saveId)));
+            var rng = Rng.Create(Rng.HashSeed("new-save", saveId));
+            long now = _env.Clock.NowMs();
+            return _env.StartWithFirstEgg ? InitialStateFactory.CreateFirstEgg(saveId, now, rng) : InitialStateFactory.Create(saveId, now, rng);
         }
 
         private GameState Apply(GameState state, AdvanceMode mode)
@@ -267,6 +270,34 @@ namespace Dravio.Platform
             Run();
         }
 
+        /// <summary>
+        /// "Chơi mới" từ màn hình tiêu đề / Cài đặt (người chơi đã xác nhận): thay tiến trình đang chơi bằng một save mới.
+        /// Tiến trình cũ không mất: lần ghi xoay nó xuống backup1 (còn backup2). Chỉ khi phiên đang Ready và giữ khóa ghi.
+        /// Trả false (không đổi gì) khi không được phép hoặc ghi lỗi.
+        /// </summary>
+        public bool ResetToNewGame()
+        {
+            if (_manager == null || Status != SessionStatus.Ready || !(_env.WriterLock == null || _env.WriterLock.Acquired)) return false;
+            GameState state = NewGame();
+            try
+            {
+                if (!_manager.Save(state, force: true)) { CheckConflict(); return false; }
+            }
+            catch (SaveWriteException)
+            {
+                SaveError = true;
+                Notify();
+                return false;
+            }
+            State = state;
+            LoadedFrom = "new";
+            MigratedFrom = null;
+            LastSavedAtMs = _env.Clock.NowMs();
+            SaveError = false;
+            Notify();
+            return true;
+        }
+
         /// <summary>Gửi lệnh người chơi qua command bus; requestId do phiên gán. Phiên chỉ xem/đang thay save → null.</summary>
         public DomainError Send(Func<string, GameCommand> build)
         {
@@ -297,7 +328,9 @@ namespace Dravio.Platform
             cmd is MoveToShelterCommand || cmd is AssessCaseCommand || cmd is SetCarePlanCommand || cmd is StartCareCommand || cmd is ReviewCaseCommand ||
             cmd is DischargeDragonCommand ||
             // U8.2: đổi vàng lấy thức ăn ở sạp chợ.
-            cmd is BuyFoodCommand;
+            cmd is BuyFoodCommand ||
+            // Owner rule 2026-12: a picked gift (food/gold/materials) is saved at once.
+            cmd is ChooseRewardCommand;
 
         public string ExportText() => _manager != null && State != null ? _manager.ExportText(State) : null;
 

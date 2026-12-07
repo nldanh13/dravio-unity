@@ -107,6 +107,7 @@ namespace Dravio.Character.Editor
             log.AppendLine("  prefab: " + (existed ? "exists, kept unchanged: " + prefabPath : msg));
             if (prefab == null) return false;
             if (!existed) DecorateDragonPrefab(prefabPath, e, modelPath, animated, log);
+            else RepairMissingLodSlots(prefabPath,e.name,mat,log);
             var entry = catalog.entries.FirstOrDefault(x => x.speciesId == e.species && x.stage == ParseStage(e.stage));
             if (entry == null) { entry = new DragonVisualCatalog.Entry(); catalog.entries.Add(entry); }
             entry.speciesId = e.species;
@@ -183,6 +184,30 @@ namespace Dravio.Character.Editor
             mi.clipAnimations = clips;
             mi.SaveAndReimport();
             log.AppendLine("  clips: " + string.Join(", ", clips.Select(c => c.name + "[" + c.firstFrame + "-" + c.lastFrame + (c.loopTime ? " loop" : "") + "]").ToArray()));
+        }
+
+        // Only the generated prefab's authored LODs and truly empty slots. Never replace a
+        // valid artist material or remap a different model's texture coordinates.
+        private static void RepairMissingLodSlots(string prefabPath,string stem,Material material,StringBuilder log)
+        {
+            if(material==null||!material.HasProperty("_BaseMap")||material.GetTexture("_BaseMap")==null)return;
+            var root=PrefabUtility.LoadPrefabContents(prefabPath);
+            int repaired=0;
+            try
+            {
+                foreach(var group in root.GetComponentsInChildren<LODGroup>(true))
+                    foreach(var lod in group.GetLODs())
+                        foreach(var renderer in lod.renderers)
+                        {
+                            if(renderer==null||!renderer.name.StartsWith(stem,System.StringComparison.Ordinal))continue;
+                            var slots=renderer.sharedMaterials;bool changed=false;
+                            for(int i=0;i<slots.Length;i++)if(slots[i]==null){slots[i]=material;changed=true;repaired++;}
+                            if(changed)renderer.sharedMaterials=slots;
+                        }
+                if(repaired>0)PrefabUtility.SaveAsPrefabAsset(root,prefabPath);
+                log.AppendLine("  restored empty LOD material slots: "+repaired);
+            }
+            finally{PrefabUtility.UnloadPrefabContents(root);}
         }
 
         private static void DecorateDragonPrefab(string prefabPath, ImportManifest.Entry e, string modelPath, bool animated, StringBuilder log)

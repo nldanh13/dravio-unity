@@ -111,12 +111,12 @@ namespace Dravio.Domain.Battle
         }
 
         /// <summary>Mở một trận cho UI. Kết quả được nhận bằng <see cref="ClaimBattleCommand"/> với cùng màn, đội, seed và <see cref="BattleSession.PlayerChoices"/>.</summary>
-        public static BattleSession CreateSession(GameState s, string stageId, IReadOnlyList<string> uids, uint seed)
+        public static BattleSession CreateSession(GameState s, string stageId, IReadOnlyList<string> uids, uint seed,bool tactical=false,bool multiElement=false)
         {
             DomainError e = CheckStart(s, stageId, uids);
             if (e != null) throw new InvalidOperationException("cannot start battle: " + e);
             BattleCampaign.TryGet(stageId, out BattleStageDef stage);
-            return new BattleSession(TeamSpecs(s, uids), stage.OpponentSpecs(), seed, stage.Ai);
+            return new BattleSession(TeamSpecs(s, uids), stage.OpponentSpecs(), seed, stage.Ai,tactical:tactical,boss:stage.Boss,multiElement:multiElement);
         }
 
         /// <summary>Thưởng vàng nếu thắng màn này lúc <paramref name="nowMs"/> (không đổi state).</summary>
@@ -136,7 +136,7 @@ namespace Dravio.Domain.Battle
             DomainError pre = CheckStart(s, c.StageId, c.DragonUids);
             if (pre != null) return pre;
             BattleCampaign.TryGet(c.StageId, out BattleStageDef stage);
-            BattleSession session = BattleSession.Replay(TeamSpecs(s, c.DragonUids), stage.OpponentSpecs(), c.Seed, stage.Ai, c.Choices, out string why);
+            BattleSession session = BattleSession.Replay(TeamSpecs(s, c.DragonUids), stage.OpponentSpecs(), c.Seed, stage.Ai, c.Choices, out string why,tactical:c.Tactical,boss:stage.Boss,multiElement:c.MultiElement);
             if (session == null) return new DomainError(DomainErrorCode.BattleReplayInvalid, why);
             if (session.Outcome != BattleOutcome.PlayerWon) return new DomainError(DomainErrorCode.BattleNotWon, session.Outcome.ToString());
 

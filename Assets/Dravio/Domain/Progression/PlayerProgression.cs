@@ -151,6 +151,7 @@ namespace Dravio.Domain.Progression
             s.PlayerProgress.StoryClaimed.Add(id);
             events.Add(new StoryMilestoneClaimed(id, def.Xp));
             AddXp(s, def.Xp, PlayerXpSource.Story, id, events);
+            RewardChoiceRules.Offer(s, RewardChoiceRules.StoryKey(id));
             return null;
         }
 
@@ -165,6 +166,7 @@ namespace Dravio.Domain.Progression
                 daily.ChestClaimed = true;
                 events.Add(new DailyTaskClaimed(daily.Day, taskId, PlayerXpRewards.DailyChest));
                 AddXp(s, PlayerXpRewards.DailyChest, PlayerXpSource.DailyChest, taskId, events);
+                RewardChoiceRules.Offer(s, RewardChoiceRules.DailyKey(daily.Day));
                 return null;
             }
             DailyTaskDef def = DailyTasks.Get(taskId);

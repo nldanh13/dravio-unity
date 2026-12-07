@@ -26,6 +26,8 @@ namespace Dravio.Audio
         public AudioMixer mixer;
         [Tooltip("Stem_Meadow, Stem_AquaticAbyss, Stem_SkyAstral, Stem_RuinedPlateau (same length, same tempo).")]
         public AudioClip[] stems = new AudioClip[4];
+        [Tooltip("Music/Music_Main.wav: one background track. When set, it plays alone and the stems are ignored.")]
+        public AudioClip mainTheme;
         public Entry[] ambience = Array.Empty<Entry>();
         public Entry[] sfx = Array.Empty<Entry>();
         [Tooltip("Weather beds on the Ambience bus.")]

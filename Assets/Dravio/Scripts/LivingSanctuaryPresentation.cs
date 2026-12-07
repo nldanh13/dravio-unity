@@ -24,7 +24,7 @@ namespace Dravio
 {
     // Presentation only. GameSession remains the sole writer of canonical state.
     // U5.3.6: cached bounded ground routes; no cross-habitat or unapproved medium transitions.
-    public sealed class LivingSanctuaryPresentation : MonoBehaviour
+    public sealed partial class LivingSanctuaryPresentation : MonoBehaviour
     {
         [SerializeField] DravioSessionHost host;
         [SerializeField] SanctuaryLocationData locations;
@@ -75,6 +75,8 @@ namespace Dravio
             public Vector3 position,target;
             public Quaternion rotation;
             public bool walking,canSleep,hasTarget,usedPoint;
+            /// <summary>Winged and its model has a Fly clip: may take ambient flights (LivingSanctuaryPresentation.Flight.cs).</summary>
+            public bool canFly;
             public float rest;
             public int occupant;
             public BehaviorDecision decision;
@@ -145,7 +147,7 @@ namespace Dravio
         bool feedPending;
         GameSession session;
         GameState lastState;
-        string selected,travelHabitat,travelZone,foodUid;
+        string selected,travelHabitat,travelZone,foodUid,mealCooldownUid;
         readonly List<string> portions=new List<string>();
         readonly Dictionary<string,Vector3> mealSpots=new Dictionary<string,Vector3>();
         string foodId=>portions.Count==0?null:portions[0];
@@ -158,16 +160,36 @@ namespace Dravio
         [SerializeField] bool connectedWorlds;
         bool viewSuspended;
         Transform displayEmberling;
+        string pendingSelection;
+        bool skinWarningShown;
+        bool GameplayScene=>gameObject.scene.name=="OriginDioramaGameplay";
+        void HideShowcaseModels()
+        {
+            if(!GameplayScene)return;
+            foreach(var root in gameObject.scene.GetRootGameObjects())
+                foreach(var t in root.GetComponentsInChildren<Transform>(true))
+                    if(t.name=="SK_Emberling_Red"||t.name=="SK_Dragon_AzureBaby"||t.name=="SK_Dragon_WaterAbyss")t.gameObject.SetActive(false);
+        }
+        void HideLegacyVisual()
+        {
+            if(legacy==null)return;
+            legacy.enabled=false;
+            foreach(var renderer in legacy.GetComponentsInChildren<Renderer>(true))renderer.enabled=false;
+            foreach(var collider in legacy.GetComponentsInChildren<Collider>(true))collider.enabled=false;
+            foreach(var light in legacy.GetComponentsInChildren<Light>(true))light.enabled=false;
+            foreach(var turn in legacy.GetComponentsInChildren<DragonTurntable>(true))turn.enabled=false;
+            foreach(var particles in legacy.GetComponentsInChildren<ParticleSystem>(true))particles.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
+        }
         void RefreshEmberlingSkin()
         {
-            if(gameObject.scene.name!="OriginDioramaGameplay")return;
-            bool hasResident=false;
+            if(!GameplayScene)return;
             foreach(var r in residents.Values)
                 if(r.species=="emberling" && manager.TryGet(r.uid,out var visual))
-                    hasResident |= EmberlingDioramaSkin.Apply(visual);
+                    if(!EmberlingDioramaSkin.Apply(visual)&&!skinWarningShown)
+                    {skinWarningShown=true;Debug.LogWarning("[Dravio v21] Red Emberling skin did not match the authored live rig; original catalog model retained. Run the material/rig audit.");}
             if(displayEmberling==null)
                 displayEmberling=GameObject.Find("03_Zone1_OriginMeadow/SK_Emberling_Red")?.transform;
-            if(displayEmberling!=null)displayEmberling.gameObject.SetActive(!hasResident);
+            if(displayEmberling!=null)displayEmberling.gameObject.SetActive(false);
         }
 #if UNITY_EDITOR
         [Tooltip("U5.4.3b: same-medium resident review, requires actual QA catalog. No live transition or player-build activation.")]
@@ -205,23 +227,38 @@ namespace Dravio
             feed=f;pet=p;sleep=sl;inspect=i;resume=re;rosterInspect=ri;nextDragon=next;observe=ob;nextTravel=nt;move=mv;store=st;
         }
 
+        const string CatalogAssetPath="Assets/Dravio/Character/Data/DragonVisualCatalog.asset";
+
+        /// <summary>Which link is missing, with the menu that fixes it (shown in the Console instead of a generic message).</summary>
+        string MissingPart()
+        {
+            if(host==null || locations==null || manager==null || legacy==null || adapter==null)
+                return "scene wiring incomplete (host/locations/manager/preview/domain); rebuild with Dravio > Công cụ > Advanced > Rebuild 3D Game Scene";
+            if(manager.catalog==null)
+                return "no "+CatalogAssetPath+"; run Dravio > Công cụ > Character > Import Batch Manifest";
+            if(!manager.catalog.entries.Any(e=>e!=null && e.speciesId=="emberling"))
+                return "the catalog has no emberling entry; run Import Batch Manifest and read Character/Imported/unity-import-report.txt";
+            return "the emberling catalog entry has no prefab; run Import Batch Manifest and read Character/Imported/unity-import-report.txt";
+        }
+
         void Awake()
         {
+#if UNITY_EDITOR
+            // The catalog asset is generated per machine (Import Batch Manifest), so a scene built before it existed keeps a
+            // null reference. In the Editor, pick it up from its fixed path instead of hiding every dragon.
+            if(manager!=null && manager.catalog==null)
+                manager.catalog=UnityEditor.AssetDatabase.LoadAssetAtPath<DragonVisualCatalog>(CatalogAssetPath);
+#endif
             // Do not break the playable legacy preview if the local manifest has not been imported.
             active=host!=null && locations!=null && manager!=null && legacy!=null && adapter!=null && manager.catalog!=null &&
                 manager.catalog.entries.Any(e=>e!=null && e.speciesId=="emberling" && e.prefab!=null);
-            if(!active){FallbackText();return;}
+            HideShowcaseModels();
+            if(!active){if(GameplayScene){HideLegacyVisual();Debug.LogError("[Dravio] Living catalog unavailable: "+MissingPart()+". Static preview hidden to protect gameplay identity.");}FallbackText();return;}
             sync=new SanctuaryDragonSync(manager);
             navigation=new SanctuaryNavigationSurface(locations);
             focus=Application.isFocused;
             adapter.EnableLivingPresentation();
-            legacy.enabled=false; // Awake precedes the legacy Start, so no duplicate button or movement handlers.
-            foreach(var renderer in legacy.GetComponentsInChildren<Renderer>(true))renderer.enabled=false;
-            foreach(var collider in legacy.GetComponentsInChildren<Collider>(true))collider.enabled=false;
-            foreach(var light in legacy.GetComponentsInChildren<Light>(true))light.enabled=false;
-            foreach(var turn in legacy.GetComponentsInChildren<DragonTurntable>(true))turn.enabled=false;
-            foreach(var particles in legacy.GetComponentsInChildren<ParticleSystem>(true))
-                particles.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
+            HideLegacyVisual();
         }
 
         void Start()
@@ -265,7 +302,7 @@ namespace Dravio
             if(!active)return;
             tapPending=false;viewSuspended=true;StopSocial("world-switch");StopFollow();
             foreach(var r in residents.Values)ReleasePoint(r);
-            if(displayEmberling!=null)displayEmberling.gameObject.SetActive(true);
+            if(displayEmberling!=null)displayEmberling.gameObject.SetActive(false);
             residents.Clear();unavailable.Clear();spatialFaults.Clear();sync.Clear();frames.Clear();
             ClearFood();interactions=null;cameraView=null;cameraFit=null;manager.viewCamera=null;
             lastState=null;
@@ -376,6 +413,7 @@ namespace Dravio
                 resident.personality=DragonPersonalityPresentation.StyleFromName(d.Personality.ToString());
                 resident.walking=entry.rigged && entry.clips!=null && entry.clips.Contains("Walk");
                 resident.canSleep=entry.rigged && entry.clips!=null && entry.clips.Contains("Sleep");
+                resident.canFly=entry.rigged && entry.clips!=null && entry.clips.Contains("Fly") && biology.Locomotion.Contains(Locomotion.Fly);
                 if(!resident.canSleep)resident.manualRestUntil=0;
                 resident.genotype=d.Genotype?.Select(g=>new GenotypeEntry(g.Key,g.Value.ToString())).ToArray()??Array.Empty<GenotypeEntry>();
             }
@@ -514,6 +552,7 @@ namespace Dravio
         {
             if(Social!=null && Social.Contains(uid))StopSocial("resident-removed");
             if(residents.TryGetValue(uid,out var r))ReleasePoint(r);
+            flights.Remove(uid);
             residents.Remove(uid);
         }
         void ReleasePoint(Resident r)
@@ -556,6 +595,14 @@ namespace Dravio
         }
 
         bool IsFoodTarget(Resident r)=>r.decision?.TargetFoodId!=null && mealSpots.ContainsKey(r.decision.TargetFoodId);
+
+        public string MealBubbleStatus(string uid,bool vietnamese)
+        {
+            if(string.IsNullOrEmpty(uid) || foodId==null || !residents.TryGetValue(uid,out var r))return null;
+            int wait=uid==mealCooldownUid
+                ? SanctuaryFeedback.FeedWaitSeconds(State?.FindDragon(uid)?.LastFeedXpAtMs,NowMs) : 0;
+            return SanctuaryFeedback.MealBubbleText(r.decision?.Behavior==DragonBehavior.SeekFood && IsFoodTarget(r),wait,vietnamese);
+        }
 
         /// <summary>U6.4: set by IslandHud; a dragon that already has an island bubble skips the IMGUI
         /// "Selected"/"Food" label so the two do not overlap (the bubble shows selection by its gold name).</summary>
@@ -977,13 +1024,16 @@ namespace Dravio
             int traceAdaptiveBefore=adaptiveAttempts,traceRescueBefore=adaptiveRescues;
             traceAttempts=traceArrivals=traceBlocked=0;
 #endif
+            ScheduleFlight();
             frames.Clear();
             routeBudget=1; // bounded work per rendered frame, even with many residents
             foreach(var r in residents.Values)
             {
                 float speed,turnRate,vertical=0;bool look=false;Vector3 lookTarget=Vector3.zero;
                 DragonBehaviorIntent intent;
+                Vector3 shownPosition=r.position;Quaternion shownRotation=r.rotation;
                 if(r.Spatial){SpatialStep(r,dt,out speed,out turnRate,out vertical);intent=DragonBehaviorIntent.None;}
+                else if(FlightStep(r,dt,out shownPosition,out shownRotation,out speed,out turnRate,out vertical,out intent)){}
                 else if(Social!=null && Social.Contains(r.uid))intent=SocialIntent(r,dt,out speed,out turnRate,out look,out lookTarget);
                 else intent=GroundIntent(r,dt,out speed,out turnRate,out look,out lookTarget);
                 r.shownIntent=intent;
@@ -991,7 +1041,7 @@ namespace Dravio
                 if(tracing && speed>0f)traceMoving++;
 #endif
                 frames.Add(new SanctuaryDragonFrame{uid=r.uid,speciesId=r.species,variantId=r.variant,stage=r.stage,
-                    genotype=r.genotype,visible=true,position=r.position,rotation=r.rotation,intent=intent,
+                    genotype=r.genotype,visible=true,position=shownPosition,rotation=shownRotation,intent=intent,
                     locomotion=r.Spatial?SpatialClip(r):DragonLocomotion.Idle,
                     personality=r.personality,speed=speed,turnRateDegPerSec=turnRate,verticalSpeed=vertical,hasLookTarget=look,lookTarget=lookTarget});
             }
@@ -1000,6 +1050,7 @@ namespace Dravio
 #endif
             // Display the pooled authored 3D instance, including its stage/variant fallback.
             var report=sync.Sync(frames,dt);substitutions=report.substituted;
+            if(pendingSelection!=null){if(State?.FindDragon(pendingSelection)==null)pendingSelection=null;else if(residents.ContainsKey(pendingSelection)&&manager.IsLive(pendingSelection)){var uid=pendingSelection;pendingSelection=null;Select(uid);}}
             removals.Clear();
             foreach(var frame in frames)
             {
@@ -1008,6 +1059,9 @@ namespace Dravio
                 {spatialFaults.Add(r.uid);unavailable[r.uid]="spatial-clip-fault";manager.Despawn(r.uid);removals.Add(r.uid);continue;}
                 manager.SetMotionShape(r.uid,SpatialMode(r),frame.turnRateDegPerSec,frame.verticalSpeed,frame.speed);
             }
+            // Ambient flights pitch and bank like the air medium.
+            foreach(var frame in frames)
+                if(flights.ContainsKey(frame.uid))manager.SetMotionShape(frame.uid,DragonMotionMode.Air,frame.turnRateDegPerSec,frame.verticalSpeed,frame.speed);
             foreach(var id in removals)RemoveResident(id);
             if(removals.Count>0)RefreshProfile();
 #if UNITY_EDITOR
@@ -1198,10 +1252,21 @@ namespace Dravio
                 BehaviorEngine.CanEat(dragon,probe,NowMs)).OrderBy(x=>x.uid==targetUid?0:1)
                 .ThenBy(x=>(x.position-point).sqrMagnitude).ThenBy(x=>x.uid,StringComparer.Ordinal)
                 .Take(CareRules.FoodMaxBase).Select(x=>x.uid).ToList();
+            string firstDiner=diners.FirstOrDefault();
+            // Keep the selected dragon's cooldown as presentation context when another diner
+            // gets the first portion. The domain target and group allocation remain unchanged.
+            bool showCooldown=targetUid!=null && targetUid==selected && firstDiner!=null && firstDiner!=targetUid &&
+                d.Activity==DragonActivity.Idle && SanctuaryFeedback.FeedWaitSeconds(d.LastFeedXpAtMs,NowMs)>0;
             feedPending=true;
-            try{if(Send(id=>new FeedCommand(id,diet,d.Location.ZoneId,d.Location.HabitatId,
-                diners.FirstOrDefault()??targetUid,diners.Skip(1).ToArray())) && foodId!=null)
-                Message("Food placed: "+diet,"Đã thả thức ăn: "+diet);}
+            try
+            {
+                if(Send(id=>new FeedCommand(id,diet,d.Location.ZoneId,d.Location.HabitatId,
+                    firstDiner??targetUid,diners.Skip(1).ToArray())) && foodId!=null)
+                {
+                    mealCooldownUid=showCooldown?targetUid:null;
+                    Message("Food placed: "+diet,"Đã thả thức ăn: "+diet);
+                }
+            }
             finally{feedPending=false;}
         }
         void Consume(string foodUid,string foodId)
@@ -1240,7 +1305,7 @@ namespace Dravio
 #if UNITY_EDITOR
             foodGate.Clear();foodGateForMarker=false;
 #endif
-            placingMeal=false;portions.Clear();mealSpots.Clear();foodUid=null;if(fruit!=null)fruit.SetActive(false);decisionsDirty=true;RefreshButtons();
+            placingMeal=false;portions.Clear();mealSpots.Clear();foodUid=mealCooldownUid=null;if(fruit!=null)fruit.SetActive(false);decisionsDirty=true;RefreshButtons();
         }
         void RemovePortion(string id)
         {
@@ -1416,6 +1481,10 @@ namespace Dravio
         {
             if(!Ready || string.IsNullOrEmpty(uid) || !residents.ContainsKey(uid))return false;
             Select(uid);return true;
+        }
+        public void SelectAfterRosterRefresh(string uid)
+        {
+            if(!SelectResident(uid))pendingSelection=uid;
         }
         public string SelectedUid=>selected;
 

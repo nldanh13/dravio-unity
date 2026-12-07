@@ -6,6 +6,7 @@ using Dravio.Domain.Core;
 namespace Dravio.Domain.Battle
 {
     public enum BattleSide { Player, Enemy }
+    public enum BattleRow { Frontline, Backline }
 
     public enum BattleOutcome
     {
@@ -25,7 +26,7 @@ namespace Dravio.Domain.Battle
         public BattleUnitSpec(string speciesId, string uid, BattleStats stats, int level, DragonSkillState skills = null)
         {
             DragonSpecies sp = SpeciesCatalog.Get(speciesId);
-            SpeciesId = speciesId; Uid = uid; Stats = stats; Elements = BattleElements.Of(sp); Level = level;
+            SpeciesId = speciesId; Uid = uid; Stats = stats; Elements = BattleElements.Of(sp); Affinities=BattleElements.Affinities(sp,skills); Level = level;
             var active = new List<DragonSkillInstance>();
             foreach (DragonSkillInstance? s in DragonSkillCatalog.Loadout(sp, level, skills))
                 if (s.HasValue && s.Value.Definition.IsActive) active.Add(s.Value);
@@ -33,10 +34,29 @@ namespace Dravio.Domain.Battle
             Skills = active.AsReadOnly();
         }
 
+        private BattleUnitSpec(BattleUnitSpec original,IReadOnlyList<DragonSkillInstance> skills)
+        {
+            SpeciesId=original.SpeciesId;Uid=original.Uid;Stats=original.Stats;Elements=original.Elements;
+            Affinities=original.Affinities;Level=original.Level;Skills=skills;
+        }
+
+        internal BattleUnitSpec WithAffinityAttacks()
+        {
+            if(Level<DragonSkillCatalog.UnlockLevel(DragonSkillSlot.Elemental))return this;
+            var expanded=new List<DragonSkillInstance>(Skills);
+            foreach(var element in Affinities)
+            {
+                var basic=DragonSkillCatalog.Of(element,DragonSkillSlot.Basic);
+                if(!TryGetSkill(basic.SkillId,out _))expanded.Add(new DragonSkillInstance(basic,DragonSkillCatalog.MinRank,false));
+            }
+            return expanded.Count==Skills.Count?this:new BattleUnitSpec(this,expanded.AsReadOnly());
+        }
+
         public string SpeciesId { get; }
         public string Uid { get; }
         public BattleStats Stats { get; }
         public IReadOnlyList<ElementType> Elements { get; }
+        public IReadOnlyList<ElementType> Affinities {get;}
         public int Level { get; }
         /// <summary>Kỹ năng chủ động đã mở, theo thứ tự ô (Cơ bản, Nguyên tố, Tuyệt chiêu).</summary>
         public IReadOnlyList<DragonSkillInstance> Skills { get; }
@@ -69,6 +89,9 @@ namespace Dravio.Domain.Battle
         /// <summary>Gắn trong chính lượt của rồng mang nó: lượt đó không bị trừ thời lượng.</summary>
         internal bool AppliedThisTurn { get; set; }
         internal int Sequence { get; set; }
+        internal int SourceSlot {get;set;}=-1;
+        internal BattleSide SourceSide {get;set;}
+        internal ElementType SourceElement {get;set;}
     }
 
     /// <summary>Trạng thái một rồng trong trận. Chỉ session đổi được.</summary>
@@ -79,12 +102,18 @@ namespace Dravio.Domain.Battle
 
         internal BattleUnit(BattleSide side, int slot, BattleUnitSpec spec)
         {
-            Side = side; Slot = slot; Spec = spec; Stamina = spec.Stats.Stamina;
+            Side = side; Slot = slot; Spec = spec; Stamina = spec.Stats.Stamina; Row=slot==0?BattleRow.Frontline:BattleRow.Backline;
         }
 
         public BattleSide Side { get; }
         public int Slot { get; }
         public BattleUnitSpec Spec { get; }
+        public BattleRow Row {get;internal set;}
+        public bool Tactical {get;internal set;}
+        public bool Broken {get;internal set;}
+        public BattleChoice? Charging {get;internal set;}
+        public IReadOnlyList<ElementType> Weaknesses {get;internal set;}=Array.Empty<ElementType>();
+        internal readonly HashSet<ElementType> BreakHits=new HashSet<ElementType>();
         public int Stamina { get; internal set; }
         public int MaxStamina => Spec.Stats.Stamina;
         public bool IsStanding => Stamina > 0;
@@ -100,7 +129,14 @@ namespace Dravio.Domain.Battle
         }
 
         /// <summary>Công hiện tại (EmberFocus +20 %).</summary>
-        public int Attack => Has(StatusEffectType.EmberFocus) ? Spec.Stats.Attack * (100 + StatusRules.EmberFocusAttackPercent) / 100 : Spec.Stats.Attack;
+        public int Attack
+        {
+            get
+            {
+                int attack=Has(StatusEffectType.EmberFocus)?Spec.Stats.Attack*(100+StatusRules.EmberFocusAttackPercent)/100:Spec.Stats.Attack;
+                return Has(StatusEffectType.SteamWeakness)?attack*80/100:attack;
+            }
+        }
         /// <summary>Thủ hiện tại (Tailwind +15 %).</summary>
         public int Defense => Has(StatusEffectType.Tailwind) ? Spec.Stats.Defense * (100 + StatusRules.TailwindDefensePercent) / 100 : Spec.Stats.Defense;
         /// <summary>Tốc hiện tại (Tailwind +25 %, Undertow −20 %).</summary>
@@ -165,6 +201,8 @@ namespace Dravio.Domain.Battle
         public StatusEffectType? Cleansed { get; internal set; }
         /// <summary>Vừa hết sức bền ("mệt, rời sân").</summary>
         public bool Fainted { get; internal set; }
+        public string Combo {get;internal set;}
+        public bool BrokeCharge {get;internal set;}
     }
 
     /// <summary>Một hành động hoặc một lần Cháy Nhẹ đốt đầu lượt (SkillId = "warm_burn", <see cref="IsStatusTick"/>).</summary>
@@ -193,7 +231,7 @@ namespace Dravio.Domain.Battle
         public const int UndertowSpeedPercent = 20;
         public const int EmberFocusAttackPercent = 20;
 
-        public static bool IsDebuff(StatusEffectType t) => t == StatusEffectType.WarmBurn || t == StatusEffectType.Undertow;
+        public static bool IsDebuff(StatusEffectType t) => t == StatusEffectType.WarmBurn || t == StatusEffectType.Undertow || t==StatusEffectType.SteamWeakness;
     }
 
     /// <summary>
@@ -218,26 +256,36 @@ namespace Dravio.Domain.Battle
         private readonly List<BattleLogEntry> _log = new List<BattleLogEntry>();
         private readonly List<BattleChoice> _playerChoices = new List<BattleChoice>();
 
-        public BattleSession(IReadOnlyList<BattleUnitSpec> player, IReadOnlyList<BattleUnitSpec> enemy, uint seed, BattleAiLevel enemyAi, int maxRounds = DefaultMaxRounds)
+        public BattleSession(IReadOnlyList<BattleUnitSpec> player, IReadOnlyList<BattleUnitSpec> enemy, uint seed, BattleAiLevel enemyAi, int maxRounds = DefaultMaxRounds, bool tactical=false, bool boss=false, bool multiElement=false)
         {
             if (player == null || player.Count < 1 || player.Count > MaxTeamSize) throw new ArgumentException("player team must have 1.." + MaxTeamSize + " dragons", nameof(player));
             if (enemy == null || enemy.Count < 1 || enemy.Count > MaxTeamSize) throw new ArgumentException("enemy team must have 1.." + MaxTeamSize + " dragons", nameof(enemy));
             if (maxRounds < 1) throw new ArgumentOutOfRangeException(nameof(maxRounds));
-            _player = Build(BattleSide.Player, player);
-            _enemy = Build(BattleSide.Enemy, enemy);
+            MultiElement=multiElement;
+            _player = Build(BattleSide.Player, player,multiElement);
+            _enemy = Build(BattleSide.Enemy, enemy,multiElement);
             _rng = Rng.Create(seed);
-            Seed = seed; EnemyAi = enemyAi; MaxRounds = maxRounds;
+            Seed = seed; EnemyAi = enemyAi; MaxRounds = maxRounds; Tactical=tactical; Boss=boss&&tactical;
+            foreach(var u in _player)u.Tactical=tactical;
+            foreach(var u in _enemy)u.Tactical=tactical;
             StartRound();
             AdvanceEnemies();
         }
 
-        private static BattleUnit[] Build(BattleSide side, IReadOnlyList<BattleUnitSpec> specs)
+        private static BattleUnit[] Build(BattleSide side, IReadOnlyList<BattleUnitSpec> specs,bool multiElement)
         {
             var a = new BattleUnit[specs.Count];
-            for (int i = 0; i < a.Length; i++) a[i] = new BattleUnit(side, i, specs[i] ?? throw new ArgumentNullException(nameof(specs)));
+            for (int i = 0; i < a.Length; i++)
+            {
+                var spec=specs[i]??throw new ArgumentNullException(nameof(specs));
+                a[i]=new BattleUnit(side,i,multiElement?spec.WithAffinityAttacks():spec);
+            }
             return a;
         }
 
+        public bool Tactical {get;}
+        public bool Boss {get;}
+        public bool MultiElement {get;}
         public uint Seed { get; }
         public BattleAiLevel EnemyAi { get; }
         public int MaxRounds { get; }
@@ -329,7 +377,32 @@ namespace Dravio.Domain.Battle
             if (d.FasterBonusPercent > 0 && actor.Speed > target.Speed) raw = raw * (100 + d.FasterBonusPercent) / 100;
             raw = ElementChart.Apply(raw, d.Element, target.Spec.Elements);
             long def = (long)target.Defense * (100 - d.DefenseIgnorePercent) / 100;
-            return (int)Math.Max(1, raw * 100 / (100 + def));
+            return TacticalDamage(target,(int)Math.Max(1, raw * 100 / (100 + def)));
+        }
+
+        public static int TacticalDamage(BattleUnit target,int damage)
+        {
+            if(damage<=0||!target.Tactical)return damage;
+            long value=damage;
+            if(target.Broken)value=value*135/100;
+            if(target.Row==BattleRow.Frontline)value=value*85/100;
+            return (int)Math.Max(1,value);
+        }
+
+        // Keep replay target slots stable; row promotion is a separate presentation/combat role.
+        private void Promote(BattleSide side)
+        {
+            if(!Tactical)return;
+            BattleUnit best=null;
+            foreach(var u in Team(side))
+            {
+                if(u.IsStanding&&u.Row==BattleRow.Frontline)return;
+                if(u.IsStanding&&(best==null||u.Stamina>best.Stamina))best=u;
+            }
+            if(best==null)return;
+            foreach(var u in Team(side))u.Row=BattleRow.Backline;
+            best.Row=BattleRow.Frontline;
+            _log.Add(new BattleLogEntry(Round,side,best.Slot,"promote",false,Array.Empty<BattleHit>()));
         }
 
         /// <summary>Trừ sức bền sau khi khiên hấp thụ. Trả hit đã điền.</summary>
@@ -352,7 +425,7 @@ namespace Dravio.Domain.Battle
 
         // ---------------- Hiệu ứng ----------------
 
-        private void ApplyStatus(BattleUnit target, StatusEffectType type, BattleUnit caster, BattleHit hit)
+        private void ApplyStatus(BattleUnit target, StatusEffectType type, BattleUnit caster, BattleHit hit, ElementType? element=null)
         {
             if (!target.IsStanding) return;
             if (type == StatusEffectType.Cleanse) { Cleanse(target, hit); return; }
@@ -385,6 +458,8 @@ namespace Dravio.Domain.Battle
                 cur.AppliedThisTurn = ownTurn;
                 cur.Sequence = ++_statusSeq;
             }
+            var applied=target.Find(type);
+            if(applied!=null&&element.HasValue){applied.SourceSlot=caster.Slot;applied.SourceSide=caster.Side;applied.SourceElement=element.Value;}
             hit.StatusApplied = type;
             if (type == StatusEffectType.CrystalShield) hit.ShieldGranted = value;
         }
@@ -415,12 +490,26 @@ namespace Dravio.Domain.Battle
             return h;
         }
 
+        private static bool FromAlly(ActiveStatus status,BattleUnit actor,ElementType element)
+            =>status!=null&&status.SourceSide==actor.Side&&status.SourceSlot>=0&&status.SourceSlot!=actor.Slot&&status.SourceElement==element;
+
+        private void RegisterBreak(BattleUnit target,ElementType element,BattleHit hit,int previousDamage)
+        {
+            if(!Boss||!target.Charging.HasValue||!target.IsStanding||hit.Damage<=previousDamage)return;
+            bool weak=false;foreach(var e in target.Weaknesses)if(e==element){weak=true;break;}
+            if(!weak)return;
+            target.BreakHits.Add(element);
+            if(target.BreakHits.Count<2)return;
+            target.Charging=null;target.Broken=true;target.BreakHits.Clear();hit.BrokeCharge=true;
+        }
+
         private void Act(BattleUnit actor, BattleChoice c)
         {
             actor.Spec.TryGetSkill(c.SkillId, out DragonSkillInstance skill);
             DragonSkillDefinition d = skill.Definition;
             var map = new Dictionary<BattleUnit, BattleHit>();
             var hits = new List<BattleHit>();
+            var spread=new List<ActiveStatus>();
 
             if (d.PowerPercent > 0)
             {
@@ -431,8 +520,49 @@ namespace Dravio.Domain.Battle
                     int variance = d.Varies ? VarianceMinPercent + _rng.RandomInt(VarianceMaxPercent - VarianceMinPercent + 1) : 100;
                     BattleHit h = HitFor(map, hits, t);
                     h.Effectiveness = ElementChart.Effectiveness(d.Element, t.Spec.Elements);
+                    var burn=t.Find(StatusEffectType.WarmBurn);
+                    var tide=t.Find(StatusEffectType.Undertow);
+                    bool firestorm=Tactical&&d.Slot!=DragonSkillSlot.Basic&&d.Element==ElementType.Sky&&FromAlly(burn,actor,ElementType.Fire);
+                    bool steam=Tactical&&d.Slot!=DragonSkillSlot.Basic&&d.Element==ElementType.Fire&&FromAlly(tide,actor,ElementType.Water);
+                    int before=h.Damage;
                     DealDamage(t, Damage(actor, skill, t, variance), h);
-                    if (d.EnemyStatus.HasValue) ApplyStatus(t, d.EnemyStatus.Value, actor, h);
+                    if(h.Damage>before||h.Absorbed>0)
+                    {
+                        if(firestorm)
+                        {
+                            h.Combo="firestorm";spread.Add(burn);
+                            if(t.IsStanding)DealDamage(t,TacticalDamage(t,Math.Max(1,actor.Attack*25/100)),h);
+                        }
+                        else if(steam)
+                        {
+                            h.Combo="steam";t.MutableStatuses.Remove(tide);
+                            if(t.IsStanding)
+                            {
+                                DealDamage(t,TacticalDamage(t,Math.Max(1,actor.Attack*20/100)),h);
+                                if(t.IsStanding)
+                                {
+                                    var old=t.Find(StatusEffectType.SteamWeakness);if(old!=null)t.MutableStatuses.Remove(old);
+                                    t.MutableStatuses.Add(new ActiveStatus(StatusEffectType.SteamWeakness,1,0,1){Sequence=++_statusSeq});
+                                }
+                            }
+                        }
+                    }
+                    RegisterBreak(t,d.Element,h,before);
+                    if (d.EnemyStatus.HasValue) ApplyStatus(t, d.EnemyStatus.Value, actor, h,d.Element);
+                }
+            }
+            // Apply spread after every primary target is resolved; cannot chain within the same action.
+            if(spread.Count>0)
+            {
+                var source=spread[0];foreach(var b in spread)if(b.Value>source.Value)source=b;
+                foreach(var t in Opponents(actor))
+                {
+                    if(!t.IsStanding||(map.TryGetValue(t,out var own)&&own.Combo=="firestorm"))continue;
+                    var burn=t.Find(StatusEffectType.WarmBurn);
+                    if(burn==null){burn=new ActiveStatus(StatusEffectType.WarmBurn,StatusRules.DefaultDuration,source.Value,1);t.MutableStatuses.Add(burn);}
+                    else{burn.Stacks=Math.Min(StatusRules.WarmBurnMaxStacks,burn.Stacks+1);burn.Value=Math.Max(burn.Value,source.Value);burn.Remaining=StatusRules.DefaultDuration;}
+                    burn.SourceSide=source.SourceSide;burn.SourceSlot=source.SourceSlot;burn.SourceElement=source.SourceElement;burn.Sequence=++_statusSeq;
+                    HitFor(map,hits,t).StatusApplied=StatusEffectType.WarmBurn;
                 }
             }
             if (d.TargetMode == SkillTargetMode.SingleAlly)
@@ -460,6 +590,7 @@ namespace Dravio.Domain.Battle
             actor.TickCooldowns(d.SkillId);
             actor.SetCooldown(d.SkillId, d.CooldownTurns);
             _log.Add(new BattleLogEntry(Round, actor.Side, actor.Slot, d.SkillId, false, hits.AsReadOnly()));
+            Promote(BattleSide.Player);Promote(BattleSide.Enemy);
             EndTurn(actor);
         }
 
@@ -524,6 +655,7 @@ namespace Dravio.Domain.Battle
             hit.Fainted = !u.IsStanding;
             _log.Add(new BattleLogEntry(Round, u.Side, u.Slot, WarmBurnTickId, true, new[] { hit }));
             if (u.IsStanding) return;
+            Promote(u.Side);
             if (CheckOutcome()) return;
             NextActor();
         }
@@ -531,7 +663,43 @@ namespace Dravio.Domain.Battle
         private void AdvanceEnemies()
         {
             while (!IsOver && Active.Side == BattleSide.Enemy)
-                Act(Active, BattleAi.Choose(this, Active, EnemyAi, _rng));
+            {
+                var actor=Active;
+                if(Boss&&actor.Broken)
+                {
+                    actor.Broken=false;actor.Weaknesses=Array.Empty<ElementType>();actor.TickCooldowns(null);
+                    _log.Add(new BattleLogEntry(Round,actor.Side,actor.Slot,"break_skip",false,Array.Empty<BattleHit>()));
+                    EndTurn(actor);continue;
+                }
+                if(Boss&&actor.Charging.HasValue)
+                {
+                    var choice=actor.Charging.Value;actor.Charging=null;actor.Weaknesses=Array.Empty<ElementType>();actor.BreakHits.Clear();
+                    if(!IsLegal(choice))foreach(var legal in LegalChoices(actor))if(legal.SkillId==choice.SkillId){choice=legal;break;}
+                    if(IsLegal(choice)){Act(actor,choice);continue;}
+                }
+                var picked=BattleAi.Choose(this,actor,EnemyAi,_rng);
+                if(Boss&&actor.Spec.TryGetSkill(picked.SkillId,out var skill)&&
+                   (skill.Definition.Slot==DragonSkillSlot.Signature||(skill.Definition.PowerPercent>0&&skill.Definition.TargetMode==SkillTargetMode.AllEnemies)))
+                {
+                    actor.Charging=picked;actor.BreakHits.Clear();
+                    actor.Weaknesses=BreakWeaknesses(actor.Spec.Elements[0]);
+                    actor.TickCooldowns(null);
+                    _log.Add(new BattleLogEntry(Round,actor.Side,actor.Slot,"charge",false,Array.Empty<BattleHit>()));
+                    EndTurn(actor);continue;
+                }
+                Act(actor,picked);
+            }
+        }
+
+        public static IReadOnlyList<ElementType> BreakWeaknesses(ElementType primary)
+        {
+            var list=new List<ElementType>();
+            foreach(ElementType e in new[]{ElementType.Fire,ElementType.Nature,ElementType.Water,ElementType.Sky,ElementType.Astral})
+                if(ElementChart.IsStrong(e,primary))list.Add(e);
+            if(list.Count<2&&!list.Contains(ElementType.Astral))list.Add(ElementType.Astral);
+            // Astral has no ordinary elemental counter; deterministic Water is second fallback.
+            if(list.Count<2)list.Add(ElementType.Water);
+            return list.GetRange(0,2).AsReadOnly();
         }
 
         /// <summary>
@@ -539,10 +707,10 @@ namespace Dravio.Domain.Battle
         /// không hợp lệ, thiếu (trận chưa xong) hoặc thừa.
         /// </summary>
         public static BattleSession Replay(IReadOnlyList<BattleUnitSpec> player, IReadOnlyList<BattleUnitSpec> enemy, uint seed, BattleAiLevel enemyAi,
-            IReadOnlyList<BattleChoice> choices, out string error, int maxRounds = DefaultMaxRounds)
+            IReadOnlyList<BattleChoice> choices, out string error, int maxRounds = DefaultMaxRounds, bool tactical=false, bool boss=false,bool multiElement=false)
         {
             error = null;
-            var s = new BattleSession(player, enemy, seed, enemyAi, maxRounds);
+            var s = new BattleSession(player, enemy, seed, enemyAi, maxRounds,tactical,boss,multiElement);
             int i = 0;
             while (!s.IsOver)
             {

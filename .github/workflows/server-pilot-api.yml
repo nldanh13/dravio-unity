@@ -1,0 +1,50 @@
+name: Authenticated pilot API integration
+on:
+  pull_request:
+    paths:
+      - 'backend/server/**'
+      - 'backend/cloud/test_bootstrap.sql'
+      - 'backend/cloud/o01_schema.sql'
+      - 'Assets/Dravio/Domain/**'
+      - 'Assets/Dravio/Persistence/**'
+      - '.github/workflows/server-pilot-api.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  http-postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: ci-only
+          POSTGRES_DB: dravio_ci
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGPASSWORD: ci-only
+      DRAVIO_CI_DB: Host=localhost;Database=dravio_ci;Username=dravio_ci_worker;Password=ci-worker-only;SSL Mode=Disable;Maximum Pool Size=8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Provision isolated CI roles and schema
+        run: |
+          psql -h localhost -U postgres -d dravio_ci -v ON_ERROR_STOP=1 -f backend/cloud/test_bootstrap.sql
+          psql -h localhost -U postgres -d dravio_ci -v ON_ERROR_STOP=1 -c 'create role service_role nologin bypassrls'
+          psql -h localhost -U postgres -d dravio_ci -v ON_ERROR_STOP=1 -f backend/cloud/o01_schema.sql
+          psql -h localhost -U postgres -d dravio_ci -v ON_ERROR_STOP=1 -f backend/server/o02_server_state.sql
+          psql -h localhost -U postgres -d dravio_ci -v ON_ERROR_STOP=1 -f backend/server/api/o02_worker_role.sql
+          psql -h localhost -U postgres -d dravio_ci -v ON_ERROR_STOP=1 -f backend/server/api/a01_play_session.sql
+          psql -h localhost -U postgres -d dravio_ci -v ON_ERROR_STOP=1 -f backend/server/api/a03_devices.sql
+          psql -h localhost -U postgres -d dravio_ci -v ON_ERROR_STOP=1 -c "create role dravio_ci_worker login password 'ci-worker-only'; grant dravio_game_worker to dravio_ci_worker;"
+          psql -h localhost -U postgres -d dravio_ci -v ON_ERROR_STOP=1 -c "insert into auth.users(id) values ('00000000-0000-4000-8000-000000000051'),('00000000-0000-4000-8000-000000000052'),('00000000-0000-4000-8000-000000000053');"
+      - name: Real HTTP and PostgreSQL with simulated Auth endpoint
+        run: dotnet test backend/server/api-tests/Dravio.Server.Api.Tests.csproj --logger "console;verbosity=detailed"

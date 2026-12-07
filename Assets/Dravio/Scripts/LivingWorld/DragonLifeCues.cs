@@ -23,6 +23,8 @@ namespace Dravio.LivingWorld
         [Tooltip("Chance per idle beat that a dragon near a nap spot curls up.")]
         [Range(0f, 1f)] public float napChance = .35f;
         public bool showDebugLabel;
+        /// <summary>Set by the corner HUD while a modal or the drawer is open: OnGUI cues draw above every canvas, so they pause.</summary>
+        public static bool HiddenByModal;
 
         sealed class Track
         {
@@ -175,7 +177,7 @@ namespace Dravio.LivingWorld
 
         void OnGUI()
         {
-            if (CozyOverlay.Hidden) return;
+            if (CozyOverlay.Hidden || HiddenByModal) return;
             var cam = Camera.main;
             if (cam == null || anchors.Count == 0) return;
             if (cue == null) cue = new GUIStyle(GUI.skin.label) { fontSize = Mathf.Max(14, Screen.height / 36), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };

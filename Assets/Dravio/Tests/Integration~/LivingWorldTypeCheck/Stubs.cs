@@ -63,7 +63,7 @@ namespace UnityEngine
     public struct Ray { public Vector3 GetPoint(float d) => default; }
     public struct Plane { public Plane(Vector3 n, Vector3 p) { } public bool Raycast(Ray r, out float enter) { enter = 0; return false; } }
     public struct Rect { public Rect(float x, float y, float w, float h) { } }
-    public struct Vector2 { public float x, y; }
+    public struct Vector2 { public float x, y; public Vector2(float x,float y){this.x=x;this.y=y;} public Vector2 normalized=>this; }
     public sealed class Camera : Behaviour
     {
         public static Camera main => null;
@@ -79,7 +79,7 @@ namespace UnityEngine
         public static Color fogColor { get; set; }
         public static float fogDensity { get; set; }
     }
-    public class AudioClip : Object { public int samples => 0; }
+    public class AudioClip : Object { public int samples => 0; public int frequency => 44100; }
     public enum AudioRolloffMode { Logarithmic, Linear, Custom }
     public sealed class AudioSource : Behaviour
     {
@@ -99,6 +99,7 @@ namespace UnityEngine
         public Audio.AudioMixerGroup outputAudioMixerGroup { get; set; }
         public void Play() { }
         public void PlayScheduled(double time) { }
+        public void Stop() { }
     }
     public sealed class AudioListener : Behaviour { }
     public static class AudioSettings { public static double dspTime => 0; }
@@ -119,6 +120,15 @@ namespace UnityEngine
             public int maxParticles { get; set; }
             public ParticleSystemSimulationSpace simulationSpace { get; set; }
         }
+        public struct VelocityOverLifetimeModule
+        {
+            public bool enabled { get; set; }
+            public ParticleSystemSimulationSpace space { get; set; }
+            public MinMaxCurve x { get; set; }
+            public MinMaxCurve y { get; set; }
+            public MinMaxCurve z { get; set; }
+        }
+        public VelocityOverLifetimeModule velocityOverLifetime => default;
         public struct EmissionModule { public float rateOverTimeMultiplier { get; set; } }
         public struct ShapeModule { public ParticleSystemShapeType shapeType { get; set; } public Vector3 scale { get; set; } public Vector3 rotation { get; set; } }
         public MainModule main => default;
@@ -134,9 +144,27 @@ namespace UnityEngine
         public ParticleSystemRenderMode renderMode { get; set; }
         public float velocityScale { get; set; }
         public float lengthScale { get; set; }
+        public float cameraVelocityScale { get; set; }
+        public float minParticleSize { get; set; }
     }
     public sealed class Shader : Object { public static Shader Find(string n) => null; }
-    public class Material : Object { public Material(Shader s) { } public Color color { get; set; } }
+    public class Material : Object
+    {
+        public Material(Shader s) { }
+        public Color color { get; set; }
+        public bool HasProperty(string name)=>false;
+        public void SetColor(string name,Color value) { }
+        public void SetFloat(string name,float value) { }
+        public void EnableKeyword(string keyword) { }
+        public void DisableKeyword(string keyword) { }
+        public void SetOverrideTag(string tag,string value) { }
+        public int renderQueue { get; set; }
+    }
+    namespace Rendering
+    {
+        public enum BlendMode { SrcAlpha=5, OneMinusSrcAlpha=10 }
+        public enum RenderQueue { Transparent=3000 }
+    }
     public static class Time
     {
         public static float unscaledTime => 0f;
@@ -150,7 +178,9 @@ namespace UnityEngine
         public static int Clamp(int v, int a, int b) => v;
         public static float Max(float a, float b) => a;
         public static int Max(int a, int b) => a;
+        public const float Deg2Rad=(float)(Math.PI/180.0);
         public static float Sin(float a) => 0f;
+        public static float Cos(float a) => 0f;
     }
     public static class Random { public static float value => 0f; public static float Range(float a, float b) => a; }
     public static class PlayerPrefs
@@ -241,7 +271,7 @@ namespace Dravio.Platform.Unity
 }
 namespace Dravio.EnvironmentArt
 {
-    public sealed class EnvironmentWind : UnityEngine.MonoBehaviour { public float strength = 1f; }
+    public sealed class EnvironmentWind : UnityEngine.MonoBehaviour { public float strength = 1f; public UnityEngine.Vector2 Direction=>new UnityEngine.Vector2(.85f,.35f).normalized; }
 }
 namespace Dravio.Character
 {

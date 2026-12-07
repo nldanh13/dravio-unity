@@ -72,8 +72,12 @@ namespace Dravio
             var wVi=new List<string>();var wEn=new List<string>();
             if(sp.PackEligible)
             {
-                var packs=PackCatalog.All.Where(p=>PackCatalog.Odds(p,sp.Rarity)>0).Select(p=>PlayerJourneyPlanner.SpeciesName(p.Id)).ToList();
-                if(packs.Count>0){wVi.Add("Gói "+string.Join(", ",packs));wEn.Add(string.Join(", ",packs)+" pack");}
+                var packs=PackCatalog.All.Where(p=>PackCatalog.Odds(p,sp.Rarity)>0).ToList();
+                if(packs.Count>0)
+                {
+                    wVi.Add("Gói "+string.Join(", ",packs.Select(p=>NestPolicy.PackName(p.Id,true))));
+                    wEn.Add(string.Join(", ",packs.Select(p=>NestPolicy.PackName(p.Id,false)))+" pack");
+                }
             }
             foreach(var rule in WorldUnlockCatalog.Rules)
                 if(rule.EggSpeciesId==sp.Id)

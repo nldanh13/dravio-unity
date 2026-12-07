@@ -142,5 +142,18 @@ namespace Dravio.Domain.Tests
             Assert.That((capped.Events.OfType<FocusSessionCompleted>().Single().Food, capped.State.PlayerProgress.Food), Is.EqualTo((0L, food0 + 30)));
             Assert.That(capped.State.PlayerProgress.Focus.Completed, Is.EqualTo(2));
         }
+
+        [Test]
+        public void VeilGate_IsRememberedOnce()
+        {
+            var (s, clock) = NewGame();
+            Fail(s, new ClearVeilGateCommand(Rid(), "not_a_gate"), clock, DomainErrorCode.InvalidCommand);
+            var r = Ok(s, new ClearVeilGateCommand(Rid(), "gate_Act2A_CoastalMangrove"), clock);
+            Assert.That(r.Events.OfType<VeilGateCleared>().Single().GateId, Is.EqualTo("gate_Act2A_CoastalMangrove"));
+            Assert.That(VeilGateRules.IsCleared(r.State, "gate_Act2A_CoastalMangrove"), Is.True);
+            Fail(r.State, new ClearVeilGateCommand(Rid(), "gate_Act2A_CoastalMangrove"), clock, DomainErrorCode.VeilGateCleared);
+            r = Ok(r.State, new ClearVeilGateCommand(Rid(), "gate_Act3_AbyssCrystal"), clock);
+            Assert.That(r.State.PlayerProgress.ClearedVeils, Is.EqualTo(new[] { "gate_Act2A_CoastalMangrove", "gate_Act3_AbyssCrystal" }));
+        }
     }
 }

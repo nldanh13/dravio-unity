@@ -60,6 +60,7 @@ namespace Dravio.Persistence.Tests
             Assert.That(r.Ok, Is.True, r.ToString());
             DragonSkillState back = r.Save.State.DragonSkills[uid];
             Assert.That((back.RankOf(DragonSkillSlot.Elemental), back.InheritedElemental), Is.EqualTo((2, "crystal_shield")));
+            Assert.That(BattleElements.Affinities(r.Save.State,r.Save.State.Dragons[0]),Is.EqualTo(BattleElements.Affinities(s,s.Dragons[0])));
             Assert.That(PFix.Canonical(r.Save.State), Is.EqualTo(PFix.Canonical(SaveSchema.ToPersistedState(s))));
             Assert.That(SaveFile.Parse(text.Replace("\"crystal_shield\"", "\"no_such_skill\"")).Ok, Is.False);
         }

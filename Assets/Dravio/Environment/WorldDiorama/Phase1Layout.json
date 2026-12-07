@@ -383,12 +383,13 @@
     {
       "id": "Overview",
       "target": {
-        "x": 12,
-        "y": 1,
-        "z": 7
+        "x": 20,
+        "y": 10,
+        "z": -4
       },
-      "distance": 200,
-      "fov": 30
+      "distance": 148,
+      "fov": 34,
+      "pitch": 23.5
     },
     {
       "id": "Meadow",

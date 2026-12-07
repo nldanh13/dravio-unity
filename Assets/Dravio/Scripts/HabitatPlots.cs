@@ -74,7 +74,7 @@ namespace Dravio
             foreach(var h in data.habitats)
             {
                 var o=Ecosystem.Habitat(s,h.id);
-                sb.Append(o!=null && o.Unlocked?'1':'0');
+                sb.Append(o!=null && o.Unlocked?'1':'0').Append(':').Append(s.PlayerProgress?.HabitatTierOf(h.id)??1).Append(';');
             }
             if (data.zoneId=="origin")
                 foreach (WorldEdge edge in WorldGraph.Edges)
@@ -171,7 +171,7 @@ namespace Dravio
             var zone=s.FindZone(data.zoneId);
             foreach(var h in data.habitats)
             {
-                if(!DioramaPresentationConfig.TryGetHabitatSlot(h.id,out var slot))continue;
+                if(!SectCompoundScene.TryGetHabitatSlot(h.id,out var slot))continue;
                 HabitatCatalog.TryGet(h.id,out var profile);
                 var overview=Ecosystem.Habitat(s,h.id);
                 bool open=overview==null || overview.Unlocked;

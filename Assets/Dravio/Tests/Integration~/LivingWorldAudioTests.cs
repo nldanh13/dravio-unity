@@ -165,6 +165,14 @@ namespace Dravio.Tests
         static string AudioRoot([System.Runtime.CompilerServices.CallerFilePath] string here = "") =>
             System.IO.Path.GetFullPath(System.IO.Path.Combine(System.IO.Path.GetDirectoryName(here), "..", "..", "Audio", "LivingWorld"));
 
+        [Test] public void MainTheme_RestsThreeSecondsBetweenPlayThroughs()
+        {
+            Assert.That(AdaptiveMusicMix.MainThemeClip, Is.EqualTo("Music_Main"));
+            // 40 bars at 84 BPM ≈ 114.3 s (the 1:45–2:15 sweet spot), then 3 s of negative space.
+            double clip = 40 * AdaptiveMusicMix.BeatsPerBar * 60.0 / AdaptiveMusicMix.Bpm;
+            Assert.That(AdaptiveMusicMix.NextMainThemeStart(10.0, clip), Is.EqualTo(10.0 + clip + 3.0).Within(1e-9));
+        }
+
         [Test] public void EveryCatalogClipHasAFileUnderTheBankName()
         {
             string root = AudioRoot();

@@ -254,4 +254,28 @@ namespace Dravio.Domain.Progression
             return null;
         }
     }
+
+    /// <summary>Cloud-veil gates (SanctuaryStageEvaluator.GateId): cleared once, remembered in the save.</summary>
+    public static class VeilGateRules
+    {
+        public const int MaxGates = 32;
+
+        public static bool IsGateId(string id) => id != null && id.StartsWith("gate_", StringComparison.Ordinal) && id.Length <= 64;
+
+        public static bool IsCleared(GameState s, string gateId) =>
+            s?.PlayerProgress != null && s.PlayerProgress.ClearedVeils.BinarySearch(gateId ?? "", StringComparer.Ordinal) >= 0;
+
+        internal static DomainErrorCode? Clear(GameState s, string gateId, List<DomainEvent> events)
+        {
+            if (!IsGateId(gateId)) return DomainErrorCode.InvalidCommand;
+            if (s.PlayerProgress == null) s.PlayerProgress = new PlayerProgress();
+            var list = s.PlayerProgress.ClearedVeils;
+            int at = list.BinarySearch(gateId, StringComparer.Ordinal);
+            if (at >= 0) return DomainErrorCode.VeilGateCleared;
+            if (list.Count >= MaxGates) return DomainErrorCode.InvalidCommand;
+            list.Insert(~at, gateId);
+            events.Add(new VeilGateCleared(gateId));
+            return null;
+        }
+    }
 }

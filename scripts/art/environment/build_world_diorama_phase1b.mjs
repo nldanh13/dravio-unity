@@ -44,7 +44,7 @@ function generate(layout){
 }
 
 function fit(data){
- const rad=Math.PI/180,p=data.pitch*rad,y=data.yaw*rad,f=[Math.sin(y)*Math.cos(p),-Math.sin(p),Math.cos(y)*Math.cos(p)],r=[Math.cos(y),0,-Math.sin(y)],u=[Math.sin(y)*Math.sin(p),Math.cos(p),Math.cos(y)*Math.sin(p)],dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0);
+ const rad=Math.PI/180,p=(data.anchors.find(a=>a.id==="Overview").pitch??data.pitch)*rad,y=data.yaw*rad,f=[Math.sin(y)*Math.cos(p),-Math.sin(p),Math.cos(y)*Math.cos(p)],r=[Math.cos(y),0,-Math.sin(y)],u=[Math.sin(y)*Math.sin(p),Math.cos(p),Math.cos(y)*Math.sin(p)],dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0);
  const o=data.anchors.find(a=>a.id==="Overview"),t=[o.target.x,o.target.y,o.target.z],aspect=16/9,margin=.05;
  const pts=[...data.landmarks,...data.plots].flatMap(b=>[-1,1].flatMap(i=>[0,1].flatMap(j=>[-1,1].map(k=>{const a=b.yaw*rad,x=i*b.size.x/2,z=k*b.size.z/2;return [b.position.x+x*Math.cos(a)+z*Math.sin(a),b.position.y+j*b.size.y,b.position.z-x*Math.sin(a)+z*Math.cos(a)].map((v,i)=>v-t[i]);}))));
  function bounds(distance,fov){

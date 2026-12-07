@@ -72,6 +72,10 @@ namespace Dravio.Domain.Progression
         public static DomainErrorCode? CheckClaim(GameState state, MoveTarget target, long nowMs)
         {
             if (state.PendingPack == null) return DomainErrorCode.NoPendingPack;
+            // The first hatch must place the founder in the introductory habitat.
+            if (InitialStateFactory.HasFirstEgg(state) &&
+                (target.Kind != LocationKind.Zone || target.ZoneId != "origin" || target.HabitatId != "origin_meadow"))
+                return DomainErrorCode.InvalidCommand;
             DragonState dragon = HatchFromPack(state.PendingPack, nowMs);
             if (state.FindDragon(dragon.Uid) != null) return DomainErrorCode.InvalidCommand;
             if (target.Kind == LocationKind.Zone)
@@ -93,6 +97,12 @@ namespace Dravio.Domain.Progression
             state.Dragons.Add(dragon);
             state.PendingPack = null;
             state.Player.Stats.TotalHatched += 1;
+            if (pack.PackId == InitialStateFactory.FirstEggPackId)
+            {
+                // Same initial production slot as the legacy founder, now assigned only after hatching.
+                Zones.ApplyProduction(state, dragon, true, events);
+                if (state.Tutorial.Status == TutorialStatus.Active) state.Tutorial.StartedAtMs = nowMs;
+            }
             Codex.RecordHatch(state, dragon.SpeciesId);
             events.Add(new DragonHatched(dragon.Uid, dragon.SpeciesId, dragon.Mutation, dragon.Location, pack.Tutorial));
             return null;

@@ -18,7 +18,7 @@ namespace Dravio
     public sealed class SanctuaryPhotoMode : MonoBehaviour
     {
         CozyModeKit kit;
-        RectTransform bar,frame;
+        RectTransform bar,frame,namePlate;
         CanvasGroup barGroup;
         Text moodText,frameText,fovText,blurText,titleText;
         PhotoModePolicy.View view;
@@ -51,35 +51,49 @@ namespace Dravio
             Strip(inner,new Vector2(0,1),new Vector2(1,1),new Vector2(0,-3),new Vector2(0,0),gold);
             Strip(inner,new Vector2(0,0),new Vector2(0,1),new Vector2(0,0),new Vector2(3,0),gold);
             Strip(inner,new Vector2(1,0),new Vector2(1,1),new Vector2(-3,0),new Vector2(0,0),gold);
-            var name=CozyModeKit.Node("Name",frame);CozyModeKit.Pin(name,new Vector2(0,0),new Vector2(60,52),new Vector2(640,60));
+            var name=CozyModeKit.Node("Name",frame);CozyModeKit.Pin(name,new Vector2(0,0),new Vector2(60,52),new Vector2(640,60));namePlate=name;
             var plate=name.gameObject.AddComponent<Image>();plate.sprite=kit.Rounded;plate.type=Image.Type.Sliced;plate.color=paper;plate.raycastTarget=false;
-            titleText=kit.Label(name,26,ink,TextAnchor.MiddleLeft,FontStyle.Bold);
-            var stamp=CozyModeKit.Node("Stamp",frame);CozyModeKit.Pin(stamp,new Vector2(1,0),new Vector2(-64,56),new Vector2(150,150));
+            titleText=kit.Label(name,26,ink,TextAnchor.MiddleCenter,FontStyle.Bold);
+            // The stamp sits on the paper border's corner, so it does not cover the picture.
+            var stamp=CozyModeKit.Node("Stamp",frame);CozyModeKit.Pin(stamp,new Vector2(1,0),new Vector2(-8,6),new Vector2(96,96));
             stamp.localRotation=Quaternion.Euler(0,0,-12);
             var si=stamp.gameObject.AddComponent<Image>();si.sprite=kit.Circle;si.color=CozyModeKit.C(DravioUiTokens.ActionWarmDanger,.16f);si.raycastTarget=false;
-            var st=kit.Label(stamp,22,CozyModeKit.C(DravioUiTokens.ActionWarmDanger,.85f),TextAnchor.MiddleCenter,FontStyle.Bold);
+            var st=kit.Label(stamp,14,CozyModeKit.C(DravioUiTokens.ActionWarmDanger,.85f),TextAnchor.MiddleCenter,FontStyle.Bold);
             st.text="DRAVIO\nSANCTUARY\n*";
             frame.gameObject.SetActive(false);
 
             // Faded toolbar along the bottom edge.
             bar=kit.Panel("Photo toolbar",kit.Root,CozyModeKit.C(DravioUiTokens.SurfaceParchment,.82f));
-            CozyModeKit.Pin(bar,new Vector2(.5f,0),new Vector2(0,104),new Vector2(1500,76));
+            CozyModeKit.Pin(bar,new Vector2(.5f,0),new Vector2(0,128),new Vector2(1500,76));
             barGroup=bar.gameObject.AddComponent<CanvasGroup>();
             var row=kit.Row("Row",bar);CozyModeKit.Stretch(row);
             var teal=CozyModeKit.C(DravioUiTokens.ActionTealPrimary);var wood=CozyModeKit.C(DravioUiTokens.BorderWoodDark);
             kit.Pill(row,"Mood",wood,parchment,NextMood,out moodText,230);
             kit.Pill(row,"Frame",wood,parchment,()=>{frameOn=!frameOn;Refresh();},out frameText,170);
-            var fl=kit.Label(CozyModeKit.Node("FOV label",row),15,ink,TextAnchor.MiddleRight,FontStyle.Bold);
-            fl.transform.parent.gameObject.AddComponent<LayoutElement>().preferredWidth=90;fovText=fl;
-            kit.MakeSlider(row,"FOV",PhotoModePolicy.MinFov,PhotoModePolicy.MaxFov,28f,v=>{view.Fov=v;view=PhotoModePolicy.Clamp(view);Refresh();},170);
-            var bl=kit.Label(CozyModeKit.Node("Blur label",row),15,ink,TextAnchor.MiddleRight,FontStyle.Bold);
-            bl.transform.parent.gameObject.AddComponent<LayoutElement>().preferredWidth=110;blurText=bl;
-            kit.MakeSlider(row,"Blur",0f,PhotoModePolicy.MaxBlur,0f,v=>{view.Blur=v;view=PhotoModePolicy.Clamp(view);Refresh();},170);
+            var fov=SliderColumn(row,"FOV controls",ink,out fovText);
+            kit.MakeSlider(fov,"FOV",PhotoModePolicy.MinFov,PhotoModePolicy.MaxFov,28f,v=>{view.Fov=v;view=PhotoModePolicy.Clamp(view);Refresh();},220);
+            var blur=SliderColumn(row,"Blur controls",ink,out blurText);
+            kit.MakeSlider(blur,"Blur",0f,PhotoModePolicy.MaxBlur,0f,v=>{view.Blur=v;view=PhotoModePolicy.Clamp(view);Refresh();},220);
             kit.Pill(row,"Shoot",teal,parchment,()=>{if(!capturing)StartCoroutine(Capture());},out var shoot,170);
             shoot.text=(kit.Vietnamese?"Chụp":"Shoot");
             kit.Pill(row,"Exit photo",CozyModeKit.C(DravioUiTokens.BorderWoodLight),ink,Exit,out var exit,130);
             exit.text=kit.Vietnamese?"Thoát":"Exit";
             bar.gameObject.SetActive(false);
+        }
+
+        RectTransform SliderColumn(Transform parent,string name,Color ink,out Text label)
+        {
+            var col=CozyModeKit.Node(name,parent);
+            var size=col.gameObject.AddComponent<LayoutElement>();
+            size.minWidth=size.preferredWidth=220;size.minHeight=size.preferredHeight=56;
+            var stack=col.gameObject.AddComponent<VerticalLayoutGroup>();
+            stack.childControlWidth=stack.childControlHeight=true;
+            stack.childForceExpandWidth=true;stack.childForceExpandHeight=false;stack.spacing=2;
+            var caption=CozyModeKit.Node("Slider caption",col);
+            var captionSize=caption.gameObject.AddComponent<LayoutElement>();
+            captionSize.minHeight=captionSize.preferredHeight=22;
+            label=kit.Label(caption,15,ink,TextAnchor.MiddleCenter,FontStyle.Bold);
+            return col;
         }
 
         static void Strip(RectTransform parent,Vector2 min,Vector2 max,Vector2 offMin,Vector2 offMax,Color c)
@@ -105,6 +119,8 @@ namespace Dravio
             var s=kit.State;
             int lv=s!=null?CornerHudPolicy.Level(s):1;
             titleText.text=PhotoModePolicy.PostcardTitle(kit.Vietnamese?"Khu bảo tồn Dravio":"Dravio Sanctuary",kit.Vietnamese)+" · "+(kit.Vietnamese?"Cấp ":"Level ")+lv;
+            // The plate hugs its line instead of a fixed 640 px bar that was mostly empty.
+            namePlate.sizeDelta=new Vector2(Mathf.Clamp(titleText.preferredWidth+40f,220f,640f),namePlate.sizeDelta.y);
             foreach(var sl in bar.GetComponentsInChildren<Slider>(true))
                 if(sl.name=="FOV")sl.SetValueWithoutNotify(view.Fov);else if(sl.name=="Blur")sl.SetValueWithoutNotify(view.Blur);
             Refresh();
@@ -189,7 +205,7 @@ namespace Dravio
             bool vi=kit.Vietnamese;
             moodText.text=PhotoModePolicy.MoodName(mood,vi);
             frameText.text=(vi?"Khung: ":"Frame: ")+(frameOn?(vi?"Bật":"On"):(vi?"Tắt":"Off"));
-            fovText.text="FOV "+Mathf.RoundToInt(view.Fov)+"°";
+            fovText.text=(vi?"Góc nhìn ":"FOV ")+Mathf.RoundToInt(view.Fov)+"°";
             blurText.text=(vi?"Mờ nền ":"Blur ")+Mathf.RoundToInt(view.Blur*100)+"%";
             frame.gameObject.SetActive(On && frameOn);
         }
@@ -220,6 +236,7 @@ namespace Dravio
         {
             capturing=true;
             barGroup.alpha=0f;
+            kit.HideToast(); // the "drag to turn" hint must not end up in the postcard
             yield return new WaitForEndOfFrame();
             var tex=ScreenCapture.CaptureScreenshotAsTexture();
             byte[] png=tex!=null?tex.EncodeToPNG():null;

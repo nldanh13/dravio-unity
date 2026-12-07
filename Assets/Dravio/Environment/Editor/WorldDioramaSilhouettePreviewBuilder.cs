@@ -548,7 +548,7 @@ namespace Dravio.EnvironmentArt.EditorTools
             if (EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isCompiling) return;
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
             for (int i = 0; i < SceneManager.sceneCount; ++i)
-                if (SceneManager.GetSceneAt(i).isDirty || string.IsNullOrEmpty(SceneManager.GetSceneAt(i).path))
+                if (SceneManager.GetSceneAt(i).isDirty || (string.IsNullOrEmpty(SceneManager.GetSceneAt(i).path) && SceneManager.GetSceneAt(i).rootCount > 0))
                 { Debug.LogWarning("Save or close all untitled/modified scenes first."); return; }
             if (AssetDatabase.LoadAssetAtPath<SceneAsset>(ScenePath) != null)
             { EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single); return; }

@@ -55,6 +55,13 @@ namespace Dravio
         {
             if(safe==null || panel==null)return;
             Skin(panel.GetComponent<Image>(),"panel");
+            // The paper drawer needs dark ink; keep labels on buttons owned by ButtonStyle.
+            foreach(var label in panel.GetComponentsInChildren<Text>(true))
+                if(label.GetComponentInParent<Button>()==null)label.color=Ink;
+            // The legacy page viewport used a dark wash over the drawer.
+            foreach(var scroll in panel.GetComponentsInChildren<ScrollRect>(true))
+                if(scroll.viewport!=null && scroll.viewport.TryGetComponent<Image>(out var pageBackground))
+                    pageBackground.color=new Color(1f,1f,1f,0f);
             var header=safe.Find("Header");
             if(header!=null)Skin(header.GetComponent<Image>(),"header");
             var layout=panel.GetComponent<VerticalLayoutGroup>();
@@ -112,7 +119,8 @@ namespace Dravio
             rt.sizeDelta=new Vector2(21,21);
             var image=go.GetComponent<Image>();
             image.raycastTarget=false;
-            Skin(image,"icon/"+id);
+            string artId=item?"pack_"+id:id;
+            if(!GameplayAssetArt.SetIcon(image,artId,item))Skin(image,"icon/"+id);
             var effect=button.GetComponent<DravioVectorSkin>();
             if(effect!=null)effect.ConfigureIconLayout(rt,label.rectTransform);
             // The parent effect reserves space only when the button is wide enough.
