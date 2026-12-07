@@ -141,6 +141,36 @@ namespace Dravio.Persistence.Tests
             Assert.That(e.SessionLost,Is.True);
         }
         [Test]
+        public async Task DeviceListUsesAccountAuthAndValidatesBoundedMetadata()
+        {
+            var account=await Account();var h=new Handler();var id=Guid.NewGuid();
+            using var c=new PilotGameClient(Api,Auth,account,h,installationId:id,platform:"editor");
+            h.Next=req=>{
+                Assert.That(req.RequestUri.AbsolutePath,Is.EqualTo("/pilot/v1/session/acquire"));
+                Assert.That(req.Headers.GetValues("X-Dravio-Device").Single(),Is.EqualTo(id.ToString("D")));
+                Assert.That(req.Headers.GetValues("X-Dravio-Platform").Single(),Is.EqualTo("editor"));
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.Conflict){Content=new StringContent("{\"status\":\"deviceLimit\",\"generation\":4}")});
+            };
+            Assert.That((await c.AcquireAsync()).Status,Is.EqualTo("deviceLimit"));
+            string device="{\"deviceId\":\""+id.ToString("D")+"\",\"platform\":\"editor\",\"lastSeenMs\":1760000000000,\"active\":false}";
+            h.Next=req=>{
+                Assert.That(req.Method,Is.EqualTo(HttpMethod.Get));
+                Assert.That(req.RequestUri.AbsolutePath,Is.EqualTo("/pilot/v1/devices"));
+                Assert.That(req.Headers.Authorization.Parameter,Is.EqualTo("test-token"));
+                Assert.That(req.Headers.Contains("X-Dravio-Play-Key"),Is.False);
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK){Content=new StringContent("{\"devices\":["+device+"],\"events\":[]}")});
+            };
+            var list=await c.DevicesAsync();Assert.That(list.Devices.Single().Id,Is.EqualTo(id));
+            h.Next=req=>Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK){Content=new StringContent("{\"devices\":["+device+","+device+"],\"events\":[]}")});
+            Assert.ThrowsAsync<PilotProtocolException>(async()=>await c.DevicesAsync());
+            h.Next=req=>{
+                Assert.That(req.Method,Is.EqualTo(HttpMethod.Delete));
+                Assert.That(req.RequestUri.AbsolutePath,Is.EqualTo("/pilot/v1/devices/"+id.ToString("D")));
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK){Content=new StringContent("{\"status\":\"removed\"}")});
+            };
+            await c.RemoveDeviceAsync(id);
+        }
+        [Test]
         public async Task MissingStateIsExplicitAndEnrollmentSendsNoSave()
         {
             var a=await Account();var h=new Handler();using var c=new PilotGameClient(Api,Auth,a,h);var f=new PilotGameFlow(a);

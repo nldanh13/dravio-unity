@@ -88,7 +88,45 @@ namespace Dravio
         /// <summary>FPS box colour band: good at or above the target, warn down to 2/3 of it, bad below.</summary>
         public static Verdict FpsVerdict(float fps,float target)=>fps>=target?Verdict.Ok:fps>=target*2f/3f?Verdict.Near:Verdict.Over;
 
+        /// <summary>
+        /// Draw calls after static batching, roughly: every material slot of a dynamic renderer is a draw; static
+        /// (batched) renderers sharing a material merge into one draw per material.
+        /// </summary>
+        public static int DrawsAfterStaticBatching(IEnumerable<(bool isStatic,IReadOnlyList<int> materials)> renderers)
+        {
+            int dynamicDraws=0;var staticMaterials=new HashSet<int>();
+            if(renderers==null)return 0;
+            foreach(var (isStatic,mats) in renderers)
+            {
+                int n=mats==null?0:mats.Count;
+                if(!isStatic){dynamicDraws+=Math.Max(1,n);continue;}
+                if(n==0)staticMaterials.Add(int.MinValue);else foreach(int m in mats)staticMaterials.Add(m);
+            }
+            return dynamicDraws+staticMaterials.Count;
+        }
+
         public static string Compact(long n)=>n>=1_000_000?(n/1_000_000.0).ToString("0.##",CultureInfo.InvariantCulture)+"M"
             :n>=10_000?(n/1000.0).ToString("0.#",CultureInfo.InvariantCulture)+"k":n.ToString(CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>
+    /// Which extra (non-sun) lights stay on per quality tier: Low none, Medium the 2 nearest to the camera, High all.
+    /// The sun (main directional light) is never touched. Pure; the runtime part is DravioLightBudget.
+    /// </summary>
+    public static class LightBudgetPolicy
+    {
+        public static int MaxExtra(DravioQualityTier tier)=>tier switch{DravioQualityTier.Low=>0,DravioQualityTier.Medium=>2,_=>int.MaxValue};
+
+        /// <summary>Indices (into <paramref name="distances"/>) of the extra lights to keep on, nearest first.</summary>
+        public static HashSet<int> Keep(IReadOnlyList<float> distances,DravioQualityTier tier)
+        {
+            var keep=new HashSet<int>();
+            int max=MaxExtra(tier);
+            if(distances==null || max<=0)return keep;
+            var order=new List<int>();for(int i=0;i<distances.Count;i++)order.Add(i);
+            order.Sort((a,b)=>distances[a]!=distances[b]?distances[a].CompareTo(distances[b]):a.CompareTo(b));
+            for(int i=0;i<order.Count && keep.Count<max;i++)keep.Add(order[i]);
+            return keep;
+        }
     }
 }

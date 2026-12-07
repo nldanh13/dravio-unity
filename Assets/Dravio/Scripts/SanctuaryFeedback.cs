@@ -14,6 +14,13 @@ namespace Dravio
             return (int)Math.Ceiling(Math.Max(0L, remaining) / 1000.0);
         }
 
+        public static string MealBubbleText(bool approaching, int waitSeconds, bool vi)
+        {
+            if (approaching) return vi ? "Đến ăn" : "Heading to food";
+            if (waitSeconds <= 0) return null;
+            return vi ? $"Vừa ăn · {waitSeconds}s" : $"Just ate · {waitSeconds}s";
+        }
+
         public static string UpgradePrice(long? price, long balanceMicro, bool vi)
         {
             if (!price.HasValue) return vi ? "Đã tối đa" : "Max level";

@@ -11,9 +11,26 @@ namespace Dravio.EnvironmentArt.EditorTools
 {
     /// <summary>Compact sanctuary v21: a conservative art pass inspired by the approved island concept.
     /// Keeps plot IDs, positions, collision/navigation data, terrain and pond/waterfall chain intact.
-    /// Runs once on the canonical gameplay scene; Online inherits it. No runtime generation or extra lights.</summary>
+    /// Opt-in comparison on a separate v20 preview scene only; never runs on canonical gameplay/Online. No runtime generation or extra lights.</summary>
     public static partial class TerrainBeautyPass
     {
+        const string CompactPreviewSceneV21="Assets/Dravio/Scenes/OriginCompactPreview.unity";
+        const string CompactMarkerV21="CompactSanctuary_v21";
+
+        [MenuItem("Dravio/Công cụ/Art/Preview Compact Sanctuary v21 (v20 copy only)")]
+        static void PreviewCompactSanctuaryV21()
+        {
+            if(EditorApplication.isPlayingOrWillChangePlaymode)return;
+            var scene=SceneManager.GetActiveScene();
+            if(scene.path!=CompactPreviewSceneV21)
+            {
+                Debug.LogWarning("[Dravio] Open a separate v20 scene copy at "+CompactPreviewSceneV21+". Canonical Origin is not modified.");
+                return;
+            }
+            if(EditorUtility.DisplayDialog("Compact Sanctuary preview","Apply alternate compact dressing to the v20 preview scene only? The tropical v21 canonical world is not changed.","Preview","Cancel"))
+                ApplyCompactSanctuaryV21(scene);
+        }
+
         static bool CompactTileV21(Cap cap,List<SectFoot> feet,Vector2 centre,float angle,float halfX,float halfZ,SectMesh mesh)
         {
             var axis=new Vector2(Mathf.Cos(angle),Mathf.Sin(angle));
@@ -88,11 +105,11 @@ namespace Dravio.EnvironmentArt.EditorTools
             return true;
         }
 
-        public static bool ApplyCompactSanctuaryV21(Scene scene)
+        static bool ApplyCompactSanctuaryV21(Scene scene)
         {
-            if(!ReadabilitySceneV15(scene)||!SectCompoundScene.IsApplied(scene))return false;
+            if(!scene.IsValid()||!scene.isLoaded||scene.path!=CompactPreviewSceneV21||EditorApplication.isPlayingOrWillChangePlaymode||!SectCompoundScene.IsApplied(scene))return false;
             var meadow=SectCompoundScene.Root(scene,SectCompoundScene.Zones[0]);
-            if(meadow==null||meadow.Find(PolishMarkerV20)==null||meadow.Find(SectCompoundScene.CompactMarker)!=null)return false;
+            if(meadow==null||meadow.Find(PolishMarkerV20)==null||meadow.Find(CompactMarkerV21)!=null||meadow.Find("OriginTropicalReference_v21")!=null)return false;
             var ground=meadow.Find("Main_Plateau");
             var source=AssetDatabase.LoadAssetAtPath<Material>(Folder+"/M_V3_WarmRock.mat");
             if(ground==null||ground.GetComponent<MeshFilter>()==null||source==null)return false;
@@ -112,7 +129,7 @@ namespace Dravio.EnvironmentArt.EditorTools
                 }
                 foreach(var id in new[]{"LM_SanctuaryCottage","LM_GreenhouseTower","SM_Prop_MarketStall","LM_SunArchway","LM_DragonNest"})
                     if(CompactShrinkV21(SectVisual(meadow,id),.88f))scaled++;
-                var group=Group(meadow,SectCompoundScene.CompactMarker);
+                var group=Group(meadow,CompactMarkerV21);
                 var stone=FusionMatV14("V21_CompactSandstone",source,created,m=>
                     {ColorV4(m,"_BaseColor",Hex("#E4D4AD"));SetV4(m,"_MossCoverage",0);SetV4(m,"_Cull",0);});
                 int tiles=CompactPaversV21(meadow,group,cap,stone,created);

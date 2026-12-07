@@ -51,6 +51,14 @@ namespace Dravio.EditorTools
             return n;
         }
 
+        static long BatchedTriangles(Mesh m,int first,int count)
+        {
+            long n=0;
+            for(int i=first;i<first+count && i<m.subMeshCount;i++)
+                if(m.GetTopology(i)==MeshTopology.Triangles)n+=(long)m.GetIndexCount(i)/3;
+            return n;
+        }
+
         static string PathOf(Transform t)
         {
             var sb=new StringBuilder(t.name);
@@ -74,6 +82,7 @@ namespace Dravio.EditorTools
             var materials=new HashSet<Material>();
             var shaders=new HashSet<Shader>();
             int shadowCasters=0,skinned=0,renderersCount=0;
+            var drawInputs=new List<(bool isStatic,IReadOnlyList<int> materials)>();
             long lowerLodTris=0;
             foreach(var r in Object.FindObjectsByType<Renderer>(FindObjectsInactive.Exclude))
             {
@@ -81,13 +90,17 @@ namespace Dravio.EditorTools
                 Mesh mesh=null;
                 if(r is SkinnedMeshRenderer smr)mesh=smr.sharedMesh;
                 else{var mf=r.GetComponent<MeshFilter>();if(mf!=null)mesh=mf.sharedMesh;} // Unity null: no ?. on components
-                long meshTris=Triangles(mesh);
+                // In Play mode static batching swaps in one shared "Combined Mesh": count only this renderer's sub-meshes.
+                long meshTris=r.isPartOfStaticBatch && r is MeshRenderer batched && mesh!=null
+                    ?BatchedTriangles(mesh,batched.subMeshStartIndex,r.sharedMaterials.Length):Triangles(mesh);
                 if(lodHidden.Contains(r)){lowerLodTris+=meshTris;continue;}
                 renderersCount++;
                 if(r.shadowCastingMode!=UnityEngine.Rendering.ShadowCastingMode.Off)shadowCasters++;
                 if(r is SkinnedMeshRenderer)skinned++;
                 foreach(var m in r.sharedMaterials)if(m!=null){materials.Add(m);if(m.shader!=null)shaders.Add(m.shader);}
                 items.Add(new Item{Path=PathOf(r.transform),Tris=meshTris,Skinned=r is SkinnedMeshRenderer,Materials=r.sharedMaterials.Length});
+                bool isStatic=r.isPartOfStaticBatch || (!(r is SkinnedMeshRenderer) && GameObjectUtility.GetStaticEditorFlags(r.gameObject).HasFlag(StaticEditorFlags.BatchingStatic));
+                drawInputs.Add((isStatic,r.sharedMaterials.Select(m=>m!=null?m.GetInstanceID():0).ToArray()));
             }
 
             // Textures referenced by the materials in use (what the scene actually loads).
@@ -104,7 +117,9 @@ namespace Dravio.EditorTools
 
             long tris=items.Sum(i=>i.Tris);
             // Upper bound on draw calls before batching: one per renderer sub-material.
-            int drawEstimate=items.Sum(i=>Math.Max(1,i.Materials));
+            int drawRaw=items.Sum(i=>Math.Max(1,i.Materials));
+            int drawEstimate=PerfBudgetPolicy.DrawsAfterStaticBatching(drawInputs);
+            int staticRenderers=drawInputs.Count(d=>d.isStatic);
 
             var sb=new StringBuilder();
             var scene=SceneManager.GetActiveScene();
@@ -126,11 +141,13 @@ namespace Dravio.EditorTools
                 sb.AppendLine("| "+name+" | "+show(value)+" | "+string.Join(" | ",cells)+" |");
             }
             Row("Tam giác (LOD0)",tris,b=>b.Triangles,v=>PerfBudgetPolicy.Compact((long)v));
-            Row("Lượt vẽ ước tính (trước gộp)",drawEstimate,b=>b.Batches,v=>((long)v).ToString());
+            Row("Lượt vẽ ước tính (sau gộp tĩnh)",drawEstimate,b=>b.Batches,v=>((long)v).ToString());
             Row("Vật đổ bóng",shadowCasters,b=>b.ShadowCasters,v=>((long)v).ToString());
             Row("Hệ hạt",particles.Length,b=>b.ParticleSystems,v=>((long)v).ToString());
             Row("Đèn",lights.Count,b=>b.Lights,v=>((long)v).ToString());
             Row("Bộ nhớ ảnh (MB)",texBytes/1048576.0,b=>b.TextureMemoryMb,v=>v.ToString("0"));
+            sb.AppendLine();
+            sb.AppendLine("Lượt vẽ trước gộp: "+drawRaw+" · "+staticRenderers+" renderer tĩnh được gộp theo vật liệu (đánh dấu Batching Static).");
             sb.AppendLine();
             sb.AppendLine("Khác: "+renderersCount+" renderer · "+skinned+" có xương (rồng) · "+materials.Count+" vật liệu · "+shaders.Count+" shader · "+
                 lodGroups+" LOD group (thêm "+PerfBudgetPolicy.Compact(lowerLodTris)+" tam giác ở LOD xa, không vẽ cùng lúc) · tối đa "+maxParticles+" hạt · "+shadowLights+" đèn có bóng.");

@@ -15,7 +15,7 @@ namespace Dravio
         static DravioFpsOverlay instance;
 
         readonly FpsMeter meter=new FpsMeter(240);
-        ProfilerRecorder tris,batches,setPass,memory;
+        ProfilerRecorder tris,batches,draws,setPass,memory;
         bool recording;
         string line1="",line2="";
         float nextText;
@@ -49,6 +49,7 @@ namespace Dravio
             {
                 tris=ProfilerRecorder.StartNew(ProfilerCategory.Render,"Triangles Count");
                 batches=ProfilerRecorder.StartNew(ProfilerCategory.Render,"Batches Count");
+                draws=ProfilerRecorder.StartNew(ProfilerCategory.Render,"Draw Calls Count");
                 setPass=ProfilerRecorder.StartNew(ProfilerCategory.Render,"SetPass Calls Count");
                 memory=ProfilerRecorder.StartNew(ProfilerCategory.Memory,"System Used Memory");
                 recording=true;meter.Clear();
@@ -59,7 +60,7 @@ namespace Dravio
         void Stop()
         {
             if(!recording)return;
-            tris.Dispose();batches.Dispose();setPass.Dispose();memory.Dispose();
+            tris.Dispose();batches.Dispose();draws.Dispose();setPass.Dispose();memory.Dispose();
             recording=false;
         }
 
@@ -73,7 +74,8 @@ namespace Dravio
             line1="FPS "+Mathf.RoundToInt(meter.AverageFps)+" · "+meter.AverageMs.ToString("0.0")+" ms · 1% thấp "+Mathf.RoundToInt(meter.OnePercentLowFps)+
                 " · chậm nhất "+Mathf.RoundToInt(meter.WorstMs)+" ms";
             line2=(tris.Valid?"Tam giác "+PerfBudgetPolicy.Compact(tris.LastValue)+" · ":"")+
-                (batches.Valid?"Batches "+batches.LastValue+" · ":"")+
+                // "Batches Count" reads 0 in the Editor with the SRP Batcher: fall back to draw calls.
+                (batches.Valid && batches.LastValue>0?"Batches "+batches.LastValue+" · ":draws.Valid?"Lượt vẽ "+draws.LastValue+" · ":"")+
                 (setPass.Valid?"SetPass "+setPass.LastValue+" · ":"")+
                 (memory.Valid?"RAM "+(memory.LastValue/(1024*1024))+" MB · ":"")+
                 "Đồ họa "+DravioQualityRuntime.Current;
@@ -90,7 +92,10 @@ namespace Dravio
             float target=Application.targetFrameRate>0&& (Application.isMobilePlatform||QualitySettings.vSyncCount==0)?Application.targetFrameRate:Application.isMobilePlatform?30f:60f;
             var v=PerfBudgetPolicy.FpsVerdict(meter.AverageFps,target);
             style.normal.textColor=v==PerfBudgetPolicy.Verdict.Ok?new Color(.55f,1f,.55f):v==PerfBudgetPolicy.Verdict.Near?new Color(1f,.85f,.35f):new Color(1f,.45f,.4f);
-            float h=style.fontSize*1.5f,w=Mathf.Min(Screen.width-20f,style.fontSize*34f);
+            // Width fits the longer line (it was cut at both ends on 16:9 screens).
+            float h=style.fontSize*1.5f;
+            float w=Mathf.Max(style.CalcSize(new GUIContent(line1)).x,style.CalcSize(new GUIContent(line2)).x)+style.fontSize*2f;
+            w=Mathf.Min(Screen.width-20f,w);
             var rect=new Rect((Screen.width-w)*.5f,Screen.safeArea.yMin+4f,w,h*2f+6f);
             GUI.DrawTexture(rect,back);
             GUI.Label(new Rect(rect.x,rect.y+2f,w,h),line1,style);

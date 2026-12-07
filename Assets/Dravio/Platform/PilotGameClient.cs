@@ -55,7 +55,7 @@ namespace Dravio.Platform
         internal string Body{get;}
     }
     /// <summary>Separate, opt-in pilot transport. Never imports an official state into a local save.</summary>
-    public sealed class PilotGameClient : IDisposable
+    public sealed partial class PilotGameClient : IDisposable
     {
         internal const long MaxRevision=9007199254740991L;
         const int MaxResponse=32*1024*1024;
@@ -63,10 +63,12 @@ namespace Dravio.Platform
         readonly CloudAccount account;
         readonly HttpClient http;
         readonly string playKey=NewPlayKey();
+        public Guid InstallationId{get;}
+        readonly string platform;
         static string NewPlayKey(){var bytes=new byte[32];using(var rng=RandomNumberGenerator.Create())rng.GetBytes(bytes);return BitConverter.ToString(bytes).Replace("-","").ToLowerInvariant();}
-        public PilotGameClient(string endpoint,string authOrigin,CloudAccount account,bool allowLoopback=false)
-            :this(endpoint,authOrigin,account,new HttpClientHandler{AllowAutoRedirect=false,UseCookies=false},allowLoopback){}
-        public PilotGameClient(string endpoint,string authOrigin,CloudAccount account,HttpMessageHandler handler,bool allowLoopback=false)
+        public PilotGameClient(string endpoint,string authOrigin,CloudAccount account,bool allowLoopback=false,Guid installationId=default,string platform="other")
+            :this(endpoint,authOrigin,account,new HttpClientHandler{AllowAutoRedirect=false,UseCookies=false},allowLoopback,installationId,platform){}
+        public PilotGameClient(string endpoint,string authOrigin,CloudAccount account,HttpMessageHandler handler,bool allowLoopback=false,Guid installationId=default,string platform="other")
         {
             if(!Uri.TryCreate(endpoint,UriKind.Absolute,out var url)||url.AbsolutePath!="/"||
                 url.Query!=""||url.Fragment!=""||url.UserInfo!=""||
@@ -76,6 +78,8 @@ namespace Dravio.Platform
                 auth.Scheme!="https"||auth!=account.Origin||string.IsNullOrWhiteSpace(account.Token))
                 throw new ArgumentException("Wrong Auth project or account");
             origin=url;this.account=account;
+            InstallationId=installationId==Guid.Empty?Guid.NewGuid():installationId;
+            this.platform=platform;
             http=new HttpClient(handler??throw new ArgumentNullException(nameof(handler)),true);
         }
         public void Dispose()=>http.Dispose();
@@ -156,6 +160,7 @@ namespace Dravio.Platform
                 timeout.CancelAfter(TimeSpan.FromSeconds(15));
                 req.Headers.Authorization=new AuthenticationHeaderValue("Bearer",account.Token);
                 req.Headers.Add("X-Dravio-Play-Key",playKey);
+                if(route=="acquire"){req.Headers.Add("X-Dravio-Device",InstallationId.ToString("D"));req.Headers.Add("X-Dravio-Platform",platform);}
                 if(generation.HasValue)req.Headers.Add("X-Dravio-Takeover",generation.Value.ToString(System.Globalization.CultureInfo.InvariantCulture));
                 using(var res=await http.SendAsync(req,HttpCompletionOption.ResponseHeadersRead,timeout.Token).ConfigureAwait(false))
                 {
@@ -172,7 +177,7 @@ namespace Dravio.Platform
                         if(!JsonParser.TryParse(Encoding.UTF8.GetString(bytes.ToArray()),out var parsed)||!(parsed is JsonObject o))
                             throw new PilotProtocolException("Invalid session response");
                         string status=Str(o,"status");
-                        if(code==409?(route!="acquire"||status!="occupied"):(status!=(route=="release"?"released":"active")))
+                        if(code==409?(route!="acquire"||(status!="occupied"&&status!="deviceLimit")):(status!=(route=="release"?"released":"active")))
                             throw new PilotProtocolException("Unexpected session response");
                         return new PilotLease(status,Number(o,"generation"));
                     }
